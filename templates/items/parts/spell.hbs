@@ -95,6 +95,12 @@
 </div>
 
 <div class="cog-field-group" style="margin-bottom: 8px;">
+  <span class="cog-field-label">{{localize "COG.Spell.Sheet.Quote"}}</span>
+  <textarea class="cog-field-input cog-bg-surface-alt" name="system.quote" rows="2" style="font-style: italic;">{{system.quote}}</textarea>
+  <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.Spell.Sheet.QuoteHint"}}</p>
+</div>
+
+<div class="cog-field-group" style="margin-bottom: 8px;">
   <span class="cog-field-label">{{localize "COG.Spell.Sheet.Description"}}</span>
   {{editor descriptionHtml target="system.description" button=true editable=editable engine="prosemirror" collaborate=false}}
 </div>
@@ -142,6 +148,7 @@
 {{> "systems/sprinter-rpg/templates/items/parts/as-triggers.hbs"}}
 {{> "systems/sprinter-rpg/templates/items/parts/ability/rank-breaks.hbs"}}
 
+{{#unless isDraft}}
 <button type="button" class="cog-btn cog-dark cog-bg-header-fill cog-text-on-fill" data-action="rollSpell" style="width: 100%; border: 2px solid var(--cog-ink); padding: 6px; font-weight: bold; cursor: pointer; border-radius: 4px;">
   <i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "COG.Spell.Sheet.Cast"}}
 </button>
@@ -149,6 +156,14 @@
   <button type="button" class="cog-btn cog-bg-accent-fill cog-text-on-fill" data-action="rollSpellDamage" style="width: 100%; margin-top: 6px; border: 2px solid var(--cog-ink); padding: 6px; font-weight: bold; cursor: pointer; border-radius: 4px;">
     <i class="fa-solid fa-burst"></i> {{localize "COG.Spell.Sheet.RollDamage"}}{{#if damageFormula}} ({{damageFormula}}){{/if}}
   </button>
+{{/if}}
+{{/unless}}
+
+{{#if usableWhileQuery}}
+<div class="cog-field-group" style="margin-bottom: 8px;" data-tooltip-text="{{localize 'COG.UsableWhile.Hint'}}">
+  <span class="cog-field-label">{{localize "COG.UsableWhile.Label"}}</span>
+  {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=usableWhileQuery tagOptions=techniqueTagOptions}}
+</div>
 {{/if}}
 
 {{#if availableBuffs.length}}

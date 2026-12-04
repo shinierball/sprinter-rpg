@@ -32,23 +32,34 @@ function skillName(actor, identifier) {
 }
 
 /** A Bard who killed a patron of theirs starts every audition Opposed (p. 316). */
-export function auditionStartsOpposed(actor) {
+function auditionStartsOpposed(actor) {
   return murderBan(actor?.items, effectiveFloor(actor)).startOpposed;
 }
 
 /**
+ * What the start dialog offers: the attitude pre-selected. A Bard who killed a patron is offered Opposed; the GM may change it.
+ * @param {object} actor
+ * @returns {{ attitude: string, forced: boolean }}
+ */
+export function auditionDialogDefault(actor) {
+  const forced = auditionStartsOpposed(actor);
+  return { attitude: forced ? 'opposed' : 'willing', forced };
+}
+
+/**
  * Start a prospect's audition. One Rule Break question lists every rule it breaks (no access, another active patron,
- * unmet criteria, Opposed chosen without the murder rule); Cancel changes nothing. A Bard who killed a patron starts
- * Opposed whatever was chosen.
+ * unmet criteria, Opposed chosen without the murder rule); Cancel changes nothing. The attitude chosen stands, even for a
+ * Bard who killed a patron (the start dialog pre-selects Opposed for them). With no attitude given, a killer starts Opposed
+ * and anyone else Willing.
  * @param {object} actor the Bard
  * @param {object} item an embedded patron item that is a prospect
  * @param {{ attitude?: string, dc?: number|null, options?: object }} [p]
  * @returns {Promise<{ ok: boolean, ruleBreak?: boolean, attitude?: string, reason?: string }>}
  */
-export async function startAudition(actor, item, { attitude = 'willing', dc = null, options } = {}) {
+export async function startAudition(actor, item, { attitude, dc = null, options } = {}) {
   if (!item || patronageOf(item).status !== 'prospect') return { ok: false, reason: 'not-prospect' };
   const forced = auditionStartsOpposed(actor);
-  const chosen = forced ? 'opposed' : (PATRON_ATTITUDES.includes(attitude) ? attitude : 'willing');
+  const chosen = PATRON_ATTITUDES.includes(attitude) ? attitude : (forced ? 'opposed' : 'willing');
   const data = { patron: item.name, actor: actor.name };
   const reasons = becomeReasons(actor, item, 'direct', { starting: true });
   if (chosen === 'opposed' && !forced) {
@@ -167,7 +178,7 @@ export async function applyAuditionCheck(message) {
     const dc = patronage.audition.dc ?? await askDifficulty();
     if (dc === null) return { ok: false, reason: 'no-difficulty' };
     if (patronage.audition.dc === null) await writePatronage(item, { audition: { dc } });
-    outcome = outcomeIdOf(eff.total, dc, record.d20);
+    outcome = outcomeIdOf(eff.total, dc, record.d20, record.naturals);
   }
   const { state, event, verdict } = auditionStep(
     { attitude: patronage.attitude, checks: patronage.audition.checks, steady: patronage.audition.steady, result: patronage.audition.result },

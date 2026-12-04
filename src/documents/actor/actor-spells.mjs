@@ -7,9 +7,10 @@ import { applyDamageStatSubstitutions } from '../../utils/roll/narrow-modifiers.
 import { collectDamageModifiers, applyStatSuppression, applyRetype } from '../../utils/roll/damage-modifiers.mjs';
 import { collectOnHitEffects } from '../../utils/attack/on-hit.mjs';
 import {
-  toggleOffSpell, gateSpellCast, resolveSpellCost, confirmSpellMana, postSpellFailedCard, paySpellCost, applySpellHealing, applySpellCastEffects, applySpellCastConditions, recordSpellCast
+  toggleOffSpell, gateSpellCast, resolveCastOption, resolveSpellCost, confirmSpellMana, postSpellFailedCard, paySpellCost, applySpellHealing, applySpellCastEffects, applySpellCastConditions, recordSpellCast
 } from './spell-cast.mjs';
 import { spellCastCard, spellCastFlags } from './spell-cast-card.mjs';
+import { getContestData, contestBlockHtml } from './contest-blocks.mjs';
 import { cardSummary, CARD_PROFILES } from '../../utils/item-describer/card-summary.mjs';
 import { buffApplyBlocks } from './use-card-parts.mjs';
 import { actingRank, castRankOf } from '../../utils/skill/rank-source.mjs';
@@ -17,6 +18,7 @@ import { castTakesMark } from '../../utils/skill/advancing-items.mjs';
 import { cardMessageOptions } from '../../utils/card/chat-mode.mjs';
 import { applyChosenEffectToParts, applyTechniquesToDamageParts } from './combat-damage.mjs';
 import { fireUseTriggers } from './event-triggers.mjs';
+import { serialisedRolls } from '../../utils/roll/extra-rolls.mjs';
 
 /**
  * Parse and calculate spell damage formula and metadata based on spell description, stat, and rank upgrades
@@ -93,6 +95,9 @@ export function getSpellDamageData(actor, spellItem, options = {}) {
     }
   }
 
+  // A chosen cast option's Rank dice (12.19; `resolvedCastOption` is null with the live flag off)
+  extraSpellRankDice += Math.max(0, Math.floor(Number(options.resolvedCastOption?.rankDamageDice) || 0));
+
   const isCrit = options.isCrit === true;
   const breakDebuffs = isCrit ? resolvedBreaks.debuffs : resolvedBreaks.onHitDebuffs;
   for (const d of breakDebuffs) {
@@ -136,6 +141,7 @@ export function getSpellDamageData(actor, spellItem, options = {}) {
   if (activeModFlat > 0) {
     formulaComponents.push(String(activeModFlat));
   }
+
 
   if (rankDie.dice) {
     formulaComponents.push(rankDie.dice);
@@ -230,14 +236,18 @@ export function getSpellDamageParts(actor, spellItem, options = {}) {
   // Check if reached rank breaks specify a base damage multiplier
   const resolvedBreaks = resolveReachedRankBreaks(spellItem, rank);
   const baseMult = resolvedBreaks.baseDiceMultiplier || 1;
+  // A cast option's damage change (12.19, resolved by the entry point; null with the live flag off) cuts or raises the
+  // base part, so the base die's break dice join it and the floor at 0 falls on the whole spell roll.
+  const castOption = options.resolvedCastOption ?? null;
+  const optionBonus = Math.trunc(Number(castOption?.damageBonus) || 0);
 
-  // Reached break dice of the base die are base damage: while a multiplier applies they join (and are multiplied
-  // with) the base part. Without one they stay separate rows, which total the same dice.
+  // Reached break dice of the base die are base damage: while a multiplier or a cast option's damage change applies they
+  // join (and are multiplied with) the base part. Without one they stay separate rows, which total the same dice.
   const mergedBreakKeys = new Set();
   if (baseCount > 0 && baseSides > 0) {
     for (const t of resolvedBreaks.reachedTiers) {
       const dm = String(t.tier.damageDice || '').replace(/^\+/, '').trim().match(/^(\d+)d(\d+)$/i);
-      if (baseMult > 1 && dm && parseInt(dm[2], 10) === baseSides) {
+      if ((baseMult > 1 || optionBonus !== 0) && dm && parseInt(dm[2], 10) === baseSides) {
         baseCount += parseInt(dm[1], 10);
         mergedBreakKeys.add(t.key);
       }
@@ -252,7 +262,7 @@ export function getSpellDamageParts(actor, spellItem, options = {}) {
       dice: `${baseCount * baseMult}d${baseSides}`,
       stat: statKey,
       statMod,
-      value: 0,
+      value: optionBonus,
       baseDice: true,
       source: `${spellItem.name} (Base)`
     });
@@ -288,6 +298,10 @@ export function getSpellDamageParts(actor, spellItem, options = {}) {
       }
     }
   }
+  extraSpellRankDice += Math.max(0, Math.floor(Number(castOption?.rankDamageDice) || 0));
+  // A round-end Rank die (12.19) leaves the hit's grants and rolls as a part of its own that the card keeps out of the total
+  const roundEndDice = options.splitRoundEnd === true ? Math.min(extraSpellRankDice, resolvedBreaks.roundEndRankDamageDice) : 0;
+  extraSpellRankDice -= roundEndDice;
 
   // 3. Rank Damage Die
   const rankDie = getGrantedRankDamageDie(rank, extraSpellRankDice);
@@ -301,6 +315,19 @@ export function getSpellDamageParts(actor, spellItem, options = {}) {
       statMod: 0,
       value: rankDie.value || 0,
       source: `Rank ${rank} Damage Die`
+    });
+  }
+  const roundEndDie = getGrantedRankDamageDie(rank, roundEndDice);
+  if (roundEndDie.dice || roundEndDie.value) {
+    parts.push({
+      id: `spell-rank-die-round-end-${spellItem.id || 'part'}`,
+      type: primaryType,
+      dice: roundEndDie.dice || '',
+      stat: '',
+      statMod: 0,
+      value: roundEndDie.value || 0,
+      roundEnd: true,
+      source: `Rank ${rank} Damage Die (round end)`
     });
   }
 
@@ -354,6 +381,9 @@ export async function rollSpell(actor, spellItem, action = 'cast', options = {})
 
   const toggled = toggleOffSpell(actor, spellItem);
   if (toggled) return toggled;
+  // Cast options (12.19): chosen before the gates, so closing the dialog spends no activation use
+  opts = await resolveCastOption(actor, spellItem, opts);
+  if (!opts) return null;
   const gates = await gateSpellCast(actor, spellItem, opts);
   if (!gates) return null;
 
@@ -378,19 +408,26 @@ export async function rollSpell(actor, spellItem, action = 'cast', options = {})
   // The cast card offers its conditions only when it offers no attack (the hit card offers them otherwise)
   const conditionEffects = cast.offersAttack ? [] : (cast.conditionTags ?? []).map((ref) => ({ kind: 'debuffs', ref }));
   const summaryHtml = await cardSummary(spellItem, omit, { actor, effects: conditionEffects });
+  // The contest block of a non-attack spell, read here like the summary (the hit card carries an attack spell's)
+  const castContest = cast.offersAttack ? null : getContestData(actor, spellItem, opts);
+  const contestHtml = castContest ? await contestBlockHtml(actor, spellItem, castContest, castContest.dc, cast.contestTargets) : '';
   // The buffs this spell applies: a block per row in force, on every cast card (an attack spell included)
   const buffBlocks = await buffApplyBlocks(actor, spellItem, { rank: Math.max(actingRank(spellItem), 1) });
   cast.buffBlocks = { flags: buffBlocks.flags };
   recordSpellCast(actor, spellItem, cost, healInfo);
 
-  const { content, contestData } = spellCastCard(actor, spellItem, opts, cast, summaryHtml);
+  const { content, contestData } = spellCastCard(actor, spellItem, opts, cast, summaryHtml, contestHtml);
   // A spell whose text calls for a Spell Check against a target makes it at the cast (an attack spell's Check is its attack roll)
   if (contestData?.hasContest && !cast.offersAttack && castTakesMark(spellItem, opts)) await actor.markSkillUsed(spellItem, { reason: 'spell-check' });
   const castMessage = await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     content: content + buffBlocks.html,
+    // A rolled heal rides on the cast message so the dice show and reach the roll log
+    ...(healInfo?.roll ? { rolls: serialisedRolls([healInfo.roll]) } : {}),
     flags: spellCastFlags(actor, spellItem, opts, cast, contestData)
   }, cardMessageOptions(actor));
+  // A break that carries a short rest's benefits (Heal Self, Rank 15): after the cast's own update, so its Mana and hp stand
+  if (healInfo?.restBenefit) await actor.rest('short', { advanceClock: false, interactive: false });
   await relayPendingSpellConditions(castMessage, spellItem, cast.pendingConditions, cast.appliedConditionTargets, 'appliedTargets');
   await fireUseTriggers(actor, spellItem, { options: opts });
   return castMessage;

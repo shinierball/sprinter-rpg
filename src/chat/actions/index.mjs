@@ -8,11 +8,11 @@ import { handleRollSpellDamage, handleRollItemDamage } from './roll-damage.mjs';
 import { handleRollSpellAttack } from './roll-spell-attack.mjs';
 import { handleRollEvade } from './roll-evade.mjs';
 import { handleTriggerInterrupt, handleRetargetInterrupter } from './interrupts.mjs';
-import { handleApplyHealing, handleApplyMana, handleApplyHoT } from './restore.mjs';
+import { handleApplyHealing, handleApplyMana, handleApplyHoT, handleApplyManaOverTime } from './restore.mjs';
 import { handleApplyBuff } from './apply-buff.mjs';
 import { handleApplyItemBuff, handleRemoveItemBuff } from './apply-item-buff.mjs';
 import { handleApplyCondition } from './apply-condition.mjs';
-import { handleChangeVictim, handleRevertTransformation, handleRevealSecret, handleKeepSecret, handleChangeSecret } from './transformation.mjs';
+import { handleChangeVictim, handleSwitchForm, handleRevertTransformation, handleRevealSecret, handleLandUnknownSecret, handleKeepSecret, handleChangeSecret } from './transformation.mjs';
 import { handleCleanseDebuff, handleMendInjury, handleCureDebuff } from './cure.mjs';
 import { handleGrantSkillRank, handleGrantStat } from './grant-progression.mjs';
 import { handleDrawTable } from './draw-table.mjs';
@@ -26,8 +26,10 @@ import { handleApplyAiFavorTally } from './ai-favor-tally.mjs';
 import { handleRollMobLoot, handleHandOutBossLoot } from './fight-loot.mjs';
 import { handleApplyEvadeInjury } from './evade-injuries.mjs';
 import { handleGrindMapFind } from './grind-map-find.mjs';
+import { handleForcedMove } from './forced-move.mjs';
 import { handleGrindFloorTime } from './grind-floor-time.mjs';
 import { handleFloorCollapseOffer } from './floor-collapse-offer.mjs';
+import { handleTradeInterestPay } from './trade-interest.mjs';
 import { handleUseAssist, handleApplyAssist, handleResolveCalledPlay } from './use-assist.mjs';
 import { handleCameraPickRow, handleCameraAward, handleCameraChoice, handleCameraWithheld } from './cameras.mjs';
 import { handleContestRoll, handleContestDrop, handleContestPropose } from './contest.mjs';
@@ -44,7 +46,7 @@ import { handleChoosePetRole } from './pet-role.mjs';
 import { handlePatronTransfer, handlePatronDeath, handlePatronEndDeity } from './patron-endings.mjs';
 import { handlePatronGig } from './patron-gig.mjs';
 import { handlePatronAudition, handlePatronPopularity, handlePatronSteady } from './patron-audition.mjs';
-import { handleCheckOffer, handleApplyCheckReroll } from './check-offers.mjs';
+import { handleCheckOffer, handleApplyCheckReroll, handleCheckOutcomeEffect } from './check-offers.mjs';
 import { handleAfterKillCheck } from './after-kill-check.mjs';
 import { handleSetDifficulty, handleAskOpposed, handleAskEscalating, handleClearDifficulty } from './check-difficulty.mjs';
 import { handleScatterDie } from './scatter-die.mjs';
@@ -52,18 +54,27 @@ import { handleReloadWeapon } from './reload-weapon.mjs';
 import { handleExtraAttack } from './extra-attack.mjs';
 import { handlePopularityChecklistUndo } from './popularity-checklist.mjs';
 import { handlePopularityChecklistOpen } from './popularity-checklist-open.mjs';
+import { handleMerchantTradeOpen } from './merchant-trade-open.mjs';
 import { handleFanBoxAlertAward, handleFanBoxAlertDismiss } from './fan-box-alert.mjs';
 import { handleHitVehicle, handleVehicleEvade } from './vehicle-combat.mjs';
 import { handlePetThrown } from './pet-thrown.mjs';
+import { handleObstacleButton } from './obstacle.mjs';
 import { handleGiveBackControl } from './give-back-control.mjs';
 import { handleNpcTable } from './npc-table.mjs';
 import { handleShowDefinition } from './show-definition.mjs';
+import { handleHungerCheck, handleHungerApply, handleThirstApply, handleAte, handleDrank } from './hunger-thirst.mjs';
 
 export const CHAT_ACTIONS = Object.freeze({
   crawlerShowDefinition: handleShowDefinition,
+  crawlerHungerCheck: handleHungerCheck,
+  crawlerHungerApply: handleHungerApply,
+  crawlerThirstApply: handleThirstApply,
+  crawlerAte: handleAte,
+  crawlerDrank: handleDrank,
   crawlerNpcTable: handleNpcTable,
   crawlerGiveBackControl: handleGiveBackControl,
   crawlerPetThrown: handlePetThrown,
+  crawlerObstacleButton: handleObstacleButton,
   crawlerChoosePetRole: handleChoosePetRole,
   crawlerPatronOffer: handlePatronOffer,
   crawlerPatronChoose: handlePatronChoose,
@@ -80,6 +91,7 @@ export const CHAT_ACTIONS = Object.freeze({
   crawlerDeityInfidels: handleDeityInfidels,
   crawlerVehicleChoose: handleVehicleChoose,
   crawlerCheckOffer: handleCheckOffer,
+  crawlerCheckOutcomeEffect: handleCheckOutcomeEffect,
   crawlerApplyCheckReroll: handleApplyCheckReroll,
   crawlerVehicleBoardAnyway: handleVehicleBoardAnyway,
   crawlerVehicleRamDamage: handleVehicleRamDamage,
@@ -97,6 +109,7 @@ export const CHAT_ACTIONS = Object.freeze({
   crawlerApplyHealing: handleApplyHealing,
   crawlerApplyMana: handleApplyMana,
   crawlerApplyHoT: handleApplyHoT,
+  crawlerApplyManaOverTime: handleApplyManaOverTime,
   crawlerApplyBuff: handleApplyBuff,
   crawlerApplyItemBuff: handleApplyItemBuff,
   crawlerRemoveItemBuff: handleRemoveItemBuff,
@@ -105,8 +118,10 @@ export const CHAT_ACTIONS = Object.freeze({
   crawlerMendInjury: handleMendInjury,
   crawlerCureDebuff: handleCureDebuff,
   crawlerChangeVictim: handleChangeVictim,
+  crawlerSwitchForm: handleSwitchForm,
   crawlerRevertTransformation: handleRevertTransformation,
   crawlerRevealSecret: handleRevealSecret,
+  crawlerLandUnknownSecret: handleLandUnknownSecret,
   crawlerKeepSecret: handleKeepSecret,
   crawlerChangeSecret: handleChangeSecret,
   crawlerGrantSkillRank: handleGrantSkillRank,
@@ -134,8 +149,10 @@ export const CHAT_ACTIONS = Object.freeze({
   crawlerApplyEvadeInjury: handleApplyEvadeInjury,
   crawlerHandOutBossLoot: handleHandOutBossLoot,
   crawlerGrindMapFind: handleGrindMapFind,
+  crawlerForcedMove: handleForcedMove,
   crawlerGrindFloorTime: handleGrindFloorTime,
   crawlerFloorCollapseOffer: handleFloorCollapseOffer,
+  crawlerTradeInterestPay: handleTradeInterestPay,
   crawlerPopularityChecklistUndo: handlePopularityChecklistUndo,
   crawlerPopularityChecklistOpen: handlePopularityChecklistOpen,
   crawlerFanBoxAlertAward: handleFanBoxAlertAward,
@@ -155,5 +172,7 @@ export const CHAT_ACTIONS = Object.freeze({
   crawlerHitVehicle: handleHitVehicle,
   crawlerVehicleEvade: handleVehicleEvade,
   // 7.3c: the spec names it without the `crawler` prefix (no core chat-log action has this name)
-  lootBoxWatch: handleLootBoxWatch
+  lootBoxWatch: handleLootBoxWatch,
+  // The merchant's shop card: named without the `crawler` prefix (any user may press it)
+  merchantTradeOpen: handleMerchantTradeOpen
 });

@@ -36,15 +36,16 @@ export function untrainedTrainingAllowance({ floor, unlockFloor, trained = 0 } =
 
 /**
  * Which marked skills a batch run rolls. 'two-hour': Rank 4 or lower. 'floor': Rank 5 or higher.
- * Unmarked and passive skills are never selected.
- * @param {Array<{rank: number, checked: boolean, passive?: boolean}>} skills
+ * Only the mark decides: a marked Passive skill is rolled too (core pp. 180, 184, 190: a Damage Effect, Aiming, Dodge and
+ * Double Tap take the mark although they are Passive); unmarked skills are never selected.
+ * @param {Array<{rank: number, checked: boolean}>} skills
  * @param {'two-hour'|'floor'} mode
  */
 export function selectBatchSkills(skills, mode) {
   if (!Array.isArray(skills)) return [];
   const inBand = mode === 'two-hour' ? (r) => r <= 4 : mode === 'floor' ? (r) => r >= 5 : null;
   if (!inBand) return [];
-  return skills.filter(s => s && s.checked && !s.passive && inBand(int(s.rank)));
+  return skills.filter(s => s && s.checked && inBand(int(s.rank)));
 }
 
 /**

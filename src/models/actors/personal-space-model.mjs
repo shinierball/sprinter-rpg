@@ -5,7 +5,7 @@ import { userOwnsActor } from '../../documents/actor/personal-space-links.mjs';
 import { getSpaceUpgrade, spaceUpgradeItemData } from '../../data/rules/personal-space-rules.mjs';
 import { couponPriceFor, rankPoints, spaceRules, spaceTypeForRank, tableSpacesFor } from '../../data/rules/space-rank-rules.mjs';
 import { isCraftingTable } from '../../documents/actor/crafting-tables.mjs';
-import { withRuleBreak } from '../../utils/rule-break.mjs';
+import { confirmRuleBreak, ruleBreakUpdate, withRuleBreak } from '../../utils/rule-break.mjs';
 
 /**
  * TypeDataModel for Personal Spaces in Sprinter RPG.
@@ -298,6 +298,14 @@ export class PersonalSpaceDataModel extends (globalThis.foundry?.abstract?.TypeD
     return worldActors.filter(a => a.type === 'npc' && a.system?.details?.housedSpaceId === this.actor.id);
   }
 
+  /** Retainers housed here and the beds there are: `{ housed, capacity }`. */
+  get barracksOccupancy() {
+    return {
+      housed: this.getHousedMercenaries().length + this.getHousedNpcs().length,
+      capacity: Number(this.effectiveMercenaryCapacity ?? this.mercenaryCapacity) || 0
+    };
+  }
+
   /**
    * Houses a mercenary in this safe space's barracks between levels.
    * @param {Actor|string} mercenary
@@ -343,6 +351,19 @@ export class PersonalSpaceDataModel extends (globalThis.foundry?.abstract?.TypeD
     const actor = typeof target === 'string' ? resolveActor(target) : target;
     if (!actor || (mode === 'house' && actor.type !== type)) return false;
     const payload = { spaceUuid: this.actor.uuid, actorUuid: actor.uuid, mode };
+    if (mode === 'house') {
+      const { housed, capacity } = this.barracksOccupancy;
+      if (housed >= capacity) {
+        const asked = await confirmRuleBreak({
+          title: 'Housing Past the Beds',
+          message: capacity > 0
+            ? `Every bed is taken (${housed}/${capacity}). House ${actor.name} anyway as a Rule Break?`
+            : `This space has no barracks. House ${actor.name} anyway as a Rule Break?`
+        });
+        if (!asked.confirmed) return false;
+        payload.ruleBreak = true;
+      }
+    }
     const user = globalThis.game?.user;
     const direct = Boolean(user?.isGM || userOwnsActor(actor, user));
     const reply = await requestRelay(RELAY_ACTION_BARRACKS_HOUSING, payload, { direct });
@@ -367,10 +388,10 @@ function reportHousing(result) {
 
 /**
  * Recompute and perform one housing change from uuids. Runs on the GM client or locally for the housed
- * actor's owner. Capacity is a soft limit reported to the caller; it is never enforced past the warning.
+ * actor's owner. Capacity is refused unless the caller already confirmed a Rule Break (`ruleBreak`), which is then stamped on the housed actor.
  * @returns {Promise<{ ok: boolean, reason?: string }>}
  */
-async function applyHousing({ spaceUuid, actorUuid, mode }) {
+async function applyHousing({ spaceUuid, actorUuid, mode, ruleBreak }) {
   const space = resolveActorByUuid(spaceUuid);
   const actor = resolveActorByUuid(actorUuid);
   if (space?.type !== 'personal_space' || !HOUSEABLE_TYPES.includes(actor?.type)) return { ok: false, reason: 'invalid' };
@@ -378,10 +399,14 @@ async function applyHousing({ spaceUuid, actorUuid, mode }) {
     const model = space.system;
     const housed = model.getHousedMercenaries().length + model.getHousedNpcs().length;
     const capacity = Number(model.effectiveMercenaryCapacity ?? model.mercenaryCapacity) || 0;
-    if (housed >= capacity) return { ok: false, reason: 'capacity' };
-    await actor.update(actor.type === 'mercenary'
-      ? { 'system.details.housedSpaceId': space.id, 'system.details.housingStatus': 'barracks' }
-      : { 'system.details.housedSpaceId': space.id });
+    const past = housed >= capacity;
+    if (past && ruleBreak !== true) return { ok: false, reason: 'capacity' };
+    await actor.update({
+      ...(actor.type === 'mercenary'
+        ? { 'system.details.housedSpaceId': space.id, 'system.details.housingStatus': 'barracks' }
+        : { 'system.details.housedSpaceId': space.id }),
+      ...(past ? ruleBreakUpdate('Housed past the barracks beds') : {})
+    });
     // The write is dropped when the actor's schema lacks the field; never report that as success.
     if (actor.system?.details?.housedSpaceId !== space.id) return { ok: false, reason: 'not-persisted' };
     return { ok: true };

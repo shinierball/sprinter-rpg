@@ -25,7 +25,7 @@ export const WORLD_COLLECTION_NAMES = Object.freeze([
 ]);
 
 /** Document names that exist only inside another document. */
-const EMBEDDED_ONLY_NAMES = ['ActiveEffect', 'Token', 'Combatant', 'JournalEntryPage', 'TableResult'];
+const EMBEDDED_ONLY_NAMES = ['ActiveEffect', 'Token', 'Combatant', 'JournalEntryPage', 'TableResult', 'Region', 'RegionBehavior'];
 
 const DOCUMENT_NAMES = new Set([...WORLD_COLLECTION_NAMES, ...EMBEDDED_ONLY_NAMES]);
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;

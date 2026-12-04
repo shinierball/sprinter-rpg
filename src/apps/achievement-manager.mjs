@@ -9,6 +9,7 @@ import { unifiedCatalogSync } from '../content/unified-catalog.mjs';
 import { COG_ACHIEVEMENT_TIERS } from '../data/rules/achievement-tiers.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { awardAchievement } from '../documents/actor/achievement-award.mjs';
+import { refuseGmOnlyItem } from '../documents/actor/gm-only-items.mjs';
 
 const TPL = `${SYSTEM_PATH}/templates/apps/achievement-manager`;
 
@@ -71,6 +72,7 @@ export class COGAchievementManagerApp extends COGToolApp {
    */
   async _prepareContext(options = {}) {
     const context = await super._prepareContext(options);
+    context.isGM = Boolean(globalThis.game?.user?.isGM);
 
     const crawlers = this.getPartyCrawlers();
     const currentActor = this.actor;
@@ -182,7 +184,9 @@ export class COGAchievementManagerApp extends COGToolApp {
         favor: achData.system?.favor,
         xp: achData.system?.xp,
         description: achData.system?.description,
-        rewardBoxes: achData.system?.rewardBoxes
+        rewardBoxes: achData.system?.rewardBoxes,
+        identifier: achData.system?.identifier,
+        category: achData.system?.category
       }
     });
     if (!result || result.declined) return null;
@@ -251,7 +255,8 @@ export class COGAchievementManagerApp extends COGToolApp {
     if (!actor) return;
 
     const item = actor.items.get(itemId);
-    if (item) await item.delete();
+    if (!item || refuseGmOnlyItem(item)) return;
+    await item.delete();
     await this.render();
   }
 }

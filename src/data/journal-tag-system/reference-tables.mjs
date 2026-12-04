@@ -30,7 +30,10 @@ export const NAMESPACE_GUIDE = Object.freeze({
   weaponGroup: { group: 'item' },
   weaponProp: { group: 'item' },
   wield: { group: 'item' },
+  wielding: { group: 'item' },
   ammo: { group: 'item' },
+  natural: { group: 'item' },
+  lootbox: { group: 'item' },
   skillGroup: { group: 'item' },
   technique: { group: 'item' },
   rule: { group: 'item' },
@@ -57,11 +60,16 @@ export const NAMESPACE_GUIDE = Object.freeze({
   vehicle: { group: 'item' },
   pet: { group: 'item' },
   item: { group: 'item' },
+  container: { group: 'item' },
+  trap: { group: 'item' },
+  lock: { group: 'item' },
   custom: { group: 'item' },
   // Carried by actors
   species: { group: 'actor' },
   mob: { group: 'actor' },
   creature: { group: 'actor' },
+  mark: { group: 'actor' },
+  faction: { group: 'actor' },
   // Derived only
   id: { group: 'derived' },
   condition: { group: 'derived' },
@@ -96,6 +104,9 @@ function guideReader(ns) {
     case 'weaponProp': return 'Handling traits such as reach and thrown; range checks.';
     case 'wield': return 'One-handed or two-handed. Derived for weapons; a flexible two-hander is rewritten at roll time.';
     case 'ammo': return 'Typed on an ammunition stack; a weapon or Skill names the kinds it takes in its ammunition query, and each Attack spends units from an owned stack that matches.';
+    case 'natural': return 'Typed on an item (and on its rank breaks): natural.fail.<n> makes a natural 1 to n a Critical Fail, natural.hit.<n> makes a natural n to 20 a Critical Hit, on the rolls of the item that carries it.';
+    case 'wielding': return 'Never typed: self.wielding.<weapon tag> is derived from the weapons a crawler has equipped, so a row conditioned on it (a weapon Skill\'s Evade) counts only while a weapon of that type is in hand.';
+    case 'lootbox': return 'A loot box kind, picked on an achievement reward row, a loot box item or a held box: the box is named "<Tier> <Kind> Box" and never stacks with another kind.';
     case 'skillGroup': return 'Skill pickers and lists (the contest tracker lists movement skills first); the animal-skill lockout.';
     case 'technique': return 'Names the skill a combat technique targets.';
     case 'rule': return 'Rule tags carry rows and flags the engine reads, or a named engine rule reads them.';
@@ -126,6 +137,8 @@ function guideReader(ns) {
     case 'species': return 'A crawler\'s origin at induction; the crawler creator and the animal-skill lockout read it.';
     case 'mob': return 'Mob and boss classification: boss tier, unique, summoned, minion (page 16).';
     case 'creature': return 'What a creature is. Per-target rows test it as <code>subject.creature.&lt;x&gt;</code>; owners may edit it on their own sheet.';
+    case 'mark': return 'Derived on a crawler or an NPC from what it stores: <code>mark.player_killer</code> (a skull), <code>mark.champion_killer</code> (a skull for a Top Ten crawler), <code>mark.boss_slayer</code> (a boss star) and <code>mark.top_ten</code> (a place on the Top Ten). <code>mark.extinction.&lt;group&gt;</code> is a sigil on gear; the book gives it no effect. Rows test them as <code>subject.mark.&lt;x&gt;</code>.';
+    case 'faction': return '<code>faction.&lt;id&gt;</code>: a group that is not a Race, such as an empire, typed on a mob or an NPC. Descriptive.';
     case 'id': return 'The identity tag of an item, <code>id.&lt;type&gt;.&lt;identifier&gt;</code>. Grants, queries and rows use it to name one item.';
     case 'condition': return 'Comes from a debuff\'s identifier, and from the debuffs an attack can inflict. Rows test <code>self.condition.&lt;x&gt;</code>.';
     case 'resource': return 'Mana, Health Bars and temporary bars on healing and restoring items; <code>resource.health_N</code> on an actor that is hurt (page 14).';

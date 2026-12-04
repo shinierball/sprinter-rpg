@@ -1,0 +1,6 @@
+{{!-- The absorb-element select of an area or aura block. Hash: base (the input name prefix). Context: areaShapeView.absorbElementOptions. --}}
+<select class="cog-field-input" name="{{base}}.absorbElement">
+  {{#each areaShapeView.absorbElementOptions}}
+  <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+  {{/each}}
+</select>

@@ -20,7 +20,7 @@ import {
 import { stampCompendiumLink } from './compendium-sync.mjs';
 import { startingRecordsOf, startingRecordsUpdate, planStartingItemsSync, startingEntriesOf, recordFor } from './starting-items.mjs';
 import { detectStatPools, evaluateStatPool, defaultPoolAllocation } from '../utils/character/stat-pool.mjs';
-import { raceClassFloorBreak, isRaceClassLocked } from '../utils/character/race-class-floor.mjs';
+import { raceClassFloorBreak } from '../utils/character/race-class-floor.mjs';
 import { checkRequirements } from '../utils/character/requirements.mjs';
 import { isSameOwnedEntry } from '../utils/character/owned-entry.mjs';
 import { setPath } from '../utils/set-path.mjs';
@@ -287,7 +287,8 @@ export function planRaceClassKind(view, kind, def, selections = {}, ctx = {}) {
   const applied = { skill: [], spell: [] };
   // Race and Class are chosen under a Skill Rank limit of 10: a skill gain stops there and the rest is wasted, unless
   // the limit's Rule Break is confirmed. A rank already past the limit (an earlier Rule Break) is kept, not cut.
-  const selecting = isRaceClassLocked(view, ctx.worldFloor ?? 0);
+  // Core p. 128: the limit belongs to the selection itself, whatever floor it happens on.
+  const selecting = view?.type === 'crawler';
   const rankLimited = selecting && !confirmedKeys.has(raceClassBreakKey(kind, 'rankLimit'));
   const wasted = [];
   const overLimit = [];

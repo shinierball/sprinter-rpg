@@ -116,8 +116,6 @@ export const COG_POINT_BUILD_ENTRIES = [
       { id: 'mod_dr_buff_1', name: '+1 DR Buff', tier: 'moderate', cost: 2, drBonus: 1, category: 'Defense' },
       { id: 'minor_safe_room', name: 'Complimentary Safe Room Lodging', tier: 'minor', cost: 1, category: 'Utility' }
     ],
-    selectedDetriments: [
-      { id: 'det_minor_stat_penalties', name: 'Stat Penalties (-2 Stats)', tier: 'minor', extraPoints: 1 }
-    ]
+    selectedDetriments: []
   }
 ];

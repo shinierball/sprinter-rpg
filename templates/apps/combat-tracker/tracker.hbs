@@ -64,7 +64,7 @@
                     <div class="cog-combatant-hp-row flexrow">
                       {{#if turn.zeroHealth}}<span class="{{turn.zeroHealth.cssClass}}" data-tooltip-text="{{turn.zeroHealth.title}}">{{turn.zeroHealth.label}}</span>{{/if}}
                       <span class="cog-hp-threshold-badge health-{{turn.healthThreshold.status}}" data-tooltip-text="Health Threshold: {{turn.healthThreshold.label}}">
-                        HP: {{turn.hpValue}}/{{turn.hpMax}}
+                        {{#if turn.hpMasked}}HP:{{else}}HP: {{turn.hpValue}}/{{turn.hpMax}}{{/if}}
                         <span class="cog-hp-badge-pill">({{turn.healthThreshold.pct}}%)</span>
                       </span>
 
@@ -84,12 +84,18 @@
                       </span>
 
                       <!-- Interrupt Status Pill -->
+                      {{#if turn.showInterruptControls}}
                       <button type="button" class="cog-interrupt-badge-btn {{#if turn.interruptReady}}interrupt-ready{{else}}interrupt-spent{{/if}}"
                                 data-action="openInterruptDrawer" data-popover-trigger
                               data-combatant-id="{{turn.id}}"
                               data-tooltip-text="{{#if turn.interruptReady}}Interrupt Ready: Click to trigger Quick Interrupt{{else}}Action Budget Depleted: Click to view Free Perks / Interrupt Options{{/if}}">
                         <i class="fa-solid fa-bolt"></i> {{#if turn.interruptReady}}INTERRUPT READY{{else}}INTERRUPT SPENT{{/if}}
                       </button>
+                      {{else}}
+                      <span class="cog-interrupt-badge-btn is-inert {{#if turn.interruptReady}}interrupt-ready{{else}}interrupt-spent{{/if}}" data-combatant-id="{{turn.id}}">
+                        <i class="fa-solid fa-bolt"></i> {{#if turn.interruptReady}}INTERRUPT READY{{else}}INTERRUPT SPENT{{/if}}
+                      </span>
+                      {{/if}}
                     </div>
                   </div>
                 </div>
@@ -145,9 +151,11 @@
                   </div>
 
                   <!-- Quick Interrupt Button -->
+                  {{#if turn.showInterruptControls}}
                   <button type="button" class="cog-open-interrupt-drawer-btn" data-action="openInterruptDrawer" data-popover-trigger data-combatant-id="{{turn.id}}" data-tooltip="Trigger Quick Interrupt">
                     <i class="fa-solid fa-bolt cog-text-warning"></i> INTERRUPT
                   </button>
+                  {{/if}}
 
                   <!-- AI Favor Bonus Action Button for Crawlers -->
                   {{#if turn.canSpendAIFavor}}
@@ -247,6 +255,7 @@
                   </div>
                 </div>
 
+                {{#if turn.showInterruptControls}}
                 <!-- Quick Interrupt Drawer -->
                 <div class="cog-interrupt-drawer" data-combatant-id="{{turn.id}}" style="display: none;">
                   <div class="cog-drawer-header flexrow">
@@ -292,6 +301,7 @@
                     {{/if}}
                   </div>
                 </div>
+                {{/if}}
 
               </li>
             {{/each}}

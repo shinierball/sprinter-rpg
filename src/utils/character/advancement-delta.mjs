@@ -37,6 +37,25 @@ export function levelGainDelta(details, n) {
 }
 
 /**
+ * What taking back `levels` Levels and the `points` Stat points they banked changes: the Level down (never below 1)
+ * and the pending pool down (never below 0; a point already spent stays spent). Nothing is recomputed from XP.
+ * @param {{ level?: *, pendingStatPoints?: * }} details the actor's `system.details`
+ * @param {number} levels Levels to take back
+ * @param {number} points Stat points those Levels banked
+ * @returns {{ levelsTaken: number, newLevel: number, update: Object<string, number> }} `update` is empty when nothing changes
+ */
+export function levelLossDelta(details, levels, points) {
+  const level = Math.max(1, wholeNumber(details?.level, 1) || 1);
+  const pending = Math.max(0, wholeNumber(details?.pendingStatPoints));
+  const levelsTaken = Math.min(Math.max(0, wholeNumber(levels)), level - 1);
+  const pointsTaken = Math.min(Math.max(0, wholeNumber(points)), pending);
+  const update = {};
+  if (levelsTaken) update['system.details.level'] = level - levelsTaken;
+  if (pointsTaken) update['system.details.pendingStatPoints'] = pending - pointsTaken;
+  return { levelsTaken, newLevel: level - levelsTaken, update };
+}
+
+/**
  * What spending Stat points changes: Unenhanced scores (and the stored score) up by the points, the pending pool down.
  * The allocation is sanitised: unknown stats, non-numeric and non-positive values are ignored, fractions truncated.
  * @param {Object<string, {unenhanced?: *, value?: *}>} abilities the actor's `system.abilities`

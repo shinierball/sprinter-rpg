@@ -5,6 +5,7 @@
  */
 import { AS_TRIGGER_TYPES, asTriggerCount, asTriggerRowsOf } from '../../utils/roll/amazing-success.mjs';
 import { identifierOptions } from '../../utils/ui/identifier-options.mjs';
+import { isWeaponGear } from '../../utils/gear/wield-mode.mjs';
 import { isRankedItem } from '../../utils/document-types.mjs';
 import { toArray } from './util.mjs';
 
@@ -34,6 +35,8 @@ export function buildAsTriggerContext(context) {
   const rows = asTriggerRowsOf(item).map((row) => ({ label: row.label || loc('COG.AmazingSuccess.Editor.DamageRow'), summary: rowSummary(row) }));
   const count = asTriggerCount(item);
   context.asTriggers = asTriggerView(entries, rows, count);
+  // The Coat with poison button: an owned weapon on an editable sheet.
+  context.asTriggers.canCoat = context.editable !== false && item?.type === 'gear' && Boolean(item.actor) && isWeaponGear(item);
   return context.asTriggers;
 }
 
@@ -56,6 +59,8 @@ function buildAsTriggerEntries(triggers, availableDebuffs) {
       labelName: `system.asTriggers.${index}.label`,
       minRankName: `system.asTriggers.${index}.minRank`,
       minRank: Math.max(0, Math.trunc(Number(trigger.minRank)) || 0),
+      roundDamageBonusName: `system.asTriggers.${index}.roundDamageBonus`,
+      roundDamageBonus: Math.max(0, Math.trunc(Number(trigger.roundDamageBonus)) || 0),
       type,
       isDebuff: type === 'debuff',
       isNarrative: type === 'narrative',

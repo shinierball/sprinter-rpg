@@ -8,6 +8,25 @@
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 
 /**
+ * Whether a query names at least one tag. An empty query (`{}`, `{ any: [] }`, `''`, `[]`) names nothing, and a caller
+ * that wants "the things this query finds" must treat it as finding nothing, never everything.
+ * @param {*} query a string, an array (all of), or an `{ all, any, none }` object
+ * @returns {boolean}
+ */
+export function isNonEmptyTagQuery(query) {
+  if (!query) return false;
+  if (typeof query === 'string') return query.trim().length > 0;
+  if (Array.isArray(query)) return query.length > 0;
+  if (typeof query === 'object') {
+    const all = Array.isArray(query.all) ? query.all : [];
+    const any = Array.isArray(query.any) ? query.any : [];
+    const none = Array.isArray(query.none) ? query.none : [];
+    return all.length > 0 || any.length > 0 || none.length > 0;
+  }
+  return false;
+}
+
+/**
  * Normalize an input into a clean, deduplicated array of tag IDs.
  * Accepts arrays, Sets, or comma-separated strings.
  * @param {Array<string>|Set<string>|string|null} input
@@ -83,7 +102,7 @@ export function matchesTagQuery(tagContainer, query) {
     // Check 'all' condition
     if (all && all.length > 0) {
       for (const t of all) {
-        if (!tagSet.has(t.trim())) return false;
+        if (typeof t !== 'string' || !tagSet.has(t.trim())) return false;
       }
     }
 
@@ -91,7 +110,7 @@ export function matchesTagQuery(tagContainer, query) {
     if (any && any.length > 0) {
       let matchedAny = false;
       for (const t of any) {
-        if (tagSet.has(t.trim())) {
+        if (typeof t === 'string' && tagSet.has(t.trim())) {
           matchedAny = true;
           break;
         }
@@ -102,7 +121,7 @@ export function matchesTagQuery(tagContainer, query) {
     // Check 'none' condition
     if (none && none.length > 0) {
       for (const t of none) {
-        if (tagSet.has(t.trim())) return false;
+        if (typeof t === 'string' && tagSet.has(t.trim())) return false;
       }
     }
 

@@ -3,6 +3,8 @@
  */
 
 import { isRankedItem } from '../document-types.mjs';
+import './migrate-rank-breaks-any-rank.mjs';
+import { castOptionLabel } from './cast-option-label.mjs';
 import { TUTORIAL_UPGRADE_LIMIT, tutorialUpgradesLocked } from './rank-limits.mjs';
 
 /**
@@ -10,15 +12,18 @@ import { TUTORIAL_UPGRADE_LIMIT, tutorialUpgradesLocked } from './rank-limits.mj
  * Falls back to the legacy upgrade text only when the structured break yields nothing.
  * @param {object} [rb] Structured rank break (`system.rankBreaks.rankN`).
  * @param {string} [legacy] Legacy upgrade text (`system.upgrades.rankN`).
- * @param {{ labelOf?: (ref: string) => string }} [options] `labelOf` names a referenced debuff or condition (an id such
- *   as `stage-fright` or `condition.poisoned`); without it the raw reference is shown.
+ * @param {{ labelOf?: (ref: string) => string, multiplierText?: (n: number) => string, durationText?: (n: number) => string }} [options]
+ *   `labelOf` names a referenced debuff or condition (an id such as `stage-fright` or `condition.poisoned`); without it
+ *   the raw reference is shown. `multiplierText` words a total-damage multiplier and `durationText` a duration bonus
+ *   (the describer passes its language-file wording and the item's duration unit).
  * @returns {string}
  */
-export function formatRankBreak(rb, legacy, { labelOf = (ref) => ref } = {}) {
+export function formatRankBreak(rb, legacy, { labelOf = (ref) => ref, multiplierText = (n) => `×${n} total damage`, durationText = (n) => `+${n} Duration` } = {}) {
   const parts = [];
   if (rb) {
     if (rb.damageDice) parts.push(`+${rb.damageDice.replace(/^\+/, '')} Dmg`);
-    if (rb.rankDamageDice && Number(rb.rankDamageDice) > 0) parts.push(`+${rb.rankDamageDice} Rank ${Number(rb.rankDamageDice) === 1 ? 'Die' : 'Dice'}${rb.rankDiceSource === 'self' ? ' (own Rank)' : ''}`);
+    if (rb.rankDamageDice && Number(rb.rankDamageDice) > 0) parts.push(`+${rb.rankDamageDice} Rank ${Number(rb.rankDamageDice) === 1 ? 'Die' : 'Dice'}${rb.rankDiceSource === 'self' ? ' (own Rank)' : ''}${rb.rankDamageTiming === 'roundEnd' ? ' (round end)' : ''}`);
+    if (Array.isArray(rb.castOptions)) for (const o of rb.castOptions) if (o?.id) parts.push(`Cast option: ${castOptionLabel(o, labelOf)}`);
     if (rb.buffsResistances) parts.push(`Buff/Resist: ${rb.buffsResistances}`);
     if (rb.debuff) parts.push(`${rb.debuffOn === 'crit' ? 'Debuff on a critical hit' : 'Debuff'}: [${labelOf(rb.debuff)}]`);
     if (rb.contest?.dcBonus && Number(rb.contest.dcBonus) > 0) parts.push(`+${rb.contest.dcBonus} Contest DC`);
@@ -26,15 +31,18 @@ export function formatRankBreak(rb, legacy, { labelOf = (ref) => ref } = {}) {
     if (rb.toHitBonus && Number(rb.toHitBonus) > 0) parts.push(`+${rb.toHitBonus} To-Hit`);
     if (rb.checkBonus && Number(rb.checkBonus) > 0) parts.push(`+${rb.checkBonus} Check`);
     if (rb.baseDiceMultiplier && Number(rb.baseDiceMultiplier) > 1) parts.push(`Base Dice ×${rb.baseDiceMultiplier}`);
+    if (rb.damageMultiplier && Number(rb.damageMultiplier) > 1) parts.push(multiplierText(Number(rb.damageMultiplier)));
     if (rb.healing?.barsBonus && Number(rb.healing.barsBonus) > 0) parts.push(`+${rb.healing.barsBonus} Healing Bar${Number(rb.healing.barsBonus) === 1 ? '' : 's'}`);
+    if (typeof rb.healing?.barsFormula === 'string' && rb.healing.barsFormula.trim()) parts.push(`Heal becomes ${rb.healing.barsFormula.trim()}`);
     if (rb.healing?.cleanseDebuff) parts.push(`Cleanse: [${labelOf(rb.healing.cleanseDebuff)}]`);
+    if (rb.healing?.restBenefit === 'short') parts.push('Short rest benefits after a self heal');
     if (rb.area?.radiusBonus && Number(rb.area.radiusBonus) > 0) parts.push(`+${rb.area.radiusBonus}ft Radius`);
     if (rb.area?.lineLengthBonus && Number(rb.area.lineLengthBonus) > 0) parts.push(`+${rb.area.lineLengthBonus}ft Line Length`);
     if (rb.area?.lineWidthBonus && Number(rb.area.lineWidthBonus) > 0) parts.push(`+${rb.area.lineWidthBonus}ft Line Width`);
     if (rb.area?.splashBonus && Number(rb.area.splashBonus) > 0) parts.push(`+${rb.area.splashBonus}ft Splash`);
     if (rb.onHit?.healBonus && Number(rb.onHit.healBonus) > 0) parts.push(`+${rb.onHit.healBonus} Life Drain slot${Number(rb.onHit.healBonus) === 1 ? '' : 's'}`);
     if (rb.rangeBonus && Number(rb.rangeBonus) > 0) parts.push(`+${rb.rangeBonus}ft Range`);
-    if (rb.durationBonus && Number(rb.durationBonus) > 0) parts.push(`+${rb.durationBonus} Duration`);
+    if (rb.durationBonus && Number(rb.durationBonus) > 0) parts.push(durationText(Number(rb.durationBonus)));
     if (rb.tempBars?.barsGranted && Number(rb.tempBars.barsGranted) > 0) parts.push(`+${rb.tempBars.barsGranted} Temp Bar${Number(rb.tempBars.barsGranted) === 1 ? '' : 's'}`);
     if (rb.tempBars?.hpPerSlot && Number(rb.tempBars.hpPerSlot) > 0) parts.push(`+${rb.tempBars.hpPerSlot} HP/Slot`);
     if (rb.notes) parts.push(rb.notes);
@@ -46,27 +54,44 @@ export function formatRankBreak(rb, legacy, { labelOf = (ref) => ref } = {}) {
 }
 
 /**
- * Creates the DataModel schema field for a single rank-break tier.
+ * Creates the DataModel schema field for a single rank break (the element of a `rankBreaksField` map).
  * @param {object} fields `foundry.data.fields`
- * @param {number} defaultRank Default threshold rank for this tier (5, 10, 15, or 20)
  * @param {() => object} [extras] extra schema entries for the tier. The spell and skill models pass the timing overrides
  *   (3.12 D8: `cooldown` and `duration`, null = this tier leaves it alone; the highest reached tier with one wins). They
  *   come from the models because base-item-model must not be imported from here (it extends a Foundry class at load).
  * @returns {fields.SchemaField}
  */
-export function rankBreakTierField(fields, defaultRank, extras = () => ({})) {
+export function rankBreakTierField(fields, extras = () => ({})) {
   return new fields.SchemaField({
     ...extras(),
-    rank: new fields.NumberField({ integer: true, min: 1, max: 20, initial: defaultRank }),
+    // The Rank this break comes online at. No default and no maximum: a key never implies a Rank, and a break above 20 is
+    // allowed (the sheet flags it). A break with no Rank is never reached.
+    rank: new fields.NumberField({ integer: true, min: 1, nullable: true, initial: null }),
     critMultiplier: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
     damageDice: new fields.StringField({ initial: '' }),
     damageType: new fields.StringField({ initial: '' }),
     baseDiceCountMod: new fields.StringField({ initial: '' }),
     baseDiceMultiplier: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
+    // Multiplies the whole damage roll ("deals x4 the total damage"); the highest reached break's value applies.
+    damageMultiplier: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
     rankDamageDice: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     // Whose rank sizes the granted Rank damage die: 'attack' = the Attack Skill making the attack (an unnamed grant,
     // "Add 1 Rank damage die"), 'self' = this skill or spell's own rank (a named grant, "1 Rank damage die of its own").
     rankDiceSource: new fields.StringField({ initial: 'attack', choices: ['attack', 'self'] }),
+    // When this break's Rank damage dice land: 'hit' = with the hit, 'roundEnd' = at the end of the round (a spell's card
+    // stamps them on each damaged target; 12.19).
+    rankDamageTiming: new fields.StringField({ initial: 'hit', choices: ['hit', 'roundEnd'] }),
+    // Cast options of a spell (12.19): a choice made at the cast. `manaCost` (null = the spell's own) replaces the base
+    // cost, `damageBonus` and `rankDamageDice` change the damage, `replacesDamage` rolls none and lands `debuffs` instead.
+    castOptions: new fields.ArrayField(new fields.SchemaField({
+      id: new fields.StringField({ required: true, blank: false }),
+      label: new fields.StringField({ initial: '' }),
+      manaCost: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null }),
+      damageBonus: new fields.NumberField({ integer: true, initial: 0 }),
+      rankDamageDice: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
+      replacesDamage: new fields.BooleanField({ initial: false }),
+      debuffs: new fields.ArrayField(new fields.StringField(), { initial: [] })
+    }), { initial: [] }),
     buffsResistances: new fields.StringField({ initial: '' }),
     debuff: new fields.StringField({ initial: '' }),
     debuffOn: new fields.StringField({ initial: 'hit', choices: ['hit', 'crit'] }),
@@ -79,7 +104,11 @@ export function rankBreakTierField(fields, defaultRank, extras = () => ({})) {
     checkBonus: new fields.NumberField({ integer: true, initial: 0 }),
     healing: new fields.SchemaField({
       barsBonus: new fields.NumberField({ integer: true, initial: 0 }),
-      cleanseDebuff: new fields.StringField({ initial: '' })
+      // Replaces the item's heal formula from this Rank ("the heal becomes 1d6"); '' inherits. The highest reached break wins.
+      barsFormula: new fields.StringField({ initial: '' }),
+      cleanseDebuff: new fields.StringField({ initial: '' }),
+      // 'short': after a self heal from this Rank, the caster also gets a short rest's benefits (no hours pass)
+      restBenefit: new fields.StringField({ initial: '', blank: true, choices: ['', 'short'] })
     }),
     contest: new fields.SchemaField({
       dcBonus: new fields.NumberField({ integer: true, initial: 0 }),
@@ -118,17 +147,54 @@ export function rankBreakTierField(fields, defaultRank, extras = () => ({})) {
 }
 
 /**
- * Creates the DataModel schema field for all 4 rank breaks (rank5, rank10, rank15, rank20).
+ * Creates the DataModel schema field for an item's rank breaks: a map from an opaque break id to one break. A break's
+ * Rank is its own `rank`, never read from its id (the ids `rank5`..`rank20` older items store are ids like any other).
  * @param {object} fields `foundry.data.fields`
- * @returns {fields.SchemaField}
+ * @param {() => object} [extras] extra schema entries for each break (see `rankBreakTierField`)
+ * @returns {fields.TypedObjectField}
  */
 export function rankBreaksField(fields, extras = () => ({})) {
-  return new fields.SchemaField({
-    rank5: rankBreakTierField(fields, 5, extras),
-    rank10: rankBreakTierField(fields, 10, extras),
-    rank15: rankBreakTierField(fields, 15, extras),
-    rank20: rankBreakTierField(fields, 20, extras)
-  });
+  return new fields.TypedObjectField(rankBreakTierField(fields, extras), { initial: {} });
+}
+
+/**
+ * Reads the Rank a break comes online at. Ask once per entry point and keep the function. A break's Rank is only its own
+ * `rank` (a break with none is never reached).
+ * @returns {(key: string, tier: object) => number} a whole Rank of 1 or more, or 0 for a break with none
+ */
+export function rankBreakThresholdReader() {
+  return (_key, tier) => {
+    const rank = Math.floor(Number(tier?.rank));
+    return rank >= 1 ? rank : 0;
+  };
+}
+
+/**
+ * Whether a break does anything: one of its fields is set away from the schema default. The four empty breaks a migrated
+ * item may carry (ranks 5, 10, 15, 20 with no effect) have none, so they are not listed and add nothing.
+ * @param {object} [tier] one break
+ * @returns {boolean}
+ */
+export function rankBreakHasEffect(tier) {
+  if (!tier || typeof tier !== 'object') return false;
+  const text = (v) => Boolean(String(v ?? '').trim());
+  const above = (v, floor = 0) => Number(v) > floor;
+  const nonZero = (v) => Number(v) !== 0 && Number.isFinite(Number(v));
+  return text(tier.damageDice) || text(tier.damageType) || text(tier.baseDiceCountMod) || text(tier.buffsResistances)
+    || text(tier.debuff) || text(tier.notes)
+    || above(tier.rankDamageDice) || (Array.isArray(tier.castOptions) && tier.castOptions.some(o => text(o?.id))) || above(tier.critMultiplier, 1) || above(tier.baseDiceMultiplier, 1) || above(tier.damageMultiplier, 1)
+    || tier.isArmorPiercing === true
+    || above(tier.rangeBonus) || above(tier.durationBonus) || nonZero(tier.toHitBonus) || nonZero(tier.checkBonus)
+    || (Array.isArray(tier.tags) && tier.tags.length > 0)
+    || (tier.cooldown != null && typeof tier.cooldown === 'object') || (tier.duration != null && typeof tier.duration === 'object')
+    || nonZero(tier.healing?.barsBonus) || text(tier.healing?.barsFormula) || text(tier.healing?.cleanseDebuff) || text(tier.healing?.restBenefit)
+    || above(tier.contest?.dcBonus) || text(tier.contest?.onFailDebuff)
+    || above(tier.area?.radiusBonus) || above(tier.area?.lineLengthBonus) || above(tier.area?.lineWidthBonus) || above(tier.area?.splashBonus)
+    || above(tier.tempBars?.hpPerSlot) || above(tier.tempBars?.barsGranted)
+    || nonZero(tier.interrupt?.rangeBonus) || above(tier.interrupt?.drBonus) || tier.interrupt?.ignoreDebuffs === true
+    || above(tier.onHit?.healBonus)
+    || above(tier.light?.brightBonus) || above(tier.light?.dimBonus) || tier.light?.leash != null
+    || text(tier.light?.mode) || tier.light?.canDouble === true || tier.light?.canAttach === true;
 }
 
 /** Effective rank used for rank-break gating. No floor: an unranked item reaches no break. */
@@ -139,13 +205,29 @@ export function getItemRank(item) {
 
 /**
  * Rank breaks the item has reached, ascending by threshold.
- * Threshold = Number(rb.rank) || RANK_BREAK_THRESHOLDS[key]; entries with no threshold are skipped.
+ * Threshold = the break's own `rank` (`rankBreakThresholdReader`); a break with none is skipped.
  * @returns {Array<{ key: string, threshold: number, data: object }>}
  */
 export function getReachedRankBreaks(item, rank = getItemRank(item)) {
   return resolveReachedRankBreaks(item, rank).reachedTiers
     .map(({ key, tier, rank: threshold }) => ({ key, threshold, data: tier }))
     .sort((x, y) => x.threshold - y.threshold);
+}
+
+/**
+ * The total-damage multiplier an item's reached breaks give: the highest reached `damageMultiplier` (breaks do not
+ * compound), and the Rank of the lowest break that gives it. No break reached: `{ multiplier: 1, rank: 0 }`.
+ * @param {object} item an item or its `system`
+ * @param {number} [rank] the Rank to judge at
+ * @param {{ owner?: object }} [options] see `resolveReachedRankBreaks`
+ * @returns {{ multiplier: number, rank: number }}
+ */
+export function rankBreakDamageMultiplier(item, rank, options = {}) {
+  const resolved = resolveReachedRankBreaks(item, rank, options);
+  const multiplier = resolved.damageMultiplier > 1 ? resolved.damageMultiplier : 1;
+  if (multiplier === 1) return { multiplier, rank: 0 };
+  const source = resolved.reachedTiers.find(t => Number(t.tier?.damageMultiplier) === multiplier);
+  return { multiplier, rank: source?.rank ?? 0 };
 }
 
 /** The crawler holding an item, or the actor of a bare `system` through its item; null when there is none. */
@@ -171,11 +253,11 @@ export function resolveReachedRankBreaks(itemOrSystem, currentRank, { owner } = 
   // Crawlers p. 22: a Tutorial Floor crawler's Upgrades above Rank 5 wait for the Third Floor (the Rank itself is untouched)
   const holdBack = tutorialUpgradesLocked(owner ?? ownerOf(itemOrSystem));
 
-  // Standard keys fall back to their default threshold; custom keys (attack/gear ObjectField) need an explicit `rank`.
-  const DEFAULT_THRESHOLDS = { rank5: 5, rank10: 10, rank15: 15, rank20: 20 };
+  const thresholdOf = rankBreakThresholdReader();
+  // A break with no effect (a migrated empty one) is neither reached nor listed.
   const TIERS = Object.keys(rb)
-    .map(key => ({ key, defThresh: DEFAULT_THRESHOLDS[key] ?? 0, order: Number(rb[key]?.rank) || DEFAULT_THRESHOLDS[key] || 0 }))
-    .filter(t => t.order > 0 && rb[t.key] && typeof rb[t.key] === 'object')
+    .map(key => ({ key, order: thresholdOf(key, rb[key]) }))
+    .filter(t => t.order > 0 && rb[t.key] && typeof rb[t.key] === 'object' && rankBreakHasEffect(rb[t.key]))
     .sort((x, y) => x.order - y.order);
 
   const result = {
@@ -194,7 +276,9 @@ export function resolveReachedRankBreaks(itemOrSystem, currentRank, { owner } = 
     },
     healing: {
       barsBonus: 0,
+      barsFormula: '',
       cleanseDebuff: false,
+      restBenefit: '',
       cleansedDebuffs: []
     },
     contest: {
@@ -224,6 +308,7 @@ export function resolveReachedRankBreaks(itemOrSystem, currentRank, { owner } = 
     critMultiplier: 1,
     critRank: 0,
     baseDiceMultiplier: 1,
+    damageMultiplier: 1,
     baseDiceCountMod: 0,
     isArmorPiercing: false,
     debuffs: [],
@@ -232,13 +317,14 @@ export function resolveReachedRankBreaks(itemOrSystem, currentRank, { owner } = 
     damageDice: [],
     damageType: '',
     rankDamageDice: 0,
-    selfRankDamageDice: 0
+    selfRankDamageDice: 0,
+    roundEndRankDamageDice: 0,
+    castOptions: []
   };
 
-  for (const { key, defThresh } of TIERS) {
+  for (const { key, order: thresh } of TIERS) {
     const tier = rb[key];
     if (!tier) continue;
-    const thresh = Number(tier.rank) || defThresh;
     if (rank < thresh) continue;
     if (holdBack && thresh > TUTORIAL_UPGRADE_LIMIT) continue;
 
@@ -257,6 +343,8 @@ export function resolveReachedRankBreaks(itemOrSystem, currentRank, { owner } = 
     if (tier.area?.splashBonus) result.area.splashBonus += Number(tier.area.splashBonus) || 0;
 
     if (tier.healing?.barsBonus) result.healing.barsBonus += Number(tier.healing.barsBonus) || 0;
+    if (typeof tier.healing?.barsFormula === 'string' && tier.healing.barsFormula.trim()) result.healing.barsFormula = tier.healing.barsFormula.trim();
+    if (tier.healing?.restBenefit === 'short') result.healing.restBenefit = 'short';
     if (tier.healing?.cleanseDebuff) {
       result.healing.cleanseDebuff = true;
       if (typeof tier.healing.cleanseDebuff === 'string' && tier.healing.cleanseDebuff.trim()) {
@@ -302,6 +390,11 @@ export function resolveReachedRankBreaks(itemOrSystem, currentRank, { owner } = 
       result.baseDiceMultiplier = Math.max(result.baseDiceMultiplier, Number(tier.baseDiceMultiplier));
     }
 
+    // Total damage multipliers do not compound across breaks: the highest reached one applies.
+    if (tier.damageMultiplier && Number(tier.damageMultiplier) > 1) {
+      result.damageMultiplier = Math.max(result.damageMultiplier, Number(tier.damageMultiplier));
+    }
+
     if (tier.debuff) {
       result.debuffs.push(tier.debuff);
       if (tier.debuffOn === 'crit') {
@@ -317,6 +410,17 @@ export function resolveReachedRankBreaks(itemOrSystem, currentRank, { owner } = 
       const n = Number(tier.rankDamageDice) || 0;
       result.rankDamageDice += n;
       if (tier.rankDiceSource === 'self') result.selfRankDamageDice += n;
+      if (tier.rankDamageTiming === 'roundEnd') result.roundEndRankDamageDice += n;
+    }
+    // Cast options: the union over reached breaks, a later break's entry with the same id replacing an earlier one.
+    if (Array.isArray(tier.castOptions)) {
+      for (const o of tier.castOptions) {
+        const id = String(o?.id ?? '').trim();
+        if (!id) continue;
+        const at = result.castOptions.findIndex(x => x.id === id);
+        const entry = { ...o, id, rank: thresh };
+        if (at >= 0) result.castOptions[at] = entry; else result.castOptions.push(entry);
+      }
     }
   }
 

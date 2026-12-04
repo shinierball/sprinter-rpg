@@ -394,16 +394,17 @@
           <h3>Session Experience & Progression Pool</h3>
         </div>
         <p class="cog-section-desc">
-          Experience is pooled from total damage dealt, damage taken, tactical skills used, completed quests, and mob kills, then distributed proportionally.
+          Each tracked crawler gains the XP you type, with any Levels, Stat points and pet Levels it crosses. A session is paid once; a second award asks a Rule Break.
         </p>
+        {{#if sessionXpPaid}}<p class="cog-section-desc cog-session-xp-paid">{{sessionXpPaid}}</p>{{/if}}
 
         <div class="cog-xp-wrapup-box">
           <div class="cog-xp-input-group">
-            <label for="cog-bonus-xp-input">Milestone / Bonus XP:</label>
+            <label for="cog-bonus-xp-input">XP for each tracked crawler:</label>
             <input type="number" id="cog-bonus-xp-input" value="0" step="50" min="0" />
           </div>
           <button data-action="distributeXP" type="button" class="cog-btn cog-btn-primary cog-distribute-session-xp-btn">
-            <i class="fa-solid fa-coins"></i> Calculate & Award Session XP to Party
+            <i class="fa-solid fa-coins"></i> Award Session XP
           </button>
         </div>
       </section>
@@ -461,6 +462,11 @@
   {{!-- TAB 5: SECRETS (GM only) --}}
   {{#if (eq activeTab 'secrets')}}
     <div class="cog-secrets-tab-content">
+      {{#if canTransform}}
+        <div style="margin-bottom: 8px;">
+          <button type="button" class="cog-btn cog-btn-secondary" data-action="transformSecret" data-tooltip-text="{{localize 'COG.TransformQuick.ButtonTip'}}"><i class="fa-solid fa-masks-theater"></i> {{localize "COG.TransformQuick.Button"}}</button>
+        </div>
+      {{/if}}
       <div class="cog-ledger-table-wrap">
         <table class="cog-ledger-table cog-secrets-table">
           <thead>
@@ -488,6 +494,7 @@
                 <td>
                   <button data-action="openSecret" type="button" data-key="{{this.key}}">Open</button>
                   {{#if this.canReveal}}<button data-action="revealSecret" type="button" data-key="{{this.key}}">Reveal</button>{{/if}}
+                  {{#if this.canLandUnknown}}<button data-action="landUnknownSecret" type="button" data-key="{{this.key}}" data-tooltip-text="{{localize 'COG.TransformCard.LandUnknownTip'}}">{{localize 'COG.TransformCard.LandUnknown'}}</button>{{/if}}
                   {{#if this.canChange}}<button data-action="changeSecret" type="button" data-key="{{this.key}}">Change</button>{{/if}}
                   {{#if this.canCure}}<button data-action="cureSecret" type="button" data-key="{{this.key}}">Cure</button>{{/if}}
                 </td>

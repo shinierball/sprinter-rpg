@@ -3,7 +3,9 @@ import { debuffInForce } from '../utils/effects/debuff-force.mjs';
 import { isGearSuppressed, isEffectPaused } from '../utils/effects/gear-suppression.mjs';
 import { raceInForce } from '../utils/character/overlay-state.mjs';
 import { bossTierFromTags } from '../data/mob-creation-rules.mjs';
-import { MOB_BOSS_TAG } from '../data/tag-vocabulary.mjs';
+import { MOB_BOSS_TAG, MARK_TAGS } from '../data/tag-vocabulary.mjs';
+import { topTenOf, topTenPlace } from '../data/rules/top-ten.mjs';
+import { firstScalar } from '../utils/first-scalar.mjs';
 import { computeDerivedTags } from '../data/derived-tags.mjs';
 import { isWorshipBond, worshipDerivedTags } from '../utils/deity/worship-state.mjs';
 
@@ -39,6 +41,24 @@ export function getItemAllTags(item) {
   }
 
   return all;
+}
+
+/**
+ * The mark tags an actor earns from what it stores: a Player Killer skull, a skull for a Top Ten victim, a boss star,
+ * a place on the Top Ten (core pp. 18, 87, 282). Missing or mistyped data gives none.
+ * @param {object|null} actor
+ * @returns {string[]}
+ */
+function derivedMarkTags(actor) {
+  const trophies = actor?.system?.trophies;
+  const out = [];
+  if ((Number(firstScalar(trophies?.crawlers?.count, 0)) || 0) >= 1) out.push(MARK_TAGS.playerKiller);
+  const log = Array.isArray(trophies?.crawlerLog) ? trophies.crawlerLog : [];
+  if (log.some(entry => topTenPlace(entry?.victimTopTen) !== null)) out.push(MARK_TAGS.championKiller);
+  const bosses = trophies?.bosses && typeof trophies.bosses === 'object' ? Object.values(trophies.bosses) : [];
+  if (bosses.some(n => (Number(firstScalar(n, 0)) || 0) > 0)) out.push(MARK_TAGS.bossSlayer);
+  if (topTenOf(actor) !== null) out.push(MARK_TAGS.topTen);
+  return out;
 }
 
 /**
@@ -79,6 +99,9 @@ export function collectActorTags(actor, { identityOnly = false } = {}) {
 
   // `mob.boss` is derived here once: a `mob.tier.<id>` tag whose id is a registered boss tier (CONFIG.COG.bossTiers)
   if (bossTierFromTags(tags) !== 'none') tags.add(MOB_BOSS_TAG);
+
+  // Marks (a skull, a gold skull, a boss star, a Top Ten place) are derived from the stored trophies and place
+  for (const t of derivedMarkTags(actor)) tags.add(t);
 
   // Archetype tags if available on actor
   if (typeof actor.getArchetypeTags === 'function') {

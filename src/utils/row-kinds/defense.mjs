@@ -1,6 +1,14 @@
 /** Core kinds of `defenseModifiers` (discriminator `kind`), registered at import. */
-import { registerCoreKind, percentToFraction } from './registry.mjs';
+import { registerCoreKind, percentToFraction, appraisal, pricedAs } from './registry.mjs';
+import { momentShare } from '../value/condition-worth.mjs';
 import { signed, typeSuffix } from './summary-text.mjs';
+import { resistanceBonus, immunityBonus, reflectBonus, diceBonusLevel, tierLevel, ANTI_PIERCING_LEVEL } from '../../data/rules/value-rules.mjs';
+
+/** A resistance, immunity or vulnerability row's damage type rarity: a row naming no type covers them all, priced as the common ones. */
+const rarityOf = (row, ctx) => (row.damageType ? ctx.damageTypeRarity(row.damageType) : 'common');
+
+/** The share of damage Resistance takes off (core p. 224: it halves it); Immunity takes all of it. */
+const REDUCTION_RESISTANCE_FRACTION = 0.5;
 
 // --- defenseModifiers (discriminator `kind`) --------------------------------
 
@@ -17,6 +25,10 @@ registerCoreKind('defenseModifiers', {
     defense(acc) { acc.isResistant = true; acc.percent += 0.5; },
     derived: addDerivedType('resistances')
   },
+  appraise(row, ctx) {
+    const level = resistanceBonus(rarityOf(row, ctx));
+    return level === null ? null : { bonusLevel: level, category: 'other' };
+  },
   summarize(row) { return `Resist${typeSuffix(row) || ' All'}`; }
 });
 
@@ -30,6 +42,10 @@ registerCoreKind('defenseModifiers', {
     defense(acc, row, ctx) { acc.immune ??= { label: ctx.label }; },
     derived: addDerivedType('immunities')
   },
+  appraise(row, ctx) {
+    const level = immunityBonus(rarityOf(row, ctx));
+    return level === null ? null : { bonusLevel: level, category: 'other' };
+  },
   summarize(row) { return `Immune${typeSuffix(row) || ' All'}`; }
 });
 
@@ -40,6 +56,7 @@ registerCoreKind('defenseModifiers', {
   fields: ['value'],
   static: 'derived',
   apply: { derived: addDerivedValue('tempHp') },
+  appraise(row, ctx) { return appraisal((Number(row.value) || 0) * ctx.prices.tempHp, 'other'); },
   summarize(row) { return `${signed(Number(row.value) || 0)} Temp HP`; }
 });
 
@@ -56,6 +73,26 @@ registerCoreKind('defenseModifiers', {
       acc.flat += Number(row.flat) || 0;
       acc.rounding = row.rounding || 'up';
     }
+  },
+  // A flat reduction is priced as DR is. A percent is read on Table 46's own scale: Resistance is the half damage it takes
+  // (50%), Immunity all of it (100%), so a percent lies between the two levels of the damage type's rarity.
+  appraise(row, ctx) {
+    const parts = [];
+    const flat = Number(row.flat) || 0;
+    if (flat) parts.push({ bonusLevel: flat, category: 'passive' });
+    const fraction = Math.min(1, Math.max(0, percentToFraction(row.percent)));
+    if (fraction > 0) {
+      const rarity = rarityOf(row, ctx);
+      const resist = resistanceBonus(rarity);
+      const immune = immunityBonus(rarity);
+      if (resist !== null && immune !== null) {
+        const level = fraction <= REDUCTION_RESISTANCE_FRACTION
+          ? resist * (fraction / REDUCTION_RESISTANCE_FRACTION)
+          : resist + (immune - resist) * ((fraction - REDUCTION_RESISTANCE_FRACTION) / (1 - REDUCTION_RESISTANCE_FRACTION));
+        parts.push({ bonusLevel: level, category: 'other' });
+      }
+    }
+    return parts.length ? parts : null;
   },
   summarize(row) {
     // "-10% Fire", "-2 Fire" (flat only), "-10% and -2 Fire"; a row that reduces nothing reads "-0%"
@@ -79,6 +116,7 @@ registerCoreKind('defenseModifiers', {
     defense(acc, row) { acc.dr += Number(row.value) || 0; },
     derived: addDerivedValue('dr')
   },
+  appraise(row) { return appraisal(Number(row.value) || 0, 'passive'); },
   summarize(row) { return `${signed(Number(row.value) || 0)} DR`; }
 });
 
@@ -89,6 +127,7 @@ registerCoreKind('defenseModifiers', {
   fields: ['value'],
   static: 'derived',
   apply: { derived: addDerivedValue('evade') },
+  appraise(row, ctx) { return appraisal((Number(row.value) || 0) * ctx.prices.evadeBonus, 'active'); },
   summarize(row) { return `${signed(Number(row.value) || 0)} Evade`; }
 });
 
@@ -99,6 +138,11 @@ registerCoreKind('defenseModifiers', {
   fields: ['damageType'],
   static: 'never',
   apply: { defense(acc) { acc.vulnerable = true; } },
+  // The mirror of Resistance: a weakness lowers the item's worth.
+  appraise(row, ctx) {
+    const level = resistanceBonus(rarityOf(row, ctx));
+    return level === null ? null : { bonusLevel: -level, category: 'other' };
+  },
   summarize(row) { return `Double damage${typeSuffix(row)}`; }
 });
 
@@ -107,6 +151,8 @@ registerCoreKind('defenseModifiers', {
   label: 'COG.Rows.Kind.Defense.suppress_dr.Label',
   hint: 'COG.Rows.Kind.Defense.suppress_dr.Hint',
   fields: ['damageType'],
+  // The mirror of Anti-Piercing (Table 46).
+  appraise() { return pricedAs(-ANTI_PIERCING_LEVEL, 'other'); },
   static: 'never',
   apply: { defense(acc) { acc.suppressDr = true; } },
   summarize(row) { return `No DR${typeSuffix(row)}`; }
@@ -136,6 +182,7 @@ registerCoreKind('defenseModifiers', {
       acc.push({ label: ctx.label });
     }
   },
+  appraise(row, ctx) { return conditionTags(row.condition).length ? { bonusLevel: ctx.prices.effectImmunity, category: 'other' } : null; },
   summarize(row) {
     const tags = conditionTags(row.condition);
     return tags.length ? `Immune to effects: ${tags.join(', ')}` : 'Immune to nothing (no condition)';
@@ -150,6 +197,8 @@ registerCoreKind('defenseModifiers', {
   label: 'COG.Rows.Kind.Defense.evadeOutcome.Label',
   hint: 'COG.Rows.Kind.Defense.evadeOutcome.Hint',
   fields: ['option'],
+  // Taking no damage from an area on a good Evade is a major benefit (core p. 160: a defensive ability); the other outcomes are the rule or worse.
+  appraise(row, ctx) { return pricedAs(row.option === 'full' ? tierLevel('major', ctx.prices) : 0, 'other'); },
   option: { label: 'COG.Rows.Kind.Defense.evadeOutcome.OptionLabel', choices: ['full', 'half', 'none'], default: 'half', labels: { full: 'COG.Rows.Kind.Defense.evadeOutcome.Option.full', half: 'COG.Rows.Kind.Defense.evadeOutcome.Option.half', none: 'COG.Rows.Kind.Defense.evadeOutcome.Option.none' } },
   static: 'never',
   apply: {
@@ -171,6 +220,8 @@ registerCoreKind('defenseModifiers', {
   label: 'COG.Rows.Kind.Defense.attackerAdvantage.Label',
   hint: 'COG.Rows.Kind.Defense.attackerAdvantage.Hint',
   fields: ['option'],
+  // Attackers rolling at Disadvantage is the epic Advantage on Evade Checks (core p. 160); at Advantage it is a drawback.
+  appraise(row, ctx) { return pricedAs(row.option === 'disadvantage' ? tierLevel('epic', ctx.prices) : -ctx.prices.advantage, 'other'); },
   option: {
     label: 'COG.Rows.Kind.Defense.attackerAdvantage.OptionLabel',
     choices: ['advantage', 'disadvantage'],
@@ -194,6 +245,8 @@ const ONCE_PER_TEXT = Object.freeze({ combat: 'once a combat', floor: 'once a fl
 /** The row's limit as stored (`''` for none or anything unknown). */
 const oncePerOf = (row) => (Object.hasOwn(ONCE_PER_TEXT, row?.oncePer) ? row.oncePer : '');
 const limitText = (row) => ONCE_PER_TEXT[oncePerOf(row)] ?? '';
+/** What a limit leaves of a retaliation's worth: once a combat is half, once a floor a quarter. */
+const LIMIT_SHARE = Object.freeze({ combat: 0.5, floor: 0.25 });
 const diceOf = (row) => (typeof row?.dice === 'string' ? row.dice.trim() : '');
 
 // Damage Reflection (an External Buff the player triggers: one hit that costs the holder at least N Health Bar slots
@@ -218,6 +271,7 @@ registerCoreKind('defenseModifiers', {
       });
     }
   },
+  appraise(row) { return { bonusLevel: reflectBonus(Math.max(1, Math.floor(Number(row.value) || 1))), category: 'other' }; },
   summarize(row) {
     const min = Math.max(1, Math.floor(Number(row.value) || 1));
     const slots = Math.max(1, Math.floor(Number(row.flat) || DEFAULT_REFLECT_SLOTS));
@@ -239,6 +293,11 @@ registerCoreKind('defenseModifiers', {
   label: 'COG.Rows.Kind.Defense.retaliate.Label',
   hint: 'COG.Rows.Kind.Defense.retaliate.Hint',
   fields: ['value', 'dice', 'damageType', 'oncePer'],
+  // Damage back on every hit that matches: its dice and value as damage, taken at the share of a hit; a limit makes it rarer.
+  appraise(row, ctx) {
+    const level = diceBonusLevel(diceOf(row)) + Math.max(0, Math.trunc(Number(row.value) || 0));
+    return pricedAs(level * momentShare('hit', ctx.prices) * (LIMIT_SHARE[oncePerOf(row)] ?? 1), 'other');
+  },
   scaled: { value: 'whole' },
   static: 'never',
   apply: {
@@ -261,6 +320,8 @@ registerCoreKind('defenseModifiers', {
   label: 'COG.Rows.Kind.Defense.healthBarScale.Label',
   hint: 'COG.Rows.Kind.Defense.healthBarScale.Hint',
   fields: ['value'],
+  // Halving the damage a slot takes is an epic benefit for each doubling (core p. 160).
+  appraise(row, ctx) { return pricedAs((healthBarFactor(row) - 1) * tierLevel('epic', ctx.prices), 'other'); },
   static: 'never',
   apply: {
     // acc.hbFactor (initial 1) keeps the highest factor, acc.hbSource its row label
@@ -289,6 +350,7 @@ registerCoreKind('defenseModifiers', {
       (acc.hbAddSources ??= []).push(ctx.label);
     }
   },
+  appraise(row, ctx) { return appraisal((Number(row.value) || 0) * ctx.prices.tempHp, 'other'); },
   summarize(row) { return `Health Bar slots ${signed(Number(row.value) || 0)} HP`; }
 });
 
@@ -300,6 +362,8 @@ registerCoreKind('defenseModifiers', {
   label: 'COG.Rows.Kind.Defense.paidDr.Label',
   hint: 'COG.Rows.Kind.Defense.paidDr.Hint',
   fields: ['value', 'option'],
+  // DR bought with AI Favor holds only when the holder pays for it, so it keeps the conditioned share.
+  appraise(row, ctx) { return pricedAs(Math.max(0, Math.floor(Number(row.value) || 0)) * ctx.prices.conditionShare, 'passive'); },
   scaled: { value: 'whole' },
   option: {
     label: 'COG.Rows.Kind.Defense.paidDr.OptionLabel',
@@ -326,6 +390,8 @@ registerCoreKind('defenseModifiers', {
   label: 'COG.Rows.Kind.Defense.spellBaseCap.Label',
   hint: 'COG.Rows.Kind.Defense.spellBaseCap.Hint',
   fields: [],
+  // Cutting a spell's damage to its Rank 1 base is an extreme benefit (core p. 160).
+  appraise(row, ctx) { return pricedAs(tierLevel('extreme', ctx.prices), 'other'); },
   static: 'never',
   apply: {
     // acc: Array<{ label }>; ctx.label is the row's label
@@ -335,4 +401,27 @@ registerCoreKind('defenseModifiers', {
     const tags = conditionTags(row.condition);
     return tags.length ? `Damage cut to the attacker's Rank 1 base: ${tags.join(', ')}` : "Damage cut to the attacker's Rank 1 base";
   }
+});
+
+// "+F damage against you" (p. 494): the hit's damage rises by `value` once, not once per damage type. The damage step adds
+// `acc.extra` to the first damage type the holder is not immune to, before DR and Vulnerability, so Vulnerability doubles it.
+registerCoreKind('defenseModifiers', {
+  id: 'damageTaken',
+  label: 'COG.Rows.Kind.Defense.damageTaken.Label',
+  hint: 'COG.Rows.Kind.Defense.damageTaken.Hint',
+  fields: ['value', 'damageType'],
+  // "+F damage against you" is a drawback worth its value (core p. 224's "+1 damage").
+  appraise(row) { return pricedAs(-Math.max(0, Math.floor(Number(row.value) || 0)), 'other'); },
+  scaled: { value: 'whole' },
+  static: 'never',
+  apply: {
+    // acc.extra sums the scaled values (never below 0: the kind cannot cut damage); acc.extraSources names the rows
+    defense(acc, row, ctx) {
+      const add = Math.max(0, Math.floor(Number(row.value) || 0));
+      if (!add) return;
+      acc.extra = (acc.extra ?? 0) + add;
+      (acc.extraSources ??= []).push(ctx.label);
+    }
+  },
+  summarize(row) { return `${signed(Math.max(0, Math.floor(Number(row.value) || 0)))} damage taken${typeSuffix(row)}`; }
 });

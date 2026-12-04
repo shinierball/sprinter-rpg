@@ -10,6 +10,8 @@ import { rankBreakConditionRounds } from '../../utils/time/durations.mjs';
 import { mobAttackText } from '../../utils/combat/declared-attacks.mjs';
 import { getAttackDifficultyState } from './attack-targets.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { getTagDefinition } from '../../data/tag-definitions.mjs';
+import { cardSummary, OMIT_ALL } from '../../utils/item-describer/card-summary.mjs';
 
 /**
  * Evaluate contested/opposed check parameters and DC for an item (spell or skill)
@@ -88,9 +90,9 @@ export function getContestData(actor, item, options = {}) {
  * @param {Array<{actor?: Actor}>} [targetResults]
  * @param {number} [initiatorTotal] the attack total an opposed contest compares against
  * @param {{ shift?: number, label?: string|null }} [opts] a mob's +/-5 net Advantage on its Action, added to a numeric save Difficulty
- * @returns {string}
+ * @returns {Promise<string>}
  */
-export function renderAttackContestBlock(actor, attackItem, targetResults = [], initiatorTotal = 10, { shift = 0, label = null } = {}) {
+export async function renderAttackContestBlock(actor, attackItem, targetResults = [], initiatorTotal = 10, { shift = 0, label = null } = {}) {
   const baseData = getContestData(actor, attackItem);
   if (!baseData) return '';
   const shifted = Number(shift) || 0;
@@ -98,14 +100,59 @@ export function renderAttackContestBlock(actor, attackItem, targetResults = [], 
   const shiftNote = shifted !== 0 && contestData !== baseData
     ? ` ${mobAttackText('COG.MobAttack.SaveShift', { sign: shifted > 0 ? '+' : '\u2212', n: Math.abs(shifted), label: label ?? mobAttackText('COG.MobAttack.FlatLabel') })}.`
     : '';
-  const actors = targetResults.map(tr => tr.actor).filter(Boolean);
-  if (actors.length > 0 && actors.every(a => a.type === 'mob')) {
-    const stat = contestData.targetStat.toUpperCase();
-    const dcText = contestData.contestType === 'opposed' ? `opposed vs ${initiatorTotal}` : `DC ${contestData.dc}`;
-    return `<div class="cog-contested-challenge cog-text-muted" style="margin: 6px 0; font-size: 11px;"><i class="fa-solid fa-scale-balanced"></i> ${escapeAttr(stat)} check, ${escapeAttr(dcText)}.${escapeAttr(shiftNote)} Mobs do not roll: the GM adjudicates the save.</div>`;
+  return await mobAwareContestBlock(actor, attackItem, contestData, initiatorTotal, targetResults, shiftNote);
+}
+
+/**
+ * The contest block of a Skill or Spell card for its targets. Mobs never roll (Question
+ * 2930 a), as on an attack card.
+ * @param {COGItem} item
+ * @param {object|null} contestData `getContestData`
+ * @param {number} initiatorTotal
+ * @param {Array<object>} [targets] the card's in-range targets: actors, tokens or `{ actor }` rows
+ * @returns {Promise<string>}
+ */
+export async function contestBlockHtml(actor, item, contestData, initiatorTotal, targets = []) {
+  if (!contestData) return '';
+  return await mobAwareContestBlock(actor, item, contestData, initiatorTotal, targets);
+}
+
+/**
+ * Split the defenders: non-mobs (or no targets yet) get the Roll button marked `data-no-mob-roll`; mob defenders get the
+ * printed Difficulty for the GM and, when the contest inflicts a Debuff, one GM-only Apply button each.
+ * @param {string} [shiftNote] an attack's Action-shift sentence (`renderAttackContestBlock`)
+ * @returns {Promise<string>}
+ */
+async function mobAwareContestBlock(actor, item, contestData, initiatorTotal, targets = [], shiftNote = '') {
+  const defenders = targets.map(t => t?.actor ?? t).filter(a => a && typeof a === 'object');
+  const mobs = defenders.filter(a => a.type === 'mob');
+  const rollers = defenders.length - mobs.length;
+  if (mobs.length === 0 || rollers > 0) {
+    const challengeHtml = renderContestChallengeBlock(actor, item, contestData, initiatorTotal, { noMobRoll: true });
+    const shiftHtml = shiftNote ? `<div class="cog-contest-dc-shift cog-text-muted" style="font-size: 10px;">${escapeAttr(shiftNote.trim())}</div>` : '';
+    return `${challengeHtml}${shiftHtml}${mobs.length ? await mobAdjudicationHtml(actor, item, contestData, initiatorTotal, mobs, { named: true }) : ''}`;
   }
-  const challengeHtml = renderContestChallengeBlock(actor, attackItem, contestData, initiatorTotal, { noMobRoll: true });
-  return shiftNote ? `${challengeHtml}<div class="cog-contest-dc-shift cog-text-muted" style="font-size: 10px;">${escapeAttr(shiftNote.trim())}</div>` : challengeHtml;
+  return await mobAdjudicationHtml(actor, item, contestData, initiatorTotal, mobs, { shiftNote });
+}
+
+/**
+ * The GM's half of a contest against mobs: the printed Difficulty, the fail and success notes, and a GM-only
+ * `crawlerApplyCondition` button per mob (the shared Inflict handler and relay; not pressing it is the pass), and what the
+ * Debuff does, as a mob's own failed response card would have shown.
+ * @returns {Promise<string>}
+ */
+async function mobAdjudicationHtml(actor, item, contestData, initiatorTotal, mobs, { named = false, shiftNote = '' } = {}) {
+  const stat = contestData.targetStat.toUpperCase();
+  const dcText = contestData.contestType === 'opposed' ? `opposed vs ${initiatorTotal}` : `DC ${contestData.dc}`;
+  const who = named ? ` for ${mobs.map(m => m.name).join(', ')}` : '';
+  const failNotes = contestData.onFailNotes ? `<div class="cog-text-accent-strong" style="font-size: 11px;"><em>Failure: ${escapeAttr(contestData.onFailNotes)}</em></div>` : '';
+  const successNotes = contestData.onSuccessNotes ? `<div class="cog-text-success" style="font-size: 11px;"><em>Success: ${escapeAttr(contestData.onSuccessNotes)}</em></div>` : '';
+  const debuff = contestData.onFailDebuff;
+  const rounds = Math.max(0, Math.floor(Number(contestData.durationRounds) || 0));
+  const label = debuff ? (getTagDefinition(debuff)?.label || debuff) : '';
+  const buttons = debuff ? mobs.map(mob => `<button type="button" class="cog-apply-condition-btn cog-apply-debuff-btn cog-bg-accent-fill cog-text-on-fill" data-action="crawlerApplyCondition" data-gm-only="true" data-condition-tag="${escapeAttr(debuff)}" data-debuff-name="${escapeAttr(label)}" data-target-uuid="${escapeAttr(mob.uuid)}" data-duration-rounds="${rounds}" data-item-name="${escapeAttr(item?.name || 'Ability')}" data-tooltip-text="${escapeAttr(`Your targeted tokens take it first; with none targeted, ${mob.name}.`)}" style="width: 100%; margin-top: 4px; border: 1px solid var(--cog-accent-strong-fill); border-radius: 3px; padding: 4px; font-size: 11px; cursor: pointer; font-weight: bold;"><i class="fa-solid fa-skull"></i> Failed: apply [${escapeAttr(label)}] to ${escapeAttr(mob.name)}${rounds > 0 ? ` for ${rounds} rounds` : ''}</button>`).join('') : '';
+  const summaryHtml = debuff ? await cardSummary(null, OMIT_ALL, { actor, effects: [{ kind: 'debuffs', ref: debuff }] }) : '';
+  return `<div class="cog-contested-challenge cog-text-muted" style="margin: 6px 0; font-size: 11px;"><i class="fa-solid fa-scale-balanced"></i> ${escapeAttr(stat)} check, ${escapeAttr(dcText)}.${escapeAttr(shiftNote)} Mobs do not roll: the GM adjudicates the save${escapeAttr(who)}.${failNotes}${successNotes}${buttons}${summaryHtml}</div>`;
 }
 
 /**
@@ -116,7 +163,7 @@ export function renderAttackContestBlock(actor, attackItem, targetResults = [], 
  * @param {{ noMobRoll?: boolean }} [opts] the button carries `data-no-mob-roll` (the handler skips mob defenders)
  * @returns {string}
  */
-export function renderContestChallengeBlock(actor, item, contestData, initiatorTotal = 10, { noMobRoll = false } = {}) {
+function renderContestChallengeBlock(actor, item, contestData, initiatorTotal = 10, { noMobRoll = false } = {}) {
   if (!contestData || !contestData.hasContest) return '';
   const isOpposed = contestData.contestType === 'opposed';
   const targetLabel = contestData.targetSkill

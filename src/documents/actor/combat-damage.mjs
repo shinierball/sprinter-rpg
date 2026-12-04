@@ -2,17 +2,18 @@
  * Combat: weapon skill resolution and attack damage part calculation.
  */
 
+import { ammunitionRiderOf } from '../item/ammunition.mjs';
 import { conditionLabel, conditionItemData } from './condition-data.mjs';
 import { effectCardName } from '../../utils/character/transform-text.mjs';
 import { getGrantedRankDamageDie, getEffectRankDice } from '../../data/rank-dice.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { ENGINE_SITUATIONS } from '../../data/tag-vocabulary.mjs';
-import { isWeaponGear, DEFAULT_CRIT_MULTIPLIER, configuredCritMultiplier } from './actor-constants.mjs';
+import { isWeaponGear } from './actor-constants.mjs';
 import { damageCardDataAttrs, ignoreEvadeButtonHtml } from '../../utils/damage/damage-parts.mjs';
 import { critDiceParts, cardShownParts, critDiceTotal, critDiceNoteHtml, critSubButtonHtml } from '../../utils/damage/crit-dice.mjs';
 import { resolveRollParts, targetRowsDataAttr, perTargetBoxHtml } from '../../utils/damage/per-target-damage.mjs';
 import { forcedMoveCardHtml } from './forced-move-card.mjs';
-import { collectDamageModifiers, applyStatSuppression, applyRetype, multiplierFor } from '../../utils/roll/damage-modifiers.mjs';
+import { collectDamageModifiers, applyStatSuppression, applyRetype, multiplierFor, applyRankBreakDamageMultiplier } from '../../utils/roll/damage-modifiers.mjs';
 import { applyDamageStatSubstitutions } from '../../utils/roll/narrow-modifiers.mjs';
 import { resolveDamageContext, extendContext, rollContextDataAttr } from '../../utils/roll/roll-context.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../../utils/tag/tag-behaviour.mjs';
@@ -25,8 +26,9 @@ import { attackAsTriggers } from '../../utils/roll/buff-as-triggers.mjs';
 import { asTriggersDataAttr, amazingPreviewHtml, amazingSubActionHtml, amazingSourceMessage } from '../../utils/roll/amazing-success.mjs';
 import { getCurrentFloor } from './actor-environment.mjs';
 import { sourceDamageBonusParts } from '../../utils/roll/check-assists.mjs';
-import { techniqueConditionMet, techniqueHealthRows, techniqueBonusDiceList, techniqueConditionPerTarget, techniqueConditionRow, techniqueConditionRowKey, isTechniqueApplicable, getAiFavorRating, resolveDamageEffect } from './actor-techniques.mjs';
+import { techniqueConditionMet, techniqueHealthRows, techniqueBonusDiceList, techniqueConditionPerTarget, techniqueConditionRow, techniqueConditionRowKey, isTechniqueApplicable, getAiFavorRating, resolveDamageEffect, techniqueInPlayTags } from './actor-techniques.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
+import { attackCrit } from './attack-crit.mjs';
 import { buildAttackOptions, resolveAttackChoices, settleChoiceToggles, readChoiceOptions, emptyChoices, ruleBreakReasons, confirmChoiceRuleBreaks , choicesToDamageOptions, choicesFromMessage, attackChoicesFlagOf, choicesFlag, commitPick } from '../../utils/attack/attack-options.mjs';
 import { getAttackPick } from '../../utils/attack/attack-picks.mjs';
 import { attackOptionsLineHtml } from '../../utils/attack/attack-options-line.mjs';
@@ -446,24 +448,6 @@ export function applyTechniquesToDamageParts(actor, parts, options = {}, chosenE
 }
 
 /**
- * How many times a Critical Hit rolls the base dice: the attack's own field, a reached Rank break's, else the matched
- * Skill's Rank 15 or Rank 5 field, default 2.
- */
-function attackCritMultiplier(attackItem, matchedSkill) {
-  let critMultiplier = configuredCritMultiplier(attackItem?.system?.critMultiplier) || DEFAULT_CRIT_MULTIPLIER;
-  if (!matchedSkill) return critMultiplier;
-  const skillRank = actingRank(matchedSkill);
-  const reachedBreaks = resolveReachedRankBreaks(matchedSkill, skillRank);
-  if (reachedBreaks.critMultiplier > 1) critMultiplier = reachedBreaks.critMultiplier;
-  if (configuredCritMultiplier(matchedSkill.system?.critMultiplierR15) && skillRank >= 15 && critMultiplier === DEFAULT_CRIT_MULTIPLIER) {
-    critMultiplier = configuredCritMultiplier(matchedSkill.system.critMultiplierR15);
-  } else if (configuredCritMultiplier(matchedSkill.system?.critMultiplierR5) && skillRank >= 5 && critMultiplier === DEFAULT_CRIT_MULTIPLIER) {
-    critMultiplier = configuredCritMultiplier(matchedSkill.system.critMultiplierR5);
-  }
-  return critMultiplier;
-}
-
-/**
  * Roll Attack Damage (weapon, attack, or skill), producing an interactive Sprinter RPG damage card.
  * Evaluates conditional damage modifiers and multipliers via collectDamageModifiers.
  *
@@ -532,8 +516,13 @@ export async function rollAttackDamage(actor, attackItem, options = {}) {
     rollContext = extendContext(rollContext, { situations: [...new Set([...toggles.situations, ...choices.maneuvers])] });
   }
   if (effectActive) rollContext = extendContext(rollContext, { tags: [ENGINE_SITUATIONS.damageEffect] });
+  // The chosen Damage Effects' identity joins the context (as on the hit roll), so their own scope-item rows match
+  if (effectActive) rollContext = extendContext(rollContext, { tags: techniqueInPlayTags(choices.effects[0], choices.effects.slice(1)) });
   // AI Favor rating (3.25d), judged against the same context (the targeted creature, the chosen Damage Effect)
   const favorBonus = getAiFavorRating(actor, attackItem, { context: rollContext, damageEffect: chosenEffect, skill: matchingSkill ?? undefined }).value;
+  // The ammunition the attack card spent rides this damage roll: its rows join the sources (riders, 10.17a).
+  const ammunitionRider = ammunitionRiderOf(amazingMessage, actor);
+  if (ammunitionRider) rollContext = { ...rollContext, extraSources: [...(rollContext.extraSources ?? []), ammunitionRider] };
 
   const techniqueRows = [];
   // A variant that replaces the damage (a Stun that replaces the damage) rolls no damage parts at all (D10): the card
@@ -546,7 +535,7 @@ export async function rollAttackDamage(actor, attackItem, options = {}) {
   // A Called Play assist stored on the check card this damage answers adds flat damage of the main type (E7.9).
   if (!replacesDamage) parts.push(...sourceDamageBonusParts(options.sourceMessageId, parts[0]?.type || 'Physical'));
   // A Critical Hit rolls the base dice again (p. 79): the extra dice are parts of their own, counted only by a crit apply.
-  const critMultiplier = attackCritMultiplier(attackItem, matchingSkill);
+  const critMultiplier = attackCrit(attackItem, matchingSkill).multiplier;
   parts.push(...critDiceParts(parts, critMultiplier));
   const rolledParts = [];
   const typedDamage = {};
@@ -555,6 +544,18 @@ export async function rollAttackDamage(actor, attackItem, options = {}) {
 
   const primaryType = parts[0]?.type || 'Physical';
   const dmod = collectDamageModifiers(actor, rollContext, { primaryType, split: true });
+  // Total-damage multipliers of rank breaks: a skill attack's own, or a weapon's matched skill and the weapon's own
+  // (judged at that skill's Rank), each a source of its own.
+  if (attackItem?.type === 'skill') {
+    applyRankBreakDamageMultiplier(dmod, attackItem, actingRank(attackItem));
+  } else if (matchingSkill) {
+    const weaponRank = actingRank(matchingSkill);
+    applyRankBreakDamageMultiplier(dmod, matchingSkill, weaponRank);
+    applyRankBreakDamageMultiplier(dmod, attackItem, weaponRank);
+  } else {
+    // A mob's attack (or an unskilled weapon) has no skill to borrow a Rank from: its own Rank.
+    applyRankBreakDamageMultiplier(dmod, attackItem, actingRank(attackItem));
+  }
   // Techniques in play (the chosen effect and the primed ones) that multiply total damage by the target's health
   // (finishing techniques): per-target rows, judged for each target at apply.
   const healthEffects = [];
@@ -672,10 +673,14 @@ export async function rollAttackDamage(actor, attackItem, options = {}) {
   const wornGearSources = getNonWeaponEquippedGear(actor)
     .filter(gear => gear !== attackItem && !(gear.id && gear.id === attackItem?.id))
     .map(gear => ({ item: gear, rank: weaponRank }));
-  const onHitSources = [{ item: matchedSkill, rank: weaponRank }, { item: attackItem, rank: weaponRank }, ...wornGearSources];
+  const onHitSources = [{ item: matchedSkill, rank: weaponRank }, { item: attackItem, rank: weaponRank }, ...wornGearSources, ...(ammunitionRider ? [{ item: ammunitionRider, rank: weaponRank }] : [])];
   const onHitEffects = collectOnHitEffects({ sources: onHitSources });
   for (const d of onHitEffects.debuffs) {
     if (!onHitDebuffs.includes(d)) onHitDebuffs.push(d);
+  }
+  // A Critical Hit rider rides the crit-only list the card already carries (a rank break's crit debuffs travel there too).
+  for (const d of onHitEffects.crit) {
+    if (!onHitDebuffs.includes(d) && !critDebuffs.includes(d)) critDebuffs.push(d);
   }
 
   // Check for Armor Piercing / Ignore DR
@@ -738,7 +743,7 @@ export async function rollAttackDamage(actor, attackItem, options = {}) {
       </div>
       ${critDiceNoteHtml(allParts, rollContext.isCrit)}
       ${perTargetBoxHtml(dmod.targetRows, evaluatedParts)}
-      ${forcedMoveCardHtml(actor, rollContext)}
+      ${forcedMoveCardHtml(actor, rollContext, { sourceMessageId: sourceId })}
       ${amazingPreviewHtml(amazingMessage, { triggers: asTriggers })}
       ${effectsText ? `<div class="cog-damage-effects" style="font-size: 11px; margin-bottom: 6px;"><em>${escapeAttr(effectsText)}</em></div>` : ''}
       <div class="cog-damage-actions">

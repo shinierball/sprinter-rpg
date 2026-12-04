@@ -1,6 +1,7 @@
 import { BaseItemDataModel } from './base-item-model.mjs';
-import { damageModifiersField, defenseModifiersField, rollModifiersField, manaCostModifiersField, recoveryModifiersField, statSubstitutionsField, popularityTriggersField, eventTriggersField, statCapsField, sensesField } from '../fields/modifier-fields.mjs';
+import { damageModifiersField, defenseModifiersField, rollModifiersField, manaCostModifiersField, recoveryModifiersField, statSubstitutionsField, popularityTriggersField, eventTriggersField, tradeModifiersField, statCapsField, sensesField } from '../fields/modifier-fields.mjs';
 import { grantsField, grantedEffectsField, startingItemsField } from '../fields/grant-fields.mjs';
+import { useRecordsField } from '../fields/timing-fields.mjs';
 import { requirementsField } from '../fields/requirement-fields.mjs';
 import { tagQueryField } from '../fields/tag-fields.mjs';
 import { deityBondField } from '../fields/deity-fields.mjs';
@@ -37,6 +38,8 @@ export class RaceDataModel extends BaseItemDataModel {
       senses: sensesField(fields),
       chosenSkills: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
       chosenSpells: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
+      // The cooldown records of the uses its `skill_use` grant rows give (`grant.skill_use.<identifier>`)
+      useRecords: useRecordsField(fields),
       damageModifiers: damageModifiersField(fields),
       defenseModifiers: defenseModifiersField(fields),
       attackModifiers: rollModifiersField(fields),
@@ -46,6 +49,7 @@ export class RaceDataModel extends BaseItemDataModel {
       statSubstitutions: statSubstitutionsField(fields),
       popularityTriggers: popularityTriggersField(fields),
       eventTriggers: eventTriggersField(fields),
+      tradeModifiers: tradeModifiersField(fields),
       description: new fields.HTMLField({ initial: '' })
     };
   }
@@ -83,6 +87,8 @@ export class ClassDataModel extends BaseItemDataModel {
       senses: sensesField(fields),
       chosenSkills: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
       chosenSpells: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
+      // The cooldown records of the uses its `skill_use` grant rows give (`grant.skill_use.<identifier>`)
+      useRecords: useRecordsField(fields),
       damageModifiers: damageModifiersField(fields),
       defenseModifiers: defenseModifiersField(fields),
       attackModifiers: rollModifiersField(fields),
@@ -92,6 +98,7 @@ export class ClassDataModel extends BaseItemDataModel {
       statSubstitutions: statSubstitutionsField(fields),
       popularityTriggers: popularityTriggersField(fields),
       eventTriggers: eventTriggersField(fields),
+      tradeModifiers: tradeModifiersField(fields),
       description: new fields.HTMLField({ initial: '' })
     };
   }

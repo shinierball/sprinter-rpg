@@ -14,8 +14,14 @@ const TEMPLATES = {
   'COG.TransformCard.Landed': '{affliction} landed on {actor}.',
   'COG.TransformCard.Death': '{actor} is at 0 Health with {affliction} pending.',
   'COG.TransformCard.Change': 'Change {actor} now',
-  'COG.TransformCard.NoRace': 'Only crawlers change race; the added effects still apply.',
-  'COG.TransformCard.Held': '{actor} is held by {affliction}: its cure window is closed.',
+  'COG.TransformCard.Health': '{actor} is at {percent}% Health or less: change into {form}?',
+  'COG.TransformCard.NewForm': 'a new form',
+  'COG.TransformCard.ChangeForm': 'Change {actor} into {form}',
+  'COG.TransformCard.NoRace': 'Only a body changes race; the added effects still apply.',
+  'COG.TransformCard.TokenLeftAsSet': 'Token size left as set.',
+  'COG.CuredBy.Ended': '{cause} ends {affliction} on {actor}.',
+  'COG.CuredBy.HeldEnded': '{affliction} (held) ended on {actor}: {cause} landed.',
+  'COG.TransformCard.Held':'{actor} is held by {affliction}: its cure window is closed.',
   'COG.TransformCard.Revert': 'Revert as a Rule Break',
   'COG.TransformCard.HiddenEffect': 'A hidden effect',
   'COG.TransformCard.NotPending': '{affliction} is no longer waiting to change {actor}.',
@@ -24,6 +30,8 @@ const TEMPLATES = {
   'COG.TransformCard.RefusePolicy': 'This world does not allow Rule Breaks.',
   'COG.TransformCard.Secret': '{affliction} landed on {actor}. It is held secret.',
   'COG.TransformCard.Reveal': 'Reveal to the player',
+  'COG.TransformCard.LandUnknown': 'Land unknown',
+  'COG.TransformCard.LandUnknownTip': 'It lands and works; the players see an unknown debuff.',
   'COG.TransformCard.Keep': 'Keep secret',
   'COG.TransformCard.SecretKept': '{affliction} stays secret on {actor}. Reveal it from the Session Manager Secrets tab.',
   'COG.TransformCard.SecretGone': 'That secret is no longer held.',
@@ -39,7 +47,10 @@ const TEMPLATES = {
   'COG.TransformCard.LeftOff': 'Left off: {items}.',
   'COG.TransformCard.LeftOffFit': 'does not fit',
   'COG.TransformCard.LeftOffBroken': 'broken',
-  'COG.TransformCard.LeftOffRuleBreak': 'needs a Rule Break'
+  'COG.TransformCard.LeftOffRuleBreak': 'needs a Rule Break',
+  'COG.TransformQuick.Name': 'Transformed: {race}',
+  'COG.TransformQuick.Done': 'Changed {changed}; held {held} secret.',
+  'COG.TransformQuick.Description': '<p>The Dungeon changed this body into {race}.</p>'
 };
 
 /**

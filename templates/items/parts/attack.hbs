@@ -50,6 +50,13 @@
   </div>
 </details>
 
+{{#if usableWhileQuery}}
+<div class="cog-field-group" style="margin-bottom: 8px;" data-tooltip-text="{{localize 'COG.UsableWhile.Hint'}}">
+  <span class="cog-field-label">{{localize "COG.UsableWhile.Label"}}</span>
+  {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=usableWhileQuery tagOptions=techniqueTagOptions}}
+</div>
+{{/if}}
+
 <div class="cog-field-group" style="margin-bottom: 8px;">
   <span class="cog-field-label">{{localize "COG.Attack.Sheet.OtherEffects"}}</span>
   <input class="cog-field-input" type="text" name="system.effects" value="{{system.effects}}" placeholder="{{localize "COG.Attack.Sheet.OtherEffectsPlaceholder"}}" />

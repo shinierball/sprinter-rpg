@@ -214,6 +214,7 @@ export const ledgerEditMixin = {
    */
   recomputeCrawlerAggregatesFromLedger(session) {
     if (!session || !session.crawlers) return;
+    // Training one untrained skill erased the others; their entries stay in the ledger but no longer count.
 
     for (const c of Object.values(session.crawlers)) {
       c.damageDealt = 0;
@@ -249,6 +250,7 @@ export const ledgerEditMixin = {
       const delta = Number(e.statDelta) || 0;
       const isKill = Boolean(e.isKill);
       const isUntrained = Boolean(e.isUntrained || e.type === 'untrained_skill');
+      const erased = isUntrained && Number(e.timestamp) <= (Number(c.untrainedClearedAt) || 0);
 
       if (e.type === 'damage_dealt') {
         c.damageDealt += dmg > 0 ? dmg : Math.max(0, delta !== 0 ? delta : (Number(e.total) || 0));
@@ -267,7 +269,7 @@ export const ledgerEditMixin = {
       if (isKill) c.kills += 1;
 
       const cleanName = (e.name || '').trim();
-      if (cleanName) {
+      if (cleanName && !erased) {
         if (isUntrained) {
           const skillId = resolveLedgerSkillIdentifier({ name: cleanName, skillIdentifier: e.skillIdentifier });
           c.untrainedAttempted[skillId] = (c.untrainedAttempted[skillId] || 0) + 1;

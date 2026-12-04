@@ -10,12 +10,12 @@ import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { flagPath, readFlag, withFlags } from '../../utils/flags.mjs';
 import { getFloorTimer, decrementFloorTimer } from './actor-environment.mjs';
 import { langText } from '../../utils/lang-text.mjs';
+import { MINUTES_PER_HOUR } from '../../utils/time/day-clock.mjs';
 
 /** The flag on the floor-time card: `{ offers: [{ id, formula, per, label }], applied: { [offerId]: { hours, percent?, ruleBreak } } }`. */
 const FLOOR_TIME_FLAG = 'grindFloorTime';
 /** The chat action of an offer's button. */
 const FLOOR_TIME_ACTION = 'crawlerGrindFloorTime';
-const MINUTES_PER_HOUR = 60;
 const KEY = 'COG.Content.GrindTables';
 
 const TEXT = Object.freeze({

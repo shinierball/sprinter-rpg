@@ -4,8 +4,8 @@
  *
  * Membership lives on the vehicle by actor UUID: `pilotUuid` plus `occupants: [{ uuid, role, ruleBreak }]`. The driver
  * is always one of the occupants (the book's occupancy counts the driver); who drives is `pilotUuid` alone, never a
- * role. A role is a registry id (`VEHICLE_ROLES`, exposed as `CONFIG.COG.vehicleRoles`): shown and stored, read by no
- * mechanic yet. Nothing here throws or blocks (CONTRIBUTING rule 2): over-capacity is reported, the caller asks for a Rule Break.
+ * role. A role is a registry id (`VEHICLE_ROLES`, exposed as `CONFIG.COG.vehicleRoles`): shown and stored; the `gunner`
+ * role is read by the mounted-weapon rule (`vehicle-weapons.mjs`), and no other role by a mechanic. Nothing here throws or blocks (CONTRIBUTING rule 2): over-capacity is reported, the caller asks for a Rule Break.
  */
 import { firstScalar } from '../../utils/first-scalar.mjs';
 
@@ -41,7 +41,7 @@ export function registerVehicleRole(def) {
 }
 
 registerVehicleRole({ id: DEFAULT_VEHICLE_ROLE, label: 'Passenger', hint: 'Anybody aboard who is not driving.' });
-registerVehicleRole({ id: 'gunner', label: 'Gunner', hint: 'No rule effect yet; reserved for mounted weapons.' });
+registerVehicleRole({ id: 'gunner', label: 'Gunner', hint: 'Fires a mounted weapon without a Rule Break.' });
 
 /** A role id from user input: sanitised, and an unregistered id becomes 'passenger'. @returns {string} a registered id */
 export function sanitizeVehicleRole(raw) {

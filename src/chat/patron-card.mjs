@@ -7,6 +7,7 @@ import { speakerOf } from '../documents/actor/vehicle-drive-common.mjs';
 import { gmWhisper } from '../utils/owner-recipients.mjs';
 import { ownerAndGmIds } from '../utils/owner-recipients.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { ruleBreakMessageData } from '../utils/rule-break-visibility.mjs';
 import { chatButtonDataHtml } from '../utils/card/chat-button-data.mjs';
 
 /** One chat button. `data` keys are the attribute names after `data-` (`'actor-uuid'`), empty values are left out. */
@@ -29,14 +30,15 @@ function cardHtml({ title, icon = 'fa-handshake', lines = [] }) {
 /**
  * Post a patronage card.
  * @param {object} actor the crawler it concerns (the speaker)
- * @param {{ title: string, icon?: string, lines: { text: string, buttons?: { label: string, action: string, data?: object, gmOnly?: boolean, icon?: string }[] }[], audience?: 'gm'|'owners'|'all' }} card
- *   `audience`: the GMs (`gm`, the default), the crawler's owners and the GMs (`owners`), or everyone (`all`)
+ * @param {{ title: string, icon?: string, lines: { text: string, buttons?: { label: string, action: string, data?: object, gmOnly?: boolean, icon?: string }[] }[], audience?: 'gm'|'owners'|'all', ruleBreak?: boolean }} card
+ *   `audience`: the GMs (`gm`, the default), the crawler's owners and the GMs (`owners`), or everyone (`all`);
+ *   `ruleBreak: true` stamps the card as a Rule Break
  * @returns {Promise<ChatMessage|null>} null when the card has no lines
  */
-export async function postPatronCard(actor, { title, icon, lines = [], audience = 'gm' } = {}) {
+export async function postPatronCard(actor, { title, icon, lines = [], audience = 'gm', ruleBreak = false } = {}) {
   if (!lines.length || typeof globalThis.ChatMessage?.create !== 'function') return null;
   const data = { content: cardHtml({ title, icon, lines }), speaker: speakerOf(actor) };
   if (audience === 'gm') data.whisper = gmWhisper();
   else if (audience === 'owners') data.whisper = ownerAndGmIds(actor);
-  return globalThis.ChatMessage.create(data);
+  return globalThis.ChatMessage.create(ruleBreak ? ruleBreakMessageData(data) : data);
 }

@@ -6,6 +6,7 @@
  * same everywhere. Pure functions over the row; nothing is stored.
  */
 import { slugifyIdentifier } from '../identifier.mjs';
+import { firstScalar } from '../first-scalar.mjs';
 
 /** Health Bars a heal or heal-over-time outcome restores (`healBars`, else the `bars` alias); 1 when blank. */
 export function outcomeHealBars(out) {
@@ -53,11 +54,43 @@ export function outcomeRestore(out) {
   return { full: false, amount: Number(raw) || DEFAULT_RESTORE_AMOUNT };
 }
 
+/** The outcome types that restore a resource (`restore_resource` and its aliases). */
+export const RESTORE_TYPES = new Set(['restore_resource', 'restore_mana', 'mana']);
+
+/**
+ * How many rounds a restore outcome spreads its amount over: a whole number of at least 0, 0 (blank, absent, not a number)
+ * meaning all at once. Its own key `overRounds`: `rounds` on a row is a heal-over-time's and may be stale on a switched row.
+ * @param {object} out
+ * @returns {number}
+ */
+export function outcomeRestoreRounds(out) {
+  return Math.max(0, Math.floor(Number(firstScalar(out?.overRounds, 0)) || 0));
+}
+
 /** The loot outcome type that enchants one of the user's equipped items when the item is used (3.15, crafting-system.md 5.2). */
 export const ENCHANT_ITEM_OUTCOME = 'enchant_item';
 
 /** The loot outcome type that recharges one of the user's own items when the item is used. */
 export const RECHARGE_OUTCOME = 'recharge';
+
+/** The loot outcome type that coats one of the user's Piercing or Slashing weapons for a day when the potion is used (core p. 227). */
+export const COAT_WEAPON_OUTCOME = 'coat_weapon';
+
+/** The Poisoned debuff (core p. 97): a weapon coat's default debuff (p. 227) and the one Potion Sickness lands (p. 99). */
+export const POISONED_IDENTIFIER = 'poisoned';
+
+/** The bonus level a `coat_weapon` row adds to the landed debuff's round damage: a whole number of at least 0; 1 when blank, as a template's `bonusLevel`. */
+export function outcomeCoatBonus(out) {
+  const raw = out?.bonusLevel;
+  if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) return 1;
+  const n = Math.floor(Number(raw));
+  return Number.isFinite(n) ? Math.max(0, n) : 1;
+}
+
+/** The debuff identifier a `coat_weapon` row lands: its `debuffIdentifier` trimmed, else {@link POISONED_IDENTIFIER}. */
+export function outcomeCoatDebuff(out) {
+  return cleanString(out?.debuffIdentifier) || POISONED_IDENTIFIER;
+}
 
 /** The row arrays an enchantment writes into, and a template carries under `rows`. The one list (crafting-engine re-exports it). */
 export const ENCHANTMENT_ROW_ARRAYS = Object.freeze(['grants', 'damageModifiers', 'defenseModifiers', 'attackModifiers', 'checkModifiers', 'asTriggers']);
@@ -130,6 +163,7 @@ export function outcomeEnchantTable(out) {
 export function sanitizeEnchantmentTemplate(raw) {
   const t = plain(raw) ?? {};
   const level = Number.parseInt(t.bonusLevel, 10);
+  const wholeFrom0 = (v) => { const n = Number.parseInt(v, 10); return Number.isFinite(n) ? Math.max(0, n) : 0; };
   const rows = plain(t.rows) ?? {};
   return {
     id: cleanString(t.id),
@@ -139,6 +173,8 @@ export function sanitizeEnchantmentTemplate(raw) {
     bonusLevel: Number.isFinite(level) ? Math.max(0, level) : 1,
     skills: cleanQuery(t.skills),
     tables: cleanQuery(t.tables),
+    minSkillRank: wholeFrom0(t.minSkillRank),
+    minTableTier: wholeFrom0(t.minTableTier),
     materials: (Array.isArray(t.materials) ? t.materials : []).filter(plain).map((m) => {
       const qty = Number.parseInt(m.quantity, 10);
       return {
@@ -159,11 +195,12 @@ export function sanitizeEnchantmentTemplate(raw) {
  * are separate, because the only reader of a template id (a craft step matching its skill pick) reads one list.
  * @param {*} label
  * @param {Iterable<string>} [taken] ids already used in the list
+ * @param {{ fallback?: string }} [options] `fallback`: the id when the label has no slug (recipes use `recipe`)
  * @returns {string}
  */
-export function enchantmentTemplateId(label, taken = []) {
+export function enchantmentTemplateId(label, taken = [], { fallback = 'enchantment' } = {}) {
   const used = new Set(taken);
-  const base = slugifyIdentifier(label) || 'enchantment';
+  const base = slugifyIdentifier(label) || fallback;
   let id = base;
   for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
   return id;
@@ -185,6 +222,27 @@ export function fillEnchantmentTemplateIds(list) {
     taken.add(t.id);
   }
   return list;
+}
+
+/**
+ * The recipes of a recipe book with every blank id filled from its name (`recipe` when the name has no slug), unique in
+ * the book; an explicit id stays as given. Each recipe's own enchantment templates get their ids too. The same objects,
+ * changed in place; anything that is not an object is left alone.
+ * @param {*} recipes `system.book.recipes`
+ * @returns {*} the list
+ */
+export function fillRecipeIds(recipes) {
+  if (!Array.isArray(recipes)) return recipes;
+  const entries = recipes.filter(plain);
+  const taken = new Set(entries.map((r) => cleanString(r.id)).filter(Boolean));
+  for (const r of entries) {
+    if (!cleanString(r.id)) {
+      r.id = enchantmentTemplateId(r.name, taken, { fallback: 'recipe' });
+      taken.add(r.id);
+    }
+    fillEnchantmentTemplateIds(r.blueprint?.enchantments);
+  }
+  return recipes;
 }
 
 /** The templates of an `enchant_item` outcome: a list of {@link sanitizeEnchantmentTemplate} results; [] when blank or not a list. */
@@ -222,6 +280,7 @@ export const OUTCOME_TYPES = Object.freeze([
   { value: 'roll_table', label: 'Roll Table' },
   { value: ENCHANT_ITEM_OUTCOME, labelKey: 'COG.CraftSheet.Outcome.Type' },
   { value: RECHARGE_OUTCOME, labelKey: 'COG.Outcome.Recharge.Type' },
+  { value: COAT_WEAPON_OUTCOME, labelKey: 'COG.Outcome.CoatWeapon.Type' },
   { value: 'custom', label: 'Custom' }
 ]);
 
@@ -234,7 +293,9 @@ export const OUTCOME_TYPES = Object.freeze([
  */
 export function outcomeTypeOptions(out, surface = 'loot', localize = (k) => k) {
   const type = String(out?.type ?? '');
-  const options = OUTCOME_TYPES.map((t) => ({
+  // Weapon poison is offered on the loot sheet only (a coat comes from a potion).
+  const offerCoat = surface !== 'gear';
+  const options = OUTCOME_TYPES.filter((t) => t.value !== COAT_WEAPON_OUTCOME || offerCoat || t.value === type).map((t) => ({
     value: t.value,
     label: t.labelKey ? localize(t.labelKey) : (surface === 'effect' && t.effectLabel) || (surface === 'gear' && t.gearLabel) || t.label,
     selected: t.value === type

@@ -41,6 +41,16 @@
         <span class="cog-field-label">{{localize "COG.CraftSheet.Template.Tables"}}</span>
         {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=tpl.tables tagOptions=tpl.tagOptions}}
       </div>
+      <div class="cog-field-row">
+        <div class="cog-field-group small" data-tooltip="{{localize 'COG.CraftSheet.Template.MinSkillRankHint'}}">
+          <span class="cog-field-label">{{localize "COG.CraftSheet.Template.MinSkillRank"}}</span>
+          <input class="cog-field-input" type="number" min="0" step="1" name="{{tpl.minSkillRankName}}" value="{{tpl.minSkillRank}}" placeholder="{{localize 'COG.CraftSheet.Template.MinNone'}}" />
+        </div>
+        <div class="cog-field-group small" data-tooltip="{{localize 'COG.CraftSheet.Template.MinTableTierHint'}}">
+          <span class="cog-field-label">{{localize "COG.CraftSheet.Template.MinTableTier"}}</span>
+          <input class="cog-field-input" type="number" min="0" step="1" name="{{tpl.minTableTierName}}" value="{{tpl.minTableTier}}" placeholder="{{localize 'COG.CraftSheet.Template.MinNone'}}" />
+        </div>
+      </div>
       {{> "systems/sprinter-rpg/templates/items/parts/craft-materials.hbs" materials=tpl.materials materialsPath=tpl.materialsPath}}
     {{/if}}
 

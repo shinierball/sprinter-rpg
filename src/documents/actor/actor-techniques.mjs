@@ -4,12 +4,13 @@ import { evaluateRows } from '../../utils/roll/damage-modifiers.mjs';
 import { buildRollContext, extendContext } from '../../utils/roll/roll-context.mjs';
 import { AI_FAVOR_ROWS, bestAiFavorEntry } from '../../utils/character/ai-favor.mjs';
 import { snapshotTargetRow } from '../../utils/damage/per-target-damage.mjs';
-import { matchesTagQuery, expandTagReferences, queryReferences } from '../../utils/tag/tag-query.mjs';
+import { matchesTagQuery, expandTagReferences, queryReferences, isNonEmptyTagQuery } from '../../utils/tag/tag-query.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../../utils/tag/tag-behaviour.mjs';
 import { isTechniqueSkill, isAttackSkill } from '../../utils/tag/tag-mechanics.mjs';
 import { evaluateModifier } from './actor-constants.mjs';
 import { findCatalogEntry } from '../../content/catalog-lookup.mjs';
 import { effectiveCooldown } from '../../utils/time/cooldowns.mjs';
+import { getReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { conditionRefName } from '../../utils/item-describer/shared.mjs';
 import { conditionRefTag } from './condition-data.mjs';
 import { resolveWeaponSkills } from './weapon-skills.mjs';
@@ -50,11 +51,6 @@ export function evaluateRankFormula(formula, rank) {
   return m[2] === '*' ? a * b : (m[2] === '+' ? a + b : a - b);
 }
 
-/** A non-empty `{ all, any, none }` tag query. */
-function hasQuery(q) {
-  return Boolean(q && typeof q === 'object' && ['all', 'any', 'none'].some(k => Array.isArray(q[k]) && q[k].length > 0));
-}
-
 /**
  * Whether a technique's `techniqueConfig.condition` (a tag query) holds for a roll's tags. A technique with no
  * condition always holds. Read from structured data only.
@@ -63,7 +59,7 @@ function hasQuery(q) {
  * @returns {boolean}
  */
 export function techniqueConditionMet(effect, tags) {
-  if (!hasQuery(effect?.condition)) return true;
+  if (!isNonEmptyTagQuery(effect?.condition)) return true;
   return matchesTagQuery(tags instanceof Set ? tags : new Set(tags ?? []), effect.condition);
 }
 
@@ -139,7 +135,7 @@ export function techniqueHealthRows(effects) {
  * @returns {boolean}
  */
 export function techniqueConditionPerTarget(effect) {
-  return hasQuery(effect?.condition) && queryReferences(effect.condition, isTargetSensitiveTag);
+  return isNonEmptyTagQuery(effect?.condition) && queryReferences(effect.condition, isTargetSensitiveTag);
 }
 
 /** The `rowKey` shared by a technique's standby parts and its condition row. */
@@ -195,7 +191,7 @@ export function techniqueInPlayTags(chosenEffect, techniques = []) {
 export function isTechniqueApplicable(actor, tech, attackItem, { chosen = '' } = {}) {
   if (!tech || !attackItem) return false;
   const query = (tech.system || tech.item?.system || {}).appliesToQuery;
-  if (!hasQuery(query)) return false;
+  if (!isNonEmptyTagQuery(query)) return false;
 
   const attackItemTags = new Set(attackItem.allTags instanceof Set ? attackItem.allTags : getItemAllTags(attackItem));
   // Only the Skill the attack uses (chosen, else the default matched one) contributes its tags: a weapon listing several Skills
@@ -267,6 +263,11 @@ export function getSelectableDamageEffects(actor, attackItem, { chosen = '' } = 
 }
 
 
+/** A technique skill's reached breaks at any Rank, each at its own `rank` (the Tutorial Floor hold applies as for any item). */
+function reachedTechniqueBreaks(effectItem, rank) {
+  return getReachedRankBreaks(effectItem, rank).map(({ threshold, data }) => ({ thresh: threshold, data, label: `Rank ${threshold}` }));
+}
+
 /**
  * Resolve a Damage Effect: its technique skill (the owned skill with the identifier, else the catalog skill with it,
  * whose data a gear grant uses), its rank, technique configuration, reached rank breaks and computed bonuses.
@@ -302,22 +303,7 @@ export function resolveDamageEffect(actor, chosenEffectRaw, baseItem = null, opt
         : actor.getSkillRank(identifier)));
 
   // 4. Gather active rank breaks
-  const activeBreaks = [];
-  const sourceBreaks = sys.rankBreaks && Object.keys(sys.rankBreaks).length > 0 ? sys.rankBreaks : null;
-
-  if (sourceBreaks) {
-    const thresholds = [
-      { thresh: 5, data: sourceBreaks.rank5, label: 'Rank 5' },
-      { thresh: 10, data: sourceBreaks.rank10, label: 'Rank 10' },
-      { thresh: 15, data: sourceBreaks.rank15, label: 'Rank 15' },
-      { thresh: 20, data: sourceBreaks.rank20, label: 'Rank 20' }
-    ];
-    for (const b of thresholds) {
-      if (rank >= b.thresh && b.data) {
-        activeBreaks.push(b);
-      }
-    }
-  }
+  const activeBreaks = reachedTechniqueBreaks(effectItem, rank);
 
   // 5. Consolidate modifiers
   const baseCountMod = tConfig.baseDiceCountMod || '';

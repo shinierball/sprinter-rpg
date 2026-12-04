@@ -20,6 +20,7 @@
           </div>
         </div>
         <div class="cog-xp-banner-actions">
+          {{#if @root.isGM}}
           {{#if xpInfo.isAwarded}}
             <span class="cog-xp-awarded-pill"><i class="fa-solid fa-check"></i> XP AWARDED</span>
             <button type="button" class="cog-undo-encounter-xp-btn" data-action="undoEncounterXP" title="Undo this encounter's XP award">
@@ -29,6 +30,9 @@
             <button type="button" class="cog-award-encounter-xp-btn" data-action="awardEncounterXP" title="Calculate and allocate experience to all participating crawlers">
               <i class="fa-solid fa-award"></i> Award Encounter XP (+{{xpInfo.totalPool}} XP)
             </button>
+          {{/if}}
+          {{else}}
+            {{#if xpInfo.isAwarded}}<span class="cog-xp-awarded-pill"><i class="fa-solid fa-check"></i> XP AWARDED</span>{{/if}}
           {{/if}}
         </div>
       </div>

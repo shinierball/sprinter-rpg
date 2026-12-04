@@ -5,7 +5,7 @@
  * training skills. Everything the template needs is computed here (CONTRIBUTING §5, precompute complex options).
  * Badges warn; nothing here ever blocks an edit.
  */
-import { isPartyTag, isTargetSensitiveTag, splitRoleTag } from '../../data/tag-vocabulary.mjs';
+import { isApplySensitiveTag, isPartyTag, isTargetSensitiveTag, splitRoleTag } from '../../data/tag-vocabulary.mjs';
 import { getTagDefinition, isValidTag } from '../../data/tag-definitions.mjs';
 import { ROW_ARRAYS, rowKindOf } from '../../utils/row-kinds.mjs';
 import { queryReferences } from '../../utils/tag/tag-query.mjs';
@@ -26,16 +26,20 @@ const ROLE_KEYS = Object.freeze({
   attacker: 'COG.Rows.Role.Attacker'
 });
 
+/** The role a row array's condition editor starts on, where it is not the action: a reaction row names the other party. */
+export const DEFAULT_QUERY_ROLES = Object.freeze({ reactions: 'subject' });
+
 /**
  * The role selector options for an array's roles ("The action" first), or null when the editor has no roles
  * (`scaleBy.where`, `appliesToQuery`, `training.allowedSkillTags`, `requires`).
  * @param {readonly string[]|null|undefined} roles
+ * @param {string} [defaultRole] the role the select starts on ('action' unless the array names the other party, see `DEFAULT_QUERY_ROLES`)
  * @returns {Array<{ value: string, labelKey: string, selected: boolean }>|null}
  */
-export function roleOptionsFor(roles) {
+export function roleOptionsFor(roles, defaultRole = 'action') {
   if (!Array.isArray(roles) || !roles.length) return null;
   return QUERY_ROLES.filter((r) => r === 'action' || roles.includes(r))
-    .map((value) => ({ value, labelKey: ROLE_KEYS[value], selected: value === 'action' }));
+    .map((value) => ({ value, labelKey: ROLE_KEYS[value], selected: value === (roles.includes(defaultRole) ? defaultRole : 'action') }));
 }
 
 /** The roles the rows of an array can see, from the registry (null for an unknown array). */
@@ -92,12 +96,13 @@ export function tagPill(id, roles = null, warnUnprefixed = Array.isArray(roles))
  * @param {readonly string[]|null} [options.roles] roles the owning array sees; omitted = no role select, no role badges
  * @param {boolean} [options.warnUnprefixed] badge a bare creature tag "whose?" (default: only when `roles` is given, i.e. for a row condition;
  *   a filter that counts creatures, e.g. scale `where`, or a query that is not a row condition does not warn)
+ * @param {string} [options.defaultRole] the role select's starting role (default 'action')
  * @param {boolean} [options.gm] may create `situation.*` tags (default: the current user is a GM)
  */
-export function buildQueryView(query, path, buckets = ['all', 'any', 'none'], { roles = null, gm, warnUnprefixed = Array.isArray(roles) } = {}) {
+export function buildQueryView(query, path, buckets = ['all', 'any', 'none'], { roles = null, gm, warnUnprefixed = Array.isArray(roles), defaultRole = 'action' } = {}) {
   return {
     path,
-    roleOptions: roleOptionsFor(roles),
+    roleOptions: roleOptionsFor(roles, defaultRole),
     canCreateSituation: gm ?? globalThis.game?.user?.isGM === true,
     buckets: buckets.map((bucket) => ({
       bucket,
@@ -123,7 +128,7 @@ export function conditionBadges(arrayKey, row) {
     if (def.static === 'unconditional' && empty) return [{ key: 'COG.Rows.Badge.StaticUnconditional', tone: 'info', isInfo: true }];
     return [{ key: 'COG.Rows.Badge.PerHit', tone: 'info', isInfo: true }];
   }
-  if (!queryReferences(condition, isTargetSensitiveTag)) return [];
+  if (!queryReferences(condition, arrayKey === 'damageModifiers' ? isApplySensitiveTag : isTargetSensitiveTag)) return [];
   if (def.apply?.target || def.apply?.rollBonus) return [{ key: 'COG.Rows.Badge.PerTarget', tone: 'info', isInfo: true }];
   const rolls = arrayKey === 'attackModifiers' || arrayKey === 'checkModifiers';
   if (rolls && queryReferences(condition, (t) => splitRoleTag(t)?.role === 'subject')) return [{ key: 'COG.Rows.Badge.FirstTarget', tone: 'info', isInfo: true }];

@@ -9,6 +9,7 @@ import { escapeAttr } from '../utils/escape-attr.mjs';
 import { withFlags, flagPath } from '../utils/flags.mjs';
 import { lootBoxTierDef } from '../data/loot-box-tiers.mjs';
 import { makeCardText } from './popularity-checklist-card.mjs';
+import { gmWhisper } from '../utils/owner-recipients.mjs';
 
 /** The flag on the alert card. */
 export const FAN_BOX_ALERT_FLAG = 'fanBoxAlert';
@@ -67,7 +68,7 @@ function renderFanBoxAlert(data) {
 /** Post the card as a whisper to every GM. @returns {Promise<ChatMessage|null>} */
 export async function postFanBoxAlertCard(data) {
   if (typeof globalThis.ChatMessage?.create !== 'function') return null;
-  const whisper = globalThis.ChatMessage.getWhisperRecipients?.('GM')?.map((u) => u.id);
+  const whisper = gmWhisper();
   return globalThis.ChatMessage.create(withFlags({
     speaker: { alias: fanBoxAlertText(`${KEY}.Title`) },
     content: renderFanBoxAlert(data),

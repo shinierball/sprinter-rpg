@@ -9,6 +9,7 @@
 import { resolveAreaShape, getTagDefinition } from '../../data/tag-definitions.mjs';
 import { formatTiming, normalizeTiming } from '../time/timing.mjs';
 import { isWeaponCapable } from '../document-types.mjs';
+import { lineLengthFormulaOf } from '../area/area-line-roll.mjs';
 import { langText } from '../lang-text.mjs';
 
 const TEXT = Object.freeze({
@@ -24,6 +25,8 @@ const TEXT = Object.freeze({
   'COG.AttackMechanics.OnEvadeCriticalFail': 'On an Evade Critical Fail{rank}: {list}.',
   'COG.AttackMechanics.OnSlotLoss': 'On losing a Health Bar slot{rank}: {list}.',
   'COG.AttackMechanics.OnSlotLossMany': 'On losing {n}+ Health Bar slots{rank}: {list}.',
+  'COG.AttackMechanics.OnCrit': 'On a Critical Hit: {list}.',
+  'COG.AttackMechanics.OnLethal': 'On a kill: {list}.',
   'COG.AttackMechanics.Save': '{stat} check DC {n}+F.',
   'COG.AttackMechanics.SaveNoDC': '{stat} check.',
   'COG.AttackMechanics.SaveOpposed': 'Opposed {stat} check.',
@@ -44,12 +47,13 @@ const wholeFeet = (v) => {
 const FIRST_SENTENCE = new Set(['toHit', 'range', 'area']);
 
 /** The area clause, or '' when the shape has no size. The label and size kind come from the shape tag registry. */
-function areaText(area) {
+function areaText(area, extraSplash = 0) {
   if (!area || typeof area !== 'object') return '';
   const { id, def } = resolveAreaShape(area.shape);
   const label = getTagDefinition(`shape.${id}`)?.label || id;
   const isLength = def?.size === 'length';
-  const size = wholeFeet(isLength ? area.lineLength : area.radius);
+  // A rolled line length reads as its dice: `2d10+3ft by 5ft Line`
+  const size = (isLength && lineLengthFormulaOf(area)) || wholeFeet(isLength ? area.lineLength : area.radius);
   if (!size) return '';
   // A line, wall or rect also has a width; an unset one falls back to the shape's default, as the template does
   const width = isLength ? wholeFeet(area.lineWidth ?? def?.defaults?.width ?? 5) : 0;
@@ -57,7 +61,7 @@ function areaText(area) {
   if (width) base = mechText('COG.AttackMechanics.AreaWide', { n: size, w: width, label });
   else if (isLength || def?.region === 'cone') base = mechText('COG.AttackMechanics.AreaSized', { n: size, label });
   else base = mechText('COG.AttackMechanics.AreaRadius', { n: size, label });
-  const splash = wholeFeet(area.splash);
+  const splash = wholeFeet(area.splash) + wholeFeet(extraSplash);
   return splash ? `${base} ${mechText('COG.AttackMechanics.Splash', { n: splash })}` : base;
 }
 
@@ -81,7 +85,10 @@ const EVADE_KEYS = Object.freeze({
   critical_fail: 'COG.AttackMechanics.OnEvadeCriticalFail'
 });
 
-/** The rider sentences of an `onHit` block: any hit, Evade fail, slot loss (each `(Rank N+)` when `debuffMinRank` is set). */
+/**
+ * The rider sentences of an `onHit` block: any hit, Evade fail, slot loss (each `(Rank N+)` when `debuffMinRank` is set),
+ * and the Critical Hit and kill lists.
+ */
 function riderParts(block, labelOf) {
   if (!block || typeof block !== 'object') return [];
   const minRank = wholeFeet(block.debuffMinRank);
@@ -100,6 +107,10 @@ function riderParts(block, labelOf) {
     const key = n > 1 ? 'COG.AttackMechanics.OnSlotLossMany' : 'COG.AttackMechanics.OnSlotLoss';
     out.push({ key: 'slotLoss', text: mechText(key, { n, rank, list: listText(loss, block.slotLoss?.mode, labelOf) }) });
   }
+  const crit = cleanRefs(block.crit?.debuffs);
+  if (crit.length) out.push({ key: 'crit', text: mechText('COG.AttackMechanics.OnCrit', { list: listText(crit, 'all', labelOf) }) });
+  const kill = cleanRefs(block.lethal?.debuffs);
+  if (kill.length) out.push({ key: 'lethal', text: mechText('COG.AttackMechanics.OnLethal', { list: listText(kill, block.lethal?.mode, labelOf) }) });
   return out;
 }
 
@@ -118,9 +129,9 @@ function saveText(contest, labelOf) {
 
 /**
  * @param {object} system attack `system` (an item is accepted too)
- * @param {{ tags?: Set<string>, labelOf?: (ref: string) => string }} [opts] labelOf names a debuff ref (callers pass
- *   `conditionLabel`); the default title-cases the identifier
- * @returns {{ parts: Array<{ key: 'toHit'|'range'|'area'|'cooldown'|'save'|'onHit'|'evadeFail'|'slotLoss', text: string }>, text: string }}
+ * @param {{ tags?: Set<string>, labelOf?: (ref: string) => string, extraSplash?: number }} [opts] labelOf names a debuff ref (callers pass
+ *   `conditionLabel`); the default title-cases the identifier; `extraSplash` is the feet the owner's gear adds (`collectAreaBonus`)
+ * @returns {{ parts: Array<{ key: 'toHit'|'range'|'area'|'cooldown'|'save'|'onHit'|'evadeFail'|'slotLoss'|'crit'|'lethal', text: string }>, text: string }}
  */
 export function describeAttackMechanics(system, opts = {}) {
   const sys = system?.system && typeof system.system === 'object' ? system.system : (system ?? {});
@@ -133,7 +144,7 @@ export function describeAttackMechanics(system, opts = {}) {
   }
   const range = wholeFeet(sys.rangeFeet);
   if (range) push('range', mechText('COG.AttackMechanics.Range', { n: range }));
-  push('area', areaText(sys.area));
+  push('area', areaText(sys.area, opts?.extraSplash));
   if (normalizeTiming(sys.cooldown).unit) push('cooldown', `${formatTiming(sys.cooldown)}.`);
   const labelOf = typeof opts?.labelOf === 'function' ? opts.labelOf : titleCase;
   push('save', saveText(sys.contest, labelOf));

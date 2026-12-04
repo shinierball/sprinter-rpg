@@ -25,10 +25,13 @@ import { buildTagPills } from '../base/tag-editor.mjs';
 import { buildQueryView } from './context-query.mjs';
 import { tagPickerOptions } from './row-host.mjs';
 import { kindGrantRows } from './context-identity-rows.mjs';
+import { auraConfigOf, auraRootOf, auraSwitchKeyOf, isAuraSwitchedOn } from '../../utils/area/aura-config.mjs';
 import { listAreaShapes, resolveAreaGeometry, resolveAreaShapeId, areaReach } from '../../utils/area/area-geometry.mjs';
+import { collectAreaBonus } from '../../utils/area/area-bonus.mjs';
 import { identifierLabel, identifierOptions } from '../../utils/ui/identifier-options.mjs';
 import { buildPickList, identifierEntries, plainEntries } from './context-pick-list.mjs';
 import { isEffectItem } from '../../utils/document-types.mjs';
+import { rankBreakHasEffect } from '../../utils/skill/rank-breaks.mjs';
 
 /** Buckets of a technique's `appliesToQuery`. */
 const APPLIES_QUERY_BUCKETS = Object.freeze(['all', 'any', 'none']);
@@ -51,6 +54,20 @@ function buildAuraProtectionPickers(area, damageTypes) {
   };
 }
 
+/**
+ * What the shared aura partial (`aura.hbs`) needs to name and fill its inputs: the `name` prefix of the item's aura block, its
+ * data, the checkbox that switches it on (`hasAura` on gear, `hasArea` on a spell or skill) and whether it carries the area's
+ * shape inputs (gear keeps its attack's shape in a separate Area block).
+ * @param {object} item
+ * @param {object} sys the render copy of `item.system`
+ */
+function buildAuraBlock(item, sys) {
+  const root = auraRootOf(item);
+  const gear = root !== 'area';
+  const data = sys[root] ?? {};
+  return { base: `system.${root}`, data, switchKey: auraSwitchKeyOf(item), switchOn: isAuraSwitchedOn({ type: item.type, system: sys }), showShape: !gear, targetFilterOptions: auraTargetFilterOptions(data.targetFilter) };
+}
+
 /** The registered `condition.*` tags as pick entries (value = the tag id, which is what the engine reads as a condition reference). */
 function conditionEntries() {
   const seen = new Set();
@@ -63,7 +80,7 @@ function conditionEntries() {
   return out.sort((a, b) => a.label.localeCompare(b.label));
 }
 
-/** `system.area` field behind each aura effect picker key (the keys are `PICK_LISTS` entries in actions-lists.mjs). */
+/** Field of the item's aura block (`system.area`, or `system.aura` on gear) behind each aura effect picker key (the keys are `PICK_LISTS` entries in actions-lists.mjs). */
 const AREA_PICK_FIELDS = Object.freeze({
   areaGrantedBuffs: 'grantedBuffs',
   areaCleanseDebuffs: 'cleanseDebuffs',
@@ -109,20 +126,25 @@ function buildAreaShapeView(area, item) {
   const active = shapes.find((s) => s.id === current);
   const showLength = active?.size === 'length';
   let summary = '';
-  const geometry = resolveAreaGeometry(item);
+  const geometry = resolveAreaGeometry(item, { extra: collectAreaBonus(item?.actor, item) });
   if (geometry) {
     const label = active?.label || geometry.shape;
-    const size = geometry.size === 'length' ? `${geometry.length} ft long by ${geometry.width} ft wide` : `${areaReach(geometry)} ft radius`;
+    const size = geometry.size === 'length' ? `${geometry.lengthFormula ? `${geometry.lengthFormula} (rolled when placed)` : geometry.length} ft long by ${geometry.width} ft wide` : `${areaReach(geometry)} ft radius`;
     const angle = geometry.angle ? `, ${geometry.angle} degrees` : '';
     const splash = geometry.splash > 0 ? `, plus ${geometry.splash} ft splash` : '';
     summary = `${label}: ${size}${angle}${splash}, ${geometry.anchor === 'point' ? 'placed at a point' : 'from the caster'}`;
   }
   // The element a temporary-bar grant is limited to: the registered `element.*` tags (modules add more), empty = any damage.
-  const absorb = normalizeElementTag(area?.absorbElement);
+  const absorb = normalizeElementTag(auraConfigOf(item).absorbElement);
   const elementTags = [...COG_TAGS, ...getCustomTags()].filter((t) => t?.id && (t.namespace || String(t.id).split('.')[0]) === 'element');
   const absorbElementOptions = [{ value: '', label: 'Any damage', selected: !absorb }, ...elementTags.map((t) => ({ value: t.id, label: t.label || t.id, selected: t.id === absorb }))];
   if (absorb && !elementTags.some((t) => t.id === absorb)) absorbElementOptions.push({ value: absorb, label: `${absorb} (Custom)`, selected: true });
-  return { options, absorbElementOptions, showRadius: !showLength, showLength, anchorHint: active ? anchorHint(active) : '', summary };
+  return { options, absorbElementOptions, showRadius: !showLength, showLength, showLengthFormula: showLength, anchorHint: active ? anchorHint(active) : '', summary };
+}
+
+/** Whether the sheet shows the GM's Min price input. */
+function canEditMinPrice(context) {
+  return Boolean(context.isGM);
 }
 
 /**
@@ -139,11 +161,6 @@ export function cloneSystem(system) {
   return foundry.utils.deepClone(plain);
 }
 
-/**
- * @param {object} context render context (mutated)
- * @param {COGItem} item
- * @param {{skills: object[], buffs: object[], debuffs: object[], spells: object[], tables: object[]}} catalogs
- */
 /** Display name of the skill an `associatedSkills` entry references, or the raw value when unresolved. */
 function skillLabelFor(value, skills = []) {
   const raw = String(value ?? '').trim().toLowerCase().replace(/^id\.skill\./, '');
@@ -151,6 +168,11 @@ function skillLabelFor(value, skills = []) {
   return hit?.name || String(value ?? '');
 }
 
+/**
+ * @param {object} context render context (mutated)
+ * @param {COGItem} item
+ * @param {{skills: object[], buffs: object[], debuffs: object[], spells: object[], tables: object[]}} catalogs
+ */
 export function buildCommonContext(context, item, catalogs) {
   const sys = context.system;
   context.abilities = ABILITIES;
@@ -171,16 +193,19 @@ export function buildCommonContext(context, item, catalogs) {
   const determineValueRank = actor ? actor.getDetermineValueRank() : 0;
   context.canSeeItemValue = !actor || actor.canSeeItemValue();
   context.canEditItemValue = context.isGM;
+  // The merchant's minimum price per unit: a GM field, shown while merchants are being tested.
+  context.showMinPrice = canEditMinPrice(context);
   context.determineValueRank = determineValueRank;
 
   context.damageTypes = globalThis.CONFIG?.COG?.damageTypes || [...DEFAULT_DAMAGE_TYPES];
 
 
   context.areaShapeView = buildAreaShapeView(sys.area, item);
+  context.areaTargetFilterOptions = auraTargetFilterOptions(sys.area?.targetFilter);
 
   // Select options (CONTRIBUTING §5)
   context.wieldModeOptions = pickOptions(WIELD_MODES, sys.wieldMode);
-  context.periodicDamageTypeOptions = pickOptions(context.damageTypes, sys.area?.periodicDamageType, { blankLabel: '-- Damage Type --' });
+  context.periodicDamageTypeOptions = pickOptions(context.damageTypes, auraConfigOf(item).periodicDamageType, { blankLabel: '-- Damage Type --' });
   context.targetFilterOptions = TARGET_FILTERS;
   context.archetypeOptions = ARCHETYPES;
   // `system.duration` stays human text (E4.5 S19); the cooldown and duration editors come from context-timing.mjs.
@@ -236,8 +261,9 @@ export function buildCommonContext(context, item, catalogs) {
   context.availableBuffs = buffs;
   context.availableDebuffs = debuffs;
   if (hasSystemField(item, 'area')) {
-    Object.assign(context, buildAuraProtectionPickers(sys.area, context.damageTypes));
-    Object.assign(context, buildAuraEffectPickers(sys.area, { availableBuffs: buffs, availableDebuffs: debuffs }));
+    context.auraBlock = buildAuraBlock(item, sys);
+    Object.assign(context, buildAuraProtectionPickers(auraConfigOf(item), context.damageTypes));
+    Object.assign(context, buildAuraEffectPickers(auraConfigOf(item), { availableBuffs: buffs, availableDebuffs: debuffs }));
   }
   context.availableSpells = spells;
   context.spellIdentifierOptions = pickOptions(spells.filter(sp => sp?.system?.identifier).map(sp => ({ id: sp.system.identifier, label: sp.name })), sys.spellIdentifier);
@@ -245,34 +271,7 @@ export function buildCommonContext(context, item, catalogs) {
 
   // Rank breaks (Ranks 5, 10, 15, 20 by default; each milestone rank is configurable 1-20).
   context.availableRanks = Array.from({ length: 20 }, (_, i) => i + 1);
-  context.hasRankBreaksConfigured = Boolean(sys.rankBreaks && Object.values(sys.rankBreaks).some((rb) => rb && (
-    Boolean(rb.damageDice)
-    || Number(rb.rankDamageDice) > 0
-    || Boolean(rb.buffsResistances)
-    || Boolean(rb.debuff)
-    || Boolean(rb.notes)
-    || Boolean(rb.isArmorPiercing)
-    || Number(rb.critMultiplier) > 1
-    || Number(rb.healing?.barsBonus) > 0
-    || Boolean(rb.healing?.cleanseDebuff)
-    || Number(rb.area?.radiusBonus) > 0
-    || Number(rb.tempBars?.hpPerSlot) > 0
-    || Number(rb.contest?.dcBonus) > 0
-    || Boolean(rb.contest?.onFailDebuff)
-    || Number(rb.baseDiceMultiplier) > 1
-    || Boolean(rb.baseDiceCountMod)
-    || Number(rb.toHitBonus) > 0
-    || Number(rb.checkBonus) > 0
-    || Number(rb.rangeBonus) > 0
-    || Number(rb.durationBonus) > 0
-    || Number(rb.area?.lineLengthBonus) > 0
-    || Number(rb.area?.lineWidthBonus) > 0
-    || Number(rb.area?.splashBonus) > 0
-    || Number(rb.interrupt?.rangeBonus) > 0
-    || Number(rb.interrupt?.drBonus) > 0
-    || rb.interrupt?.ignoreDebuffs === true
-    || Number(rb.onHit?.healBonus) > 0
-  )));
+  context.hasRankBreaksConfigured = Boolean(sys.rankBreaks && Object.values(sys.rankBreaks).some(rankBreakHasEffect));
 
   context.contestStats = CONTEST_STATS;
   context.contestSkillOptions = identifierOptions(skills, sys.contest?.targetSkill, { blankLabel: '(None: stat check)' });
@@ -368,6 +367,7 @@ export function buildRankBreakViews(context, thresholds) {
     const debuffOn = rb.debuffOn === 'crit' ? 'crit' : 'hit';
     return [key, {
       baseDiceMultiplier: Number(rb.baseDiceMultiplier) > 1 ? Number(rb.baseDiceMultiplier) : 1,
+      damageMultiplier: Number(rb.damageMultiplier) > 1 ? Number(rb.damageMultiplier) : 1,
       debuffOnOptions: DEBUFF_ON_OPTIONS.map((o) => ({ ...o, selected: o.value === debuffOn })),
       damageTypeOptions: choiceOptions(damageTypes, rb.damageType || ''),
       showLight: context.isLightItem === true,
@@ -406,6 +406,14 @@ const BUFF_GRANT_ADD_KEYS = Object.freeze(['skill:fixed', 'rank_raise:fixed']);
 const BUFF_GRANT_FIELDS = Object.freeze({ 'skill:fixed': Object.freeze(['identifier', 'value', 'label']) });
 
 const loc = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
+
+const AURA_TARGET_FILTERS = Object.freeze([
+  { id: 'allies', label: 'COG.AuraSheet.Allies' },
+  { id: 'enemies', label: 'COG.AuraSheet.Enemies' },
+  { id: 'both', label: 'COG.AuraSheet.Both' }
+]);
+/** The Affects select of an area or aura block: allies, enemies or both, `current` selected. */
+const auraTargetFilterOptions = (current) => pickOptions(AURA_TARGET_FILTERS.map(({ id, label }) => ({ id, label: loc(label) })), current);
 
 /** Light mode choices (`carried` / `free`); `withUnchanged` adds the blank "this rank break does not set it" option. */
 function lightModeOptions(current, { withUnchanged = false } = {}) {

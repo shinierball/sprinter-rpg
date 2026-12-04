@@ -9,16 +9,27 @@ import { actorSizeNumber } from '../../data/sizes.mjs';
 import { vehicleRollTags, headOnOfferFor } from '../vehicle/vehicle-combat.mjs';
 import { travelRollTags } from '../exploring/travel-roll-tags.mjs';
 import { ridingRollTags } from '../pet/pet-riding.mjs';
+import { isWeaponGear } from '../gear/wield-mode.mjs';
+import { workingGear } from '../effects/gear-suppression.mjs';
 import { specialtyOf } from '../skill/skill-specialty.mjs';
 import { partitionTicks } from './ticked-subject.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
-import { USE_TAG_PREFIX, splitRoleTag, ROLE_TAG_PREFIXES, ENGINE_SITUATIONS, SAME_SIZE_SITUATION, LARGER_FOE_SITUATION, SMALLER_FOE_SITUATION, SIZE_SITUATIONS, FOE_HALF_LEVEL_SITUATION, healthFractionTags } from '../../data/tag-vocabulary.mjs';
+import { USE_TAG_PREFIX, splitRoleTag, ROLE_TAG_PREFIXES, ENGINE_SITUATIONS, EVADE_DEGREE_SITUATIONS, SAME_SIZE_SITUATION, LARGER_FOE_SITUATION, SMALLER_FOE_SITUATION, SIZE_SITUATIONS, FOE_HALF_LEVEL_SITUATION, healthFractionTags, MARK_PREFIX, selfTag, wieldingTag } from '../../data/tag-vocabulary.mjs';
 import { isUniversalTagSource } from '../tag/tag-behaviour.mjs';
 import { stockSituationsOpenWindow } from '../attack/stock-situations.mjs';
-import { collectActorTags } from '../../documents/active-tags.mjs';
+import { detectSituations } from '../attack/situation-detectors.mjs';
+import { DETECTED } from '../../data/rules/attack-situation-rules.mjs';
+import { collectActorTags, getItemAllTags } from '../../documents/active-tags.mjs';
 import { activeCombatFor } from '../../documents/combat/combatants.mjs';
 import { escapeAttr, jsonAttr } from '../escape-attr.mjs';
 import { helpPromptOn } from './help-dice.mjs';
+import { langText } from '../lang-text.mjs';
+
+const reactionText = langText({
+  'COG.Reactions.Title': 'Reactions',
+  'COG.Reactions.Check.LineAdvantage': '{label} (Advantage)',
+  'COG.Reactions.Check.LineDisadvantage': '{label} (Disadvantage)'
+});
 
 /**
  * The one roll context. `buildRollContext` is the only producer of
@@ -28,7 +39,7 @@ import { helpPromptOn } from './help-dice.mjs';
  */
 
 /** The engine moments a context can be built for (spec 2.2). */
-export const ROLL_PHASES = Object.freeze(['check', 'toHit', 'damage', 'defense', 'advancement', 'manaCost', 'recovery', 'popularity', 'vehicle', 'derived']);
+export const ROLL_PHASES = Object.freeze(['check', 'toHit', 'damage', 'defense', 'advancement', 'manaCost', 'recovery', 'popularity', 'vehicle', 'reaction', 'derived']);
 
 /** Phases whose other party defaults to the first targeted token. */
 const TARGETED_PHASES = new Set(['check', 'toHit', 'damage']);
@@ -43,6 +54,12 @@ export function actorConditionTags(actor) {
   return [...all].filter(t => typeof t === 'string' && t.startsWith('condition.'));
 }
 
+/** The actor's own `mark.*` tags, from its cached tag set (derived marks, and a worn item's `mark.extinction.<group>`). */
+function markTags(actor) {
+  const all = actor.system?.tagSet instanceof Set ? actor.system.tagSet : collectActorTags(actor);
+  return [...all].filter(t => typeof t === 'string' && t.startsWith(MARK_PREFIX));
+}
+
 /**
  * What an actor IS, unprefixed: its identity tags plus its `condition.*` tags. Gear, skills and buffs describe what
  * it uses, not what it is, so they never appear. The tag set a scalar's `where` is matched against (E3, N14).
@@ -55,6 +72,7 @@ export function identityTags(actor) {
   for (const t of collectActorTags(actor, { identityOnly: true })) out.add(t);
   for (const t of actorConditionTags(actor)) out.add(t);
   for (const t of healthFractionTags(actor)) out.add(t);
+  for (const t of markTags(actor)) out.add(t);
   return out;
 }
 
@@ -69,6 +87,19 @@ export function roleTags(actor, role) {
   if (!actor || !ROLE_TAG_PREFIXES.includes(role)) return out;
   for (const t of identityTags(actor)) out.add(`${role}.${t}`);
   return out;
+}
+
+/** The `weapon.<type>` tags among an item's tags. */
+const weaponTypesOf = (item) => [...getItemAllTags(item)].filter((t) => t.startsWith('weapon.'));
+
+/**
+ * What the actor has in hand: the weapon types of its equipped weapons (gear that still works in a zero zone, and attack
+ * items not switched off, the set `getSynthesizedAttacks` lists), as `wielding.<weapon tag>`.
+ */
+function equippedWielding(items, actor) {
+  const gear = workingGear(actor, items, 'tags').filter((i) => isWeaponGear(i));
+  const attacks = items.filter((i) => i.type === 'attack' && i.system?.equipped !== false);
+  return [...gear, ...attacks].flatMap(weaponTypesOf).map(wieldingTag);
 }
 
 /** A `situation.*` (never an engine one), `subject.<tag>` or `use.<row key>` (once per floor, 3.12c) id: what a roll's ticked toggles may carry. */
@@ -180,6 +211,8 @@ export function buildRollContext({
   const crit = !derived && Boolean(isCrit || inherited?.isCrit);
   if (crit) out.add(ENGINE_SITUATIONS.criticalHit);
   for (const t of roleTags(actor, 'self')) out.add(t);
+  // Derived rows (a weapon Skill's Evade) judge what the actor has in hand
+  if (derived) for (const t of equippedWielding([...(actor?.items ?? [])], actor)) out.add(selfTag(t));
   // 3.44e: the driver of a moving vehicle rolls `situation.driving`; anyone aboard carries `role.<crew role>`.
   if (!derived) for (const t of vehicleRollTags(actor)) out.add(t);
   // A crawler riding a pet rolls `situation.riding` (the rider Disadvantage on attacks reads it).
@@ -363,14 +396,14 @@ export function parseRollContext(raw) {
  * @param {{ other?: object|null, isCrit?: boolean, isAmazing?: boolean, attacker?: object|null }} [opts]
  * @returns {RollContext|null} null when card is null
  */
-export function retargetContext(card, { other = null, isCrit = false, isAmazing = false, attacker = null } = {}) {
+export function retargetContext(card, { other = null, isCrit = false, isAmazing = false, attacker = null, evadeDegree = null } = {}) {
   if (!card) return null;
   const asserted = card.otherUuid === null || card.otherUuid === undefined;
   const out = new Set();
   const askedTicks = [];
   for (const t of card.tags ?? []) {
     if (typeof t !== 'string' || !t) continue;
-    if (t === ENGINE_SITUATIONS.criticalHit || t === ENGINE_SITUATIONS.amazingSuccess) continue;
+    if (t === ENGINE_SITUATIONS.criticalHit || t === ENGINE_SITUATIONS.amazingSuccess || EVADE_DEGREE_SITUATIONS.includes(t)) continue;
     if (splitRoleTag(t)?.role === 'subject') {
       if (!asserted) continue;
       if (other) { askedTicks.push(t); continue; }
@@ -391,12 +424,20 @@ export function retargetContext(card, { other = null, isCrit = false, isAmazing 
   if (size) out.add(size);
   if (isCrit) out.add(ENGINE_SITUATIONS.criticalHit);
   else if (isAmazing) out.add(ENGINE_SITUATIONS.amazingSuccess);
+  for (const t of evadeDegreeTags(evadeDegree)) out.add(t);
   return assemble({
     phase: card.phase, actor: null, item: null, skill: null,
     other: other ?? null, otherRole: 'subject',
     actorUuid: card.actorUuid ?? null, otherUuid: other?.uuid ?? null,
     isCrit: Boolean(isCrit), appliedRowKeys: [...(card.appliedRowKeys ?? [])], droppedTicks
   }, out);
+}
+
+/** The Evade-degree situations a degree carries: cumulative, so a Critical Fail is also a Major Fail; any other degree carries none. */
+function evadeDegreeTags(degree) {
+  if (degree === 'major_fail') return [ENGINE_SITUATIONS.evadeMajorFail];
+  if (degree === 'critical_fail') return [...EVADE_DEGREE_SITUATIONS];
+  return [];
 }
 
 /**
@@ -494,22 +535,25 @@ export function calledPlayLabel(entry) {
  * `options.helpers` (line keys or helper uuids, `[]` = none) answers outright; no UI, `interactive: false` or a closed
  * dialog use the pre-ticked line only. The dialog opens for helpers alone when the client setting `helpPrompt` is on or a
  * line is pre-ticked; `opts.helpHint` is printed under the lines when there is more than one.
- * @param {object} [opts] `{ isAttack, keys, exclusive, subjects, calledPlays, helpers, helpTitle, helpHint }`; all but `calledPlays`, `helpers`, `helpTitle` and `helpHint` go to getOfferedSituations
- * @returns {Promise<{ situations: string[], calledPlayIds: string[], helperKeys: string[] }>}
+ * Detection: `opts.facts` (an attack Skill's `readAttackFacts`) pre-ticks the lines it detects or the GM set.
+ * @param {object} [opts] `{ isAttack, keys, exclusive, subjects, calledPlays, helpers, helpTitle, helpHint, facts }`; all but `calledPlays`, `helpers`, `helpTitle`, `helpHint`, `facts` and `reactions` go to getOfferedSituations
+ * Reactions (10.28e): `opts.reactions` are `reactionCheckLines`, each a pre-ticked line; `options.reactions` (line keys, `[]` = none) answers outright;
+ * no UI, `interactive: false` or a closed dialog keep every line. The result's `reactionKeys` are the ticked keys of the lines passed.
+ * @returns {Promise<{ situations: string[], calledPlayIds: string[], helperKeys: string[], reactionKeys: string[] }>}
  */
 export async function resolveRollToggles(actor, context, options = {}, opts = {}) {
   const res = await askRollToggles(actor, context, options, opts);
   if (!res.situations.some(t => typeof t === 'string' && t.startsWith(USE_TAG_PREFIX))) return res;
   // A ticked `use.<row key>` spends a once-per-floor row: a repeat on the same floor asks for a Rule Break, the use is recorded (3.12c)
   const labels = new Map();
-  const { calledPlays: _calledPlays, helpers: _helpers, helpTitle: _helpTitle, helpHint: _helpHint, ...offerOpts } = opts ?? {};
+  const { calledPlays: _calledPlays, helpers: _helpers, helpTitle: _helpTitle, helpHint: _helpHint, facts: _facts, reactions: _reactions, ...offerOpts } = opts ?? {};
   for (const o of getOfferedSituations(actor, context, offerOpts)) if (o.rowLabel) labels.set(o.tag.slice(USE_TAG_PREFIX.length), o.rowLabel);
   const settled = await settleFloorUses(actor, res.situations, { labels, options });
   return { ...res, situations: settled.situations, ...(settled.ruleBreak ? { floorRuleBreak: true } : {}) };
 }
 
 async function askRollToggles(actor, context, options, opts) {
-  const { calledPlays: pending, helpers: helperLines, helpTitle: _helpTitle, helpHint: _helpHint, ...offerOpts } = opts ?? {};
+  const { calledPlays: pending, helpers: helperLines, helpTitle: _helpTitle, helpHint: _helpHint, facts: _facts, reactions: reactionLines, ...offerOpts } = opts ?? {};
   const entries = Array.isArray(pending) ? pending.filter((e) => e && typeof e.id === 'string') : [];
   const answered = Array.isArray(options?.calledPlays) ? new Set(options.calledPlays.filter((id) => typeof id === 'string')) : null;
   const defaultIds = entries.filter((e) => !answered || answered.has(e.id)).map((e) => e.id);
@@ -521,6 +565,12 @@ async function askRollToggles(actor, context, options, opts) {
   const helpDefault = helpAnswer
     ? helpers.filter((h) => helpAnswer.has(h.key) || helpAnswer.has(h.helperUuid)).map((h) => h.key)
     : helpers.filter((h) => h.preTicked === true).map((h) => h.key);
+  // A social check's reactions (10.28e): one pre-ticked line each; `options.reactions` (line keys, `[]` = none) answers outright,
+  // and no UI uses every line.
+  const reactions = Array.isArray(reactionLines) ? reactionLines.filter((l) => l && typeof l.key === 'string') : [];
+  const reactionAnswer = Array.isArray(options?.reactions) ? new Set(options.reactions.filter((k) => typeof k === 'string')) : null;
+  const reactionDefault = reactions.filter((l) => !reactionAnswer || reactionAnswer.has(l.key)).map((l) => l.key);
+  const askReactions = !reactionAnswer && reactions.length > 0;
   const askHelpers = !helpAnswer && helpers.length > 0;
   const helpOpens = askHelpers && (helpPromptOn() || helpDefault.length > 0);
 
@@ -536,16 +586,22 @@ async function askRollToggles(actor, context, options, opts) {
   const armed = cameraRoll ? armedCamera(actor) : '';
   const DialogV2 = globalThis.foundry?.applications?.api?.DialogV2;
   // With the stock-reasons setting off, an attack Skill's stock lines alone do not open the dialog (nothing detects them here)
-  const opening = stockSituationsOpenWindow() ? offered : offered.filter((o) => !isUniversalTagSource(o.sourceRef));
-  if ((opening.length === 0 && !askCalledPlays && !(askCameras && armed) && !helpOpens) || options?.interactive === false || typeof DialogV2?.prompt !== 'function') {
-    return { situations: given ?? [], calledPlayIds: defaultIds, helperKeys: helpDefault, ...(cameraRoll ? { cameras: resolveCameraChoice(actor, options, null) } : {}) };
+  // An attack Skill's facts detect (or the GM set) some lines; a detected line pre-ticks, and opens the dialog even with the setting off
+  const detected = opts?.facts && !given ? detectSituations(offered.map((o) => o.tag), opts.facts, { actor, context }) : new Map();
+  const isYes = (tag) => detected.get(tag)?.state === DETECTED.yes;
+  const yesTags = offered.filter((o) => isYes(o.tag)).map((o) => o.tag);
+  const opening = stockSituationsOpenWindow() ? offered : offered.filter((o) => !isUniversalTagSource(o.sourceRef) || isYes(o.tag));
+  if ((opening.length === 0 && !askCalledPlays && !(askCameras && armed) && !helpOpens && !askReactions) || options?.interactive === false || typeof DialogV2?.prompt !== 'function') {
+    return { situations: given ?? yesTags, calledPlayIds: defaultIds, helperKeys: helpDefault, reactionKeys: reactionDefault, ...(cameraRoll ? { cameras: resolveCameraChoice(actor, options, null) } : {}) };
   }
 
   const situationRows = offered.map(({ tag, label, source, used }) => {
     const text = label || getTagDefinition(tag)?.label || tag;
     const from = source && source !== text ? ` <small class="cog-situation-source">from ${escapeAttr(source)}</small>` : '';
     const spent = used ? ' <small class="cog-situation-source">(already used this floor: Rule Break)</small>' : '';
-    return `<label class="cog-situation-toggle"><input type="checkbox" name="situation" value="${escapeAttr(tag)}"> ${escapeAttr(text)}${from}${spent}</label>`;
+    const found = detected.get(tag);
+    const note = isYes(tag) && found.note ? ` <small class="cog-situation-source">${escapeAttr(found.note)}</small>` : '';
+    return `<label class="cog-situation-toggle"><input type="checkbox" name="situation" value="${escapeAttr(tag)}"${isYes(tag) ? ' checked' : ''}> ${escapeAttr(text)}${from}${note}${spent}</label>`;
   }).join('');
   const calledRows = askCalledPlays
     ? `<fieldset class="cog-called-play-toggles"><legend>Called Play</legend>${entries.map((e) => `<label class="cog-situation-toggle cog-called-play-toggle"><input type="checkbox" name="calledPlay" value="${escapeAttr(e.id)}" checked> ${escapeAttr(calledPlayLabel(e))}</label>`).join('')}</fieldset>`
@@ -554,19 +610,23 @@ async function askRollToggles(actor, context, options, opts) {
   const helpRows = askHelpers
     ? `<fieldset class="cog-help-toggles"><legend>${escapeAttr(opts?.helpTitle ?? 'Help')}</legend>${helpers.map((h) => `<label class="cog-situation-toggle cog-help-toggle"><input type="checkbox" name="helper" value="${escapeAttr(h.key)}"${h.preTicked === true ? ' checked' : ''}> ${escapeAttr(h.label ?? h.helperName)}</label>`).join('')}${helpHint}</fieldset>`
     : '';
+  const reactionRows = askReactions
+    ? `<fieldset class="cog-reaction-toggles"><legend>${escapeAttr(reactionText('COG.Reactions.Title'))}</legend>${reactions.map((l) => `<label class="cog-situation-toggle cog-reaction-toggle"><input type="checkbox" name="reaction" value="${escapeAttr(l.key)}" checked> ${escapeAttr(reactionText(l.mode === 'advantage' ? 'COG.Reactions.Check.LineAdvantage' : 'COG.Reactions.Check.LineDisadvantage', { label: l.label }))}</label>`).join('')}</fieldset>`
+    : '';
   const cameraRows = askCameras ? cameraFieldsetHtml(armed, sponsorPlayBreaks(effectiveFloor(actor)).length > 0) : '';
   const ticked = (button, name) => [...(button?.form?.querySelectorAll?.(`input[name="${name}"]`) ?? [])].filter(isChecked).map((el) => el.getAttribute('value'));
-  const title = offered.length ? 'Roll Situations' : (askCalledPlays ? 'Called Play' : (askHelpers ? (opts?.helpTitle ?? 'Help') : cameraText('COG.Cameras.Title')));
+  const title = offered.length ? 'Roll Situations' : (askCalledPlays ? 'Called Play' : (askHelpers ? (opts?.helpTitle ?? 'Help') : (askReactions ? reactionText('COG.Reactions.Title') : cameraText('COG.Cameras.Title'))));
   try {
     const result = await DialogV2.prompt({
       window: { title },
-      content: `${offered.length ? `<p>Which of these apply to this roll?</p>${situationRows}` : ''}${calledRows}${helpRows}${cameraRows}`,
+      content: `${offered.length ? `<p>Which of these apply to this roll?</p>${situationRows}` : ''}${calledRows}${helpRows}${reactionRows}${cameraRows}`,
       ok: {
         label: 'Roll',
         callback: (_event, button) => ({
           situations: offered.length ? ticked(button, 'situation') : [],
           calledPlayIds: askCalledPlays ? ticked(button, 'calledPlay') : defaultIds,
           helperKeys: askHelpers ? ticked(button, 'helper') : helpDefault,
+          reactionKeys: askReactions ? ticked(button, 'reaction') : reactionDefault,
           ...(askCameras ? { cameras: ticked(button, 'cameras')[0] ?? '' } : {})
         })
       },
@@ -580,13 +640,14 @@ async function askRollToggles(actor, context, options, opts) {
         situations: given ?? result.situations,
         calledPlayIds: result.calledPlayIds.filter((id) => defaultIds.includes(id)),
         helperKeys: (result.helperKeys ?? []).filter((k) => helpers.some((h) => h.key === k)),
+        reactionKeys: (result.reactionKeys ?? []).filter((k) => reactions.some((l) => l.key === k)),
         ...(cameraRoll ? { cameras: resolveCameraChoice(actor, options, askCameras ? (result.cameras ?? '') : null) } : {})
       };
     }
   } catch {
     // fall through to the defaults
   }
-  return { situations: given ?? [], calledPlayIds: defaultIds, helperKeys: helpDefault, ...(cameraRoll ? { cameras: resolveCameraChoice(actor, options, null) } : {}) };
+  return { situations: given ?? yesTags, calledPlayIds: defaultIds, helperKeys: helpDefault, reactionKeys: reactionDefault, ...(cameraRoll ? { cameras: resolveCameraChoice(actor, options, null) } : {}) };
 }
 
 /** The Playing to the Cameras radio group of the roll dialog: None plus each audience; the armed one is checked. */

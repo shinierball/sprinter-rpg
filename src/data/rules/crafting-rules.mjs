@@ -98,3 +98,30 @@ export function enchantmentFactor(id) {
 export function enchantmentCategoriesInOrder() {
   return Object.values(liveRegistry()).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
+
+/** Hours of cooldown an imbued (or generated) spell gets per Spell Rank when nothing adjusts it (core p. 228). */
+export const MAGIC_SPELL_COOLDOWN_HOURS_PER_RANK = 2;
+/** Hours one bonus level takes off an imbued spell's cooldown, or (a level short) the hours it adds (core p. 228). */
+const IMBUE_HOURS_PER_FASTER_LEVEL = 2;
+const IMBUE_HOURS_PER_SLOWER_LEVEL = 5;
+/** The cooldown never drops below this when a level is spent on speed, nor rises above the cap when a level is skipped. */
+const IMBUE_MIN_HOURS = 1;
+const IMBUE_MAX_HOURS = 30;
+
+/**
+ * The cooldown, in hours, an imbued spell gets (core p. 228): 2 hours per Spell Rank; each bonus level above the base
+ * ("faster") takes 2 hours off, to a minimum of 1 hour; each below it ("slower") adds 5 hours, to a maximum of 30 hours.
+ * The base bonus level is the Spell Rank (inferred from the Difficulty examples on pp. 225-228; p. 228 does not state it).
+ * @param {{ rank?: number, faster?: number, slower?: number }} params
+ * @returns {number}
+ */
+export function imbuedSpellPrice({ rank = 1, faster = 0, slower = 0 } = {}) {
+  const count = (v) => Math.max(0, Math.floor(Number(v)) || 0);
+  const r = count(rank);
+  const up = count(faster);
+  const down = count(slower);
+  let hours = MAGIC_SPELL_COOLDOWN_HOURS_PER_RANK * r - IMBUE_HOURS_PER_FASTER_LEVEL * up + IMBUE_HOURS_PER_SLOWER_LEVEL * down;
+  if (up > 0) hours = Math.max(IMBUE_MIN_HOURS, hours);
+  if (down > 0) hours = Math.min(IMBUE_MAX_HOURS, hours);
+  return hours;
+}

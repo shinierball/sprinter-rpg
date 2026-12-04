@@ -1,6 +1,6 @@
 import { tagQueryField, enchantmentRef } from './tag-fields.mjs';
 import { cooldownField } from './timing-fields.mjs';
-import { GRANT_KINDS, GRANT_MODES, GRANT_FLOOR_SOURCES, grantRowErrors, grantedEffectErrors } from '../items/grant-validation.mjs';
+import { GRANT_KINDS, GRANT_MODES, GRANT_FLOOR_SOURCES, GRANT_RANK_SOURCES, grantRowErrors, grantedEffectErrors } from '../items/grant-validation.mjs';
 import { EFFECT_ITEM_TYPES } from '../../utils/document-types.mjs';
 
 /**
@@ -43,6 +43,8 @@ export function grantField(fields) {
     floorFrom:  new fields.StringField({ initial: '', blank: true, choices: GRANT_FLOOR_SOURCES }),
     // rank_raise rows with `floorFrom: 'rank'`: also give the skill (at the buff's Rank) to a holder who has none.
     giveIfMissing: new fields.BooleanField({ initial: false }),
+    // skill_use rows: where the Rank of one use comes from ('' this row's `rank`; 'floor' the current Floor Number).
+    rankFrom:   new fields.StringField({ initial: '', blank: true, choices: GRANT_RANK_SOURCES }),
     onlyIfOwned: new fields.BooleanField({ initial: false }),
     enchantment: enchantmentRef(fields)
   };

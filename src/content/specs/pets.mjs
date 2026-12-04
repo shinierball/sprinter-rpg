@@ -14,6 +14,10 @@ export const COG_PETS = [
     isMount: true,
     attitude: 'bonded',
     creatureType: 'Beast',
+    // The Cavalier's mount (core p. 156): Move 40, barding DR 10 as worn gear, and a Trample attack. The embedded ids are fixed so a reorder keeps them.
+    move: 40,
+    trample: { _id: 'dccpet0000007001' },
+    gear: [{ _id: 'dccpet0000007002', name: 'Barding', slot: 'barding', drBonus: 10 }],
     tags: ['id.pet.bonded-mount', 'creature.animal']
   },
   {

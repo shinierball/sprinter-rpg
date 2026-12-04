@@ -10,6 +10,8 @@ import { normalizeBaseDamage, baseDamageDice, baseDamageStat } from '../../utils
 import { getItemAllTags } from '../active-tags.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../../utils/tag/tag-behaviour.mjs';
 import { PRIMARY_ATTACK_TAGS } from '../../utils/tag/tag-mechanics.mjs';
+import { trampleDice, TRAMPLE_DAMAGE_TYPE } from '../../data/rules/pet-rules.mjs';
+import { actorSizeNumber } from '../../data/sizes.mjs';
 import { actingRank } from '../../utils/skill/rank-source.mjs';
 
 /**
@@ -30,11 +32,14 @@ export function getSkillDamageData(actor, skillItem, options = {}) {
     : actingRank(skillItem);
 
   // Base Damage is structured data ({ dice, stat, damageType }); notes are for humans and are never parsed here.
-  const baseDamage = normalizeBaseDamage(sys.baseDamage);
-  const diceMatch = baseDamageDice(baseDamage);
-
   // Identity comes from structured tags, never from the skill's name.
   const sTags = skillItem?.allTags instanceof Set ? skillItem.allTags : (skillItem ? getItemAllTags(skillItem) : new Set());
+  // A Trample attack rolls one die per point of its bearer's size value now, so a size change changes the dice (core p. 233); the stored dice are only what it was made with.
+  const trample = hasRuleFlag(sTags, RULE_FLAGS.trample);
+  const baseDamage = trample
+    ? { ...normalizeBaseDamage(sys.baseDamage), dice: trampleDice(actorSizeNumber(actor)), stat: 'none', damageType: TRAMPLE_DAMAGE_TYPE }
+    : normalizeBaseDamage(sys.baseDamage);
+  const diceMatch = baseDamageDice(baseDamage);
   const noDamageEffects = hasRuleFlag(sTags, RULE_FLAGS.noDamageEffects);
   const isPrimaryAttack = PRIMARY_ATTACK_TAGS.some(t => sTags.has(t));
   const rawBaseDamage = diceMatch ? baseDamage.dice : '';

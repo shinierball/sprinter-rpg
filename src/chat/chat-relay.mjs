@@ -18,8 +18,10 @@
  * Known limits:
  *  - Forged cards: a player can post a chat message with any HTML. Re-reading the message guards against a
  *    tampered payload and a card that changed after the click, not against a card the requester authored
- *    with made-up numbers. The GM refuses any request naming a target the requester does not own, so a
- *    forged card only reaches actors the requester owns. That card stays in the log for everyone to see.
+ *    with made-up numbers. The GM refuses any request naming a target the requester does not own (or the applier's
+ *    `mayRequest` refuses), so a forged card only reaches actors the requester owns. An applier that writes more than
+ *    the target (a forced move's slide, an attacker's heal) also checks `isAuthoredByGmOrOwnerOf` the actor the card names
+ *    and bounds its numbers by that actor's documents. That card stays in the log for everyone to see.
  *  - Target choice is not verified: the GM cannot see the requester's targeting, so any resolvable actor the
  *    requester owns is accepted (and under targetPolicy 'button', only the button's own target).
  *  - Index alignment: buttonIndex assumes the rendered message-content holds the same in-scope data-action
@@ -42,6 +44,10 @@ const appliers = new Map();
  * @property {(target: Actor, params: object) => boolean} [canApplyLocally] default: canWriteTarget(target)
  * @property {'any'|'button'} [targetPolicy='any'] 'button': through the relay, the only accepted target is
  *   the button's own data-target-uuid.
+ * @property {(user: User, target: Actor, params: object) => boolean} [mayRequest] who may send this target to the GM: the
+ *   client's partition and the GM's `authorize` both ask it instead of "owns the target"; without it, ownership decides.
+ * @property {(raw: unknown) => object|null} [sanitizeChoice] the clicker's optional `choice` (what the player confirmed or
+ *   picked), cleaned on the GM before `apply` sees it as `ctx.choice`; without it a relayed choice reads as null.
  */
 
 /**
@@ -77,6 +83,11 @@ function actionButtons(scope, action) {
   return [...scope.querySelectorAll('[data-action]')].filter(el => el.dataset.action === action);
 }
 
+/** The buttons of one `data-action` in a stored chat message's content (parsed fresh, so the elements are throwaway copies). */
+export function messageActionButtons(message, action) {
+  return actionButtons(parseMessageContent(message?.content ?? ''), action);
+}
+
 /** Index of `button` among elements with the same data-action inside its message, or -1. */
 export function chatButtonIndex(button) {
   const scope = button.closest('.message-content') ?? button.closest('[data-message-id]') ?? button.ownerDocument;
@@ -101,16 +112,31 @@ export function isGmAuthored(message) {
   return Boolean(id) && Boolean(globalThis.game?.users?.get?.(id)?.isGM);
 }
 
+/**
+ * Whether a card was written by a GM or by an owner of `actor`: the proof a card's claim about that actor (its attacker, its
+ * vehicle) is not a made-up one. False for a card with no author or no actor.
+ */
+export function isAuthoredByGmOrOwnerOf(message, actor) {
+  if (!message || !actor) return false;
+  if (isGmAuthored(message)) return true;
+  const author = globalThis.game?.users?.get?.(messageAuthorId(message));
+  return Boolean(author) && Boolean(actor.testUserPermission?.(author, 'OWNER'));
+}
+
 /** Client side: the request the GM needs. Nothing else goes in it. */
-export function buildChatRelayPayload(action, message, button, targetUuids) {
+export function buildChatRelayPayload(action, message, button, targetUuids, choice) {
   return {
     messageId: message.id,
     action,
     buttonIndex: chatButtonIndex(button),
     buttonData: readDataAttributes(button),
-    targetUuids
+    targetUuids,
+    ...(choice === undefined ? {} : { choice })
   };
 }
+
+/** The most JSON characters a relayed `choice` may carry. */
+const MAX_CHOICE_JSON = 2048;
 
 function reject(reason) {
   console.warn(`Sprinter RPG | Chat relay rejected: ${reason}`);
@@ -119,7 +145,7 @@ function reject(reason) {
 
 /**
  * GM side: rebuild the request from the GM's own copy of the message, or return null.
- * @returns {{ message, button, params, applier, targets: Actor[] } | null}
+ * @returns {{ message, button, params, applier, targets: Actor[], choice: object|null } | null}
  */
 export function resolveChatRelayRequest(payload) {
   if (!payload || typeof payload !== 'object') return reject('payload is not an object');
@@ -159,7 +185,13 @@ export function resolveChatRelayRequest(payload) {
     const own = button.dataset.targetUuid;
     if (!own || !targetUuids.every(u => u === own)) return reject('target is not the button target');
   }
-  return { message, button, params, applier, targets };
+  if (payload.choice !== undefined) {
+    let json;
+    try { json = JSON.stringify(payload.choice) ?? ''; } catch { return reject('choice is not plain data'); }
+    if (json.length > MAX_CHOICE_JSON) return reject('choice is too large');
+  }
+  const choice = typeof applier.sanitizeChoice === 'function' ? applier.sanitizeChoice(payload.choice) : null;
+  return { message, button, params, applier, targets, choice };
 }
 
 registerRelayAction(CHAT_APPLY_RELAY, {
@@ -169,7 +201,8 @@ registerRelayAction(CHAT_APPLY_RELAY, {
     const req = resolveChatRelayRequest(payload);
     if (!req || !user) return false;
     if (user.isGM) return true;
-    return req.targets.every(t => Boolean(t.testUserPermission?.(user, 'OWNER')));
+    const may = req.applier.mayRequest;
+    return req.targets.every(t => (typeof may === 'function' ? Boolean(may(user, t, req.params)) : Boolean(t.testUserPermission?.(user, 'OWNER'))));
   },
   async apply(payload, user) {
     const req = resolveChatRelayRequest(payload);
@@ -177,7 +210,7 @@ registerRelayAction(CHAT_APPLY_RELAY, {
     const results = [];
     for (const target of req.targets) {
       try {
-        results.push(await req.applier.apply(target, req.params, { requester: user, message: req.message, targets: req.targets }));
+        results.push(await req.applier.apply(target, req.params, { requester: user, message: req.message, targets: req.targets, ...(req.choice ? { choice: req.choice } : {}) }));
       } catch (err) {
         console.error(`Sprinter RPG | Chat relay failed on ${target.name}:`, err);
         results.push({ targetUuid: target.uuid, targetName: target.name, error: true });
@@ -196,7 +229,7 @@ function warn(message) {
  * @returns {Promise<{ results: object[], failed: Array<{ targetUuid: string, targetName: string }> }>}
  *   results (successes only) in the original target order; failures are listed in `failed`.
  */
-export async function applyCardEffect(action, { message, button, params, targets }) {
+export async function applyCardEffect(action, { message, button, params, targets, choice }) {
   const applier = getChatApplier(action);
   if (!applier) throw new Error(`No chat applier registered for "${action}".`);
   const canLocal = applier.canApplyLocally ?? ((t) => canWriteTarget(t));
@@ -210,7 +243,7 @@ export async function applyCardEffect(action, { message, button, params, targets
   for (const t of targets) {
     if (!t.uuid || canLocal(t, params)) {
       local.push(t);
-    } else if (canWriteTarget(t)) {
+    } else if (typeof applier.mayRequest === 'function' ? applier.mayRequest(me, t, params) : canWriteTarget(t)) {
       remote.push(t);
     } else {
       warn(`Only the GM can apply this to ${t.name}.`);
@@ -219,7 +252,7 @@ export async function applyCardEffect(action, { message, button, params, targets
   }
   for (const t of local) {
     try {
-      outcome.set(t, await applier.apply(t, params, { requester: me, message, targets: local }));
+      outcome.set(t, await applier.apply(t, params, { requester: me, message, targets: local, ...(choice === undefined ? {} : { choice }) }));
     } catch (err) {
       console.error(`Sprinter RPG | Chat apply failed on ${t.name}:`, err);
       failedTargets.push(t);
@@ -234,7 +267,7 @@ export async function applyCardEffect(action, { message, button, params, targets
     } else {
       const res = await requestRelay(
         CHAT_APPLY_RELAY,
-        buildChatRelayPayload(action, message, button, remote.map(t => t.uuid)),
+        buildChatRelayPayload(action, message, button, remote.map(t => t.uuid), choice),
         { direct: false }
       );
       const byUuid = new Map();

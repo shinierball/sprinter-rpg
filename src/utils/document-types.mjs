@@ -46,3 +46,7 @@ export const LINKED_ACTOR_TYPES = Object.freeze([...ONE_CHARACTER_ACTOR_TYPES, '
 /** The actors the GM runs: mobs and NPCs. */
 export const GM_ACTOR_TYPES = Object.freeze(['mob', 'npc']);
 export const isGmActor = typeIn(...GM_ACTOR_TYPES);
+
+/** The actors that get the action HUD: every actor with Stats, attacks and Evade. A vehicle's occupants act, not the vehicle. */
+const ACTION_HUD_ACTOR_TYPES = Object.freeze(['crawler', 'pet', 'mercenary', 'mob', 'npc']);
+export const isActionHudActor = typeIn(...ACTION_HUD_ACTOR_TYPES);

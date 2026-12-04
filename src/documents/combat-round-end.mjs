@@ -8,6 +8,8 @@
  */
 
 import { readFlag, writeFlag } from '../utils/flags.mjs';
+import { publicDebuffName } from '../utils/effects/debuff-mask.mjs';
+import { combatantActor } from './combat/combatants.mjs';
 import { COGCombatMetrics } from './combat-metrics.mjs';
 import { getCurrentFloor } from './actor/actor-environment.mjs';
 import { zeroHealthOutcome, ZERO_HEALTH } from './actor/dying.mjs';
@@ -16,8 +18,30 @@ import { buildRollContext, serializeRollContext, actionTagsOf } from '../utils/r
 import { isBuffSuppressed } from '../utils/effects/dispel.mjs';
 import { debuffInForce } from '../utils/effects/debuff-force.mjs';
 import { isEffectPaused, workingGear } from '../utils/effects/gear-suppression.mjs';
-import { restoredValue } from '../utils/damage/resource-restore.mjs';
+import { restoredValue, BARS_EXPRESSION } from '../utils/damage/resource-restore.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { firstScalar } from '../utils/first-scalar.mjs';
+import { pausedByLight } from '../utils/effects/light-gate-state.mjs';
+import { syncLightGates } from './actor/light-gate-sync.mjs';
+import { langText } from '../utils/lang-text.mjs';
+import { healCadenceOf, healsFast, healsOnRound, strongestHealSources } from '../utils/effects/heal-cadence.mjs';
+import { heldSkillBuffs } from './actor/held-buffs.mjs';
+import { takePendingRoundDamage } from './actor/pending-round-damage.mjs';
+import { resolveActorByUuid } from '../utils/actor-uuid.mjs';
+import { castOptionText } from '../utils/skill/cast-option-label.mjs';
+
+const roundEndText = langText(Object.freeze({
+  'COG.Debuff.LightGate.Skipped': '{name}: not in {need}',
+  'COG.Debuff.LightGate.Needs.bright': 'bright light',
+  'COG.Debuff.LightGate.Needs.lit': 'bright or dim light',
+  'COG.Debuff.LightGate.Needs.dark': 'darkness',
+  'COG.Buff.HealCadence.Rank': 'Rank {rank}',
+  'COG.Buff.HealCadence.KeptBy': 'kept by {skill}',
+  'COG.Buff.HealCadence.Fast': 'every round',
+  'COG.Buff.HealCadence.Slow': 'every {every} rounds',
+  'COG.Buff.HealCadence.FastAt': 'every round while Rank is at least {stat}',
+  'COG.Buff.ManaPerRound.Row': '{name}: +{n} Mana ({after}/{max})'
+}));
 
 /**
  * Preview a debuff tick: the damage after reduction, and whether it would take a whole bar off a crawler at 0 HP.
@@ -61,20 +85,43 @@ export function fatalDebuffPreview(actor, damageType, damageVal, rollContext) {
   return { damageToHp, wouldDropToZero };
 }
 
+/** Whether a round-damage formula is empty. */
+const isBlankFormula = (expr) => !expr || (typeof expr === 'string' && !expr.trim());
+
+/** What a landed debuff adds to its round damage (a coated weapon's poison): a whole number, 0 or more. */
+const debuffRoundBonus = (debuff) => Math.max(0, Math.floor(Number(firstScalar(debuff.system?.roundDamageBonus, 0)) || 0));
+
+/** Bring a light-gated debuff's Paused state up to the band its bearer stands in at this tick. */
+async function syncRoundEndLight(actor, combatant) {
+  await syncLightGates(actor, combatant?.token ?? actor.token ?? null);
+}
+
+/** The skipped rows of debuffs with round damage that the light paused: the card keeps its "not in bright light" line. */
+function lightSkipRows(actor, combatant, ctx) {
+  return (actor.items || []).filter(i => i.type === 'debuff' && pausedByLight(i) && !isBlankFormula(i.system?.damagePerRound)).map(debuff => ({
+    type: 'debuff', skipped: 'light', combatantId: combatant.id, combatantName: combatant.name, actorId: actor.id,
+    actorName: actor.name, itemName: publicDebuffName(debuff), itemId: debuff.id, lightGate: debuff.system.lightGate, round: ctx.round
+  }));
+}
+
 /**
  * Tick every debuff with `damagePerRound` on one actor.
  * @returns {Promise<Array<object>>} result rows
  */
 export async function roundEndDebuffEffects(actor, combatant, ctx) {
   const rows = [];
+  // A light-gated debuff follows its bearer's light: bring its Paused state up to the band the bearer stands in at this tick
+  await syncRoundEndLight(actor, combatant);
   // Every Debuff is paused while the actor is in a zero zone (its clock still runs; it just does nothing)
   const zonePaused = isEffectPaused(actor);
   const debuffs = (actor.items || []).filter(i => i.type === 'debuff' && debuffInForce(i, { paused: zonePaused }));
   for (const debuff of debuffs) {
     const dmgExpr = debuff.system?.damagePerRound;
-    if (!dmgExpr || (typeof dmgExpr === 'string' && !dmgExpr.trim())) continue;
+    if (isBlankFormula(dmgExpr)) continue;
 
-    const damageVal = await ctx.evaluate(dmgExpr, actor);
+    const bonus = debuffRoundBonus(debuff);
+    const damageVal = (await ctx.evaluate(dmgExpr, actor)) + bonus;
+    const formula = bonus ? `${dmgExpr}+${bonus}` : dmgExpr;
     if (damageVal > 0) {
       const damageType = debuff.system?.damageType || 'Physical';
       const hpBefore = Number(actor.system?.attributes?.hp?.value ?? 0);
@@ -93,10 +140,10 @@ export async function roundEndDebuffEffects(actor, combatant, ctx) {
             combatantName: combatant.name,
             actorId: actor.id,
             actorName: actor.name,
-            itemName: debuff.name,
+            itemName: publicDebuffName(debuff),
             itemId: debuff.id,
             damageType,
-            formula: dmgExpr,
+            formula,
             rolledValue: damageVal,
             actualDamage: 0,
             avoidedDamage: damageVal,
@@ -116,7 +163,7 @@ export async function roundEndDebuffEffects(actor, combatant, ctx) {
 
       const applyRes = await actor.applyDamage(damageVal, {
         damageType,
-        attackName: debuff.name || 'Debuff Damage',
+        attackName: publicDebuffName(debuff) || 'Debuff Damage',
         attackType: 'Condition',
         ignoreDR: true,
         rollContext,
@@ -132,10 +179,10 @@ export async function roundEndDebuffEffects(actor, combatant, ctx) {
         combatantName: combatant.name,
         actorId: actor.id,
         actorName: actor.name,
-        itemName: debuff.name,
+        itemName: publicDebuffName(debuff),
         itemId: debuff.id,
         damageType,
-        formula: dmgExpr,
+        formula,
         rolledValue: damageVal,
         actualDamage,
         hpBefore,
@@ -143,6 +190,48 @@ export async function roundEndDebuffEffects(actor, combatant, ctx) {
         round: ctx.round
       });
     }
+  }
+  // A debuff the light paused with round damage still leaves its line on the card: it did nothing because of the light
+  rows.push(...lightSkipRows(actor, combatant, ctx));
+  return rows;
+}
+
+/**
+ * The pending round-end damage stamped on the actor (12.19, a spell's Rank die that lands at the round's end): each due
+ * entry of this combat is applied like any round-end damage, then cleared. A target already down takes it through the
+ * damage pipeline too (Question 3792 a).
+ * @returns {Promise<Array<object>>} one `pendingDamage` row per entry
+ */
+async function roundEndPendingDamage(actor, combatant, ctx) {
+  const rows = [];
+  const due = await takePendingRoundDamage(actor, { combatId: ctx.combat.id, round: ctx.round });
+  for (const entry of due) {
+    const hpBefore = Number(actor.system?.attributes?.hp?.value ?? 0);
+    const rollContext = serializeRollContext(buildRollContext({ actor: null, phase: 'damage', other: null }));
+    const res = await actor.applyDamage(entry.amount, {
+      damageType: entry.damageType,
+      attackName: entry.source || 'Round-end damage',
+      attackType: 'Spell',
+      ignoreDR: entry.ignoreDR,
+      attackerActor: entry.attackerUuid ? resolveActorByUuid(entry.attackerUuid) : null,
+      rollContext,
+      combat: ctx.combat
+    });
+    const hpAfter = Number(actor.system?.attributes?.hp?.value ?? 0);
+    rows.push({
+      kind: 'pendingDamage',
+      combatantId: combatant.id,
+      combatantName: combatant.name,
+      actorId: actor.id,
+      actorName: actor.name,
+      itemName: entry.source,
+      damageType: entry.damageType,
+      rolledValue: entry.amount,
+      actualDamage: res?.actualDamage ?? Math.max(0, hpBefore - hpAfter),
+      hpBefore,
+      hpAfter,
+      round: ctx.round
+    });
   }
   return rows;
 }
@@ -173,51 +262,117 @@ function roundEndBuffs(actor) {
 }
 
 /**
- * Heal from every buff with `healingPerRound`.
+ * Mana from every buff with `manaPerRound`, every round it is in force. A row is made when the
+ * buff restored nothing at the cap too, so the card says so. An actor with no Mana is skipped.
  * @returns {Promise<Array<object>>} result rows
  */
-async function roundEndBuffHealing(actor, combatant, ctx) {
+async function roundEndBuffMana(actor, combatant, ctx) {
   const rows = [];
+  const mana = actor.system?.attributes?.mana;
+  if (!mana) return rows;
   for (const buff of roundEndBuffs(actor)) {
-    const healExpr = buff.system?.healingPerRound;
-    if (!healExpr || (typeof healExpr === 'string' && !healExpr.trim())) continue;
-
-    const healVal = await ctx.evaluate(healExpr, actor);
-    if (healVal > 0) {
-      const hpPerBar = COGCombatMetrics.getHpPerBar(actor);
-
-      const hpBefore = Number(actor.system?.attributes?.hp?.value ?? actor.system?.attributes?.hp?.max ?? 0);
-      const maxHp = Number(actor.system?.attributes?.hp?.max) || (10 * hpPerBar);
-      const newHp = restoredValue(hpBefore, healVal, maxHp);
-      // Nobody is there to confirm a heal at Clean Up: a bearer of `no-healing` is skipped and the row says so
-      const gate = await confirmHealing(actor, { interactive: false });
-      const actualHealed = gate.proceed ? Math.max(0, newHp - hpBefore) : 0;
-
-      if (actualHealed > 0) {
-        await actor.update({ 'system.attributes.hp.value': newHp });
-        await settleHealed(actor, { before: hpBefore, after: newHp });
-      }
-
-      rows.push({
-        type: 'buff',
-        combatantId: combatant.id,
-        combatantName: combatant.name,
-        actorId: actor.id,
-        actorName: actor.name,
-        itemName: buff.name,
-        itemId: buff.id,
-        formula: healExpr,
-        rolledValue: healVal,
-        actualHealed,
-        hpBefore,
-        hpAfter: gate.proceed ? newHp : hpBefore,
-        maxHp,
-        round: ctx.round,
-        ...(gate.proceed ? {} : { blocked: true })
-      });
-    }
+    const expr = buff.system?.manaPerRound;
+    if (!expr || (typeof expr === 'string' && !expr.trim())) continue;
+    const rolled = await ctx.evaluate(expr, actor);
+    const before = Number(actor.system.attributes.mana.value) || 0;
+    const max = Number(mana.max) || 0;
+    const after = restoredValue(before, rolled, max);
+    if (after > before) await actor.update({ 'system.attributes.mana.value': after });
+    rows.push({
+      type: 'buff',
+      kind: 'mana',
+      combatantId: combatant.id,
+      combatantName: combatant.name,
+      actorId: actor.id,
+      actorName: actor.name,
+      itemName: buff.name,
+      itemId: buff.id,
+      formula: expr,
+      rolledValue: rolled,
+      actualRestored: Math.max(0, after - before),
+      manaBefore: before,
+      manaAfter: Math.max(before, after),
+      maxMana: max,
+      round: ctx.round
+    });
   }
   return rows;
+}
+
+/**
+ * One buff's heal this round, for the cadenced stage: the same body as `roundEndBuffHealing` plus what the card says of its
+ * Rank and cadence.
+ * @returns {Promise<object|null>} the result row, or null when the buff heals nothing
+ */
+async function healFromBuff(actor, combatant, ctx, buff, { fast, cadence, rank }) {
+  const healExpr = buff.system?.healingPerRound;
+  const healVal = await ctx.evaluate(healExpr, actor);
+  if (!(healVal > 0)) return null;
+  const hpPerBar = COGCombatMetrics.getHpPerBar(actor);
+  const hpBefore = Number(actor.system?.attributes?.hp?.value ?? actor.system?.attributes?.hp?.max ?? 0);
+  const maxHp = Number(actor.system?.attributes?.hp?.max) || (10 * hpPerBar);
+  const newHp = restoredValue(hpBefore, healVal, maxHp);
+  // Nobody is there to confirm a heal at Clean Up: a bearer of `no-healing` is skipped and the row says so
+  const gate = await confirmHealing(actor, { interactive: false });
+  const actualHealed = gate.proceed ? Math.max(0, newHp - hpBefore) : 0;
+  if (actualHealed > 0) {
+    await actor.update({ 'system.attributes.hp.value': newHp });
+    await settleHealed(actor, { before: hpBefore, after: newHp });
+  }
+  return {
+    type: 'buff',
+    combatantId: combatant.id,
+    combatantName: combatant.name,
+    actorId: actor.id,
+    actorName: actor.name,
+    itemName: buff.name,
+    itemId: buff.id,
+    formula: healExpr,
+    rolledValue: healVal,
+    actualHealed,
+    hpBefore,
+    hpAfter: gate.proceed ? newHp : hpBefore,
+    maxHp,
+    round: ctx.round,
+    rank,
+    cadenceEvery: cadence.every,
+    fastAtStat: cadence.fastAtStat,
+    fast,
+    ...(buff.sourceSkillName ? { keptBy: buff.sourceSkillName } : {}),
+    ...(gate.proceed ? {} : { blocked: true })
+  };
+}
+
+/**
+ * The cadenced buff-heal stage: every buff with `healingPerRound`, the ones the actor's held Skills
+ * keep included, heals on the rounds its cadence names (a Rank at or above the Stat it names heals every round). Two sources
+ * of one non-stacking buff heal once, from the highest Rank.
+ * @returns {Promise<Array<object>>} result rows
+ */
+async function roundEndCadencedBuffHealing(actor, combatant, ctx) {
+  const rows = [];
+  const sources = strongestHealSources([...roundEndBuffs(actor), ...heldSkillBuffs(actor)]);
+  for (const buff of sources) {
+    const healExpr = buff.system?.healingPerRound;
+    if (!healExpr || (typeof healExpr === 'string' && !healExpr.trim())) continue;
+    const cadence = healCadenceOf(buff);
+    const rank = Number(buff.system?.rank) || 0;
+    const fast = healsFast(cadence, { rank, abilities: actor.system?.abilities });
+    if (!healsOnRound(cadence, fast, ctx.round)) continue;
+    const row = await healFromBuff(actor, combatant, ctx, buff, { fast, cadence, rank });
+    if (row) rows.push(row);
+  }
+  return rows;
+}
+
+/** The card line under a cadenced buff's row: its Rank, who keeps it and how often it heals; empty for a plain every-round buff nothing keeps. */
+function cadenceDetail(res) {
+  if (!(res.cadenceEvery > 1) && !res.keptBy) return '';
+  const parts = [roundEndText('COG.Buff.HealCadence.Rank', { rank: res.rank })];
+  if (res.keptBy) parts.push(roundEndText('COG.Buff.HealCadence.KeptBy', { skill: res.keptBy }));
+  parts.push(res.cadenceEvery > 1 ? roundEndText('COG.Buff.HealCadence.Slow', { every: res.cadenceEvery }) : roundEndText('COG.Buff.HealCadence.Fast'));
+  if (res.cadenceEvery > 1 && res.fastAtStat) parts.push(roundEndText('COG.Buff.HealCadence.FastAt', { stat: String(res.fastAtStat).toUpperCase() }));
+  return parts.join(', ');
 }
 
 /**
@@ -282,7 +437,7 @@ export async function evaluateEffectFormula(expr, { actor = null, floor = 1 } = 
   if (!str) return 0;
 
   // Check for "X bar" or "X bars"
-  const barMatch = str.match(/^(\d+)\s*bars?$/i);
+  const barMatch = str.match(BARS_EXPRESSION);
   if (barMatch) {
     const bars = parseInt(barMatch[1], 10) || 0;
     let hpPerBar = 4;
@@ -346,6 +501,26 @@ export async function postRoundEndEffectsChatCard(results, round) {
   if (!globalThis.ChatMessage?.create || !results?.length) return;
 
   const rows = results.map(res => {
+    if (res.skipped === 'light') {
+      const line = roundEndText('COG.Debuff.LightGate.Skipped', { name: res.itemName, need: roundEndText(`COG.Debuff.LightGate.Needs.${res.lightGate}`) });
+      return `
+        <div class="cog-text-muted" style="padding: 4px 6px; border-left: 3px solid var(--cog-divider); margin-bottom: 3px; font-size: 11px;">${escapeAttr(line)} (${escapeAttr(res.actorName)})</div>
+      `;
+    }
+    if (res.kind === 'pendingDamage') {
+      return `
+        <div class="cog-bg-danger-tint" style="display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; border-left: 3px solid var(--cog-accent); margin-bottom: 3px; font-size: 11px;">
+          <div>
+            <span class="cog-text-accent" style="font-weight: bold;"><i class="fa-solid fa-bolt"></i> ${escapeAttr(castOptionText('COG.CastOption.RoundEndCard', { source: res.itemName, n: res.rolledValue, type: res.damageType }))}</span>
+            <span class="cog-text"> &rarr; <strong>${escapeAttr(res.actorName)}</strong></span>
+          </div>
+          <div style="text-align: right;">
+            <span class="cog-text-accent" style="font-weight: bold; font-size: 12px;">${res.actualDamage > 0 ? escapeAttr(`-${res.actualDamage} HP`) : 'No Health Bar lost'}</span>
+            <span class="cog-text-muted" style="font-size: 10px;"> (${escapeAttr(res.hpAfter)} HP)</span>
+          </div>
+        </div>
+      `;
+    }
     if (res.type === 'debuff') {
       if (res.conCheck?.success) {
         return `
@@ -376,12 +551,21 @@ export async function postRoundEndEffectsChatCard(results, round) {
           </div>
         </div>
       `;
+    } else if (res.kind === 'mana') {
+      const line = roundEndText('COG.Buff.ManaPerRound.Row', { name: res.itemName, n: res.actualRestored, after: res.manaAfter, max: res.maxMana });
+      return `
+        <div class="cog-bg-info-tint" style="padding: 4px 6px; border-left: 3px solid var(--cog-info); margin-bottom: 3px; font-size: 11px;">
+          <span class="cog-text-info" style="font-weight: bold;"><i class="fa-solid fa-bolt"></i> ${escapeAttr(line)}</span>
+          <span class="cog-text"> &rarr; <strong>${escapeAttr(res.actorName)}</strong></span>
+        </div>
+      `;
     } else {
       return `
         <div class="cog-bg-success-tint" style="display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; border-left: 3px solid var(--cog-success); margin-bottom: 3px; font-size: 11px;">
           <div>
             <span class="cog-text-success" style="font-weight: bold;"><i class="fa-solid fa-sparkles"></i> ${escapeAttr(res.itemName)}</span>
             <span class="cog-text"> &rarr; <strong>${escapeAttr(res.actorName)}</strong></span>
+            ${cadenceDetail(res) ? `<div class="cog-text-muted" style="font-size: 10px;">${escapeAttr(cadenceDetail(res))}</div>` : ''}
           </div>
           <div style="text-align: right;">
             <span class="cog-text-success" style="font-weight: bold; font-size: 12px;">${res.blocked ? 'Cannot be healed' : escapeAttr(`+${res.actualHealed} HP`)}</span>
@@ -396,7 +580,7 @@ export async function postRoundEndEffectsChatCard(results, round) {
     <div class="cog-chat-card cog-round-end-card" style="border: 2px solid var(--cog-panel-border); border-radius: 4px; overflow: hidden; font-family: 'Oswald', sans-serif;">
       <div class="cog-dark cog-bg-header-fill cog-text-on-fill" style="padding: 6px 10px; font-weight: bold; font-size: 12px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center;">
         <span><i class="fa-solid fa-hourglass-end"></i> End of Round ${escapeAttr(round)} Effects</span>
-        <span style="font-size: 10px; opacity: 0.85;">${results.length} Triggered</span>
+        <span style="font-size: 10px; opacity: 0.85;">${results.filter(r => !r.skipped).length} Triggered</span>
       </div>
       <div class="cog-bg-surface" style="padding: 6px 8px;">
         ${rows}
@@ -444,11 +628,13 @@ export async function triggerRoundEndEffects(combat, round = combat.round) {
   };
 
   for (const c of combatantsList) {
-    const actor = c.actor || (globalThis.game?.actors?.get ? globalThis.game.actors.get(c.actorId) : null);
+    const actor = combatantActor(c);
     if (!actor) continue;
-    // Per combatant: debuffs, then buffs, then equipped gear
+    // Per combatant: pending spell damage (12.19), then debuffs, then buffs, then equipped gear
+    results.push(...await roundEndPendingDamage(actor, c, ctx));
     results.push(...await roundEndDebuffEffects(actor, c, ctx));
-    results.push(...await roundEndBuffHealing(actor, c, ctx));
+    results.push(...await roundEndCadencedBuffHealing(actor, c, ctx));
+    results.push(...await roundEndBuffMana(actor, c, ctx));
     results.push(...await roundEndGearEffects(actor, c, ctx));
   }
 

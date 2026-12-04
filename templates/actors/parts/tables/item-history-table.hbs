@@ -1,0 +1,27 @@
+{{!-- The History tab of the inventory (Determine Value, Rank 5): items with former owners or uses on record. Rows come from context.historyRows. --}}
+<div class="cog-lean-table-wrap">
+<table class="cog-attacks-table cog-inventory-table cog-item-history-table cog-lean-table" style="width: 100%;">
+  <thead>
+    <tr>
+      <th class="cog-col">{{localize "COG.InventoryTabs.Item"}}</th>
+      <th class="cog-col">{{localize "COG.InventoryTabs.Uses"}}</th>
+      <th class="cog-col">{{localize "COG.InventoryTabs.LastUse"}}</th>
+      <th class="cog-col">{{localize "COG.InventoryTabs.FormerOwners"}}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each historyRows as |row|}}
+      <tr data-item-id="{{row.id}}">
+        <td class="cog-col-item cog-text-strong">{{row.name}}</td>
+        <td class="cog-text">{{row.uses}}</td>
+        <td class="cog-text">{{row.lastUse}}</td>
+        <td class="cog-text"{{#if row.tooltip}} data-tooltip-text="{{row.tooltip}}"{{/if}}>{{row.ownersLabel}}</td>
+      </tr>
+    {{else}}
+      <tr>
+        <td class="cog-text" colspan="4" style="text-align: center; padding: 14px;">{{localize "COG.InventoryTabs.Empty"}}</td>
+      </tr>
+    {{/each}}
+  </tbody>
+</table>
+</div>

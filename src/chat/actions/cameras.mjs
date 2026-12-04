@@ -272,7 +272,7 @@ export async function handleCameraChoice(event, button, message) {
     const aiFavor = Number(choice.aiFavor) || 0;
     let aiWritten = true;
     if (popularity) await addPopularity(actor, popularity, reason);
-    if (aiFavor) aiWritten = await addAiFavor(actor, aiFavor, reason);
+    if (aiFavor) aiWritten = await addAiFavor(actor, aiFavor, reason, { onRuleBreak: () => { ruleBreak = true; } });
     if (choice.bar) await setAiFavorBar(actor);
     const applied = choice.benefactor ? await applyBenefactorChoice(actor, choice.benefactor, { floor }) : null;
     const reasonLabel = cameraReasonLabel(record.choice);

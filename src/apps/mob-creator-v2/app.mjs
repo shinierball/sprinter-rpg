@@ -15,7 +15,9 @@ import { DEFAULT_FILL_FOCUS } from './stages/stats.mjs';
 import { PICK_LIST_ACTIONS } from './stages/pick-lists.mjs';
 import { debuffChoices } from './stages/attacks.mjs';
 import { abilitySummaries } from './stages/abilities.mjs';
-import { dropOnto } from './picks.mjs';
+import { dropOnto, natureLookup } from './picks.mjs';
+import { landingOptions } from '../../documents/actor/debuff-landing.mjs';
+import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { tr } from './words.mjs';
 
 const TPL = `${SYSTEM_PATH}/templates/apps/mob-creator-v2`;
@@ -83,7 +85,8 @@ export class COGMobCreatorV2App extends COGToolApp {
     if (partId === 'rail') return { ...part, ...context.rail };
     if (STAGE_IDS.includes(partId)) {
       // The debuffs a rider can name come from the catalogs, so they are read only for the stage that shows them.
-      const debuffs = partId === this.active && partId === 'attacks' ? await debuffChoices() : [];
+      const showsDebuffs = partId === 'attacks' || partId === 'identity';
+      const debuffs = partId === this.active && showsDebuffs ? await debuffChoices() : [];
       const summaries = partId === this.active && partId === 'abilities' ? await abilitySummaries(this.draft) : [];
       return { ...part, ...stagePart(this.draft, partId, { active: this.active, rootId: context.rootId, fillFocus: this.fillFocus, debuffs, summaries }) };
     }
@@ -180,10 +183,15 @@ export class COGMobCreatorV2App extends COGToolApp {
     }
 
     const warnings = [];
-    const payload = this.draft.compile({ ruleBreak, warnings });
+    // A nature's afflictions are embedded already pending, so the create posts no landing card for them.
+    const nature = {
+      debuffs: await natureLookup(this.draft.spec.nature),
+      landed: { landedAt: Number(globalThis.game?.time?.worldTime) || 0, landedFloor: getCurrentFloor() }
+    };
+    const payload = this.draft.compile({ ruleBreak, warnings, ...nature });
     for (const w of warnings) globalThis.ui?.notifications?.warn?.(`${w.path}: ${w.message}`);
     try {
-      const actor = await Actor.create(payload);
+      const actor = await Actor.create(payload, landingOptions({ postCue: false, keepLanding: true }));
       globalThis.ui?.notifications?.info?.(tr('COG.MobCreator.Created', { name: actor.name }));
       actor.sheet?.render?.({ force: true });
       this.close();

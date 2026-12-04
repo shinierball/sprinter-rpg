@@ -59,6 +59,35 @@
   --cog-badge-attack: var(--cog-accent-fill);
   --cog-badge-buff: var(--cog-success-fill);
   --cog-badge-debuff: var(--cog-danger-fill);
+  /* The Workbench's bench is dark in both themes; its materials and ink sit on it. */
+  --cog-bench: #262122;
+  --cog-bench-line: #3b3435;
+  --cog-bench-ink: #efe9e9;
+  --cog-bench-muted: #a59c9c;
+  --cog-bench-gold: #d9aa3c;
+  --cog-material-steel: #cdd4da;
+  --cog-material-steel-dark: #8b959d;
+  --cog-material-wood: #8d5c36;
+  --cog-material-wrap: #3a281c;
+  --cog-material-rubber: #b5483a;
+  --cog-material-stone: #9a9a94;
+  /* One colour per built-in damage type, and the neutral one a homebrew type uses; the bench draws them on its dark ground. */
+  --cog-damage-acid: #a8d62b;
+  --cog-damage-bludgeoning: #b89270;
+  --cog-damage-electric: #ffe95c;
+  --cog-damage-fire: #ff7a1a;
+  --cog-damage-fire-core: #ffe27a;
+  --cog-damage-force: #7a93ff;
+  --cog-damage-holy: #fff0a8;
+  --cog-damage-ice: #9fdcff;
+  --cog-damage-necrotic: #8a5fb0;
+  --cog-damage-piercing: #d3d6db;
+  --cog-damage-poison: #6fd13c;
+  --cog-damage-psychic: #ee73d2;
+  --cog-damage-slashing: #e4e6ea;
+  --cog-damage-sonic: #52d6c5;
+  --cog-damage-brimstone: #d63a2a;
+  --cog-damage-neutral: #b7b0b0;
 }
 
 :root,
@@ -83,6 +112,7 @@
   --cog-success: #1b7a43;
   --cog-warning: #a35612;
   --cog-gold: #87641d;
+  --cog-skull-gold: #f1c40f;
   --cog-info: #1e6fa7;
   --cog-magic: #8e44ad;
   --cog-stat-str: var(--cog-accent);
@@ -124,6 +154,7 @@
   --cog-success: #2ecc71;
   --cog-warning: #f39c12;
   --cog-gold: #f1c40f;
+  --cog-skull-gold: #f1c40f;
   --cog-info: #5dade2;
   --cog-magic: #bb86fc;
   --cog-stat-str: var(--cog-accent);
@@ -270,6 +301,7 @@
   --cog-success: #2ecc71;
   --cog-warning: #f39c12;
   --cog-gold: #f1c40f;
+  --cog-skull-gold: #f1c40f;
   --cog-info: #5dade2;
   --cog-magic: #bb86fc;
   --cog-stat-str: var(--cog-accent);

@@ -243,6 +243,161 @@ export const EXAMPLE_SET_META = Object.freeze([
     id: 'happy-hour', symbol: 'HH', code: 'hh', label: 'Happy Hour', release: '8.4.0',
     authorship: 'ai',
     premise: 'The bar crew\'s odds and ends: a cocktail napkin that mixes potions in minutes, a dunk that infuses a consumable, a whetstone that counts your Levels, and a tab box with a book of random Rank.'
+  }),
+  Object.freeze({
+    id: 'advanced-options', symbol: 'AO', code: 'ao', label: 'Advanced Options', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Items made in the advanced builder, one per kind it adds pages for, each using more than one page.'
+  }),
+  Object.freeze({
+    id: 'overtime-pay', symbol: 'OT', code: 'ot', label: 'Overtime Pay', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Rank breaks at any Rank: a spell, a skill and a weapon with breaks from Rank 16 to 20, two at one Rank, and a total-damage multiplier.'
+  }),
+  Object.freeze({
+    id: 'set-dressing', symbol: 'SD', code: 'sd', label: 'Set Dressing', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'The props the crew leaves for crawlers to find: four traps, a chest that holds a pair of lockpicks, a key, two skills that roll with Disadvantage while sweeping on the move or picking without tools, and the shoulder that pays for a bashed door.'
+  }),
+  Object.freeze({
+    id: 'snack-break', symbol: 'SB', code: 'sb', label: 'Snack Break', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Hunger, on the record: a debuff that only eating ends, and a granola bar that helps you resist it.'
+  }),
+  Object.freeze({
+    id: 'hit-your-mark', symbol: 'HM', code: 'hm', label: 'Hit Your Mark', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'The floor crew shoves harder when your Evade fails badly, and the contestants who practise standing still shove back: a buffer with Evade-gated pushes, a skill that cuts forced movement, and sneakers that add Ranks to it.'
+  }),
+  Object.freeze({
+    id: 'gift-shop', symbol: 'GS', code: 'gs', label: 'Gift Shop', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Two NPC merchants with stock: a studio gift shop at the default rates and a late-night cart that charges double, pays half and does not haggle.'
+  }),
+  Object.freeze({
+    id: 'recipe-binders', symbol: 'RB', code: 'rb', label: 'Recipe Binders', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Two binders the craft-services table forgot to lock up: one for props, one for drinks, each with recipes in sheet protectors.'
+  }),
+  Object.freeze({
+    id: 'loyalty-program', symbol: 'LP', code: 'lp', label: 'Loyalty Program', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'The network\'s stores reward the contestants who keep coming back: a card that takes a percent off what you buy and adds one to what you sell, and a money clip that pays interest at each new floor.'
+  }),
+  Object.freeze({
+    id: 'backstage-pass', symbol: 'BP', code: 'bp', label: 'Backstage Pass', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Who gets waved through: a crew lanyard the stage crew respects and trolls resent, a velvet-rope troll that remembers your skulls, and a craft-services cart run by the crew.'
+  }),
+  Object.freeze({
+    id: 'appraisal-segment', symbol: 'AS', code: 'as', label: 'Appraisal Segment', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'What the studio\'s appraiser says things are worth: a prop ring priced by its effect, a lapel pin priced by its ledger, a mug priced by hand at nothing, a one-use charge and a blueprint for the ring.'
+  }),
+  Object.freeze({
+    id: 'pop-up-shop', symbol: 'PU', code: 'pu', label: 'Pop-Up Shop', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'A contestant rents the back of their room to the viewing public: a counter that opens on the Sixth Floor, two things for sale, and a bounty hunter who drops by to browse.'
+  }),
+  Object.freeze({
+    id: 'costume-change', symbol: 'CH', code: 'ch', label: 'Costume Change', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'A rash that only bites in bright light, a curse the Dying Debuff cures, an understudy who changes into a shark at half Health and a whale at a fifth, a parrot that can be made a shark, and a gauntlet whose Critical Hit and kill both hand out the curse.'
+  }),
+  Object.freeze({
+    id: 'hot-set', symbol: 'HS', code: 'hs', label: 'Hot Set', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Two weapons whose attacks and auras are separate: a flame cannon that fires a cone and scorches enemies nearby, and a space-heater mace that hits one target and cooks everyone around it.'
+  }),
+  Object.freeze({
+    id: 'weapon-bench', symbol: 'WB', code: 'wb', label: 'Weapon Bench', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Ten props from the weapons bench, one for each thing the Workbench can attach: a flamethrower, an element, a gem, two grips, reach, a condition, three on-hit moments and three attack shapes.'
+  }),
+  Object.freeze({
+    id: 'bottomless-refills', symbol: 'BR', code: 'br', label: 'Bottomless Refills', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Ammunition that bends the count: bolts whose party poppers ride the shot that fired them, a crossbow that never runs out of plain bolts, and a starter\'s pistol that takes no bullets and still wants reloading after every six shots.'
+  }),
+  Object.freeze({
+    id: 'aftershock', symbol: 'AK', code: 'ak', label: 'Aftershock', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'One house spell: a stomp that trips everyone in a 20-foot Blast, leaves the floor difficult to cross and gets meaner with Rank.'
+  }),
+  Object.freeze({
+    id: 'crowd-barrier', symbol: 'CB', code: 'cb', label: 'Crowd Barrier', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'A riot shield with velvet rope that only a contestant with a line attack may carry and that widens that line with a Splash, a conga-line Skill that qualifies, and a spotlight spell that does not.'
+  }),
+  Object.freeze({
+    id: 'heal-dice', symbol: 'HD', code: 'hd', label: 'Heal Dice', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Heals that roll: a self pep talk that grows from 1d4 to 2d6 and heals to full, a pep talk break that grants a short rest, a spell that heals by your Rank\'s die, and a bandage Skill that heals more on a better check.'
+  }),
+  Object.freeze({
+    id: 'stage-fright', symbol: 'SF', code: 'sf', label: 'Stage Fright', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Debuffs that take the free Step away and end on a lost Health Bar slot, and debuffs the bearer gets out of: six escape checks against every kind of Difficulty and Stat, and one that ends with the Step.'
+  }),
+  Object.freeze({
+    id: 'safety-net', symbol: 'SK', code: 'sk', label: 'Safety Net', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'A race whose double does the crowd work for you once a day: a Skill it did not teach you, used at the Floor\'s Rank with no Stat Mod.'
+  }),
+  Object.freeze({
+    id: 'second-wind', symbol: 'SW', code: 'sw', label: 'Second Wind', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'A heal that never ends: a buff that heals every third round, or every round once its Rank reaches Charisma; a Passive Skill that keeps it applied while held; an energy shot that lands it at Rank 10 for one minute; and the buff ends a Minor Injury debuff a couple of minutes after it lands, sooner at a higher Rank.'
+  }),
+  Object.freeze({
+    id: 'encore', symbol: 'EN', code: 'en', label: 'Encore', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'A maneuver offered two ways: a Passive Skill and a headset each carry a row that puts Double Tap in the Attack Options window, and an Amazing Success with it ticked marks the Skill that offered it.'
+  }),
+  Object.freeze({
+    id: 'front-row', symbol: 'FR', code: 'fr', label: 'Front Row', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Two studio specials for the seats nearest the stage: a slime cone the host aims at each contestant in turn, and a confetti mortar that judges the whole row on how well it hits the one it was aimed at.'
+  }),
+  Object.freeze({
+    id: 'lucky-numbers', symbol: 'LN', code: 'ln', label: 'Lucky Numbers', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Two items that move the dice: a juggling Skill that Critical Fails on a natural 1 to 5 until Rank 10 narrows it to 1 to 3, and a prize-closet saber that Critical Hits on a natural 18 to 20.'
+  }),
+  Object.freeze({
+    id: 'prop-sword', symbol: 'PW', code: 'pw', label: 'Rubber Swords', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'A fencing Skill whose Evade Buff counts only while a dagger is equipped, and the rubber dagger the prop department lends you.'
+  }),
+  Object.freeze({
+    id: 'cutting-room', symbol: 'CU', code: 'cu', label: 'Cutting Room Floor', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'What a failed craft leaves behind: a Skill that strips the set for parts in 45 minutes, keeping half and later all of the lost materials on a Success, and a clapperboard that lets its carrier take a failed craft again with Advantage.'
+  }),
+  Object.freeze({
+    id: 'trophy-case', symbol: 'TC', code: 'tc', label: 'Trophy Case', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'Seven house achievements that pay boxes and nothing else, and three box kinds (swag, catering, wardrobe) that name the box a reward row pays: a Silver Swag Box never stacks with a Silver Catering Box, one box waits for the GM to fill it, and a Swag Box template carries its kind.'
+  }),
+  Object.freeze({
+    id: 'slow-drip', symbol: 'DP', code: 'dp', label: 'Slow Drip', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'A sponsor\'s electrolyte drink that tops up Mana a little each round instead of all at once, the studio drip line that keeps running for a minute, and a contestant welcome hamper that shares out its souvenirs by team size.'
+  }),
+  Object.freeze({
+    id: 'sliding-scale', symbol: 'SL', code: 'sl', label: 'Sliding Scale', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'A studio zap with its ticket prices posted at the door: three seats to cast from at Rank 5, one of them a Freeze Frame that skips the damage, and a Rank die that arrives at the end of the round from Rank 10.'
+  }),
+  Object.freeze({
+    id: 'pawn-counter', symbol: 'PC', code: 'pc', label: 'Pawn Counter', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'The studio\'s lost-and-found: thirty-eight weapons, armor, accessories, potions, scrolls, wands, saddles and pet tooth caps that contestants left behind, with their numbers brought to the rulebook\'s.'
+  }),
+  Object.freeze({
+    id: 'lost-property', symbol: 'LO', code: 'lo', label: 'Lost Property', release: '8.5.0',
+    authorship: 'ai',
+    premise: 'A baggage-carousel mob guarding a chest it will not stop polishing, the sack and box inside it, an apothecary cart carrying an alchemy starter chest stocked with five ingredients, and a regulation contestant backpack.'
   })
 ]);
 

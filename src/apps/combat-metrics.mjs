@@ -11,7 +11,7 @@ import { COGExperienceTracker } from './xp-tracker.mjs';
 import { COGCombatArchiveApp } from './combat-archive.mjs';
 import { COGToolApp } from './tool-app.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
-import { resolveActorByUuid } from '../utils/actor-uuid.mjs';
+import { resolveActorByUuid, resolveRecordedActor } from '../utils/actor-uuid.mjs';
 
 /**
  * The Sprinter RPG AI Combat Awards & Performance Dashboard
@@ -95,6 +95,7 @@ export class COGCombatMetricsApp extends COGToolApp {
   /** @override */
   async _prepareContext(options = {}) {
     const data = await super._prepareContext(options);
+    data.isGM = Boolean(globalThis.game?.user?.isGM);
 
     const activeCombats = (Array.isArray(game.combats) ? game.combats : (game.combats?.contents || [])).map(c => ({
       id: c.id,
@@ -138,7 +139,7 @@ export class COGCombatMetricsApp extends COGToolApp {
         if (isMob) continue;
 
         const actorId = cb.actorId || cb.actor?.id;
-        const liveActor = resolveActorByUuid(cb.actorUuid || actorId) || ((actorId && game.actors?.get) ? game.actors.get(actorId) : null);
+        const liveActor = resolveRecordedActor({ actorUuid: cb.actorUuid, actorId });
         const actor = cb.actor || liveActor;
         const m = rawMetrics[actorId] || {
           totalDamage: cb.damageDealt || 0,

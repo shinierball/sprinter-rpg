@@ -10,13 +10,16 @@
  * descriptors for the other arrays; `evadeOutcome` (E6.1c) is the defense kind `rollEvade` reads.
  */
 
+import { rowSourceLabel } from '../effects/row-source-label.mjs';
+
 /**
- * @typedef {'damage'|'target'|'forced'|'defense'|'derived'|'evade'|'reflect'|'retaliate'|'cap'|'fire'|'effect'|'incoming'|'rollBonus'|'rollAdvantage'|'assist'|'craft'|'boxChoose'|'boxOpen'|'magicItem'|'require'} Stage
+ * @typedef {'damage'|'target'|'forced'|'defense'|'derived'|'evade'|'reflect'|'retaliate'|'cap'|'fire'|'effect'|'incoming'|'rollBonus'|'rollAdvantage'|'assist'|'craft'|'boxChoose'|'boxOpen'|'magicItem'|'require'|'react'|'trade'|'waive'|'area'} Stage
  * @typedef {object} RowKindDef
  * @property {string} id /^[A-Za-z][\w.-]*$/ ; built-ins unprefixed, modules prefixed ('my-module.ward')
  * @property {string} label i18n key (or plain text from a module) for the kind select
  * @property {string} [hint] i18n key (or text) for the one line under the select
  * @property {string[]} fields kind-selectable fields the kind reads, in editor order (a subset of the array's fields)
+ * @property {(field: string, row: object) => boolean} [fieldHidden] the editor leaves this field out of a row (kind fields only; the stored value stays)
  * @property {Record<string,'whole'|'factor'>} [scaled] E3: fields a scaleBy multiplies; absent = a scaled row is inert
  * @property {'derived'|'unconditional'|'never'} [static] defense kinds only; default 'never'
  * @property {{ choices: string[], default: string, labels?: Record<string,string>, label?: string, hint?: string }} [option] required when fields has 'option'
@@ -29,6 +32,9 @@
  *   read through `ctx.subject` only (requirements.mjs builds it)
  * @property {'skills'|'spells'|'races'|'classes'|'achievements'} [catalog] requirements kinds only: the catalog the editor's identifier select reads
  * @property {(row: object) => string} [summarize] compact plain-text line (modifier-summary.mjs)
+ * @property {(row: object, ctx: object) => (null|{ bonusLevel: number, category: string, use?: 'lasting'|'single', label?: string }|Array<object>)} [appraise]
+ *   what the row is worth to an item's gold value (10.52): a bonus level (core p. 224, Table 46) and a crafting category
+ *   (p. 225), or null for a row the kind cannot price. Pure: reads the row and `ctx` (`prices`, `damageTypeRarity`, `skillCheckType`, `item`)
  * @property {(row: object, info: { standby: number|null }) => { effect: string, line: string }} [describeTarget]
  *   damage kinds with apply.target: the Per-target box effect and the Stage A breakdown line
  * @property {number} [order] select order; built-ins 0..n, modules default 100
@@ -49,14 +55,16 @@ const ROLL_FIELDS = Object.freeze(['value', 'dice', 'stat', 'advantage', 'option
  */
 export const ROW_ARRAYS = Object.freeze({
   damageModifiers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: 'mode', default: 'add', open: true, enforce: true, stages: Object.freeze(['damage', 'target', 'heal', 'forced']), fields: Object.freeze(['value', 'dice', 'stat', 'multiplier', 'damageType', 'option']) }),
-  defenseModifiers: Object.freeze({ roles: Object.freeze(['self', 'attacker']), kindField: 'kind', default: 'resistance', open: true, enforce: true, stages: Object.freeze(['defense', 'derived', 'evade', 'reflect', 'retaliate', 'paid', 'cap', 'effect', 'incoming']), fields: Object.freeze(['damageType', 'value', 'percent', 'flat', 'rounding', 'option', 'dice', 'oncePer']) }),
-  attackModifiers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: 'kind', default: 'bonus', open: true, enforce: true, stages: Object.freeze(['rollBonus', 'rollAdvantage', 'waive']), fields: ROLL_FIELDS }),
+  defenseModifiers: Object.freeze({ roles: Object.freeze(['self', 'attacker']), kindField: 'kind', default: 'resistance', open: true, enforce: true, stages: Object.freeze(['defense', 'derived', 'evade', 'reflect', 'retaliate', 'paid', 'cap', 'effect', 'incoming', 'forcedResist']), fields: Object.freeze(['damageType', 'value', 'percent', 'flat', 'rounding', 'option', 'dice', 'oncePer']) }),
+  attackModifiers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: 'kind', default: 'bonus', open: true, enforce: true, stages: Object.freeze(['rollBonus', 'rollAdvantage', 'waive', 'area']), fields: ROLL_FIELDS }),
   // 3.44c: `afterRoll` is offered after the roll (reroll, degree shift); `waive` lifts an engine roll penalty (a `rollPenalties` id).
   checkModifiers: Object.freeze({ roles: Object.freeze(['self', 'subject', 'attacker']), kindField: 'kind', default: 'bonus', open: true, enforce: true, stages: Object.freeze(['rollBonus', 'rollAdvantage', 'assist', 'afterRoll', 'waive']), fields: ROLL_FIELDS }),
   // 3.15 S7: skill limits and speed-ups of a craft. `craft` is the one stage, read by the crafting plan (actor-crafting.mjs).
   craftModifiers: Object.freeze({ roles: Object.freeze(['self']), kindField: 'kind', default: 'maxBonus', open: true, enforce: true, stages: Object.freeze(['craft']), fields: Object.freeze(['value', 'multiplier']) }),
   // 3.44c: Move rows of a vehicle (its upgrades and buffs) and of its driver (a skill rank). `move` is the one stage, read by `vehicleMoveOf`.
   vehicleModifiers: Object.freeze({ roles: Object.freeze(['self']), kindField: 'kind', default: 'moveAdd', open: true, enforce: true, stages: Object.freeze(['move']), fields: Object.freeze(['value', 'multiplier', 'option']) }),
+  // 10.52e: trade perks (a discount, a sale bonus, interest). `trade` is the one stage, read by `tradeRowsFor` (documents/actor/trade-rows.mjs).
+  tradeModifiers: Object.freeze({ roles: Object.freeze(['self']), kindField: 'kind', default: 'discount', open: true, enforce: true, stages: Object.freeze(['trade']), fields: Object.freeze(['value']) }),
   manaCostModifiers: Object.freeze({ roles: Object.freeze(['self']), kindField: 'mode', default: 'add', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['value', 'multiplier']) }),
   recoveryModifiers: Object.freeze({ roles: Object.freeze(['self']), kindField: null, default: 'default', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['resource', 'multiplier']) }),
   popularityTriggers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: null, default: 'default', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['event', 'value', 'oncePer']) }),
@@ -64,6 +72,8 @@ export const ROW_ARRAYS = Object.freeze({
   eventTriggers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: 'kind', default: 'heal', open: true, enforce: true, stages: Object.freeze(['fire']), fields: Object.freeze(['value', 'debuff', 'identifier', 'target', 'range', 'skill', 'oncePer', 'limit']) }),
   aiFavorRatings: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: null, default: 'default', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['value']) }),
   statSubstitutions: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: null, default: 'default', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['scope', 'from', 'to', 'optional']) }),
+  // How a Mob or NPC reacts to a crawler. `react` is the one stage; each kind pushes a plain entry onto `acc[kind]` and writes nothing.
+  reactions: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: 'kind', default: 'attitude', open: true, enforce: true, stages: Object.freeze(['react']), fields: Object.freeze(['option', 'value']) }),
   // 7.3a: the prizes of a loot box (`system.box.contents[]`). `boxOpen` runs the prizes; `boxChoose` (7.3i-1) asks the opener for a pick first. Its handlers are async (7.3c) and
   // the open engine awaits them (`loot-box-open.mjs`). Rows are not evaluated against tag conditions.
   boxContents: Object.freeze({ modifierRows: false, roles: Object.freeze(['self']), kindField: 'kind', default: 'item', open: true, enforce: false, stages: Object.freeze(['boxOpen', 'boxChoose']), fields: Object.freeze(['uuid', 'identifier', 'itemType', 'name', 'img', 'quantity', 'formula', 'tableKey', 'rank', 'generator', 'tier', 'label', 'query', 'as', 'times']) }),
@@ -87,6 +97,7 @@ export const ROW_KINDS = {
   checkModifiers: SHARED_ROLL_TABLE,
   craftModifiers: {},
   vehicleModifiers: {},
+  tradeModifiers: {},
   manaCostModifiers: {},
   recoveryModifiers: {},
   popularityTriggers: {},
@@ -95,7 +106,8 @@ export const ROW_KINDS = {
   statSubstitutions: {},
   boxContents: {},
   magicProperties: {},
-  requirements: {}
+  requirements: {},
+  reactions: {}
 };
 
 const priorities = new Map();
@@ -171,7 +183,7 @@ function defError(arrayKey, def, provider) {
     if (arrayKey !== 'requirements') return 'catalog is for requirements kinds';
     if (!REQUIREMENT_CATALOGS.includes(def.catalog)) return `catalog is not one of ${REQUIREMENT_CATALOGS.join(', ')}`;
   }
-  for (const fn of ['summarize', 'describeTarget']) {
+  for (const fn of ['summarize', 'describeTarget', 'appraise']) {
     if (def[fn] !== undefined && typeof def[fn] !== 'function') return `${fn} is not a function`;
   }
   return '';
@@ -327,10 +339,20 @@ export function damagePartOf(row, ctx) {
     stat: statKey,
     statMod,
     value: val,
-    source: `${row.label || source.name || 'Damage Modifier'}${scale ? ` (${scale.note})` : ''}`,
+    source: `${rowSourceLabel(row, source) || 'Damage Modifier'}${scale ? ` (${scale.note})` : ''}`,
     rowKey: ctx.rowKey,
     ...(scale ? { scaleNote: scale.note } : {})
   };
+}
+
+/** An `appraise` result of a bonus level and a crafting category, or null when the level is 0 (nothing to price). */
+export function appraisal(bonusLevel, category) {
+  return bonusLevel === 0 || !Number.isFinite(bonusLevel) ? null : { bonusLevel, category };
+}
+
+/** Like {@link appraisal}, but a level of 0 is still a price (a kind that is worth nothing by rule is not unpriced); a non-number reads as 0. */
+export function pricedAs(bonusLevel, category) {
+  return { bonusLevel: Number.isFinite(bonusLevel) ? bonusLevel : 0, category };
 }
 
 let nextOrder = 0;

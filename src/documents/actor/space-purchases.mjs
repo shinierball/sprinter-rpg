@@ -10,11 +10,13 @@ import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { CRAFT_TAGS, SPACE_TAGS } from '../../utils/tag/tag-mechanics.mjs';
 import { registerRelayAction, requestRelay } from '../../utils/gm-relay.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
+import { localiseKey } from '../../utils/lang-text.mjs';
 import { COG_TAGS } from '../../data/tag-catalog.mjs';
 import { getCustomTags } from '../../data/tag-definitions.mjs';
 import { buildPayload } from '../../data/builders/item-payload.mjs';
-import { couponPriceFor, spaceRules } from '../../data/rules/space-rank-rules.mjs';
+import { couponPriceFor, spaceRules, upgradeFloorProblem } from '../../data/rules/space-rank-rules.mjs';
 import { getSpaceUpgrade, spaceUpgradeItemData } from '../../data/rules/personal-space-rules.mjs';
+import { runKeyed } from '../../utils/keyed-queue.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { spendConsumableUnit } from './used-items.mjs';
 import { groupLinksCrawler, pastBookText } from './space-group.mjs';
@@ -58,6 +60,11 @@ export function tableTypeOptions() {
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
+/** A crafting table type's label: the tag itself when the catalog lacks it, "No table" for none. */
+export function tableTypeLabel(tag) {
+  return tag ? (tableTypeOptions().find(o => o.tag === tag)?.label ?? tag) : localiseKey('COG.CraftApp.NoTable');
+}
+
 // ---------------------------------------------------------------------------
 // The write: directly when this user can write the space, else through the GM relay
 // ---------------------------------------------------------------------------
@@ -89,9 +96,13 @@ async function applyPurchase(space, payload) {
   }
 }
 
+/** The queue key one space's purchases and joins run under, so a repeated or overlapping request reads the state the one before wrote. */
+export const spacePurchaseKey = (space) => `space:${space?.uuid ?? space?.id ?? ''}`;
+
 registerRelayAction(RELAY_ACTION_SPACE_PURCHASE, {
   authorize: (payload, requester) => !!requester && relayRefusalOnGM(payload, requester) === '',
-  apply: (payload, requester) => applyPurchaseOnGM(payload, requester)
+  // Run in the space's queue: `applyPurchaseOnGM` re-reads the space (the `stale` rank check) once the request before it has written.
+  apply: (payload, requester) => runKeyed(spacePurchaseKey(resolveSpace(payload?.spaceUuid)), () => applyPurchaseOnGM(payload, requester))
 });
 
 // ---------------------------------------------------------------------------
@@ -116,8 +127,24 @@ function relayRefusalOnGM(payload, requester) {
   return requester?.isGM === true || userOwnsActor(payer, requester) ? '' : 'payer';
 }
 
+/**
+ * The floor gate of a catalog upgrade (a house rule: the Storefront opens on the floor the GM sets): a purchase below it asks a
+ * Rule Break and never blocks. Nothing to ask for any other upgrade.
+ * @returns {Promise<{ ok: true, ruleBreak: boolean } | { ok: false, reason: 'floor' }>}
+ */
+async function confirmFloorFor(def, options) {
+  const problem = upgradeFloorProblem(def, getCurrentFloor(), spaceRules());
+  if (!problem) return { ok: true, ruleBreak: false };
+  const i18n = globalThis.game?.i18n;
+  const message = i18n?.has?.('COG.Storefront.Shop.FloorAsk') && typeof i18n.format === 'function'
+    ? i18n.format('COG.Storefront.Shop.FloorAsk', { floor: problem.floor })
+    : `House rule: the Storefront opens on Floor ${problem.floor}. Buy it anyway as a Rule Break?`;
+  const res = await confirmRuleBreak({ title: 'Storefront', message, options });
+  return res.confirmed ? { ok: true, ruleBreak: true } : { ok: false, reason: 'floor' };
+}
+
 /** The refusal reasons that mean "a rule would break and the requester did not confirm it". */
-const UNCONFIRMED = new Set(['gold', 'pastBook', 'noRoom', 'noStudio']);
+const UNCONFIRMED = new Set(['gold', 'pastBook', 'noRoom', 'noStudio', 'floor']);
 
 /**
  * Run a relayed purchase on the GM's client. The payload carries ids and `ruleBreak` = "the requester confirmed a Rule Break".
@@ -160,11 +187,13 @@ async function applyPurchaseOnGM(payload, requester) {
   } else if (payload.kind === KINDS.upgrade) {
     const def = getSpaceUpgrade(payload.upgradeId);
     const item = spaceUpgradeItemData(def);
+    const floorGate = await confirmFloorFor(def, ask);
+    if (!floorGate.ok) return refuse(floorGate.reason);
     const room = await confirmRoomFor(space, [item], ask);
     if (!room.ok) return refuse(room.reason);
     const studio = await confirmStudioFor(space, [item], ask);
     if (!studio.ok) return refuse(studio.reason);
-    ruleBreak = room.ruleBreak || studio.ruleBreak;
+    ruleBreak = floorGate.ruleBreak || room.ruleBreak || studio.ruleBreak;
     price = def.cost;
     label = def.name;
     data.upgradeId = def.id;
@@ -231,7 +260,7 @@ async function purchaseViaGM(space, payer, request, options) {
   const doc = crawlerDoc(payer);
   if (!(doc?.type === 'crawler' && groupLinksCrawler(space, doc) && userOwnsActor(doc, user))) return none('payer');
   const asked = askOptions(options);
-  let ruleBreak = false;
+  let ruleBreak = request.ruleBreak === true;
   let price;
   let label;
   const payload = { kind: request.kind, spaceUuid: space.uuid, payerUuid: crawlerRef(doc) };
@@ -260,7 +289,7 @@ async function purchaseViaGM(space, payer, request, options) {
     if (!room.ok) return none(room.reason);
     const studio = await confirmStudioFor(space, [item], asked);
     if (!studio.ok) return none(studio.reason);
-    ruleBreak = room.ruleBreak || studio.ruleBreak;
+    ruleBreak ||= room.ruleBreak || studio.ruleBreak;
     Object.assign(payload, { upgradeId: def.id });
     price = def.cost;
     label = def.name;
@@ -337,7 +366,28 @@ export async function payForSpace(space, payer, price, label, options) {
  * @param {{ coupon?: object, ruleBreak?: boolean, interactive?: boolean }} [options]
  * @returns {Promise<{ ok: boolean, ruleBreak: boolean, paid: number, rank?: number, reason?: string }>}
  */
-export async function rankUpSpace(space, payer, options = {}) {
+export function rankUpSpace(space, payer, options = {}) {
+  return rankUpSpaceOnce(space, payer, options);
+}
+
+/** Run a purchase this client writes in the space's queue (a relayed one is keyed on the GM, which would wait on itself here). */
+function inSpaceQueue(space, buy) {
+  return space?.type === 'personal_space' && !paidOnGM(space) ? runKeyed(spacePurchaseKey(space), buy) : buy();
+}
+
+/**
+ * A rank-up this client writes, one at a time per space. `options.expectRank` is the rank the caller saw offered: when the
+ * space has moved on (an earlier click paid for it), nothing is taken and the reply is `stale`.
+ */
+function rankUpSpaceOnce(space, payer, options) {
+  return inSpaceQueue(space, () => {
+    const offered = Number(options.expectRank);
+    if (Number.isFinite(offered) && offered > 0 && space.system?.rank + 1 !== offered) return { ok: false, ruleBreak: false, paid: 0, reason: 'stale' };
+    return rankUpSpaceNow(space, payer, options);
+  });
+}
+
+async function rankUpSpaceNow(space, payer, options = {}) {
   if (space?.type !== 'personal_space') return { ok: false, ruleBreak: false, paid: 0, reason: 'notSpace' };
   if (paidOnGM(space)) return purchaseViaGM(space, payer, { kind: KINDS.rankUp, coupon: options.coupon }, options);
   const rules = spaceRules();
@@ -378,10 +428,16 @@ export async function rankUpSpace(space, payer, options = {}) {
  * Buy a catalog upgrade for the space: the room gate when it is a table, the studio gate when it is a studio, then payment of its cost, then the free install.
  * @returns {Promise<{ ok: boolean, ruleBreak: boolean, paid: number, reason?: string }>}
  */
-export async function buySpaceUpgrade(space, upgradeId, payer, options = {}) {
+export function buySpaceUpgrade(space, upgradeId, payer, options = {}) {
+  return inSpaceQueue(space, () => buySpaceUpgradeNow(space, upgradeId, payer, options));
+}
+
+async function buySpaceUpgradeNow(space, upgradeId, payer, options = {}) {
   const def = space?.type === 'personal_space' ? getSpaceUpgrade(upgradeId) : null;
   if (!def) return { ok: false, ruleBreak: false, paid: 0, reason: 'unknown' };
-  if (paidOnGM(space)) return purchaseViaGM(space, payer, { kind: KINDS.upgrade, upgradeId: def.id }, options);
+  const floorGate = await confirmFloorFor(def, options);
+  if (!floorGate.ok) return { ok: false, ruleBreak: false, paid: 0, reason: floorGate.reason };
+  if (paidOnGM(space)) return purchaseViaGM(space, payer, { kind: KINDS.upgrade, upgradeId: def.id, ruleBreak: floorGate.ruleBreak }, options);
   const data = spaceUpgradeItemData(def);
   const room = await confirmRoomFor(space, [data], options);
   if (!room.ok) return { ok: false, ruleBreak: false, paid: 0, reason: room.reason };
@@ -389,7 +445,7 @@ export async function buySpaceUpgrade(space, upgradeId, payer, options = {}) {
   if (!studio.ok) return { ok: false, ruleBreak: false, paid: 0, reason: studio.reason };
   const pay = await payForSpace(space, payer, def.cost, def.name, options);
   if (!pay.ok) return pay;
-  const ruleBreak = room.ruleBreak || studio.ruleBreak || pay.ruleBreak;
+  const ruleBreak = floorGate.ruleBreak || room.ruleBreak || studio.ruleBreak || pay.ruleBreak;
   await applyPurchase(space, { kind: KINDS.upgrade, upgradeId: def.id, ruleBreak });
   return { ok: true, ruleBreak, paid: pay.paid };
 }
@@ -400,7 +456,11 @@ export async function buySpaceUpgrade(space, upgradeId, payer, options = {}) {
  * @param {{ floor?: number, ruleBreak?: boolean, interactive?: boolean }} [options]
  * @returns {Promise<{ ok: boolean, ruleBreak: boolean, paid: number, reason?: string }>}
  */
-export async function buyTable(space, tableTypeTag, payer, options = {}) {
+export function buyTable(space, tableTypeTag, payer, options = {}) {
+  return inSpaceQueue(space, () => buyTableNow(space, tableTypeTag, payer, options));
+}
+
+async function buyTableNow(space, tableTypeTag, payer, options = {}) {
   const typeTag = String(tableTypeTag ?? '');
   if (space?.type !== 'personal_space' || !typeTag.startsWith(CRAFT_TAGS.tablePrefix)) {
     return { ok: false, ruleBreak: false, paid: 0, reason: 'unknown' };

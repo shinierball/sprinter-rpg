@@ -44,7 +44,7 @@ export const withCameraFlags = (data, { record, prompt } = {}) => withFlags(data
 const TEXT = Object.freeze({
   'COG.Cameras.Title': 'Playing to the Cameras',
   'COG.Cameras.None': 'None',
-  'COG.Cameras.Hint': 'Adds one Disadvantage. Table 52 applies when the result is known.',
+  'COG.Cameras.Hint': 'Adds one Disadvantage, applied when the result is known.',
   'COG.Cameras.Note': '{reason} (Disadvantage)',
   'COG.Cameras.Armed': 'Armed for the next roll: {label}',
   'COG.Cameras.ArmLabel': 'Play to the Cameras',
@@ -229,7 +229,7 @@ const toResult = (v) => (typeof v === 'string' && CAMERA_RESULTS.includes(v) ? v
  * A card's camera record, sanitised; null when it holds no known choice.
  * @param {unknown} raw
  * @returns {{ choice: string, actorUuid: string, floor: number, settled: { result: string|null, popularity: number, aiFavor: number },
- *   pickedResult: string|null, resultPrompts: Record<string, string>, closed: boolean, withheld: { aiFavor: number }|null }|null}
+ *   pickedResult: string|null, resultPrompts: Record<string, string>, closed: boolean, withheld: { aiFavor: number }|null, ruleBreak?: true }|null}
  */
 export function sanitizeCameraRecord(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -249,7 +249,8 @@ export function sanitizeCameraRecord(raw) {
     pickedResult: toResult(raw.pickedResult),
     resultPrompts,
     closed: raw.closed === true,
-    withheld: withheldAi ? { aiFavor: withheldAi } : null
+    withheld: withheldAi ? { aiFavor: withheldAi } : null,
+    ...(raw.ruleBreak === true ? { ruleBreak: true } : {})
   };
 }
 
@@ -357,7 +358,7 @@ export function cameraParts(actor, choiceId, floor = 1) {
     choice,
     disadvantages: cameraDisadvantages(choice),
     noteHtml: cameraNoteHtml(choice),
-    flags: record ? { [CAMERAS_FLAG]: record } : {}
+    flags: record ? { [CAMERAS_FLAG]: record, ...(record.ruleBreak ? { ruleBreak: true } : {}) } : {}
   };
 }
 

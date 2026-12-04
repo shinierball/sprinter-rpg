@@ -40,10 +40,12 @@
               {{/if}}
             </div>
 
+            {{#if @root.isGM}}
             {{!-- Grant Button --}}
             <button type="button" data-action="awardAchievement" class="cog-grant-achievement-btn cog-bg-accent-fill cog-text-on-fill" data-ach-id="{{this.key}}" style="border: 1px solid var(--cog-accent-strong-fill); border-radius: 4px; padding: 4px 10px; font-family: 'Oswald', sans-serif; font-size: 11px; text-transform: uppercase; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 4px;">
               <i class="fa-solid fa-gift"></i> Award to Selected Crawler
             </button>
+            {{/if}}
           </div>
 
           {{!-- AI Quote --}}
@@ -146,9 +148,9 @@
                   <button type="button" data-action="announceAchievement" class="cog-party-announce-btn cog-bg-success-fill cog-text-on-fill" data-actor-id="{{../actorId}}" data-item-id="{{this.id}}" title="Announce to Chat" style="border: none; border-radius: 3px; padding: 3px 8px; font-size: 11px; cursor: pointer;">
                     <i class="fa-solid fa-bullhorn"></i> Announce
                   </button>
-                  <button type="button" data-action="deleteAchievement" class="cog-party-delete-btn cog-bg-accent-fill cog-text-on-fill" data-actor-id="{{../actorId}}" data-item-id="{{this.id}}" title="Delete Achievement" style="border: none; border-radius: 3px; padding: 3px 6px; font-size: 11px; cursor: pointer;">
+                  {{#if @root.isGM}}<button type="button" data-action="deleteAchievement" class="cog-party-delete-btn cog-bg-accent-fill cog-text-on-fill" data-actor-id="{{../actorId}}" data-item-id="{{this.id}}" title="Delete Achievement" style="border: none; border-radius: 3px; padding: 3px 6px; font-size: 11px; cursor: pointer;">
                     <i class="fa-solid fa-trash"></i>
-                  </button>
+                  </button>{{/if}}
                 </div>
               </div>
             {{else}}

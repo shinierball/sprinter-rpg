@@ -8,8 +8,11 @@
  */
 import { findTokenByActorUuid } from '../../utils/actor-uuid.mjs';
 import { resolveAreaGeometry } from '../../utils/area/area-geometry.mjs';
+import { rollLineLength } from '../../utils/area/area-line-roll.mjs';
+import { collectAreaBonus } from '../../utils/area/area-bonus.mjs';
 import { buildAreaShape, tokensInRegion } from '../../utils/area/region-shapes.mjs';
 import { auraRank } from '../../documents/actor/aura-effects.mjs';
+import { rejudgeSplashTargets } from '../../documents/actor/splash-advantage.mjs';
 import { createAreaRegions, tokenCenterOf } from '../../documents/actor/area-relay.mjs';
 import { postAreaPlacedCard } from '../area-placed-card.mjs';
 
@@ -117,7 +120,10 @@ export async function handlePlaceTemplate(event, button, message) {
   if (!scene) return;
   const itemUuid = button.dataset?.itemUuid;
   const item = itemUuid ? globalThis.fromUuidSync?.(itemUuid) : null;
-  const geometry = item ? resolveAreaGeometry(item, { rank: auraRank(item.parent, item) }) : null;
+  // A line-length formula is rolled once, here: the preview, the regions (and the GM's copy) and the card all read the one result.
+  const lengthRoll = item ? await rollLineLength(item) : null;
+  const rolledLength = lengthRoll?.feet;
+  const geometry = item ? resolveAreaGeometry(item, { rank: auraRank(item.parent, item), extra: collectAreaBonus(item.parent, item), rolledLength }) : null;
   if (!geometry) {
     globalThis.ui?.notifications?.warn?.('Sprinter RPG | This card no longer points at an item with an area.');
     return;
@@ -132,12 +138,15 @@ export async function handlePlaceTemplate(event, button, message) {
     origin: placement.origin,
     rotation: placement.rotation,
     messageId: message?.id ?? null,
+    rolledLength,
     casterToken: casterToken?.document ?? casterToken ?? undefined
   });
   if (!created.length) return;
   // A caster-anchored area does not target its own caster unless it is meant for allies.
   const skipId = geometry.anchor === 'caster' && geometry.targetFilter !== 'allies' ? (casterToken?.document?.id ?? casterToken?.id ?? '') : '';
   targetTokensInside(created, scene, skipId);
+  // A mob never rolls Evade: its Difficulty is on the attack card, so a mob standing in the splash moves it there (10.21d3).
+  await rejudgeSplashTargets(message, created).catch((err) => console.error('Sprinter RPG | Re-judging the attack card for the Splash failed:', err));
   globalThis.ui?.notifications?.info(`Sprinter RPG | Placed ${describeArea(geometry)}.`);
-  await postAreaPlacedCard(created, { item, scene });
+  await postAreaPlacedCard(created, { item, scene, lengthRoll });
 }

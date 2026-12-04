@@ -6,9 +6,11 @@ import { ATTACK_DIE_SIZES } from '../../../data/mob-creator/draft.mjs';
 import { getAvailableDebuffs } from '../../../sheets/item/catalogs.mjs';
 import { buildOnHitDebuffPicker } from '../../../sheets/item/context-on-hit.mjs';
 import { unitOptions } from '../../../sheets/item/context-timing.mjs';
-import { identifierEntries } from '../../../sheets/item/context-pick-list.mjs';
+import { identifierEntries, buildPickList } from '../../../sheets/item/context-pick-list.mjs';
+import { SKILL_MAX_RANK } from '../../../utils/skill/rank-limits.mjs';
 import { COG_DAMAGE_TYPES } from '../../../data/damage-types.mjs';
 import { choiceOptions, statOptions } from '../../../utils/ui/field-options.mjs';
+import { tagCatalog } from '../../../utils/tag/tag-list.mjs';
 import { listAreaShapes } from '../../../utils/area/area-geometry.mjs';
 import { describeAttackMechanics } from '../../../utils/attack/attack-mechanics.mjs';
 import { conditionLabel } from '../../../documents/actor/condition-data.mjs';
@@ -24,7 +26,6 @@ const WORDS = 'COG.MobCreator.Attacks';
 
 /** The dice counts and Ranks the selects offer (a count or Rank outside them is kept as the current choice). */
 const MAX_DICE = 20;
-export const MAX_RANK = 20;
 export const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 export const numberOptions = (values, current) => {
   const all = values.includes(current) ? values : [...values, current].sort((a, b) => a - b);
@@ -41,6 +42,23 @@ export const debuffChoices = () => getAvailableDebuffs();
 
 /** The rider picker's custom entry gets an id, as every text control of the creator has one. */
 const withInputId = (riders, inputId) => ({ ...riders, picker: { ...riders.picker, inputId } });
+
+/** The form-lock picker of an attack card: the tags its `usableWhile` query asks for, in three lists. */
+function lockPicker(row, inputId) {
+  const entries = tagCatalog().map((t) => ({ value: t.id, label: t.label }));
+  const lock = row.usableWhile ?? {};
+  const list = (key, bucket) => ({ list: key, stored: lock[bucket], entries, groupLabel: tr(`${WORDS}.LockGroup${key.slice('usableWhile'.length)}`), customLabel: tr(`${WORDS}.LockButton${key.slice('usableWhile'.length)}`) });
+  return buildPickList({
+    label: tr(`${WORDS}.LockLabel`),
+    icon: 'fa-lock',
+    hint: tr(`${WORDS}.LockHint`),
+    emptyText: tr(`${WORDS}.LockEmpty`),
+    choose: tr(`${WORDS}.LockChoose`),
+    placeholder: tr(`${WORDS}.LockPlaceholder`),
+    inputId,
+    lists: [list('usableWhileAll', 'all'), list('usableWhileAny', 'any'), list('usableWhileNone', 'none')]
+  });
+}
 
 function attackCard(draft, row, index, { debuffs, evadeBase, rootId }) {
   const dice = draft.attackDice(index);
@@ -76,6 +94,7 @@ function attackCard(draft, row, index, { debuffs, evadeBase, rootId }) {
     showLength: Boolean(shape) && shape.size === 'length',
     area: row.area,
     ignoreDR: row.ignoreDR,
+    lock: lockPicker(row, `${rootId}-attack-${index}-lock-custom`),
     riders: withInputId(buildOnHitDebuffPicker(row.onHit, debuffs), `${rootId}-attack-${index}-rider-custom`),
     contest: {
       has: row.contest.hasContest,
@@ -134,7 +153,7 @@ function weaponCards(draft) {
       .map(({ skill, skillIndex }) => ({
         index: skillIndex,
         name: skill.name,
-        rankOptions: numberOptions(range(0, MAX_RANK), Number(skill.system?.rank) || 0),
+        rankOptions: numberOptions(range(0, SKILL_MAX_RANK), Number(skill.system?.rank) || 0),
         follows: draft.followRank.has(skill)
       }));
     const issue = issues.get(index);

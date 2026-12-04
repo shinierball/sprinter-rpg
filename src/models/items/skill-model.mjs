@@ -1,3 +1,4 @@
+import { tagQueryField } from '../fields/tag-fields.mjs';
 import { BaseItemDataModel } from './base-item-model.mjs';
 import { baseDamageField, onHitField, contestField, areaSchemaField, ammunitionField, interruptSchemaField, rankDamagePartsField, lightSchemaField, auraStateField, appliedBuffsField, itemTempBarsField } from '../fields/effect-fields.mjs';
 import { damageModifiersField, defenseModifiersField, rollModifiersField, craftModifiersField, vehicleModifiersField, popularityTriggersField, eventTriggersField, aiFavorRatingsField, asTriggersField } from '../fields/modifier-fields.mjs';
@@ -16,6 +17,8 @@ export class SkillDataModel extends BaseItemDataModel {
       // Hard Rank ceiling for this item (null = none), e.g. Heal's Rank 1; read through getRankCeiling()
       rankCeiling: new fields.NumberField({ integer: true, min: 0, initial: null, nullable: true }),
       boonBonus: new fields.NumberField({ integer: true, initial: 0 }),
+      // Usable only while the bearer's tags match this query ("only in shark form"); null = always. A race's tags count only while it is in force.
+      usableWhile: tagQueryField(fields, { nullable: true, initial: null }),
       stat: new fields.StringField({ initial: 'str' }),
       // A CONFIG.COG.checkTypes id (no `choices`: the registry validates, so a module can add one). `checkNote` is the book's wording: human text, never read by a mechanic.
       checkType: new fields.StringField({ initial: 'skill' }),
@@ -120,6 +123,8 @@ export class SkillDataModel extends BaseItemDataModel {
           text: new fields.StringField({ initial: '' })
         }), { initial: [] })
       }),
+      // Buffs (identifiers or ids) this Skill keeps applied at its own Rank while it is held; read by the buff heal stages, never stored as copies
+      persistentBuffs: new fields.ArrayField(new fields.StringField(), { initial: [] }),
       optionalEffects: new fields.ArrayField(new fields.StringField(), { initial: [] }),
       fumbleDebuff: new fields.StringField({ initial: '' }),
       onHit: onHitField(fields),
@@ -128,6 +133,8 @@ export class SkillDataModel extends BaseItemDataModel {
       healing: new fields.SchemaField({
         hasHealing: new fields.BooleanField({ initial: false }),
         barsFormula: new fields.StringField({ initial: '1' }),
+        // Slots added per degree above a Standard Success (Amazing 1, Critical Hit 2); the heal waits for the check's degree.
+        perDegree: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
         targetFilter: new fields.StringField({ initial: 'allies' }),
         isHoT: new fields.BooleanField({ initial: false }),
         hotRounds: new fields.NumberField({ integer: true, min: 1, initial: 3 }),

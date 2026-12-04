@@ -7,6 +7,7 @@
  * Filling a box is the GM's job: a player who owns a copy sees the tier and "Sealed" and every write here is refused quietly.
  * Nothing here hard-blocks a rule: granting a trophy's boxes a second time asks a Rule Break confirm.
  */
+import { cleanLootBoxKind } from '../../data/loot-box-kinds.mjs';
 import { resolveLootBoxTier } from '../../data/loot-box-tiers.mjs';
 import { BOX_TABLE_AS, sanitizeBoxRow, sanitizeRewardBoxes } from '../../data/loot-box-rows.mjs';
 import { isLootBoxType } from '../../models/items/loot-model.mjs';
@@ -113,7 +114,11 @@ const ROW_FIELD_READERS = Object.freeze({
   as: (v) => (BOX_TABLE_AS.includes(String(v ?? '').trim()) ? String(v).trim() : ''),
   times: (v) => String(v ?? '').trim(),
   quantity: (v) => whole(v),
+  // Any row's party band: whole, at least 0 (0 = no bound)
+  partyMin: (v) => whole(v, { min: 0, fallback: 0 }),
+  partyMax: (v) => whole(v, { min: 0, fallback: 0 }),
   formula: (v) => String(v ?? '').trim(),
+  generator: (v) => String(v ?? '').trim(),
   label: (v) => String(v ?? '').trim(),
   rank: (v) => (v === '' || v === null || v === undefined ? null : whole(v)),
   tier: (v) => {
@@ -359,7 +364,7 @@ export async function dropRewardBoxTemplate(achievement, doc) {
   const identifier = itemIdentifier(doc);
   const mate = rows.find((r) => (uuid && r.uuid === uuid) || (!uuid && identifier && r.identifier === identifier));
   if (mate) mate.quantity += 1;
-  else rows.push({ tier: resolveLootBoxTier(doc.system?.box?.tier), quantity: 1, uuid, identifier, name: String(doc.name ?? ''), whenEmpty: '' });
+  else rows.push({ tier: resolveLootBoxTier(doc.system?.box?.tier), kind: '', quantity: 1, uuid, identifier, name: String(doc.name ?? ''), whenEmpty: '' });
   await achievement.update({ 'system.rewardBoxes': rows });
   return rows;
 }
@@ -498,16 +503,19 @@ export const BOX_ROW_ACTIONS = {
   }
 };
 
+/** The actions that use a loot box rather than edit it: a draft has no row to pre-roll and nothing to grant. */
+export const LOOT_BOX_USE_ACTIONS = Object.freeze(['prerollBoxRow', 'chooseBoxRow', 'grantRewardBoxes']);
+
 export const LOOT_BOX_ACTIONS = {
   ...BOX_ROW_ACTIONS,
 
   /** Achievement: add a generic reward box row (Bronze, 1). */
   async addRewardBox() {
     if (!canEditAchievement(this)) return;
-    await this.item.update({ 'system.rewardBoxes': [...rewardRows(this.item), { tier: 'bronze', quantity: 1, uuid: '', identifier: '', name: '', whenEmpty: '' }] });
+    await this.item.update({ 'system.rewardBoxes': [...rewardRows(this.item), { tier: 'bronze', kind: '', quantity: 1, uuid: '', identifier: '', name: '', whenEmpty: '' }] });
   },
 
-  /** change: a reward row's tier, quantity or waits-for-the-GM tick box (`data-index`, `data-field`). */
+  /** change: a reward row's tier, kind, quantity or waits-for-the-GM tick box (`data-index`, `data-field`). */
   async editRewardBox(event, target) {
     if (!canEditAchievement(this)) return;
     const field = String(target?.dataset?.field ?? '');
@@ -516,6 +524,7 @@ export const LOOT_BOX_ACTIONS = {
     if (!row) return;
     if (field === 'quantity') row.quantity = whole(valueOf(target));
     else if (field === 'tier') row.tier = resolveLootBoxTier(valueOf(target));
+    else if (field === 'kind') row.kind = cleanLootBoxKind(valueOf(target));
     else if (field === 'whenEmpty') row.whenEmpty = valueOf(target) === true ? 'keep' : '';
     else return;
     await this.item.update({ 'system.rewardBoxes': rows });

@@ -1,0 +1,6 @@
+{{!-- Page 0, vehicle: the Difficulties that follow from its speed. Read-only tiles, like DR. --}}
+<section class="cog-p0-diffs" aria-label="Difficulties at this speed">
+  {{#each pageZero.vehicleDifficulties.tiles as |tile|}}
+    <div class="cog-p0-tile is-diff is-{{tile.key}}"><span class="cog-p0-lbl">{{tile.label}}</span><b>{{tile.value}}</b>{{#if tile.note}}<small>({{tile.note}})</small>{{/if}}</div>
+  {{/each}}
+</section>

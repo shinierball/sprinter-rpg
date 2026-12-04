@@ -6,6 +6,7 @@
  */
 import { SYSTEM_ID } from '../../constants.mjs';
 import { clientInZeroZone } from './zero-zone.mjs';
+import { isSmallScreenActive } from '../ui/small-screen.mjs';
 import { zeroHealthState } from '../../documents/actor/zero-health-state.mjs';
 
 export const HUD_HIDDEN_SETTING = 'hudHidden';
@@ -13,20 +14,22 @@ export const HIDEABLE_HUD_CLASS = 'cog-hideable-hud';
 export const BODY_HIDDEN = 'cog-hud-hidden';
 export const BODY_ZERO_ZONE_DARK = 'cog-zero-zone-dark';
 const BODY_DYING_DARK = 'cog-dying-dark';
+const BODY_SMALL_SCREEN = 'cog-small-screen';
 
 /**
  * Pure. Which body classes apply. A zero zone, or a player whose own character is Dying or Dead, darkens
  * players only (the GM keeps the overlays).
- * @returns {{ bodyClasses: string[], hidden: boolean, reason: 'zeroZone'|'dying'|'user'|null }}
+ * @returns {{ bodyClasses: string[], hidden: boolean, reason: 'zeroZone'|'dying'|'smallScreen'|'user'|null }}
  */
-export function hudVisibility({ userHidden = false, zeroZone = false, dying = false, isGM = false } = {}) {
+export function hudVisibility({ userHidden = false, zeroZone = false, dying = false, isGM = false, smallScreen = false } = {}) {
   const bodyClasses = [];
   if (userHidden) bodyClasses.push(BODY_HIDDEN);
   const dark = Boolean(zeroZone) && !isGM;
   if (dark) bodyClasses.push(BODY_ZERO_ZONE_DARK);
   const dyingDark = Boolean(dying) && !isGM;
   if (dyingDark) bodyClasses.push(BODY_DYING_DARK);
-  const reason = dark ? 'zeroZone' : dyingDark ? 'dying' : userHidden ? 'user' : null;
+  if (smallScreen) bodyClasses.push(BODY_SMALL_SCREEN);
+  const reason = dark ? 'zeroZone' : dyingDark ? 'dying' : smallScreen ? 'smallScreen' : userHidden ? 'user' : null;
   return { bodyClasses, hidden: reason !== null, reason };
 }
 
@@ -47,7 +50,7 @@ function clientDying() {
 
 /** The current state: the client setting, the zero zone this client is in, and whether its character is Dying or Dead. */
 export function currentHudState() {
-  return hudVisibility({ userHidden: isHudHidden(), zeroZone: clientInZeroZone(), dying: clientDying(), isGM: Boolean(globalThis.game?.user?.isGM) });
+  return hudVisibility({ userHidden: isHudHidden(), zeroZone: clientInZeroZone(), dying: clientDying(), isGM: Boolean(globalThis.game?.user?.isGM), smallScreen: isSmallScreenActive() });
 }
 
 export async function setHudHidden(on) {
@@ -63,11 +66,11 @@ export async function toggleHudHidden() {
   return setHudHidden(!isHudHidden());
 }
 
-/** Make the body carry exactly the classes in `state.bodyClasses` (of the three this module owns). */
+/** Make the body carry exactly the classes in `state.bodyClasses` (of the four this module owns). */
 export function applyHudVisibility(doc = globalThis.document, state = currentHudState()) {
   const list = doc?.body?.classList;
   if (!list) return state;
-  for (const cls of [BODY_HIDDEN, BODY_ZERO_ZONE_DARK, BODY_DYING_DARK]) list.toggle(cls, state.bodyClasses.includes(cls));
+  for (const cls of [BODY_HIDDEN, BODY_ZERO_ZONE_DARK, BODY_DYING_DARK, BODY_SMALL_SCREEN]) list.toggle(cls, state.bodyClasses.includes(cls));
   return state;
 }
 

@@ -1,0 +1,44 @@
+<div class="cog-obstacle-search">
+  {{#if hasActor}}
+    <section class="cog-obstacle-search__section">
+      <div class="cog-obstacle-search__line">
+        <span class="cog-obstacle-search__label">{{text.What}}</span>
+        {{#each checks}}
+          <button type="button" class="cog-obstacle-search__choice{{#if selected}} active{{/if}}" data-action="pickCheck" data-id="{{id}}" {{#if minutes}}data-tooltip-text="{{minutes}}"{{/if}}>{{label}}</button>
+        {{/each}}
+      </div>
+      <div class="cog-obstacle-search__line">
+        <span class="cog-obstacle-search__label">{{text.Where}}</span>
+        {{#each scopes}}
+          <button type="button" class="cog-obstacle-search__choice{{#if selected}} active{{/if}}" data-action="pickScope" data-id="{{id}}" data-tooltip-text="{{tip}}">{{label}}</button>
+        {{/each}}
+        {{#if showMoving}}
+          <label class="cog-obstacle-search__moving" data-tooltip-text="{{text.MovingTip}}">
+            <input type="checkbox" data-action="toggleMoving" {{#if moving}}checked{{/if}} />
+            <span>{{text.Moving}}</span>
+          </label>
+        {{/if}}
+      </div>
+      <p class="cog-obstacle-search__hint">{{text.OneRoller}}</p>
+      {{#if canRoll}}
+        <button type="button" class="cog-obstacle-search__roll" data-action="roll"><i class="fa-solid fa-dice-d20"></i> {{text.Roll}}</button>
+      {{/if}}
+    </section>
+    <section class="cog-obstacle-search__section">
+      <h3 class="cog-obstacle-search__heading">{{text.Found}}</h3>
+      {{#each found}}
+        <div class="cog-obstacle-search__found">
+          <span class="cog-obstacle-search__name">{{name}}</span>
+          {{#if hidden}}<span class="cog-obstacle-search__badge">[{{@root.text.Hidden}}]</span>{{/if}}
+          {{#each actions}}
+            <button type="button" class="cog-obstacle-search__row" data-action="runRow" data-uuid="{{../uuid}}" data-row="{{id}}">{{label}}</button>
+          {{/each}}
+        </div>
+      {{else}}
+        <p class="cog-obstacle-search__hint">{{text.NothingFound}}</p>
+      {{/each}}
+    </section>
+  {{else}}
+    <p class="cog-obstacle-search__hint">{{text.NoActor}}</p>
+  {{/if}}
+</div>

@@ -9,7 +9,7 @@ import { SYSTEM_ID } from '../../constants.mjs';
 import { WORSHIP_TAGS } from '../../data/tag-vocabulary.mjs';
 import { unifiedCatalog } from '../../content/unified-catalog.mjs';
 import { confirmRuleBreak, markRuleBreak } from '../../utils/rule-break.mjs';
-import { matchesTagQuery } from '../../utils/tag/tag-query.mjs';
+import { isNonEmptyTagQuery, matchesTagQuery } from '../../utils/tag/tag-query.mjs';
 import { dayIndex } from '../../utils/time/timing.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { bondOf } from '../../utils/deity/worship-state.mjs';
@@ -21,6 +21,7 @@ import { postWorshipNotice } from '../../chat/worship-card.mjs';
 import { writeBond, leaveWorship } from './worship.mjs';
 import { openDeityGift } from './deity-gifts.mjs';
 import { spendConsumableUnit } from './used-items.mjs';
+import { isInventoryItem } from '../../utils/document-types.mjs';
 import { say } from './vehicle-drive-common.mjs';
 import { WORSHIP_TRACKING_SETTING } from '../../utils/deity/devotion.mjs';
 
@@ -52,8 +53,9 @@ export function offeringCost(actor, deityItem, tithe = 0) {
   const gold = whole(offering.gold) + whole(tithe);
   const need = whole(offering.consume?.quantity);
   const query = offering.consume?.query ?? null;
-  const stacks = need > 0 && query
-    ? Array.from(actor?.items ?? []).filter((item) => matchesTagQuery(item.system?.tags ?? [], query))
+  // An emptied query names nothing and spends nothing; only gear and loot can be offered, never a Skill, race or class.
+  const stacks = need > 0 && isNonEmptyTagQuery(query)
+    ? Array.from(actor?.items ?? []).filter((item) => isInventoryItem(item) && matchesTagQuery(item.system?.tags ?? [], query))
     : [];
   const have = stacks.reduce((sum, item) => sum + Math.max(1, whole(item.system?.quantity)), 0);
   const held = Math.max(0, Number(actor?.system?.currency?.gold) || 0);

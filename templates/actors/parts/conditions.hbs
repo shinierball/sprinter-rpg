@@ -28,6 +28,17 @@
 
   {{> "systems/sprinter-rpg/templates/actors/parts/transformation-banner.hbs"}}
 
+  {{#if reactionsReadout}}
+  {{> "systems/sprinter-rpg/templates/actors/parts/reactions-readout.hbs" reactions=reactionsReadout}}
+  {{/if}}
+
+  {{#if keptBuffChips.length}}
+  <div class="cog-pick-chips cog-bg-surface-alt cog-kept-buffs" style="margin-bottom: 10px;">
+    <span class="cog-field-label"><i class="fa-solid fa-hourglass-half"></i> {{keptBuffsHeading}}</span>
+    {{#each keptBuffChips as |chip|}}<span class="cog-badge cog-pick-chip" data-tooltip-text="{{chip.tooltip}}"><span class="cog-pick-chip-label">{{chip.label}}</span></span>{{/each}}
+  </div>
+  {{/if}}
+
   {{!-- CHARACTER BUFFS TABLE --}}
   <div class="cog-stat-block" style="margin-bottom: 14px;">
     <div class="cog-banner-header cog-bg-success-fill" style="display: flex; justify-content: space-between; align-items: center;">
@@ -125,10 +136,13 @@
           <tr class="draggable{{#if item.system.paused}} is-suspended{{/if}}" data-item-id="{{item.id}}" draggable="true"{{#if item.system.paused}} style="opacity: 0.6;"{{/if}}>
             <td>
               <div style="display: flex; align-items: center; gap: 6px;">
-                <img class="cog-condition-icon" src="{{item.img}}" />
+                <img class="cog-condition-icon" src="{{item.rowImg}}" />
                 <span{{#if item.summaryTip}} data-tooltip-text="{{item.summaryTip}}" data-tooltip-class="cog-tooltip-lines"{{/if}} style="font-weight: bold;{{#if item.system.paused}} text-decoration: line-through;{{/if}}">{{item.displayName}}</span>
                 {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=item.sourceBadge}}
-                {{#if item.system.paused}}<span class="cog-state-badge cog-badge-undone" data-tooltip="Paused: does nothing until switched back on">[PAUSED]</span>{{/if}}
+                {{#if item.mask.masked}}<span class="cog-state-badge cog-badge-undone" data-tooltip-text="{{localize "COG.Debuff.Masked.BadgeTooltip"}}">{{localize "COG.Debuff.Masked.Badge"}}</span>{{/if}}
+                {{#if item.mask.hidden}}<span class="cog-state-badge cog-badge-spell" data-tooltip-text="{{localize "COG.Debuff.Masked.HiddenBadgeTooltip"}}">{{localize "COG.Debuff.Masked.HiddenBadge"}}</span>{{/if}}
+                {{#if item.system.paused}}{{#if item.lightGateBadge.pausedTip}}<span class="cog-state-badge cog-badge-undone" data-tooltip-text="{{item.lightGateBadge.pausedTip}}">[PAUSED]</span>{{else}}<span class="cog-state-badge cog-badge-undone" data-tooltip="Paused: does nothing until switched back on">[PAUSED]</span>{{/if}}{{/if}}
+                {{#if item.lightGateBadge}}<span class="cog-state-badge" data-tooltip-text="{{item.lightGateBadge.tip}}">{{item.lightGateBadge.label}}</span>{{/if}}
                 {{#if item.transform}}<span class="cog-state-badge cog-badge-spell cog-transform-stage" data-tooltip="{{localize "COG.Transform.Title"}}">[{{item.transform.stageLabel}}]</span>{{/if}}
               </div>
               {{#if item.transform}}
@@ -148,18 +162,23 @@
               {{/if}}
             </td>
             <td>
+              {{#unless item.mask.masked}}
               <span class="cog-badge {{#if (eq item.system.severity 'Major')}}cog-badge-attack{{else}}cog-badge-item{{/if}}" style="font-size: 9px; padding: 2px 5px;">
                 {{upper item.system.severity}}
               </span>
+              {{/unless}}
             </td>
             <td>
-              <span class="cog-text-accent" style="font-size: 11px; font-weight: bold;">{{#if item.summary}}{{item.summary}}{{else}}<span class="cog-feature-empty">{{@root.summaryEmptyText}}</span>{{/if}}</span>
+              {{#unless item.mask.masked}}<span class="cog-text-accent" style="font-size: 11px; font-weight: bold;">{{#if item.summary}}{{item.summary}}{{else}}<span class="cog-feature-empty">{{@root.summaryEmptyText}}</span>{{/if}}</span>{{/unless}}
             </td>
             <td>
-              <span style="font-size: 11px;">{{item.system.duration}}</span>
+              {{#unless item.mask.masked}}<span style="font-size: 11px;">{{item.system.duration}}</span>{{/unless}}
             </td>
             <td style="text-align: center;">
+              {{#if item.escape}}{{#unless item.mask.masked}}<a class="item-escape cog-text-gold" data-action="escapeDebuff" data-tooltip-text="{{item.escape.tooltip}}" style="margin-right: 6px; font-size: 11px;"><i class="fa-solid fa-person-running"></i> {{item.escape.label}}</a>{{/unless}}{{/if}}
               {{#if item.canSwitch}}<a class="item-pause" data-action="toggleDebuffPaused" data-tooltip="{{#if item.system.paused}}Switch on{{else}}Pause{{/if}}" style="margin-right: 6px;"><i class="fa-solid {{#if item.system.paused}}fa-play{{else}}fa-pause{{/if}}"></i></a>{{/if}}
+              {{#if item.mask.canAsk}}<a class="item-ask-diagnosis" data-action="askDiagnosis" data-tooltip-text="{{item.mask.askLabel}}" style="margin-right: 6px;"><i class="fa-solid fa-stethoscope"></i></a>{{/if}}
+              {{#if item.mask.canToggle}}<a class="item-hide-debuff" data-action="toggleDebuffMask" data-tooltip-text="{{item.mask.toggleLabel}}" style="margin-right: 6px;"><i class="fa-solid {{#if item.mask.hidden}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></a>{{/if}}
               <a class="item-edit" data-action="editItem" data-tooltip="Edit Condition"><i class="fa-solid fa-edit"></i></a>
               <a class="item-delete cog-text-accent" data-action="deleteItem" data-tooltip="Delete Condition" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></a>
             </td>

@@ -7,11 +7,12 @@ import { itemLine, t, defineItemSummaryTemplates, str, whole, humanizeId } from 
 import { normalizeTagList } from '../tag/tag-query.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { sizeName } from '../../data/sizes.mjs';
-import { isBlueprintLootType } from '../../models/items/loot-model.mjs';
+import { isBlueprintLootType, isRecipeBookType } from '../../models/items/loot-model.mjs';
 import { outcomeEnchantments, outcomeEnchantTable } from '../loot/outcome-defaults.mjs';
 import { getCurrentFloor } from '../floor/current-floor.mjs';
 import { ITEM_STATE_TAGS } from '../tag/tag-mechanics.mjs';
 import { effectiveTableTier } from '../crafting/crafting-engine.mjs';
+import { isPublicRecipe, recipeView } from '../crafting/recipe-visibility.mjs';
 
 const K = 'COG.ItemSummary.Crafting.';
 
@@ -34,7 +35,16 @@ defineItemSummaryTemplates({
   [`${K}BlueprintTables`]: 'Tables: {query}',
   [`${K}BlueprintMaterials`]: 'Materials: {list}',
   [`${K}BlueprintMaterial`]: '{n} x {name}',
-  [`${K}BlueprintStep`]: 'Enchantment step: {label} ({category}, bonus level {level})',
+  [`${K}BlueprintStep`]: 'Enchantment step: {label} ({category}, bonus level {level}){needs}',
+  [`${K}BlueprintSkillRank`]: 'Needs Skill Rank {rank}+',
+  [`${K}BlueprintTableTier`]: 'Needs a tier {tier}+ table',
+  [`${K}BlueprintStepRank`]: ', Skill Rank {rank}+',
+  [`${K}BlueprintStepTier`]: ', tier {tier}+ table',
+  [`${K}BookDiscipline`]: 'Recipe book: {discipline}',
+  [`${K}BookMixed`]: 'mixed disciplines',
+  [`${K}BookRecipes`]: '{n} recipes: {names}',
+  [`${K}BookRecipe`]: '1 recipe: {names}',
+  [`${K}BookEmpty`]: 'No recipes yet',
   [`${K}QueryAny`]: 'any of {tags}',
   [`${K}QueryNone`]: 'not {tags}',
   [`${K}OutcomeEnchant`]: 'Enchants an equipped item: {list}',
@@ -117,15 +127,37 @@ const lootBlueprint = {
     if (whole(bp.junk) > 0) out.push(itemLine('cost', t(`${K}BlueprintJunk`, { n: whole(bp.junk) }), at('junk')));
     const skills = queryText(bp.skills);
     if (skills) out.push(itemLine('skill', t(`${K}BlueprintSkills`, { query: skills }), at('skills')));
+    if (whole(bp.minSkillRank) > 0) out.push(itemLine('skill', t(`${K}BlueprintSkillRank`, { rank: whole(bp.minSkillRank) }), at('minSkillRank')));
     const tables = queryText(bp.tables);
     if (tables) out.push(itemLine('use', t(`${K}BlueprintTables`, { query: tables }), at('tables')));
+    if (whole(bp.minTableTier) > 0) out.push(itemLine('use', t(`${K}BlueprintTableTier`, { tier: whole(bp.minTableTier) }), at('minTableTier')));
     const mats = materialsText(bp.materials);
     if (mats) out.push(itemLine('cost', t(`${K}BlueprintMaterials`, { list: mats }), at('materials')));
     arr(bp.enchantments).forEach((e, i) => {
       out.push(itemLine('mod', t(`${K}BlueprintStep`, {
-        label: str(e.label) || categoryName(e.category), category: categoryName(e.category), level: levelOf(e)
+        label: str(e.label) || categoryName(e.category), category: categoryName(e.category), level: levelOf(e),
+        needs: (whole(e.minSkillRank) > 0 ? t(`${K}BlueprintStepRank`, { rank: whole(e.minSkillRank) }) : '')
+          + (whole(e.minTableTier) > 0 ? t(`${K}BlueprintStepTier`, { tier: whole(e.minTableTier) }) : '')
       }), at(`enchantments.${i}`)));
     });
+    return out;
+  }
+};
+
+const lootRecipeBook = {
+  id: 'loot-recipe-book',
+  group: 'other',
+  applies: (item) => isLoot(item) && isRecipeBookType(sysOf(item).lootType),
+  describe: (item, ctx) => {
+    const book = sysOf(item).book && typeof sysOf(item).book === 'object' ? sysOf(item).book : {};
+    const discipline = str(book.discipline);
+    const out = [itemLine('use', t(`${K}BookDiscipline`, { discipline: discipline ? (getTagDefinition(discipline)?.label || discipline) : t(`${K}BookMixed`) }), 'system.book.discipline')];
+    // Shared output (no viewer): a hidden or gated recipe is named to nobody here, the GM included. A sheet passes its
+    // viewer, and the line then counts the recipes that viewer's list shows.
+    const recipes = arr(book.recipes).filter((entry) => (ctx?.viewer ? recipeView(entry, ctx.viewer).shown : isPublicRecipe(entry)));
+    const names = recipes.map((r) => str(r.name) || humanizeId(r.id) || '?').join(', ');
+    const key = recipes.length === 0 ? 'BookEmpty' : recipes.length === 1 ? 'BookRecipe' : 'BookRecipes';
+    out.push(itemLine('use', t(`${K}${key}`, { n: recipes.length, names }), 'system.book.recipes'));
     return out;
   }
 };
@@ -176,4 +208,4 @@ export function tableTierParts(ct, floor = getCurrentFloor()) {
 export const tableTierText = (ct, floor) => t(`${K}TableTier`, tableTierParts(ct, floor));
 
 /** @type {ReadonlyArray<import('./shared.mjs').ItemSummaryBlock>} */
-export const BLOCKS = Object.freeze([gearEnchantments, lootBlueprint, itemState]);
+export const BLOCKS = Object.freeze([gearEnchantments, lootBlueprint, lootRecipeBook, itemState]);

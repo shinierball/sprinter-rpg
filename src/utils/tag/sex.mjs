@@ -6,6 +6,7 @@
  */
 
 import { SEX_TAGS } from './tag-mechanics.mjs';
+import { sourceLabel } from '../effects/row-source-label.mjs';
 
 /**
  * @typedef {object} SexOptionDef
@@ -68,7 +69,7 @@ export function sexSelectView(actor, allTags = null) {
     const derived = entries.find((o) => all.has(o.tag));
     if (derived) {
       const source = Array.from(actor?.items ?? []).find((i) => tagArray(i?.system?.tags).includes(derived.tag));
-      derivedHint = { sex: derived.label, source: source?.name ?? '' };
+      derivedHint = { sex: derived.label, source: sourceLabel(source) };
     }
   }
   const options = Object.values(SEX_OPTIONS).map((o) => ({ value: o.id, label: o.label, selected: o.id === selectedId }));

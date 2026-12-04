@@ -1,6 +1,7 @@
 /** Core kinds of `magicProperties` (the property kinds of a generated magic item), registered at import. */
 import { craftText } from '../crafting/craft-text.mjs';
 import { rngInt, rngPick } from '../rng.mjs';
+import { MAGIC_SPELL_COOLDOWN_HOURS_PER_RANK } from '../../data/rules/crafting-rules.mjs';
 import { registerCoreKind } from './registry.mjs';
 
 // --- magicProperties (discriminator `property`; 7.3j, D15) ---------------------------------------------------------
@@ -16,8 +17,6 @@ import { registerCoreKind } from './registry.mjs';
  *   skill's Rank) are the book's mechanics (Core pp. 219-220).
  */
 const MAGIC_PROPERTY_STATS = Object.freeze(['str', 'dex', 'con', 'int', 'cha']);
-/** Hours of cooldown per Rank of a spell a generated item grants. */
-const MAGIC_SPELL_COOLDOWN_HOURS_PER_RANK = 2;
 /** The flat Damage Reduction a `dr` property gives. */
 const MAGIC_DR_FLAT = 1;
 

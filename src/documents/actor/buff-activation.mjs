@@ -20,6 +20,7 @@ import { timingAmount } from '../../utils/time/timing.mjs';
 import { registerExpirySource, sweepActors } from './duration-expiry.mjs';
 import { notify, say, speakerOf } from './vehicle-drive-common.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { ruleBreakMessageData } from '../../utils/rule-break-visibility.mjs';
 
 const asArray = (list) => (Array.isArray(list) ? list : Array.from(list?.values?.() ?? list ?? []));
 
@@ -62,10 +63,11 @@ export async function useBuffActivation(actor, buff, { options } = {}) {
 
   const now = currentTimeContext(actor);
   await item.update(statePaths(openPatch(activation, { now: now.time, combatId: runningCombatId(actor) })));
-  await globalThis.ChatMessage?.create?.(withFlags({
+  const card = withFlags({
     speaker: speakerOf(actor),
     content: `<div class="cog-chat-card"><div class="cog-text-secondary">${escapeAttr(say('COG.Activation.Used', '{actor} uses {buff} {window}.', { actor: actor.name, buff: item.name, window: activationWindowPhrase(activation, say, 'COG.Activation.') }))}</div></div>`
-  }, { buffActivation: item.id }), cardMessageOptions(actor));
+  }, { buffActivation: item.id, ...gate.flags });
+  await globalThis.ChatMessage?.create?.(gate.ruleBreak ? ruleBreakMessageData(card) : card, cardMessageOptions(actor));
   return { ok: true, ruleBreak: gate.ruleBreak };
 }
 

@@ -596,6 +596,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon",
@@ -718,6 +721,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon",
@@ -739,6 +745,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon"
@@ -849,6 +858,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon",
@@ -1106,6 +1118,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon",
@@ -1120,6 +1135,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon"
@@ -1250,6 +1268,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon",
@@ -1328,6 +1349,20 @@ export const COG_CLASSES = [
         "kind.class",
         "perk.store_discount",
         "perk.coin_interest"
+      ],
+      "tradeModifiers": [
+        {
+          "kind": "discount",
+          "value": 25
+        },
+        {
+          "kind": "saleBonus",
+          "value": 15
+        },
+        {
+          "kind": "interest",
+          "value": 10
+        }
       ],
       "grants": [
         {
@@ -1416,7 +1451,8 @@ export const COG_CLASSES = [
           "value": 3
         },
         {
-          "kind": "note"
+          "kind": "achievement",
+          "identifier": "dccach1000000001"
         }
       ],
       "description": "",
@@ -2031,6 +2067,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon",
@@ -2153,6 +2192,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon",
@@ -2464,7 +2506,12 @@ export const COG_CLASSES = [
         },
         {
           "kind": "rank_bonus",
-          "tag": "action.heal",
+          "query": {
+            "all": [
+              "kind.spell",
+              "action.heal"
+            ]
+          },
           "value": 1
         },
         {
@@ -2759,6 +2806,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon",
@@ -2974,6 +3024,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "weaponGroup.ranged"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "ranged_weapon"
@@ -3193,6 +3246,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "weaponGroup.edge"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "edged_weapon"
@@ -3445,6 +3501,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "weaponClass.melee"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "melee_weapon"
@@ -3458,6 +3517,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon"
@@ -4284,17 +4346,32 @@ export const COG_CLASSES = [
         },
         {
           "kind": "rank_bonus",
-          "tag": "element.electric",
+          "query": {
+            "all": [
+              "kind.spell",
+              "element.electric"
+            ]
+          },
           "value": 1
         },
         {
           "kind": "rank_bonus",
-          "tag": "element.fire",
+          "query": {
+            "all": [
+              "kind.spell",
+              "element.fire"
+            ]
+          },
           "value": 1
         },
         {
           "kind": "rank_bonus",
-          "tag": "element.ice",
+          "query": {
+            "all": [
+              "kind.spell",
+              "element.ice"
+            ]
+          },
           "value": 1
         }
       ],
@@ -4728,8 +4805,13 @@ export const COG_CLASSES = [
       "grants": [
         {
           "kind": "stat",
+          "stat": "str",
+          "value": 2
+        },
+        {
+          "kind": "stat",
           "stat": "cha",
-          "value": 3
+          "value": 1
         },
         {
           "kind": "spell",
@@ -4761,6 +4843,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon",
@@ -4974,6 +5059,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon",
@@ -5156,7 +5244,8 @@ export const COG_CLASSES = [
           }
         },
         {
-          "kind": "note"
+          "kind": "achievement",
+          "identifier": "dccach1000000002"
         }
       ],
       "description": "",
@@ -5888,6 +5977,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon",
@@ -6015,6 +6107,9 @@ export const COG_CLASSES = [
             "all": [
               "kind.skill",
               "skillGroup.weapon"
+            ],
+            "none": [
+              "race.perk"
             ]
           },
           "category": "weapon",
@@ -6040,6 +6135,14 @@ export const COG_CLASSES = [
       "requirements": [
         {
           "kind": "worship"
+        },
+        {
+          "kind": "tags",
+          "query": {
+            "none": [
+              "access.club.outlaws"
+            ]
+          }
         }
       ]
     },

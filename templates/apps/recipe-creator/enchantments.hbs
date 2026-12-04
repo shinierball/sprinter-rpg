@@ -1,0 +1,8 @@
+{{!-- The recipe creator's Enchantments page: the sheet's enchantment templates. One root. --}}
+<section class="cog-wb-page cog-rc-page" data-page="enchantments">
+  <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.RecipeCreator.Page.enchantments.Hint"}}</p>
+  {{#if readout.enchantSteps.length}}<div class="cog-rc-steps" data-readout="enchantments">
+    {{#each readout.enchantSteps as |step|}}<div class="cog-rc-step"><span class="cog-rc-step-n">{{n}}</span><span class="cog-rc-step-label" data-tooltip-text="{{label}}">{{label}}</span><span class="cog-badge">{{dc}}</span><span class="cog-badge">{{time}}</span></div>{{/each}}
+  </div>{{/if}}
+  {{> "systems/sprinter-rpg/templates/items/parts/enchantment-templates.hbs" templates=blueprint.templates templatesPath=blueprint.templatesPath}}
+</section>

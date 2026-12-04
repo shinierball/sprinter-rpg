@@ -77,7 +77,8 @@ Hooks.on('sprinter-rpg.registerContent', (registry) => {
 | `registry.registerPack(...)` | Registers a compendium pack under a category. |
 | `registry.registerPopularityChange(...)` | Registers a Popularity change. |
 | `registry.registerReferences(...)` | Registers reference entries of a kind. |
-| `registry.registerRowKind(...)` | Registers a row kind on a modifier array. |
+| `registry.registerRowKind(...)` | Registers a row kind on a modifier array. A kind may carry `appraise(row, ctx)`, which returns the `{ bonusLevel, category }` the row is worth in an item's price. |
+| `registry.registerValueFacet(...)` | Registers a value facet: `{ id, order?, appraise(item, ctx) }` returns the effects of an item the row kinds do not price (a tag, a field of your own). Both hooks receive a context `ctx` with the resolvers `skillOf(ref)` (a Skill definition or null), `conditionOf(kind, ref)` (a buff or debuff definition, `kind` `'buffs'` or `'debuffs'`), `tagDef(id)` (a tag's definition, its `price` block included) and `tableResults(ref)` (`[{ weight, data }]`: a roll table's results as item data with their weights, or null when the table does not resolve, which leaves the effect unpriced), plus `depth` (0 at the top; a resolver returns null inside a named document) and `prices` (the Item Prices numbers). An entry may carry a `note`, which the price tooltip shows after its gold. |
 | `registry.registerRuleFlag(...)` | Registers a rule flag. |
 | `registry.registerRuleSkill(...)` | Registers a Skill the rules read by key. |
 | `registry.registerScalar(...)` | Registers a scalar (a number a row scales by). |
@@ -87,7 +88,7 @@ Hooks.on('sprinter-rpg.registerContent', (registry) => {
 | `registry.registerSpaceType(...)` | Registers a personal space type. |
 | `registry.registerSpaceUpgrade(...)` | Registers a personal space upgrade. |
 | `registry.registerSpecies(...)` | Registers a species for the crawler creator. |
-| `registry.registerTag(...)` | Registers a tag, with its rows and flags. |
+| `registry.registerTag(...)` | Registers a tag, with its rows and flags. An optional `price: { level \| buildPoints, on: ['item'], key?, category?, freeWithSkillTag? }` says what the tag adds to an item's automatic worth (`buildPoints` are class-builder Build Points; a block that is not usable is ignored with a warning). |
 | `registry.registerTagNamespace(...)` | Registers a tag namespace. |
 | `registry.registerTheme(...)` | Registers a content theme. |
 | `registry.registerUsedForm(...)` | Registers a form of used gear. |
@@ -106,6 +107,7 @@ These are on `CONFIG.COG`. A table is a plain object (or a list, or a number) th
 |---|---|
 | `CONFIG.COG.achievementTiers` | The tiers an achievement can have, with their labels. |
 | `CONFIG.COG.advancementRoutes` | The ways a Skill gains Ranks. Add a route with `registry.registerAdvancementRoute(`. |
+| `CONFIG.COG.areaFootprints` | How many 5 ft spaces an area covers, by region kind; item worth prices an area by it. |
 | `CONFIG.COG.areaRegionBuilders` | How an area shape is turned into a scene region. |
 | `CONFIG.COG.bossMaps` | The map a boss tier drops. |
 | `CONFIG.COG.bossTiers` | Boss tiers (stats per level, base Health Bars). Add one with `registry.registerBossTier(`. |
@@ -125,12 +127,16 @@ These are on `CONFIG.COG`. A table is a plain object (or a list, or a number) th
 | `CONFIG.COG.heritages` | Heritage entries a character can have. Add one with `registry.registerHeritage(`. |
 | `CONFIG.COG.levelAwardPresets` | The presets the level award dialog offers. |
 | `CONFIG.COG.lightDefaults` | The light a light source gives when a row says nothing else. |
+| `CONFIG.COG.lockStates` | The states of a lock (locked, picked, broken). |
+| `CONFIG.COG.lockTiers` | Lock tiers: how a lock's Difficulty is worked out and whether it needs tools. Add one with `game.cog.obstacles.registerLockTier(`. |
 | `CONFIG.COG.lootBoxFx` | The opening effects of the Loot Box Showcase. A tier that names an `fx` lists it here and ships its own CSS. |
 | `CONFIG.COG.lootBoxTiers` | Loot box tiers. Add one with `registry.registerLootBoxTier(`. |
 | `CONFIG.COG.lootGenerators` | Loot generators. Add one with `registry.registerLootGenerator(`. |
 | `CONFIG.COG.magicItemBases` | The base items a generated magic item is built on. Add one with `registry.registerMagicItemBase(`. |
 | `CONFIG.COG.mobLootByFloor` | The gold a defeated mob carries, by Floor. |
 | `CONFIG.COG.moveModes` | The kinds of Move a row may name (walk, swim, fly and the rest). |
+| `CONFIG.COG.obstacleCheckKinds` | What settles a check card that carries an obstacle reference (a search, an avoid, a pick, a bash, a disarm). Add one with `game.cog.obstacles.registerObstacleCheckKind(`. |
+| `CONFIG.COG.obstacleChecks` | The checks the Search window offers (Detect Trap, Perception, Investigation). Add one with `game.cog.obstacles.registerObstacleCheck(`. |
 | `CONFIG.COG.outcomeConfig` | How roll outcomes are shown and counted. |
 | `CONFIG.COG.outcomes` | The outcomes a roll can have. |
 | `CONFIG.COG.petAttitudes` | A pet's attitude toward its handler. |
@@ -143,7 +149,9 @@ These are on `CONFIG.COG`. A table is a plain object (or a list, or a number) th
 | `CONFIG.COG.rowKinds` | The row kinds each modifier array accepts. Add one with `registry.registerRowKind(`. |
 | `CONFIG.COG.ruleFlags` | The rule flags a tag may carry. Add one with `registry.registerRuleFlag(`. |
 | `CONFIG.COG.ruleSkills` | The Skills the rules read by key. Add one with `registry.registerRuleSkill(`. |
+| `CONFIG.COG.valueFacets` | What prices an item. Add one with `registry.registerValueFacet(`. |
 | `CONFIG.COG.scalars` | The numbers a row may scale by. Add one with `registry.registerScalar(`. |
+| `CONFIG.COG.searchRows` | The rows the Search window offers beside a found obstacle. Add one with `game.cog.obstacles.registerSearchRow(`. |
 | `CONFIG.COG.sexOptions` | The options the sex field offers. Add one with `game.cog.registerSexOption(`. |
 | `CONFIG.COG.situationDetectors` | The detectors that pre-tick a situation in the Attack Options window. Add one with `game.cog.registerSituationDetector(`. |
 | `CONFIG.COG.sizes` | Creature sizes. Add one with `registry.registerSize(`. |
@@ -151,6 +159,8 @@ These are on `CONFIG.COG`. A table is a plain object (or a list, or a number) th
 | `CONFIG.COG.timeUnits` | The units of time a duration can use. |
 | `CONFIG.COG.tokenDefaults` | The prototype token defaults for a new actor, by actor type. A module may edit a row. |
 | `CONFIG.COG.transformCues` | The cues that say a transformation starts or ends. |
+| `CONFIG.COG.trapConcealment` | How well hidden a trap, hidden door or cache is, and the degree a check must reach to find it. Add one with `game.cog.obstacles.registerConcealment(`. |
+| `CONFIG.COG.trapKinds` | The kinds of trap and the fields each starts with. Add one with `game.cog.obstacles.registerTrapKind(`. |
 | `CONFIG.COG.usedForms` | The forms of used gear. Add one with `registry.registerUsedForm(`. |
 | `CONFIG.COG.vehicleCheckKinds` | The checks a vehicle rolls. |
 | `CONFIG.COG.vehicleCheckResults` | The results of a vehicle check. |
@@ -227,16 +237,43 @@ else ui.notifications?.warn('Crawler Creator application is not available.');
 | `game.cog.activation` | The namespace of buff activation. |
 | `game.cog.activation.end` | Ends a buff's activation. |
 | `game.cog.activation.use` | Activates a buff on an actor. |
+| `game.cog.containers` | The namespace of containers: gear or loot with a `container.<kind>` tag (chest, backpack, sack, box) that holds other items of the same actor. A held item names its container in `system.containedIn`. |
+| `game.cog.containers.contentsOf` | `contentsOf(container, { deep })` returns the items a container holds directly, or at any depth with `deep: true`. |
+| `game.cog.containers.isContainer` | `isContainer(item)` is true for a gear or loot item carrying a `container.<kind>` tag. |
+| `game.cog.containers.moveInto` | `moveInto(item, container)` puts an item inside a container of the same actor (gear is unequipped first) and resolves true; it warns and resolves false for a non-container, another actor's container, a cycle, or a GM-only item for a non-GM. |
+| `game.cog.containers.takeOut` | `takeOut(item)` takes a held item out into the loose inventory and resolves true; false when it was not held. |
+| `game.cog.obstacles` | The namespace for adding traps, locks and searches: the registries behind the obstacles a GM puts on the map. |
+| `game.cog.obstacles.bash` | `bash(actor, wallUuid)` rolls the actor's Strength Stat Check to bash a locked door open. Asks the reach Rule Break confirm when the actor's token is far. |
+| `game.cog.obstacles.pickLock` | `pickLock(actor, wallUuid)` rolls the actor's Lockpicking against a locked door. Asks the reach Rule Break confirm when the actor's token is far. |
+| `game.cog.obstacles.registerConcealment` | `registerConcealment({ id, label, needed, obviousBonus, default })` adds a concealment; `needed` is the lowest roll outcome that finds it. Refuses a bad id or a missing label. |
+| `game.cog.obstacles.registerLockTier` | `registerLockTier({ id, label, mode, dcShift, bashShift, toolsWaived })` adds a lock tier. |
+| `game.cog.obstacles.registerObstacleCheck` | `registerObstacleCheck({ id, label, query, finds, minutes })` adds a check the Search window offers; `query` is a tag query that finds the skill. |
+| `game.cog.obstacles.registerObstacleCheckKind` | `registerObstacleCheckKind({ id, settle, queueKey, buttons })` adds a kind of obstacle check. `settle(message, { record, ref, prior, outcome })` runs on the active GM's client for a card that carries the reference. |
+| `game.cog.obstacles.registerSearchRow` | `registerSearchRow({ id, label, appliesTo, run })` adds a row the Search window offers beside a found obstacle. |
+| `game.cog.obstacles.registerTrapKind` | `registerTrapKind({ id, label, starter })` adds a kind of trap. |
+| `game.cog.obstacles.search` | `search(actor, { checkId, scope, moving, tokenUuid })` rolls a search for the actor's token: `checkId` is `detect-trap`, `perception` or `investigation`, `scope` `spot` or `area`. The card names nothing hidden; the GM's client works out what it finds. |
+| `game.cog.obstacles.springTrap` | `springTrap(behaviorUuid, tokenUuids)` springs a placed trap on those tokens (GM only): the GM gets the Sprung card with Ask, Land and Ignore. |
+| `game.cog.situations` | The namespace of the attack situations the GM sets (cover, high ground, Unseen, a light band, weather). A mark is stored on a token or a scene and pre-ticks the matching line on every attack that reads it. Only the GM may write; a player's call warns and changes nothing. |
+| `game.cog.situations.set` | `set(tokenOrScene, { kind, tag, band, until })` adds or replaces a mark. `kind` is `'tag'` (a `situation.*` tag; default), `'unseen'` or `'light'` (`band` is `'bright'`, `'dim'` or `'dark'`). `until` is `'moved'` (token marks, the default), `'round'`, `'combat'` or `'cleared'` (scene marks and Unseen default to it). Takes a TokenDocument, Token, Scene or UUID; resolves to whether it was written. |
+| `game.cog.situations.clear` | `clear(tokenOrScene, { kind, tag })` removes one mark. |
+| `game.cog.situations.clearAll` | `clearAll(tokenOrScene)` removes every mark. |
+| `game.cog.situations.inForce` | `inForce(tokenOrScene)` lists the marks still in force. |
+| `game.cog.situations.open` | `open({ scene, tokens })` opens the GM's Attack Situations window for a scene (default: the viewed one) and TokenDocuments (default: the controlled tokens); GM only, a player's call warns and opens nothing. |
 | `game.cog.createAndEditItem` | Creates an item and opens its sheet. |
 | `game.cog.damagePartOf` | Builds the damage part a row adds, for a row kind that adds damage. |
 | `game.cog.exportCrawlerToPdf` | Fills the character sheet PDF for a crawler and returns the bytes. |
 | `game.cog.getCurrentFloor` | The current Floor number. |
+| `game.cog.openItemBuilder` | Opens the advanced item builder (a kind picker, then the kind's pages). |
 | `game.cog.openItemSetup` | Opens the item setup window. |
 | `game.cog.openMobCreator` | Opens the Mob Creator. |
-| `game.cog.openWeaponBuilder` | Opens the Weapon Builder. |
+| `game.cog.openWeaponBuilder` | Opens the advanced item builder on the weapon kind. |
 | `game.cog.saveCrawlerPdf` | Fills the character sheet PDF for a crawler and downloads it. |
 | `game.cog.setCurrentFloor` | Sets the current Floor. |
 | `game.cog.unpauseGame` | Unpauses the game. |
+
+### Being tested
+
+A change that is merged but waiting for a live check sits behind a world setting named "Being tested (…)" (listed in Configure Settings only on a development tree; a packaged release exposes it from the console only). Until a GM turns it on, the calls it covers do nothing. The registries accept entries either way. A setting is deleted once its feature passes its live check, and none is waiting at the moment.
 
 Two examples:
 
@@ -256,11 +293,14 @@ game.cog.openMobCreator();
 | Entry | What it is |
 |---|---|
 | `game.cog.tags` | The tag index. `game.cog.tags.find('element.fire')` lists the items that carry a tag. |
+| `game.cog.itemGoldValue` | What an item is worth in gold: the price set by hand, else the one worked out from its effects. |
 | `game.cog.hasRuleFlag` | Whether an actor, an item or a list of tags carries a rule flag. |
 | `game.cog.registerRuleFlag` | Registers a rule flag (the registry's call of the same name does the same). |
 | `game.cog.registerSituationDetector` | Teaches the Attack Options window to pre-tick a situation tag: `(tag, detect, { priority })`. |
 | `game.cog.registerSexOption` | Adds an option to the sex field. |
 | `game.cog.registerStepHandler` | Registers a handler for a Floor simulator step. |
+| `game.cog.registerWorkbenchPart` | Registers a part for the weapon Workbench's bin: what it writes into the draft (`add`) and how the bench recognises it again (`find`). See the Workbench below. |
+| `game.cog.registerWorkbenchShape` | Registers how the Workbench draws a kind of weapon: the weapon type tags it covers and a pure `draw(options)`. See the Workbench below. |
 | `game.cog.registerRuleSkill` | Registers a Skill the rules read by key. |
 | `game.cog.ruleSkillRank` | An actor's Rank in a rule Skill. |
 | `game.cog.getTagBehaviour` | The behaviour (rows and flags) a tag carries. |
@@ -269,6 +309,125 @@ game.cog.openMobCreator();
 | `game.cog.RULE_FLAGS` | The core rule flag ids. |
 
 Engine code asks `game.cog.hasRuleFlag(subject, flag)`; it never matches a `rule.*` tag id, so renaming or replacing the tag keeps the rule.
+
+### The weapon Workbench: parts and shapes
+
+The Workbench is a window that draws a new weapon and reads it back in sentences. The two registrations are declared, and **everything on this page is a promise**: a key, a blank, a mark or an offer listed here stays, and a change to one is deprecated first.
+
+A **part** is one thing the bin offers. It writes ordinary item data and recognises it again; the Workbench stores nothing of its own.
+
+```js
+game.cog.registerWorkbenchPart({
+  id: 'my-module.frost-rune',        // stable id; give it your module's own prefix
+  group: 'elements',                 // elements | shape | sockets | onHit | conditions | fields
+  createTypes: ['weapon'],           // the drafts that offer it
+  labelKey: 'MYMODULE.Part.FrostRune', // lang key
+  slot: 'strike',                    // where it lands: strike | grip | socket | tip | tag | ring
+  mark: { kind: 'shard', colour: 'ice' },
+  blanks: ['dice'],                  // a box beside its sentence, from the blank vocabulary below
+  add(system, ctx) { return { 'system.damageModifiers': [/* the rows, with the new one */] }; },  // an update for the draft
+  find(system) { return [{ path: 'system.damageModifiers.0' }]; }                                   // the places it recognises
+});
+```
+
+A key outside the list below is refused with an error that names the keys, so a typo is not silently ignored.
+
+#### Part keys
+
+| Key | Meaning |
+|---|---|
+| `id` | Required. Stable text id. Ids are listed once: a registered part replaces a part of the same id that a built-in family makes (so a module can override `bonus-damage.fire`), and registering an id again replaces it. Prefix your own with your module's id. |
+| `group` | Required. Where the bin lists it: `elements`, `shape`, `sockets`, `onHit`, `conditions` or `fields`. Any other value is refused. |
+| `createTypes` | Required. The drafts that offer it, a list such as `['weapon']`. |
+| `slot` | Required. Where on the drawing its mark lands: `strike`, `grip`, `socket`, `tip`, `tag` or `ring`. Any other value is refused. |
+| `labelKey` | Required. Lang key of the button and the sentence's chip. |
+| `labelData` | The values the label's text uses (`{ type }`, `{ name }`). |
+| `hintKey` | Lang key of the button's tooltip; it takes the same `labelData`. |
+| `mark` | How the part is drawn (see Marks). A part with no `mark` draws nothing. |
+| `nameWordKey`, `nameWordText` | The adjective the suggested name takes ("Flaming"): a lang key, or text that is already a name. |
+| `takesConditions` | `true` when a condition chip may be put on the row the part wrote. |
+| `add(system, ctx)` | Required, pure. Returns the update that adds the part to the draft's `system`, as `{ 'system.path': value }`. `ctx` is `{ damageTypes, debuffs }`: the damage types in force, and the world's debuffs as `{ value, label }`. A part is never refused: a second one adds a second row. |
+| `find(system)` | Required, pure. Returns the places in the draft the part recognises, `[{ path }]` with a `system.` path (see Found places). It must recognise what `add` wrote, and the same data written by hand or arriving with a copied weapon. |
+| `remove(system, path)` | Returns the update that undoes what `add` wrote, for a part whose data is not a row of its own; `path` is the place it was found at. A part found at a row path is removed by deleting the row. |
+| `addNote(system, ctx)` | Returns a lang key the status line shows when adding makes no sense on this weapon (a second Amazing Success), or an empty string. The part is added all the same. |
+| `blanks` | A list of blank keys (see Blanks) shown under the part's chip, each a field of the place the part was found at. |
+| `lineBlanks` | A list of `{ line, key, field? }`: the part gives the sentence at the path `line` (a line that is not a row, such as the weapon's damage) a blank, whether or not the part is on the weapon. `field` is the field the blank edits when it is not `<line>.<key>`. |
+| `blankValue(system, place, key)` | Returns the value of a blank the part stores its own way (an on-hit debuff's moment is which list it sits in), or `undefined` for a key it does not own; the blank is then the field. `place` is the path the part was found at, or the `line` of a line blank. |
+| `setBlank(system, place, key, value)` | Returns the update that writes a blank the part stores its own way, or `undefined` for a key it does not own. `value` is already converted as the blank's input kind says. |
+| `conditionTag` | A condition chip: a stored tag id. The part writes nothing itself; the window puts this tag on a row's condition, in the list the either / and / except rule picks. |
+| `offers` | What dropping the part on another part's zone gives it (see Offers). |
+| `dropZone`, `drop(system, dropped)` | Together or not at all. `dropZone` is a path prefix: every sentence whose line starts with it takes a part dropped on it. `drop` is given the draft's `system` and the dropped part, and returns `{ update, key, data }` (an update for the draft, and a lang key and values for the status line) or `null`, which leaves the part to be added as anywhere else. A module part may be a zone for the parts' offers. |
+
+#### Blanks
+
+A blank is a small box beside a sentence or a chip. It is read and written at a place (the path the part was found at, or the line a line blank sits on) and a key. By default it is the field `<place>.<key>`, or the place itself when it already ends in the key. A key outside this list is refused when the part is registered.
+
+| Key | Input | Label | Choices |
+|---|---|---|---|
+| `dice` | text | Dice | none |
+| `value` | number | Bonus | none |
+| `radius` | whole number | Size (ft) | none |
+| `lineLength` | whole number | Length (ft) | none |
+| `damageType` | select | Type | `damageTypes`: the damage types in force, the first being the Skill's own |
+| `moment` | select | When | `moments`: any hit, a failed Evade, a Critical Hit |
+| `targetFilter` | select | Affects | `targetFilter`: allies, enemies, both |
+| `hands` | select | Hands | `wield`: the weapon's hand options |
+
+A text blank stores the text trimmed. A number blank stores a number (an empty box stores zero); a whole-number blank also drops a typed decimal.
+
+#### Marks
+
+`mark` is `{ kind, colour }` with the optional keys below. A mark drawn with a kind or colour outside these lists is refused.
+
+| Key | Meaning |
+|---|---|
+| `kind` | The drawing, from the list under Mark drawings. |
+| `colour` | The theme colour token, from the list under Mark colours. |
+| `offset` | `[dx, dy]`: moves every copy of the mark (two marks at the tip sit one above the other). |
+| `along` | `'drip'`: a `strike` part runs along the lower edge instead of the edge. |
+| `spacing` | The distance between copies along an edge. |
+
+#### Mark drawings
+
+`flame`, `shard`, `drip`, `bolt`, `bubble`, `impact`, `ring`, `rays`, `wisp`, `spike`, `eye`, `slash`, `wave`, `ember`, `motes`, `gem`, `fan`, `blast`, `bar`, `burst`, `tag`, `tagNone`. `motes` is the shared drawing for a type the system does not ship, and `tagNone` is a tag struck through.
+
+#### Mark colours
+
+`acid`, `bludgeoning`, `electric`, `fire`, `force`, `holy`, `ice`, `necrotic`, `piercing`, `poison`, `psychic`, `slashing`, `sonic`, `brimstone`, `gold`, `neutral`. Each is a theme colour.
+
+#### Found places
+
+`find` returns places `{ path }`. A place may also carry the keys below, which draw that instance's mark another way than the part's own (a condition tag struck through, in the colour of its row).
+
+| Key | Meaning |
+|---|---|
+| `path` | A `system.` path: where the part was found. The part is listed under the sentence whose line is at this path or encloses it. |
+| `markKind` | A drawing from Mark drawings, for this place only. |
+| `colour` | A colour from Mark colours, for this place only. |
+
+#### Offers
+
+`offers` is what a part gives to a zone another part declares (`dropZone` and `drop`). The core aura reads all three.
+
+| Key | Meaning |
+|---|---|
+| `damageType` | A damage type name: the zone gets damage of that type (an element on the aura). |
+| `debuff` | `{ id, name }`: a debuff the zone inflicts (an on-hit debuff on the aura). |
+| `attackBonus` | A number: an attack bonus the zone gives (the accuracy gem on the aura, which gives it to allies inside). |
+
+A **shape** is how one kind of weapon is drawn.
+
+```js
+game.cog.registerWorkbenchShape({
+  id: 'spear',
+  tags: ['weapon.my_spear'],          // the weapon type tags it draws; the first registered shape that meets the draft's tags wins
+  draw(options) {                    // options: { twoHanded, reach, heavy }
+    return { body: [/* primitives */], strike: 'M0,0 L10,0Z', over: [], edge: [[0, 0]], drip: [[0, 0]], socket: [0, 0], grip: { x: 0, y: 0, w: 0, h: 0 }, tip: [0, 0] };
+  }
+});
+```
+
+`draw` is pure geometry in a fixed 640 by 388 box (the y axis starts at -34; the weapon's axis is at y 160). `body` and `over` are lists of primitives `{ el: 'rect' | 'circle' | 'line' | 'path', cls, ...attributes }`, never HTML. `strikeCls` (optional) names the class the striking part is drawn with. A weapon no shape draws is drawn as a plain staff.
 
 ## 7. Hooks
 

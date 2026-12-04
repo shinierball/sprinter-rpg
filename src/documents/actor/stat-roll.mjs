@@ -5,9 +5,10 @@ import { sanitizeVehicleRef, vehicleCheckSetup, vehicleCheckKeys, withVehicleSou
 import { buildCheckRecord, combatRefFor, rollerTokenIdOf, CHECK_RECORD_FLAG } from '../../utils/roll/check-assists.mjs';
 import { checkRerollStamp } from './check-reroll-stamp.mjs';
 import { collectCheckToHit, rollCheckTargets } from '../../utils/attack/per-target-to-hit.mjs';
+import { checkTargetRecords } from '../../utils/attack/check-target-records.mjs';
 import { buildRollContext, extendContext, resolveRollToggles } from '../../utils/roll/roll-context.mjs';
 import { cameraParts, consumeArmedCamera } from '../../utils/roll/cameras.mjs';
-import { newRollId, standingStampFor, noteStandingStamp } from '../../utils/roll/check-difficulty.mjs';
+import { newRollId, standingStampFor, requestedStampFor, noteStandingStamp } from '../../utils/roll/check-difficulty.mjs';
 import { awardAmazingForCheckCard } from './actor-popularity.mjs';
 import { getCurrentFloor } from './actor-environment.mjs';
 import { attackTargetEntries, standingFoeEffectFor } from './attack-targets.mjs';
@@ -19,6 +20,7 @@ import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
  * Roll a stat check
  * @param {COGActor} actor
  * @param {string} statKey - str, int, con, dex, cha
+ * @param {object} [options] `resist: true` makes it a resistance check: the context carries `check.resist`
  */
 export async function rollStat(actor, statKey, options = {}) {
   const ability = actor.system.abilities?.[statKey];
@@ -40,7 +42,7 @@ export async function rollStat(actor, statKey, options = {}) {
   const vehicleSetup = vehicleRef ? vehicleCheckSetup(actor, vehicleRef) : null;
   const vehicle = vehicleRef ? { ...vehicleRef, stat: vehicleRef.stat || statKey, advantage: Boolean(vehicleSetup?.advantage) } : null;
   const baseContext = withVehicleSources(buildRollContext({
-    actor: actor, phase: 'check', check: vehicleCheckKeys('stat', vehicleRef), stat: statKey, other: targetActors[0],
+    actor: actor, phase: 'check', check: vehicleCheckKeys(options.resist === true ? ['stat', 'resist'] : 'stat', vehicleRef), stat: statKey, other: targetActors[0],
     tags: [...(contest ? [contest.tag] : []), ...(vehicleSetup?.tags ?? [])]
   }), vehicleSetup);
   const toggles = await resolveRollToggles(actor, baseContext, options, { cameras: true });
@@ -73,7 +75,9 @@ export async function rollStat(actor, statKey, options = {}) {
     type: 'stat',
     name: `${statName} Check`,
     isUntrained: false,
-    rollId
+    rollId,
+    // A Check the GM calls for costs no Action (p. 85)
+    spendsAction: options.gmRequired !== true
   }).catch(() => {});
 
   const modLines = moveLine(contest) ? [...checkMods.breakdown, moveLine(contest)] : checkMods.breakdown;
@@ -85,7 +89,9 @@ export async function rollStat(actor, statKey, options = {}) {
   const perTarget = await rollCheckTargets(roll, targetRows, rollContext, targetActors);
   // A plain check card with no Difficulty of its own takes the standing one, when the GM put it up.
   const floor = getCurrentFloor();
-  const stamp = standingStampFor({ kind: 'stat', rollerType: actor.type, hasOwnDc: Boolean(vehicle || contest), floor, foeEffect: standingFoeEffectFor(actor) });
+  // A roll asked to be born with a Difficulty (an obstacle check) takes it before the standing one
+  const stamp = (vehicle || contest ? null : requestedStampFor(options.difficulty, { floor }))
+    ?? standingStampFor({ kind: 'stat', rollerType: actor.type, hasOwnDc: Boolean(vehicle || contest), floor, foeEffect: standingFoeEffectFor(actor) });
   const rerollStamp = checkRerollStamp(rollContext);
   const message = await roll.toMessage(withFlags({
     speaker: ChatMessage.getSpeaker({ actor: actor }),
@@ -95,6 +101,7 @@ export async function rollStat(actor, statKey, options = {}) {
     ...perTarget.flags,
     ...camera.flags,
     ...actionBlockGate.flags,
+    ...(vehicle?.ruleBreak ? { ruleBreak: true } : {}),
     ...rerollStamp.flags,
     [CHECK_RECORD_FLAG]: buildCheckRecord({
       kind: 'stat',
@@ -105,14 +112,15 @@ export async function rollStat(actor, statKey, options = {}) {
       combat: combatRefFor(actor),
       tags: [...rollContext.tags],
       contextTags: [...rollContext.tags],
-      targets: perTarget.results.map((r, i) => ({ actorId: r.actorId, actorUuid: targetActors[i]?.uuid, name: r.actorName, dc: stamp?.dc ?? null, bonus: r.bonus })),
+      targets: checkTargetRecords(perTarget.results, targetActors, stamp),
       dc: vehicle ? vehicle.dc : (stamp?.dc ?? null),
       difficulty: stamp?.difficulty ?? null,
       rollId,
       stat: statKey,
       floor,
       contest,
-      vehicle
+      vehicle,
+      obstacle: options.obstacle
     })
   }));
   if (stamp) await noteStandingStamp();

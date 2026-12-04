@@ -16,6 +16,8 @@ import { listedSkillEntries, worldSkillResolver } from '../../utils/skill/weapon
 import { sanitizeSizeId } from '../sizes.mjs';
 import { LOOT_TYPE_CHOICES } from '../../models/items/loot-model.mjs';
 import { tagCatalog } from '../../utils/tag/tag-list.mjs';
+import { getRowKind } from '../../utils/row-kinds.mjs';
+import { subjectTag, splitRoleTag } from '../tag-vocabulary.mjs';
 import {
   bossTierRegistry,
   defaultEvadeBase,
@@ -123,11 +125,17 @@ const defaultAttack = (name = '') => ({
     debuffs: [],
     debuffMode: 'all',
     evadeFail: { degree: 'major_fail', debuffs: [], mode: 'all' },
-    slotLoss: { minSlotsLost: 1, debuffs: [], mode: 'all' }
+    slotLoss: { minSlotsLost: 1, debuffs: [], mode: 'all' },
+    crit: { debuffs: [] },
+    lethal: { debuffs: [], mode: 'all' }
   },
   contest: { hasContest: false, targetStat: 'dex', customDC: 0, onFailDebuff: '' },
+  usableWhile: { all: [], any: [], none: [] },
   effects: ''
 });
+
+/** A tag id from typed text: trimmed, lower case, words joined with underscores. */
+const tagIdOf = (raw) => String(raw ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean).join('_');
 
 /** One of `allowed`, else `fallback`. */
 const oneOf = (allowed, fallback) => (raw) => (allowed.includes(String(raw)) ? String(raw) : fallback);
@@ -156,6 +164,7 @@ const ATTACK_FIELDS = Object.freeze({
   'onHit.evadeFail.mode': oneOf(ON_HIT_MODES, 'all'),
   'onHit.slotLoss.minSlotsLost': atLeast(1, 1),
   'onHit.slotLoss.mode': oneOf(ON_HIT_MODES, 'all'),
+  'onHit.lethal.mode': oneOf(ON_HIT_MODES, 'all'),
   'contest.hasContest': flag,
   'contest.targetStat': oneOf(MOB_STATS, 'dex'),
   'contest.customDC': atLeast(0, 0),
@@ -167,17 +176,30 @@ const ATTACK_FIELDS = Object.freeze({
 export const ATTACK_RIDER_LISTS = Object.freeze({
   onHitDebuffs: 'onHit.debuffs',
   evadeFailDebuffs: 'onHit.evadeFail.debuffs',
-  slotLossDebuffs: 'onHit.slotLoss.debuffs'
+  slotLossDebuffs: 'onHit.slotLoss.debuffs',
+  critDebuffs: 'onHit.crit.debuffs',
+  lethalDebuffs: 'onHit.lethal.debuffs'
 });
 
-/** The quick defensive traits a mob can be given as typed rows: no description, the builder makes the buff from the row. */
-export const QUICK_TRAIT_TYPES = Object.freeze(['damageMultiplier', 'resistance', 'immunity']);
+/** The tag lists of an attack row's form lock (`usableWhile`) a tag can be added to, by the key the pick list uses. */
+export const ATTACK_LOCK_LISTS = Object.freeze({
+  usableWhileAll: 'usableWhile.all',
+  usableWhileAny: 'usableWhile.any',
+  usableWhileNone: 'usableWhile.none'
+});
+
+/** The trait type that carries a `reactions` row instead of a damage type. */
+export const REACTION_TRAIT = 'reaction';
+/** The quick traits a mob can be given as typed rows (a defence or a reaction): no description, the builder makes the buff from the row. */
+export const QUICK_TRAIT_TYPES = Object.freeze(['damageMultiplier', 'resistance', 'immunity', REACTION_TRAIT]);
 
 /** The name a new quick trait row starts with (human text the GM can change). */
-const QUICK_TRAIT_NAMES = Object.freeze({ damageMultiplier: 'Damage Multiplier', resistance: 'Resistance', immunity: 'Immunity' });
+const QUICK_TRAIT_NAMES = Object.freeze({ damageMultiplier: 'Damage Multiplier', resistance: 'Resistance', immunity: 'Immunity', [REACTION_TRAIT]: 'Reaction' });
 
 /** A blank quick trait row. */
-const defaultTrait = (type) => ({ name: QUICK_TRAIT_NAMES[type], type, damageType: 'Physical', multiplier: 2, tags: [] });
+const defaultTrait = (type) => (type === REACTION_TRAIT
+  ? { name: QUICK_TRAIT_NAMES[type], type, tags: [], reactions: [{ kind: 'attitude', option: 'reluctant', value: 0, label: '', notoriety: 0, condition: { all: [], any: [], none: [] } }] }
+  : { name: QUICK_TRAIT_NAMES[type], type, damageType: 'Physical', multiplier: 2, tags: [] });
 
 /** The controls of a quick trait row, by key: the coercion each value goes through. */
 const TRAIT_FIELDS = Object.freeze({
@@ -189,6 +211,17 @@ const TRAIT_FIELDS = Object.freeze({
   }
 });
 
+/** The controls of a reaction trait's row (`reactions[0]`), by key: the coercion each value goes through. */
+const REACTION_FIELDS = Object.freeze({
+  option: text,
+  value: (raw) => asInt(raw) ?? 0,
+  label: text,
+  notoriety: atLeast(0, 0)
+});
+
+/** The condition lists of a reaction trait's row a tag can be added to, by the key the pick list uses. */
+export const REACTION_CONDITION_LISTS = Object.freeze({ reactionAll: 'all', reactionAny: 'any', reactionNone: 'none' });
+
 /** The embedded item types a picked or dropped document may be (everything else is refused). */
 const PICKABLE_TYPES = Object.freeze(['spell', 'buff', 'debuff', 'skill', 'gear', 'loot', 'attack']);
 
@@ -196,7 +229,7 @@ const PICKABLE_TYPES = Object.freeze(['spell', 'buff', 'debuff', 'skill', 'gear'
 function holderOf(obj, path) {
   const keys = path.split('.');
   const last = keys.pop();
-  return { holder: keys.reduce((o, k) => o[k], obj), last };
+  return { holder: keys.reduce((o, k) => (o[k] ??= {}), obj), last };
 }
 
 /** The controls of a typed trophy row, by key: the coercion each value goes through. Anything else is refused. */
@@ -212,16 +245,74 @@ const LOOT_FIELDS = Object.freeze({
 const SEX_TAGS = Object.freeze(['creature.male', 'creature.female', 'creature.nonbinary', 'creature.sex_other']);
 
 /** The value of the creature type select that means "no tag; the type is typed text". */
-export const OTHER_CREATURE_TYPE = 'other';
+const OTHER_CREATURE_TYPE = 'other';
 
 /**
  * The registered `creature.*` tags that name a kind of creature, for the creature type select.
  * @returns {Array<{ id: string, label: string }>}
  */
-export function creatureTypeOptions() {
+function creatureTypeOptions() {
   return tagCatalog()
     .filter((t) => t.namespace === 'creature' && !SEX_TAGS.includes(t.id))
     .map((t) => ({ id: t.id, label: t.label }));
+}
+
+/**
+ * The `creature.*` tag a tag list holds for the creature's type, or '' when it has none (the type is typed text).
+ * @param {string[]} tags
+ */
+export function creatureTypeTagOf(tags) {
+  const ids = creatureTypeOptions().map((o) => o.id);
+  return tags.find((t) => ids.includes(t.toLowerCase())) ?? '';
+}
+
+/**
+ * Choose a creature type on a spec `{ tags, creatureType }`: a registered `creature.*` tag (it replaces any type tag the spec
+ * has and its name becomes the shown type) or `other` (no tag; the text a GM typed stays, a name the select set is cleared).
+ * @param {{ tags: string[], creatureType: string }} spec changed in place
+ * @param {string} raw a tag id or `other`
+ * @returns {boolean} whether the spec took it
+ */
+export function chooseCreatureType(spec, raw) {
+  const id = String(raw ?? '').trim().toLowerCase();
+  const options = creatureTypeOptions();
+  const chosen = options.find((o) => o.id === id);
+  if (!chosen && id !== OTHER_CREATURE_TYPE) return false;
+  const ids = options.map((o) => o.id);
+  const current = options.find((o) => o.id === creatureTypeTagOf(spec.tags).toLowerCase());
+  spec.tags = spec.tags.filter((t) => !ids.includes(t.toLowerCase()));
+  if (chosen) {
+    spec.tags.push(chosen.id);
+    spec.creatureType = chosen.label;
+  } else if (current && spec.creatureType === current.label) {
+    spec.creatureType = '';
+  }
+  return true;
+}
+
+/**
+ * The creature type select: the registered types, then Other (the type is typed text).
+ * @param {string} currentTag the spec's `creature.*` tag, or ''
+ * @param {string} otherLabel the label of the Other choice
+ */
+export function creatureTypeSelectOptions(currentTag, otherLabel) {
+  const current = String(currentTag ?? '').toLowerCase();
+  return [
+    ...creatureTypeOptions().map((o) => ({ value: o.id, label: o.label, selected: o.id === current })),
+    { value: OTHER_CREATURE_TYPE, label: otherLabel, selected: !current }
+  ];
+}
+
+/**
+ * The creature type select of a sheet, whose stored value is the type's name (`details.creatureType`): the registered
+ * types, and the stored name as a "(Custom)" choice when it names none of them.
+ * @param {string} stored
+ */
+export function creatureTypeNameOptions(stored) {
+  const current = String(stored ?? '').trim();
+  const options = creatureTypeOptions().map((o) => ({ value: o.label, label: o.label, selected: o.label.toLowerCase() === current.toLowerCase() }));
+  if (current && !options.some((o) => o.selected)) options.push({ value: current, label: `${current} (Custom)`, selected: true });
+  return options;
 }
 
 const defaultLoot = () => ({ name: 'Monster Remains', quantity: 1, notes: 'Crafting material or trophy' });
@@ -246,6 +337,7 @@ export class MobDraft {
       isSummoned: Boolean(options.isSummoned),
       isMinion: Boolean(options.isMinion),
       tags: listOf(options.tags).map(String),
+      nature: listOf(options.nature).map(String),
       size: sanitizeSizeId(options.size) || 'tiny',
       creatureType: options.creatureType ?? 'Beastly',
       abilities: Object.fromEntries(MOB_STATS.map((k) => [k, Math.max(1, asInt(options.abilities?.[k]) ?? base)])),
@@ -331,9 +423,24 @@ export class MobDraft {
 
   /** Add a tag id to the actor's tags (once); a blank one is refused. */
   addTag(raw) {
-    const id = String(raw ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean).join('_');
+    const id = tagIdOf(raw);
     if (!id || this.spec.tags.includes(id)) return false;
     this.spec.tags.push(id);
+    return true;
+  }
+
+  /** Add an affliction (a debuff identifier) to the mob's nature, once. */
+  addNature(ref) {
+    const id = debuffIdentifier(ref);
+    if (!id || this.spec.nature.includes(id)) return false;
+    this.spec.nature.push(id);
+    return true;
+  }
+
+  removeNature(ref) {
+    const at = this.spec.nature.indexOf(debuffIdentifier(ref));
+    if (at < 0) return false;
+    this.spec.nature.splice(at, 1);
     return true;
   }
 
@@ -347,31 +454,16 @@ export class MobDraft {
 
   /** The `creature.*` tag of the mob's type, or '' when it has none (the type is typed text). */
   get creatureTypeTag() {
-    const ids = creatureTypeOptions().map((o) => o.id);
-    return this.spec.tags.find((t) => ids.includes(t.toLowerCase())) ?? '';
+    return creatureTypeTagOf(this.spec.tags);
   }
 
   /**
-   * Choose the creature type: a registered `creature.*` tag (it replaces any type tag the mob has and its name becomes the
-   * shown type) or `other` (no tag; the text a GM typed stays, a name the select set is cleared).
+   * Choose the creature type (see `chooseCreatureType`).
    * @param {string} raw a tag id or `other`
    * @returns {boolean} whether the draft took it
    */
   setCreatureType(raw) {
-    const id = String(raw ?? '').trim().toLowerCase();
-    const options = creatureTypeOptions();
-    const chosen = options.find((o) => o.id === id);
-    if (!chosen && id !== OTHER_CREATURE_TYPE) return false;
-    const ids = options.map((o) => o.id);
-    const current = options.find((o) => o.id === this.creatureTypeTag.toLowerCase());
-    this.spec.tags = this.spec.tags.filter((t) => !ids.includes(t.toLowerCase()));
-    if (chosen) {
-      this.spec.tags.push(chosen.id);
-      this.spec.creatureType = chosen.label;
-    } else if (current && this.spec.creatureType === current.label) {
-      this.spec.creatureType = '';
-    }
-    return true;
+    return chooseCreatureType(this.spec, raw);
   }
 
   /** An attack row as the builder compiles it: the Attack item's creation data, the dice count included. */
@@ -443,10 +535,27 @@ export class MobDraft {
     return true;
   }
 
-  #riderList(index, list) {
+  /** Add a tag id to one of an attack's form-lock lists (`ATTACK_LOCK_LISTS`), once. */
+  addLockTag(index, list, raw) {
+    const target = this.#riderList(index, list, ATTACK_LOCK_LISTS);
+    const id = tagIdOf(raw);
+    if (!target || !id || target.includes(id)) return false;
+    target.push(id);
+    return true;
+  }
+
+  removeLockTag(index, list, raw) {
+    const target = this.#riderList(index, list, ATTACK_LOCK_LISTS);
+    const at = target ? target.indexOf(tagIdOf(raw)) : -1;
+    if (at < 0) return false;
+    target.splice(at, 1);
+    return true;
+  }
+
+  #riderList(index, list, lists = ATTACK_RIDER_LISTS) {
     const row = this.spec.attacks[Number(index)];
-    if (!row || !Object.hasOwn(ATTACK_RIDER_LISTS, list)) return null;
-    const { holder, last } = holderOf(row, ATTACK_RIDER_LISTS[list]);
+    if (!row || !Object.hasOwn(lists, list)) return null;
+    const { holder, last } = holderOf(row, lists[list]);
     if (!Array.isArray(holder[last])) holder[last] = [];
     return holder[last];
   }
@@ -539,12 +648,62 @@ export class MobDraft {
     return this.#removeAt(this.spec.traits, index);
   }
 
-  /** Write one control of a quick trait row (`name`, `damageType`, `multiplier`); anything else is refused. */
+  /**
+   * Write one control of a quick trait row (`name`, `damageType`, `multiplier`; a reaction trait's `kind`, `option`, `value`,
+   * `label` and `notoriety`); anything else is refused. Choosing a kind gives the row that kind's default option.
+   */
   setTrait(index, key, value) {
     const row = this.spec.traits[Number(index)];
+    if (row?.type === REACTION_TRAIT && key !== 'name') return this.#setReaction(row, key, value);
     if (!row || !QUICK_TRAIT_TYPES.includes(row.type) || !Object.hasOwn(TRAIT_FIELDS, key)) return false;
     row[key] = TRAIT_FIELDS[key](value);
     return true;
+  }
+
+  #setReaction(row, key, value) {
+    const reaction = row.reactions?.[0];
+    if (!reaction) return false;
+    if (key === 'kind') {
+      const def = getRowKind('reactions', String(value));
+      if (!def) return false;
+      reaction.kind = def.id;
+      reaction.option = def.option?.default ?? '';
+      return true;
+    }
+    if (!Object.hasOwn(REACTION_FIELDS, key)) return false;
+    reaction[key] = REACTION_FIELDS[key](value);
+    return true;
+  }
+
+  /**
+   * Add a tag id to one of a reaction trait's condition lists (`REACTION_CONDITION_LISTS`), once. A reaction names the other
+   * party, so a bare tag is stored as `subject.<tag>`; a tag already carrying a scope (`subject.`, `self.`, `attacker.`; `action.*` is a real tag family, not a scope) is kept.
+   */
+  addReactionTag(index, list, raw) {
+    const target = this.#reactionList(index, list);
+    const typed = tagIdOf(raw);
+    const id = !typed || splitRoleTag(typed) ? typed : subjectTag(typed);
+    if (!target || !id || target.includes(id)) return false;
+    target.push(id);
+    return true;
+  }
+
+  removeReactionTag(index, list, raw) {
+    const target = this.#reactionList(index, list);
+    const at = target ? target.indexOf(tagIdOf(raw)) : -1;
+    if (at < 0) return false;
+    target.splice(at, 1);
+    return true;
+  }
+
+  #reactionList(index, list) {
+    const row = this.spec.traits[Number(index)];
+    const reaction = row?.type === REACTION_TRAIT ? row.reactions?.[0] : null;
+    if (!reaction || !Object.hasOwn(REACTION_CONDITION_LISTS, list)) return null;
+    const bucket = REACTION_CONDITION_LISTS[list];
+    reaction.condition ??= { all: [], any: [], none: [] };
+    if (!Array.isArray(reaction.condition[bucket])) reaction.condition[bucket] = [];
+    return reaction.condition[bucket];
   }
 
   /**
@@ -702,15 +861,17 @@ export class MobDraft {
 
   /**
    * The actor creation payload.
-   * @param {{ ruleBreak?: boolean, warnings?: object[] }} [options] `ruleBreak: true` records the confirmed Rule Break on the mob
+   * @param {{ ruleBreak?: boolean, warnings?: object[], debuffs?: (ref: string) => (object|null), landed?: { landedAt: number, landedFloor: number } }} [options]
+   *   `ruleBreak: true` records the confirmed Rule Break on the mob; `debuffs` and `landed` are what the nature's afflictions are
+   *   built from (the creation data of a debuff by reference; the world time and floor of the create)
    */
-  compile({ ruleBreak = false, warnings } = {}) {
+  compile({ ruleBreak = false, warnings, debuffs, landed } = {}) {
     const spec = { ...this.spec };
     if (ruleBreak) {
       spec.ruleBreak = true;
       const reason = this.ruleBreaks().map((b) => b.reason).join(' ');
       if (reason) spec.ruleBreakReason = reason;
     }
-    return buildPayload('mob', spec, warnings ? { warnings } : {});
+    return buildPayload('mob', spec, { ...(warnings ? { warnings } : {}), ...(debuffs ? { debuffs } : {}), ...(landed ? { landed } : {}) });
   }
 }

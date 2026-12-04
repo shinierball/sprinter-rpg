@@ -16,6 +16,7 @@ import { attackCardOf, attackerIdOf } from '../utils/combat/card-flags.mjs';
 import { flagPath, readFlag, withFlags } from '../utils/flags.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { langText } from '../utils/lang-text.mjs';
+import { gmWhisper } from '../utils/owner-recipients.mjs';
 
 const AI_FAVOR_TALLY_FLAG = 'aiFavorTally';
 
@@ -171,7 +172,7 @@ export function renderAiFavorTallyCard(lines, applied = {}) {
 export async function postAiFavorTallyCard(combat, { messages } = {}) {
   const lines = buildAiFavorTally({ combat, messages });
   if (!lines.length) return null;
-  const whisper = globalThis.ChatMessage?.getWhisperRecipients?.('GM')?.map(u => u.id);
+  const whisper = gmWhisper();
   return globalThis.ChatMessage.create(withFlags({
     speaker: { alias: tallyText('COG.AiFavorTally.Title') },
     content: renderAiFavorTallyCard(lines),

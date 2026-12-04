@@ -5,6 +5,7 @@
  *   subject.stat(key) -> the Stat's unenhanced score      subject.skills() -> [{ identifier, rank, tags }]
  *   subject.popularity() / subject.floor() -> numbers      subject.raceRefs() / subject.classRefs() -> string[]
  *   subject.raceTags() / subject.classTags() -> Set        subject.achievements() -> string[] of identifiers
+ *   subject.actions() -> [{ identifier, type, tags }]: the Skills and Spells at Rank 1+, the attacks and the gear
  *   subject.worship() -> [{ identifier, status, tier, tags }], one per deity item (the bonds)
  *   subject.patrons() -> [{ identifier, type, status, tags }], one per patron item and per god with patronage
  *   subject.tagsFor(def) -> the tags a `tags` row is judged against      ctx.matches(tags, query) -> boolean
@@ -250,4 +251,28 @@ registerCoreKind('requirements', {
     const name = godName(row, helpers);
     return name ? `Must have ${name} as patron` : 'Must have a patron';
   }
+});
+
+const anyActionTags = (row, helpers) => {
+  const q = row?.query ?? {};
+  const parts = [];
+  if (list(q.all).length) parts.push(list(q.all).map((t) => tagName(helpers, t)).join(', '));
+  if (list(q.any).length) parts.push(`one of ${list(q.any).map((t) => tagName(helpers, t)).join(', ')}`);
+  if (list(q.none).length) parts.push(`not ${list(q.none).map((t) => tagName(helpers, t)).join(', ')}`);
+  return parts.join('; ');
+};
+
+registerCoreKind('requirements', {
+  id: 'hasAction',
+  label: 'COG.Rows.Kind.Requirement.hasAction.Label',
+  hint: 'COG.Rows.Kind.Requirement.hasAction.Hint',
+  fields: ['query', 'label'],
+  apply: {
+    // An attack from any source: a Skill or Spell at Rank 1+, an attack item, or gear whose tags match the query.
+    require: (row, ctx) => {
+      if (!hasQuery(row.query)) return { status: 'unchecked' };
+      return { status: ctx.subject.actions().some((a) => ctx.matches(a.tags, row.query)) ? 'met' : 'unmet' };
+    }
+  },
+  summarize: (row, helpers) => text(row?.label) || `Has an action tagged ${anyActionTags(row, helpers) || 'any'}`
 });

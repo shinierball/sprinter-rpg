@@ -20,6 +20,8 @@ import { cleanedUpRoundOf } from '../combat/steps.mjs';
 import { conditionItemData } from './condition-data.mjs';
 import { postDyingCard, postStabilisedCard, postDeathCard } from './dying-card.mjs';
 import { creditDeferredKill } from './kill-credit.mjs';
+import { onLethalDamage } from './transform-cues.mjs';
+import { findDamageUndoRecord, setDamageUndoInflictedItems } from '../../utils/damage/damage-undo.mjs';
 
 /** The condition tags of the two debuffs, derived from the shipped identifiers (the same derivation every debuff's tag uses). */
 const DYING_CONDITION = conditionTagId('dying');
@@ -135,7 +137,7 @@ async function beginDying(actor, { downedBy = null } = {}) {
 }
 
 /**
- * Lose `by` rounds of the countdown (a hit that took a slot, R5). At 0 the actor dies. Nothing if the actor is not Dying.
+ * Lose `by` rounds of the countdown (a hit that dealt damage, R5). At 0 the actor dies. Nothing if the actor is not Dying.
  * @returns {Promise<{ remaining: number, died: boolean }|null>}
  */
 export async function tickDying(actor, { by = 1, cause = 'hit', applicationId = null } = {}) {
@@ -148,6 +150,19 @@ export async function tickDying(actor, { by = 1, cause = 'hit', applicationId = 
   }
   await debuff.update({ 'system.durationConfig.remainingRounds': remaining });
   return { remaining, died: false };
+}
+
+/**
+ * Whether one damage application costs a Dying actor a round (R5; Question 3037): any damage left after DR, Resistance
+ * and Immunity, even under one Health Bar slot, unless the temporary pools took all of it. Slot-loss mode (Damage
+ * Reflection) ticks when it cost a slot.
+ * @param {{ slotMode?: boolean, damage?: number, pools?: { barsRemoved?: number, tempDamage?: number, damageToHp?: number, excessDamage?: number } }} [input]
+ */
+export function dyingHitTicks({ slotMode = false, damage = 0, pools = {} } = {}) {
+  if (slotMode) return Number(pools.barsRemoved) >= 1;
+  if (!(Number(damage) > 0)) return false;
+  const passed = (Number(pools.damageToHp) || 0) + (Number(pools.excessDamage) || 0);
+  return !(Number(pools.tempDamage) > 0 && passed === 0);
 }
 
 /** Give one round of the countdown back (undo of a hit that ticked it), never above the Con Mod it began at. */
@@ -228,8 +243,26 @@ export async function die(actor, { cause = 'countdown', applicationId = null, do
   await dead?.update({ [flagPath(DEATH_FLAG)]: { at: worldTime(), cause, applicationId } });
   await markDefeated(actor);
   const credit = await creditDeferredKill(actor, downing);
+  if (credit === 'paid') await landLethalDebuffs(actor, downing);
   await postDeathCard(actor, { cause, killByHand: credit === 'no-record' });
   return dead;
+}
+
+/**
+ * The kill riders the downing hit carried (`downedBy.lethalDebuffs`) land now, once the death is paid to that hit, and the
+ * hit's undo record remembers them. A victim healed in time, or whose downing hit was undone, never gets here.
+ */
+async function landLethalDebuffs(actor, downing) {
+  const refs = Array.isArray(downing?.lethalDebuffs) ? downing.lethalDebuffs.filter((r) => typeof r === 'string' && r) : [];
+  if (!refs.length) return;
+  const record = findDamageUndoRecord(actor, downing.applicationId);
+  const ids = [...(record?.inflictedItemIds ?? [])];
+  for (const ref of refs) {
+    const created = await actor.applyCondition(ref, { source: downing.attackName ?? '', appId: downing.applicationId });
+    if (created?.id && !ids.includes(created.id)) ids.push(created.id);
+  }
+  if (record) await setDamageUndoInflictedItems(actor, downing.applicationId, ids);
+  await onLethalDamage(actor, { isLethal: true, appId: downing.applicationId });
 }
 
 /**

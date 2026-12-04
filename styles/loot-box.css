@@ -587,7 +587,8 @@
    The overlays keep rendering, so collapse state and drag position survive. 7.17b zero zone darkens players the same way. */
 body.cog-hud-hidden .cog-hideable-hud,
 body.cog-zero-zone-dark .cog-hideable-hud,
-body.cog-dying-dark .cog-hideable-hud {
+body.cog-dying-dark .cog-hideable-hud,
+body.cog-small-screen .cog-hideable-hud {
   display: none !important;
 }
 

@@ -21,14 +21,18 @@ import {
 } from '../../utils/crafting/crafting-engine.mjs';
 import { MINUTES_PER_HOUR } from '../../utils/time/day-clock.mjs';
 import { planJunkSpend } from '../../utils/crafting/craft-materials.mjs';
-import { collectCraftModifiers } from '../../utils/roll/damage-modifiers.mjs';
+import { collectCraftModifiers, collectBlockedSalvage } from '../../utils/roll/damage-modifiers.mjs';
 import { buildRollContext } from '../../utils/roll/roll-context.mjs';
 import { CRAFT_TAGS } from '../../utils/tag/tag-mechanics.mjs';
 import { matchesTagQuery } from '../../utils/tag/tag-query.mjs';
+import { actingRank } from '../../utils/skill/rank-source.mjs';
 import { skillStandIn } from '../../utils/skill/skill-stand-in.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { craftText } from '../../utils/crafting/craft-text.mjs';
+import { recipeKeyOf } from '../../utils/crafting/recipe-book.mjs';
+import { recipeView } from '../../utils/crafting/recipe-visibility.mjs';
+import { requirementSubject } from '../../utils/character/requirements.mjs';
 import { craftedUpdate, craftGradeOf } from '../../utils/crafting/craft-flags.mjs';
 import { catalogEntries } from '../../content/catalog-lookup.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
@@ -41,9 +45,11 @@ import { getPersonalSpace } from './actor-spaces.mjs';
 import { groupLinksCrawler, spaceGroupFurniture } from './space-group.mjs';
 import { isStudio } from './crafting-tables.mjs';
 import {
-  canWriteSpace, crawlerDoc, crawlerRef, resolveSpace, spaceLinksCrawler, userOwnsActor
+  canWriteSpace, crawlerDoc, crawlerRef, resolveSpace, userOwnsActor
 } from './personal-space-links.mjs';
 import { withFlags } from '../../utils/flags.mjs';
+import { awardCraftWaste } from './craft-waste-award.mjs';
+import { offerCraftReroll, offerSalvageCheck } from './craft-salvage.mjs';
 
 export const RELAY_ACTION_CRAFT_SPACE_MATERIALS = 'craftSpaceMaterials';
 
@@ -66,7 +72,11 @@ const WARNING_TITLES = Object.freeze({
   notBatchable: 'Not a Batch Recipe',
   overSkillCap: 'Above the Skill Limit',
   clockShort: 'Not Enough Time',
+  imbuePrice: 'Cooldown Below the Price',
   recipeLocked: 'Locked Recipe',
+  recipeUnusable: 'Unusable Recipe',
+  tableTierLow: 'Table Tier Too Low',
+  skillRankLow: 'Skill Rank Too Low',
   infusionQuantity: 'Too Many Items for One Potion'
 });
 
@@ -123,13 +133,13 @@ registerRelayAction(RELAY_ACTION_CRAFT_SPACE_MATERIALS, {
     if (!requester) return false;
     const space = resolveSpace(payload?.spaceUuid);
     const crawler = crawlerDoc(resolveActorByUuid(payload?.crawlerUuid));
-    if (!space || crawler?.type !== 'crawler' || !spaceLinksCrawler(space, crawler)) return false;
+    if (!space || crawler?.type !== 'crawler' || !groupLinksCrawler(space, crawler)) return false;
     return requester.isGM === true || userOwnsActor(crawler, requester);
   },
   apply: async (payload) => {
     const space = resolveSpace(payload?.spaceUuid);
     const crawler = crawlerDoc(resolveActorByUuid(payload?.crawlerUuid));
-    if (!space || crawler?.type !== 'crawler' || !spaceLinksCrawler(space, crawler)) return { ok: false, reason: 'invalid' };
+    if (!space || crawler?.type !== 'crawler' || !groupLinksCrawler(space, crawler)) return { ok: false, reason: 'invalid' };
     const takes = cleanTakes(payload?.takes);
     return runKeyed(`stash:${space.uuid ?? space.id}`, () => performTakeMaterials(space, takes));
   }
@@ -213,7 +223,8 @@ export function craftSpaceInput(spaceDoc, linked) {
  * @param {{ skills: Array<Item|null>, spaceDoc: object|null, linked: boolean, target?: Item|null, template?: Item|null, blueprint?: Item|null }} params
  *   `skills[i]` is the skill that rolls step `i`; `template` is the item an item-mode blueprint makes; `blueprint` carries the recipe tags
  * @returns {(step: object, index: number) => object} the whole fold of `collectCraftModifiers` (`maxBonus`, the multipliers,
- *   `batchAny`, `unlocked`, `materialMultiplier`, `salvageSteps`, ...)
+ *   `batchAny`, `unlocked`, `materialMultiplier`, `salvageSteps`, ...) plus `skillRank` and `skillName`, the Rank and name
+ *   of the Skill that rolls the step
  */
 export function craftModifierResolver(actor, { skills = [], spaceDoc = null, linked = false, target = null, template = null, blueprint = null } = {}) {
   const furniture = spaceDoc ? spaceGroupFurniture(spaceDoc) : [];
@@ -222,7 +233,13 @@ export function craftModifierResolver(actor, { skills = [], spaceDoc = null, lin
     const context = buildRollContext({
       actor, phase: 'check', item: skills[index] ?? null, other: null, tags: craftContextTags(craft)
     });
-    return collectCraftModifiers(actor, context, { extraSources: craftSpaceSources(furniture, linked, step) });
+    const extraSources = craftSpaceSources(furniture, linked, step);
+    const fold = collectCraftModifiers(actor, context, { extraSources });
+    // Salvage rows that fail only their condition (the explosives limit) stay on offer as a Rule Break (Directive 2).
+    const salvageBlocked = collectBlockedSalvage(actor, context, { extraSources });
+    if (salvageBlocked) fold.salvageBlocked = salvageBlocked;
+    const skill = skills[index];
+    return skill ? { ...fold, skillRank: actingRank(skill), skillName: skill.name ?? '' } : fold;
   };
 }
 
@@ -242,6 +259,23 @@ export async function resolveOutputTemplate(bp) {
     if (hit) return hit;
   }
   return null;
+}
+
+/**
+ * The warning for a book recipe whose Skill gate the crafter does not meet (a recipe the crafter has read but no longer has
+ * the Skill for, or one a GM crafts unread). Null for a loose blueprint, a recipe with no gate, or one the crafter meets.
+ * Hiding alone adds nothing: a hidden recipe is not a Rule Break to craft.
+ */
+function recipeUnusableWarning(actor, blueprint) {
+  const { book, recipeId } = blueprint ?? {};
+  if (!book || recipeId === undefined || recipeId === '') return null;
+  const recipes = asArray(book.system?.book?.recipes);
+  const entry = recipes.find((r, i) => recipeKeyOf(r, i) === recipeId);
+  if (!entry) return null;
+  const view = recipeView(entry, { reader: actor, readers: requirementSubject(actor) });
+  if (!view.gated || view.usable) return null;
+  const gate = view.gateLines.join(', ');
+  return { code: 'recipeUnusable', message: craftText(view.seen ? 'COG.CraftWarn.recipeUnusable' : 'COG.CraftWarn.recipeUnseen', { actor: actor.name, gate }) };
 }
 
 /** The `crafted` provenance flag (C7) on an item, plus `ruleBreak` when a break was confirmed. */
@@ -284,6 +318,10 @@ function craftResultCardHtml(data) {
     const acid = s.acidDice ? craftText('COG.Craft.Process.Acid', { dice: s.acidDice }) : '';
     const salvage = (s.table48 ? [] : asArray(s.salvage)).filter((m) => m.needed > 0)
       .map((m) => `${escapeAttr(m.label || m.identifier || 'material')} ${m.consumed} used${m.kept ? `, ${m.kept} kept` : ''}`);
+    const salvaged = [
+      s.reroll ? craftText('COG.Craft.Salvage.CardReroll', { minutes: s.reroll.minutes, from: COG_OUTCOME_CONFIG[s.reroll.from]?.label ?? s.reroll.from, to: COG_OUTCOME_CONFIG[s.reroll.to]?.label ?? s.reroll.to }) : '',
+      s.salvageCheck ? craftText('COG.Craft.Salvage.CardCheck', { skill: s.salvageCheck.skillName, outcome: COG_OUTCOME_CONFIG[s.salvageCheck.outcome]?.label ?? s.salvageCheck.outcome, dc: s.salvageCheck.dc ?? '?', minutes: s.salvageCheck.minutes }) : ''
+    ].filter(Boolean);
     const extras = [
       s.applied ? 'applied' : '',
       s.created ? 'made' : '',
@@ -293,6 +331,7 @@ function craftResultCardHtml(data) {
     ].filter(Boolean);
     return `<li><strong>${escapeAttr(s.label || s.kind)}</strong>: ${escapeAttr(outcome)}${s.dc !== undefined ? ` (Difficulty ${escapeAttr(s.dc)})` : ''}`
       + `, ${s.table48 ? escapeAttr(craftText('COG.Craft.Process.Minutes', { n: Math.round(s.hours * MINUTES_PER_HOUR) })) : `${escapeAttr(s.hours)} h`}${table48 ? `; ${escapeAttr(table48)}` : ''}${acid ? `; ${escapeAttr(acid)}` : ''}${extras.length ? `; ${escapeAttr(extras.join(', '))}` : ''}`
+      + `${salvaged.length ? `<br><em>${escapeAttr(salvaged.join('; '))}</em>` : ''}`
       + `${salvage.length ? `<br><em>${escapeAttr(salvage.join('; '))}</em>` : ''}</li>`;
   }).join('');
   const made = asArray(data.made).map((m) => `<li>${escapeAttr(m)}</li>`).join('');
@@ -390,18 +429,35 @@ export async function craft(actor, { blueprint, target = null, space = null, ski
   const ruleBreaks = [];
   // A crafter without the step's skill (a catalog stand-in with no gear bonus) rolls untrained only as a Rule Break.
   const untrained = new Set();
-  for (const skill of skills) {
-    if (skill.isGranted !== true || Number(skill.modifiedRank) > 0 || untrained.has(skill.id)) continue;
+  // The steps rolled untrained: their short Rank is part of the untrained confirm, so it is not asked twice.
+  const untrainedSteps = new Set();
+  const isUntrained = (skill) => skill.isGranted === true && !(Number(skill.modifiedRank) > 0);
+  for (const [i, skill] of skills.entries()) {
+    if (!isUntrained(skill)) continue;
+    untrainedSteps.add(i);
+    if (untrained.has(skill.id)) continue;
+    // The Rank this blueprint asks of the Skill (0 = none), over every step it rolls
+    const need = Math.max(0, ...skills.map((s, j) => (s.id === skill.id ? Number(plan.steps[j]?.minSkillRank) || 0 : 0)));
     const res = await confirmRuleBreak({
       title: 'Untrained Skill',
-      message: `You do not have ${skill.name}. Roll untrained as a Rule Break?`,
+      message: `You do not have ${skill.name}${need ? craftText('COG.CraftWarn.untrainedNeeds', { need }) : ''}. Roll untrained as a Rule Break?`,
       options: { ruleBreak: options.ruleBreak === true, interactive: options.interactive }
     });
     if (!res.confirmed) return { ...empty, success: false, refusal: res.refusal ?? 'cancelled', code: 'untrained' };
     untrained.add(skill.id);
-    ruleBreaks.push(`${actor.name} rolled ${skill.name} untrained.`);
+    ruleBreaks.push(`${actor.name} rolled ${skill.name} untrained${need ? craftText('COG.CraftWarn.untrainedNeedsRecord', { need }) : ''}.`);
   }
-  for (const warning of plan.warnings) {
+  // A recipe the crafter cannot use is asked first, in the same loop as every other warning (no second confirm path)
+  const unusable = recipeUnusableWarning(actor, blueprint);
+  for (const planned of unusable ? [unusable, ...plan.warnings] : plan.warnings) {
+    let warning = planned;
+    if (planned.code === 'skillRankLow' && Array.isArray(planned.lines)) {
+      const left = planned.lines.filter((l) => !untrainedSteps.has(l.step));
+      if (!left.length) continue;
+      if (left.length !== planned.lines.length) {
+        warning = { ...planned, message: craftText('COG.CraftWarn.skillRankLow', { list: [...new Set(left.map((l) => l.text))].join('; ') }) };
+      }
+    }
     const res = await confirmRuleBreak({
       title: WARNING_TITLES[warning.code] ?? 'Rule Break',
       message: `${warning.message} Craft anyway as a Rule Break?`,
@@ -420,6 +476,7 @@ export async function craft(actor, { blueprint, target = null, space = null, ski
     actorUuid: actor.uuid,
     actorName: actor.name,
     blueprintUuid: blueprint.uuid ?? '',
+    ...(blueprint.recipeId ? { recipeId: blueprint.recipeId } : {}),
     worldTime: Number(globalThis.game?.time?.worldTime) || 0
   });
   const anyBreak = () => ruleBreaks.length > 0;
@@ -445,13 +502,14 @@ export async function craft(actor, { blueprint, target = null, space = null, ski
     const record = { kind: step.kind, label: step.label, dc: step.dc, hours: step.hours, outcome: '', salvage: [] };
     result.steps.push(record);
 
-    const message = await actor.rollSkill(skills[i], {
+    const rollOptions = {
       ...options,
       ...(plan.process === 'infusion' ? { advantage: true } : {}),
       craft: craftRefOf(step, target, template, blueprint),
       craftSources: craftSpaceSources(furniture, linked, step)
-    });
-    const info = craftGradeOf(message);
+    };
+    const message = await actor.rollSkill(skills[i], rollOptions);
+    let info = craftGradeOf(message);
     if (!info) {
       result.success = false;
       result.refusal = 'roll-declined';
@@ -460,8 +518,17 @@ export async function craft(actor, { blueprint, target = null, space = null, ski
       break;
     }
     // The hours do not affect the roll, so the clock moves only once the check was rolled (a declined dialog spends none).
-    for (const chunk of clockChunks(step.hours)) await decrementFloorTimer(chunk, { actorUuid: actor.uuid });
-    result.hoursSpent = round6(result.hoursSpent + step.hours);
+    const spendHours = async (hours) => {
+      for (const chunk of clockChunks(hours)) await decrementFloorTimer(chunk, { actorUuid: actor.uuid });
+      result.hoursSpent = round6(result.hoursSpent + hours);
+    };
+    await spendHours(step.hours);
+    if (!plan.process && !isCraftSuccess(info.outcome)) {
+      // Rank 15 Salvage: the crafting check may be rolled again with Advantage; the new roll stands (core p. 198).
+      const again = await offerCraftReroll(actor, { step, skill: skills[i], rollOptions, info, message, options, ruleBreaks, spendHours });
+      info = again.info;
+      if (again.rerolled) record.reroll = again.rerolled;
+    }
     record.outcome = info.outcome;
     record.margin = info.margin;
     if (plan.process) {
@@ -478,10 +545,20 @@ export async function craft(actor, { blueprint, target = null, space = null, ski
     const salvageSteps = step.modifiers?.salvageSteps ?? 0;
     const salvage = evaluateSalvage({ outcome: info.outcome, margin: info.margin, materials: lines, steps: salvageSteps });
     record.salvage = salvage;
+    if (step.junk > 0) {
+      const junk = evaluateSalvage({ outcome: info.outcome, margin: info.margin, materials: [{ label: 'Misc. Junk', needed: step.junk, salvageable: !plan.process }], steps: salvageSteps })[0];
+      record.salvage.push(junk);
+    }
+    if (!plan.process && !success) {
+      // The Salvage check can keep more than Table 47 does; it runs before anything is taken, so nothing is given back.
+      const offered = await offerSalvageCheck(actor, { step, salvage: record.salvage, options, ruleBreaks, spendHours });
+      record.salvage = offered.salvage;
+      if (offered.check) record.salvageCheck = offered.check;
+    }
     const spaceTakes = [];
     const crawlerTakes = new Map();
     step.materials.forEach((line, li) => {
-      let left = salvage[li].consumed;
+      let left = record.salvage[li].consumed;
       for (const stack of line.stacks) {
         if (left <= 0) break;
         const take = Math.min(stack.quantity, left);
@@ -491,15 +568,15 @@ export async function craft(actor, { blueprint, target = null, space = null, ski
         left -= take;
       }
     });
-    if (step.junk > 0) {
-      const junk = evaluateSalvage({ outcome: info.outcome, margin: info.margin, materials: [{ label: 'Misc. Junk', needed: step.junk, salvageable: !plan.process }], steps: salvageSteps })[0];
-      record.salvage.push(junk);
-    }
     await applyCrawlerTakes(actor, crawlerTakes);
-    if (spaceTakes.length) await takeSpaceMaterials(actor, spaceDoc, spaceTakes);
+    let shortUnits = 0;
+    if (spaceTakes.length) shortUnits += Math.max(0, unitsOf(spaceTakes) - unitsOf(await takeSpaceMaterials(actor, spaceDoc, spaceTakes)));
     if (step.junk > 0) {
       const junk = record.salvage[record.salvage.length - 1];
-      await spendJunkFrom(actor, spaceDoc, linked, junk.consumed);
+      shortUnits += await spendJunkFrom(actor, spaceDoc, linked, junk.consumed, reservedAfter(plan, i));
+    }
+    if (shortUnits > 0) {
+      ruleBreaks.push(`${step.label || 'A step'}: ${shortUnits} unit${shortUnits === 1 ? '' : 's'} of material could not be taken from the stash, so the step went ahead without them.`);
     }
 
     if (!success) {
@@ -522,6 +599,14 @@ export async function craft(actor, { blueprint, target = null, space = null, ski
       record.applied = true;
     } else {
       const subject = await ensureGear();
+      if (!subject) {
+        // The confirmed "needs an item to enchant" Rule Break: the roll and its time stand, nothing is enchanted.
+        record.applied = false;
+        allDone = false;
+        result.nothingEnchanted = true;
+        stopped = craftText('COG.CraftWarn.noItemToEnchant');
+        break;
+      }
       const { list, next } = templatesForStep(bpTemplates, step, cursor);
       cursor = next;
       let stepApplied = true;
@@ -571,6 +656,8 @@ export async function craft(actor, { blueprint, target = null, space = null, ski
   }
   if (!allDone && result.success) result.success = false;
   result.ruleBreak = anyBreak();
+  // The hour and the materials went on nothing, and the crawler earns a trophy for it.
+  if (result.nothingEnchanted) await awardCraftWaste(actor);
 
   result.message = await globalThis.ChatMessage.create(withFlags({
     speaker: globalThis.ChatMessage.getSpeaker?.({ actor }),
@@ -593,11 +680,30 @@ async function applyCrawlerTakes(actor, takes) {
   if (plan.length) await applyJunkPlan(actor, plan);
 }
 
-/** Spend junk points: the crawler's stacks first, then the stash of the space it is linked to. */
-async function spendJunkFrom(actor, space, linked, points) {
-  const own = planJunkSpend([...(actor.items ?? [])], points);
+/** The units a list of `{ quantity }` takes adds up to. */
+const unitsOf = (takes) => asArray(takes).reduce((n, t) => n + (Number(t?.quantity) || 0), 0);
+
+/** The units the steps after step `index` were promised, by item id (their material lines' stacks). */
+function reservedAfter(plan, index) {
+  const reserved = new Map();
+  for (const later of plan.steps.slice(index + 1)) {
+    for (const line of later.materials) {
+      for (const stack of line.stacks) reserved.set(stack.itemId, (reserved.get(stack.itemId) ?? 0) + stack.quantity);
+    }
+  }
+  return reserved;
+}
+
+/**
+ * Spend junk points: the crawler's stacks first, then the stash of the space it is linked to. `reserved` (item id to units)
+ * is left alone for the later steps that were promised it.
+ * @returns {Promise<number>} the units the stash could not give up when it was asked (0 when nothing was asked of it)
+ */
+async function spendJunkFrom(actor, space, linked, points, reserved) {
+  const own = planJunkSpend([...(actor.items ?? [])], points, { reserved });
   await applyJunkPlan(actor, own.plan);
-  if (own.missing <= 0 || !space || !linked) return;
-  const stash = planJunkSpend([...(space.items ?? [])], own.missing);
-  await takeSpaceMaterials(actor, space, stash.plan.map((p) => ({ itemId: p.itemId, quantity: p.quantity })));
+  if (own.missing <= 0 || !space || !linked) return 0;
+  const stash = planJunkSpend([...(space.items ?? [])], own.missing, { reserved });
+  const asked = stash.plan.map((p) => ({ itemId: p.itemId, quantity: p.quantity }));
+  return unitsOf(asked) - unitsOf(await takeSpaceMaterials(actor, space, asked));
 }

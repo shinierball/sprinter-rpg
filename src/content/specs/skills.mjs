@@ -1080,7 +1080,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "",
-          "isArmorPiercing": false,
+          "isArmorPiercing": true,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -1207,6 +1207,18 @@ export const COG_SKILLS = [
       "limitations": "",
       "upgrades": "",
       "checked": false,
+      "defenseModifiers": [
+        {
+          "kind": "evade",
+          "value": 1,
+          "minRank": 15,
+          "condition": {
+            "all": [
+              "self.wielding.weapon.longsword"
+            ]
+          }
+        }
+      ],
       "damageModifiers": [],
       "isAttack": true,
       "isTechnique": false,
@@ -1261,9 +1273,12 @@ export const COG_SKILLS = [
           "damageDice": "1d8",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 Evade",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "",
+          "noParse": [
+            "buffsResistances"
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -1349,6 +1364,28 @@ export const COG_SKILLS = [
       "limitations": "",
       "upgrades": "",
       "checked": false,
+      "defenseModifiers": [
+        {
+          "kind": "evade",
+          "value": 1,
+          "minRank": 10,
+          "condition": {
+            "all": [
+              "self.wielding.weapon.rapier"
+            ]
+          }
+        },
+        {
+          "kind": "evade",
+          "value": 1,
+          "minRank": 15,
+          "condition": {
+            "all": [
+              "self.wielding.weapon.rapier"
+            ]
+          }
+        }
+      ],
       "damageModifiers": [],
       "isAttack": true,
       "isTechnique": false,
@@ -1383,9 +1420,12 @@ export const COG_SKILLS = [
           "damageDice": "1d6",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 Evade",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "",
+          "noParse": [
+            "buffsResistances"
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -1403,9 +1443,12 @@ export const COG_SKILLS = [
           "damageDice": "1d6",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 Evade",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "",
+          "noParse": [
+            "buffsResistances"
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -2119,6 +2162,11 @@ export const COG_SKILLS = [
       "checkType": "attack",
       "checkNote": "Melee Attack, Str",
       "notes": "AI Favor: 1 (only if no Damage Effect is used). Choose Choke Out, Dirty Fighting, or Toss. On Success, target gains Held Debuff. Base Damage: 1d4 + Str Bludgeoning.",
+      "onHit": {
+        "debuffs": [
+          "held"
+        ]
+      },
       "limitations": "Requires two hands to wield.",
       "upgrades": "Rank 5: Maintain Held at no Action cost, but check to prevent escape is at Disadvantage.\nRank 10: +1d4 base damage\nRank 15: +1d4 base damage.",
       "checked": false,
@@ -2157,8 +2205,11 @@ export const COG_SKILLS = [
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "held",
+          "debuff": "",
           "notes": "Maintain Held at no Action cost, but check to prevent escape is at Disadvantage.",
+          "noParse": [
+            "debuff"
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -3326,7 +3377,38 @@ export const COG_SKILLS = [
       "limitations": "",
       "upgrades": "Rank 5: Toss foes up to own size.\nRank 10: Toss foes one size larger.\nRank 15: +1d8 base damage, toss foes two sizes larger.",
       "checked": false,
-      "damageModifiers": [],
+      "damageModifiers": [
+        {
+          "label": "Toss 5 ft (foes smaller than you below Rank 5, up to your size from Rank 5)",
+          "mode": "forcedMove",
+          "option": "push",
+          "value": 5,
+          "maxRank": 9
+        },
+        {
+          "label": "Toss 10 ft (foes up to one size larger than you)",
+          "mode": "forcedMove",
+          "option": "push",
+          "value": 10,
+          "minRank": 10,
+          "maxRank": 14
+        },
+        {
+          "label": "Toss 15 ft (foes up to two sizes larger than you)",
+          "mode": "forcedMove",
+          "option": "push",
+          "value": 15,
+          "minRank": 15,
+          "maxRank": 19
+        },
+        {
+          "label": "Toss 20 ft (foes up to two sizes larger than you)",
+          "mode": "forcedMove",
+          "option": "push",
+          "value": 20,
+          "minRank": 20
+        }
+      ],
       "isTechnique": true,
       "isAttack": false,
       "hasDamage": false,
@@ -3476,6 +3558,7 @@ export const COG_SKILLS = [
       "checkType": "attack",
       "checkNote": "Ranged Attack, Dex",
       "notes": "Range: 100 feet. Base Damage: 1d6 + Str Piercing.",
+      "rangeFeet": 100,
       "limitations": "",
       "upgrades": "Rank 5: +1d6 base damage\nRank 10: +1d6 base damage, add 1 Rank damage die.\nRank 15: +1d6 base damage, and target gains Blood Trail Debuff.",
       "checked": false,
@@ -3631,6 +3714,7 @@ export const COG_SKILLS = [
       "checkType": "attack",
       "checkNote": "Ranged Attack, Dex",
       "notes": "Range: 50 feet. Cooldown: Once per round. Base Damage: 1d8 Piercing.",
+      "rangeFeet": 50,
       "limitations": "",
       "upgrades": "Rank 5: +1d8 base damage\nRank 10: +1d8 base damage, target gains Blood Trail Debuff.\nRank 15: +1d8 base damage, range is 100 feet.",
       "checked": false,
@@ -3691,6 +3775,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "+1d8 base damage, range is 100 feet.",
+          "rangeBonus": 50,
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -3782,6 +3867,7 @@ export const COG_SKILLS = [
       "checkType": "attack",
       "checkNote": "Ranged Attack, Dex",
       "notes": "Range: 150 feet. Base Damage: 1d8 Piercing.",
+      "rangeFeet": 150,
       "limitations": "",
       "upgrades": "Rank 5: +1d8 base damage\nRank 10: +1d8 base damage\nRank 15: +1d8 base damage, target gains Staggered Debuff.",
       "checked": false,
@@ -3934,6 +4020,7 @@ export const COG_SKILLS = [
       "checkType": "attack",
       "checkNote": "Ranged Attack, Dex",
       "notes": "Range: 40 feet. Base Damage: 1d8 + Str Piercing.",
+      "rangeFeet": 40,
       "limitations": "",
       "upgrades": "Rank 5: +1d8 base damage\nRank 10: +1d8 base damage, deals Armor-Piercing damage (ignores DR).\nRank 15: +1d8 base damage, range increases by Str in feet.",
       "checked": false,
@@ -3974,7 +4061,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "+1d8 base damage, deals Armor-Piercing damage (ignores DR).",
-          "isArmorPiercing": false,
+          "isArmorPiercing": true,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -4072,6 +4159,7 @@ export const COG_SKILLS = [
       "checkType": "attack",
       "checkNote": "Ranged Attack, Dex",
       "notes": "Range: 30 feet. Base Damage: 1d10 Piercing.",
+      "rangeFeet": 30,
       "limitations": "",
       "upgrades": "Rank 5: +1d10 base damage\nRank 10: +1d10 base damage\nRank 15: +1d10 base damage, +5ft Splash.",
       "checked": false,
@@ -4132,6 +4220,9 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "+1d10 base damage, +5ft Splash.",
+          "area": {
+            "splashBonus": 5
+          },
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -4224,6 +4315,7 @@ export const COG_SKILLS = [
       "checkType": "attack",
       "checkNote": "Ranged Attack, Dex",
       "notes": "Range: 30 feet. AI Favor: 1. Base Damage: 1d4 + Str Piercing.",
+      "rangeFeet": 30,
       "limitations": "",
       "upgrades": "Rank 5: +1d4 base damage, range is 40 feet.\nRank 10: +1d4 base damage, make an extra free attack with Disadvantage.\nRank 15: +1d4 base damage, make an extra free attack with Disadvantage.",
       "checked": false,
@@ -4257,6 +4349,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "+1d4 base damage, range is 40 feet.",
+          "rangeBonus": 10,
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -4381,6 +4474,7 @@ export const COG_SKILLS = [
       "checkType": "attack",
       "checkNote": "Ranged Attack, Dex",
       "notes": "Range: 30 feet. AI Favor: 2. Base Damage: 1d2 + Str Bludgeoning.",
+      "rangeFeet": 30,
       "limitations": "Requires two hands to wield.",
       "upgrades": "Rank 5: +1d2 base damage, range increases by Str in feet.\nRank 10: +1d2 base damage, add 1 Rank damage die.\nRank 15: +1d2 base damage, add 1 Rank damage die.",
       "checked": false,
@@ -4532,6 +4626,7 @@ export const COG_SKILLS = [
       "checkType": "attack",
       "checkNote": "Melee Attack, Str",
       "notes": "Range: 10 feet. AI Favor: 1. Base Damage: 1d4 + Str Bludgeoning.",
+      "rangeFeet": 10,
       "limitations": "Requires two hands to wield.",
       "upgrades": "Rank 5: +1d4 base damage, slide target 5 feet.\nRank 10: +1d4 base damage, can make a Sling attack with range 50 ft using Dex to hit.\nRank 15: +1d4 base damage, target gains Take Down Debuff.",
       "checked": false,
@@ -4691,6 +4786,7 @@ export const COG_SKILLS = [
       "checkType": "attack",
       "checkNote": "Melee Attack, Str",
       "notes": "Range: 10 feet. Base Damage: 1d12 + Str Piercing.",
+      "rangeFeet": 10,
       "limitations": "",
       "upgrades": "Rank 5: +1d12 base damage\nRank 10: +1d12 base damage, +1 damage per 10 ft mount moved this turn.\nRank 15: +1d12 base damage, +X damage (X = size of mount).",
       "checked": false,
@@ -4750,7 +4846,7 @@ export const COG_SKILLS = [
           "damageDice": "1d12",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 dam",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "+1d12 base damage, +1 damage per 10 ft mount moved this turn.",
           "isArmorPiercing": false,
@@ -4854,6 +4950,7 @@ export const COG_SKILLS = [
       "checkType": "attack",
       "checkNote": "Melee Attack, Str",
       "notes": "Range: 10 feet. Base Damage: 1d8 + Str Piercing.",
+      "rangeFeet": 10,
       "limitations": "Requires two hands to wield.",
       "upgrades": "Rank 5: +1d8 base damage\nRank 10: +1d8 base damage, and +1 Rank in Zone of Control Skill.\nRank 15: +1d8 base damage, and +1 Rank in Zone of Control Skill.",
       "checked": false,
@@ -4891,7 +4988,7 @@ export const COG_SKILLS = [
           "damageDice": "1d8",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 Ran",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "+1d8 base damage, and +1 Rank in Zone of Control Skill.",
           "isArmorPiercing": false,
@@ -4911,7 +5008,7 @@ export const COG_SKILLS = [
           "damageDice": "1d8",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 Ran",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "+1d8 base damage, and +1 Rank in Zone of Control Skill.",
           "isArmorPiercing": false,
@@ -4992,9 +5089,32 @@ export const COG_SKILLS = [
       "checkType": "attack",
       "checkNote": "Melee Attack, Str",
       "notes": "Range: 10 feet. Base Damage: 1d6 + Str Bludgeoning.",
+      "rangeFeet": 10,
       "limitations": "Requires two hands to wield.",
       "upgrades": "Rank 5: +1d6 base damage\nRank 10: +1d6 base damage, and gain a +1 Evade Buff.\nRank 15: +1d6 base damage, and gain a +1 Evade Buff.",
       "checked": false,
+      "defenseModifiers": [
+        {
+          "kind": "evade",
+          "value": 1,
+          "minRank": 10,
+          "condition": {
+            "all": [
+              "self.wielding.weapon.quarterstaff"
+            ]
+          }
+        },
+        {
+          "kind": "evade",
+          "value": 1,
+          "minRank": 15,
+          "condition": {
+            "all": [
+              "self.wielding.weapon.quarterstaff"
+            ]
+          }
+        }
+      ],
       "damageModifiers": [],
       "isAttack": true,
       "isTechnique": false,
@@ -5029,9 +5149,12 @@ export const COG_SKILLS = [
           "damageDice": "1d6",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 Evade",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "+1d6 base damage, and gain a +1 Evade Buff.",
+          "noParse": [
+            "buffsResistances"
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -5049,9 +5172,12 @@ export const COG_SKILLS = [
           "damageDice": "1d6",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 Evade",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "+1d6 base damage, and gain a +1 Evade Buff.",
+          "noParse": [
+            "buffsResistances"
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -5412,7 +5538,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+10 bon",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Craft potions up to +10 bonus level.",
           "isArmorPiercing": false,
@@ -5778,6 +5904,15 @@ export const COG_SKILLS = [
       "checkType": "skill",
       "checkNote": "Unopposed",
       "notes": "General knowledge of magic; identify whether items are magical.",
+      "craftModifiers": [
+        {
+          "label": "Not a crafting skill yet",
+          "kind": "maxBonus",
+          "value": 0,
+          "minRank": 0,
+          "maxRank": 9
+        }
+      ],
       "limitations": "",
       "upgrades": "Rank 5: Determine Rank and bonus level of magical items.\nRank 10: Imbue items with inherent spells at Arcanist Table.\nRank 15: Default cooldown of imbued spells is 3 hours.",
       "checked": false,
@@ -6545,6 +6680,15 @@ export const COG_SKILLS = [
       "checkType": "skill",
       "checkNote": "Unopposed",
       "notes": "Make documents look super elegant and official.",
+      "craftModifiers": [
+        {
+          "label": "Not a crafting skill yet",
+          "kind": "maxBonus",
+          "value": 0,
+          "minRank": 0,
+          "maxRank": 9
+        }
+      ],
       "limitations": "",
       "upgrades": "Rank 5: Advantage on next Cha check vs recipient.\nRank 10: Craft scrolls as if a crafting skill.\nRank 15: Once per floor, craft scroll for spell seen within 2 hours.",
       "checked": false,
@@ -6799,6 +6943,37 @@ export const COG_SKILLS = [
       "limitations": "",
       "upgrades": "Rank 5: Reduce Surprise Attack damage taken by Rank.\nRank 10: Reduce all Area damage by 50%.\nRank 15: +10ft Move, +1 Evade Buff, Advantage to Evade Held effects.",
       "checked": false,
+      "defenseModifiers": [
+        {
+          "kind": "evade",
+          "value": 1,
+          "minRank": 15
+        }
+      ],
+      "vehicleModifiers": [
+        {
+          "kind": "moveAdd",
+          "value": 10,
+          "minRank": 1,
+          "condition": {
+            "none": [
+              "self.kind.mount_vehicle",
+              "companion.mount"
+            ]
+          }
+        },
+        {
+          "kind": "moveAdd",
+          "value": 10,
+          "minRank": 15,
+          "condition": {
+            "none": [
+              "self.kind.mount_vehicle",
+              "companion.mount"
+            ]
+          }
+        }
+      ],
       "damageModifiers": [],
       "rankBreaks": {
         "rank5": {
@@ -6845,9 +7020,13 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 Evade",
-          "debuff": "held",
+          "buffsResistances": "",
+          "debuff": "",
           "notes": "+10ft Move, +1 Evade Buff, Advantage to Evade Held effects.",
+          "noParse": [
+            "debuff",
+            "buffsResistances"
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -8152,6 +8331,20 @@ export const COG_SKILLS = [
       "upgrades": "Rank 5: Detect magical traps.\nRank 10: No Disadvantage when scanning broadly or moving.\nRank 15: Party gains Advantage on first check to avoid detected trap.",
       "checked": false,
       "damageModifiers": [],
+      "checkModifiers": [
+        {
+          "label": "Scanning or moving",
+          "kind": "advantage",
+          "advantage": "disadvantage",
+          "value": 0,
+          "maxRank": 9,
+          "condition": {
+            "all": [
+              "situation.trap_scan"
+            ]
+          }
+        }
+      ],
       "rankBreaks": {
         "rank5": {
           "damageDice": "",
@@ -8271,9 +8464,9 @@ export const COG_SKILLS = [
       "stat": "int",
       "checkType": "passive",
       "checkNote": "Passive",
-      "notes": "Sort inventory by item value and appraise items and gear.",
+      "notes": "",
       "limitations": "",
-      "upgrades": "Rank 5: Sort inventory and gear by value (without revealing exact value).\nRank 10: View exact gold values of all items and gear.\nRank 15: Gold value of new items displayed on pickup.",
+      "upgrades": "",
       "checked": false,
       "damageModifiers": [],
       "rankBreaks": {
@@ -8283,7 +8476,7 @@ export const COG_SKILLS = [
           "rankDamageDice": 0,
           "buffsResistances": "",
           "debuff": "",
-          "notes": "Sort inventory and gear by value (without revealing exact value).",
+          "notes": "",
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -8303,7 +8496,7 @@ export const COG_SKILLS = [
           "rankDamageDice": 0,
           "buffsResistances": "",
           "debuff": "",
-          "notes": "View exact gold values of all items and gear.",
+          "notes": "",
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -8323,7 +8516,7 @@ export const COG_SKILLS = [
           "rankDamageDice": 0,
           "buffsResistances": "",
           "debuff": "",
-          "notes": "Gold value of new items displayed on pickup.",
+          "notes": "",
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -8394,9 +8587,16 @@ export const COG_SKILLS = [
     "flags": {
       "sprinter-rpg": {
         "sourcery": {
+          "generated": [
+            "system.notes"
+          ],
           "redacted": true,
           "emptied": [
-            "system.limitations"
+            "system.limitations",
+            "system.upgrades",
+            "system.rankBreaks.rank5.notes",
+            "system.rankBreaks.rank10.notes",
+            "system.rankBreaks.rank15.notes"
           ]
         }
       }
@@ -8539,15 +8739,40 @@ export const COG_SKILLS = [
       "limitations": "",
       "upgrades": "Rank 5: +1 Evade Buff, Step additional 5 ft when Evading.\nRank 10: +2 Evade Buff, Advantage to Evade Spells and Ranged Attacks.\nRank 15: +2 Evade Buff, Evade Action costs no Action in combat.",
       "checked": false,
+      "defenseModifiers": [
+        {
+          "kind": "evade",
+          "value": 1,
+          "minRank": 1
+        },
+        {
+          "kind": "evade",
+          "value": 1,
+          "minRank": 5
+        },
+        {
+          "kind": "evade",
+          "value": 2,
+          "minRank": 10
+        },
+        {
+          "kind": "evade",
+          "value": 2,
+          "minRank": 15
+        }
+      ],
       "damageModifiers": [],
       "rankBreaks": {
         "rank5": {
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 Evade",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "+1 Evade Buff, Step additional 5 ft when Evading.",
+          "noParse": [
+            "buffsResistances"
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -8565,9 +8790,12 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+2 Eva",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "+2 Evade Buff, Advantage to Evade Spells and Ranged Attacks.",
+          "noParse": [
+            "buffsResistances"
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -8585,9 +8813,12 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+2 Eva",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "+2 Evade Buff, Evade Action costs no Action in combat.",
+          "noParse": [
+            "buffsResistances"
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -8763,6 +8994,7 @@ export const COG_SKILLS = [
       "tags": [
         "action.passive",
         "kind.skill",
+        "rule.double-tap",
         "skillGroup.utility",
         "stat.dex"
       ],
@@ -8845,13 +9077,23 @@ export const COG_SKILLS = [
           "label": "Vehicle Move +5 ft",
           "kind": "moveAdd",
           "value": 5,
-          "minRank": 10
+          "minRank": 10,
+          "condition": {
+            "all": [
+              "self.kind.mount_vehicle"
+            ]
+          }
         },
         {
           "label": "Vehicle Move +5 ft",
           "kind": "moveAdd",
           "value": 5,
-          "minRank": 15
+          "minRank": 15,
+          "condition": {
+            "all": [
+              "self.kind.mount_vehicle"
+            ]
+          }
         }
       ],
       "damageModifiers": [],
@@ -9108,6 +9350,21 @@ export const COG_SKILLS = [
       "limitations": "",
       "upgrades": "Rank 5: Ignore effects of Major Fail.\nRank 10: Advantage if not Fatigued or in extreme conditions.\nRank 15: Critical Fail converted to Standard Fail.",
       "checked": false,
+      "eventTriggers": [
+        {
+          "label": "Fatigued",
+          "event": "checkOutcome",
+          "kind": "debuff",
+          "debuff": "fatigued",
+          "condition": {
+            "any": [
+              "outcome.failure",
+              "outcome.major_failure",
+              "outcome.critical_failure"
+            ]
+          }
+        }
+      ],
       "checkModifiers": [
         {
           "label": "Endurance (Rank 10)",
@@ -9333,7 +9590,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 bon",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Craft specialty item with +1 bonus level enchantment.",
           "isArmorPiercing": false,
@@ -9353,7 +9610,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+2 bon",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Craft up to +2 bonus level enchantment; takes half time.",
           "isArmorPiercing": false,
@@ -9702,6 +9959,13 @@ export const COG_SKILLS = [
       "checked": false,
       "craftModifiers": [
         {
+          "label": "Not a crafting skill yet",
+          "kind": "maxBonus",
+          "value": 0,
+          "minRank": 0,
+          "maxRank": 9
+        },
+        {
           "label": "Half crafting time",
           "kind": "time",
           "multiplier": 0.5,
@@ -9920,7 +10184,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 bon",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Craft specialty item with +1 bonus level enchantment.",
           "isArmorPiercing": false,
@@ -9940,7 +10204,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+2 bon",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Craft with up to +2 bonus level enchantment; takes half time.",
           "isArmorPiercing": false,
@@ -10312,7 +10576,7 @@ export const COG_SKILLS = [
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
-            "cleanseDebuff": ""
+            "cleanseDebuff": "minor-injury"
           },
           "rank": 5,
           "critMultiplier": 1,
@@ -10332,7 +10596,7 @@ export const COG_SKILLS = [
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
-            "cleanseDebuff": ""
+            "cleanseDebuff": "long-term-minor-injury"
           },
           "rank": 10,
           "critMultiplier": 1,
@@ -10351,8 +10615,8 @@ export const COG_SKILLS = [
           "notes": "Regain +1 HB slot; spend 15 min to heal Major Injury Debuff.",
           "isArmorPiercing": false,
           "healing": {
-            "barsBonus": 0,
-            "cleanseDebuff": ""
+            "barsBonus": 1,
+            "cleanseDebuff": "major-injury"
           },
           "rank": 15,
           "critMultiplier": 1,
@@ -10398,10 +10662,8 @@ export const COG_SKILLS = [
         "targetFilter": "allies",
         "isHoT": false,
         "hotRounds": 3,
-        "cleanseDebuffs": [
-          "Bleed",
-          "Minor Injury"
-        ]
+        "cleanseDebuffs": [],
+        "perDegree": 1
       }
     },
     "flags": {
@@ -10463,7 +10725,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 Bon",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "+10ft Move per +1 Bonus Level; use as Repair for engines.",
           "isArmorPiercing": false,
@@ -10566,6 +10828,13 @@ export const COG_SKILLS = [
       "checked": false,
       "craftModifiers": [
         {
+          "label": "Not a crafting skill yet",
+          "kind": "maxBonus",
+          "value": 0,
+          "minRank": 0,
+          "maxRank": 9
+        },
+        {
           "label": "Half crafting time",
           "kind": "time",
           "multiplier": 0.5,
@@ -10586,6 +10855,9 @@ export const COG_SKILLS = [
             "barsBonus": 0,
             "cleanseDebuff": ""
           },
+          "tags": [
+            "natural.fail.3"
+          ],
           "rank": 5,
           "critMultiplier": 1,
           "damageType": "",
@@ -10606,6 +10878,9 @@ export const COG_SKILLS = [
             "barsBonus": 0,
             "cleanseDebuff": ""
           },
+          "tags": [
+            "natural.fail.2"
+          ],
           "rank": 10,
           "critMultiplier": 1,
           "damageType": "",
@@ -10626,6 +10901,9 @@ export const COG_SKILLS = [
             "barsBonus": 0,
             "cleanseDebuff": ""
           },
+          "tags": [
+            "natural.fail.1"
+          ],
           "rank": 15,
           "critMultiplier": 1,
           "damageType": "",
@@ -10661,7 +10939,8 @@ export const COG_SKILLS = [
         "skillGroup.crafting",
         "skillGroup.explosive",
         "skillGroup.utility",
-        "stat.int"
+        "stat.int",
+        "natural.fail.4"
       ],
       "techniqueConfig": {
         "isArmorPiercing": false
@@ -10971,6 +11250,21 @@ export const COG_SKILLS = [
       "limitations": "",
       "upgrades": "Rank 5: Usable in dim light without cover.\nRank 10: Party rolls untrained normally.\nRank 15: Usable in lightly shaded area; can Step without breaking stealth.",
       "checked": false,
+      "eventTriggers": [
+        {
+          "label": "",
+          "event": "checkOutcome",
+          "kind": "buff",
+          "identifier": "invisible",
+          "condition": {
+            "any": [
+              "outcome.success",
+              "outcome.amazing_success",
+              "outcome.critical_success"
+            ]
+          }
+        }
+      ],
       "damageModifiers": [],
       "rankBreaks": {
         "rank5": {
@@ -11151,7 +11445,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+5 Spl",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Add +5 Splash at no added Difficulty; takes half time.",
           "isArmorPiercing": false,
@@ -11613,7 +11907,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 add",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "On Crit, gain +1 additional permanent Int.",
           "isArmorPiercing": false,
@@ -11633,7 +11927,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 per",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Standard Success+ grants +1 permanent Int; eat cursed items safely.",
           "isArmorPiercing": false,
@@ -11733,6 +12027,13 @@ export const COG_SKILLS = [
       "limitations": "",
       "upgrades": "Rank 5: Add Dex to height of Jump.\nRank 10: Gain +1 Evade Buff.\nRank 15: Leap distance is Rank + (Str × 2).",
       "checked": false,
+      "defenseModifiers": [
+        {
+          "kind": "evade",
+          "value": 1,
+          "minRank": 10
+        }
+      ],
       "damageModifiers": [],
       "rankBreaks": {
         "rank5": {
@@ -11759,9 +12060,12 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 Evade",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Gain +1 Evade Buff.",
+          "noParse": [
+            "buffsResistances"
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -12105,6 +12409,20 @@ export const COG_SKILLS = [
       "upgrades": "Rank 10: Takes half time; alter lock so key no longer works.\nRank 15: No Disadvantage when lacking tools.",
       "checked": false,
       "damageModifiers": [],
+      "checkModifiers": [
+        {
+          "label": "No lockpicks",
+          "kind": "advantage",
+          "advantage": "disadvantage",
+          "value": 0,
+          "maxRank": 14,
+          "condition": {
+            "all": [
+              "situation.no_lockpicks"
+            ]
+          }
+        }
+      ],
       "rankBreaks": {
         "rank5": {
           "damageDice": "",
@@ -12478,6 +12796,16 @@ export const COG_SKILLS = [
       "checkType": "passive",
       "checkNote": "Passive",
       "notes": "HUD map zooms out with thought by multiplier equal to Rank.",
+      "rankLimits": [
+        {
+          "route": "use",
+          "maxRank": 0
+        },
+        {
+          "route": "grind",
+          "maxRank": 0
+        }
+      ],
       "limitations": "",
       "upgrades": "Rank 5: Notified when near saferoom or stairwell.\nRank 10: See through HUD map while open.\nRank 15: Mobs appear as red dots on HUD map.",
       "checked": false,
@@ -12984,8 +13312,11 @@ export const COG_SKILLS = [
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "minor-injury",
+          "debuff": "",
           "notes": "Minor Injury ends after 5 min; Major Injury ends after 10 min.",
+          "noParse": [
+            "debuff"
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -13061,6 +13392,9 @@ export const COG_SKILLS = [
         }
       },
       "identifier": "regeneration",
+      "persistentBuffs": [
+        "regeneration"
+      ],
       "tags": [
         "action.passive",
         "kind.skill",
@@ -13069,14 +13403,6 @@ export const COG_SKILLS = [
       ],
       "techniqueConfig": {
         "isArmorPiercing": false
-      },
-      "healing": {
-        "hasHealing": true,
-        "barsFormula": "1",
-        "targetFilter": "self",
-        "isHoT": true,
-        "hotRounds": 5,
-        "cleanseDebuffs": []
       }
     },
     "flags": {
@@ -13691,6 +14017,41 @@ export const COG_SKILLS = [
       "limitations": "",
       "upgrades": "Rank 5: Permanent +5ft Move Buff; check every 2 minutes.\nRank 10: Additional permanent +10ft Move Buff; check every 4 minutes.\nRank 15: Additional permanent +15ft Move Buff; check every 6 minutes.",
       "checked": false,
+      "vehicleModifiers": [
+        {
+          "kind": "moveAdd",
+          "value": 5,
+          "minRank": 5,
+          "condition": {
+            "none": [
+              "self.kind.mount_vehicle",
+              "companion.mount"
+            ]
+          }
+        },
+        {
+          "kind": "moveAdd",
+          "value": 10,
+          "minRank": 10,
+          "condition": {
+            "none": [
+              "self.kind.mount_vehicle",
+              "companion.mount"
+            ]
+          }
+        },
+        {
+          "kind": "moveAdd",
+          "value": 15,
+          "minRank": 15,
+          "condition": {
+            "none": [
+              "self.kind.mount_vehicle",
+              "companion.mount"
+            ]
+          }
+        }
+      ],
       "damageModifiers": [],
       "checkModifiers": [
         {
@@ -13832,6 +14193,59 @@ export const COG_SKILLS = [
       "checkNote": "Unopposed",
       "notes": "Collect useful materials from deconstructed or failed craft items (takes 1 hour).",
       "limitations": "",
+      "craftModifiers": [
+        {
+          "label": "Salvage check (1 hour, half)",
+          "kind": "salvageCheck",
+          "value": 60,
+          "multiplier": 0.5,
+          "minRank": 0,
+          "scope": "owner",
+          "condition": {
+            "none": [
+              "item.explosive"
+            ]
+          }
+        },
+        {
+          "label": "Salvage check (30 min)",
+          "kind": "salvageCheck",
+          "value": 30,
+          "multiplier": 0.5,
+          "minRank": 5,
+          "scope": "owner",
+          "condition": {
+            "none": [
+              "item.explosive"
+            ]
+          }
+        },
+        {
+          "label": "Salvage check keeps all",
+          "kind": "salvageCheck",
+          "value": 30,
+          "multiplier": 1,
+          "minRank": 10,
+          "scope": "owner",
+          "condition": {
+            "none": [
+              "item.explosive"
+            ]
+          }
+        },
+        {
+          "label": "Reroll a failed craft",
+          "kind": "craftReroll",
+          "value": 15,
+          "minRank": 15,
+          "scope": "owner",
+          "condition": {
+            "none": [
+              "item.explosive"
+            ]
+          }
+        }
+      ],
       "upgrades": "Rank 5: Salvage checks take 30 minutes.\nRank 10: Recover 100% of important raw materials on Success.\nRank 15: On crafting Fail or Near Miss, reroll with Advantage (extra 15 min).",
       "checked": false,
       "damageModifiers": [],
@@ -14404,7 +14818,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+5 bon",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Craft items up to +5 bonus level.",
           "isArmorPiercing": false,
@@ -14424,7 +14838,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+10 bon",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Craft items up to +10 bonus level.",
           "isArmorPiercing": false,
@@ -14896,6 +15310,33 @@ export const COG_SKILLS = [
       "limitations": "",
       "upgrades": "Rank 5: Fatigued Debuff delayed to 2 minutes.\nRank 10: Swim at full Move speed as Action.\nRank 15: Check every 5 minutes; Fatigued Debuff only on Critical Fail.",
       "checked": false,
+      "eventTriggers": [
+        {
+          "label": "Fatigued",
+          "event": "checkOutcome",
+          "kind": "debuff",
+          "debuff": "fatigued",
+          "maxRank": 14,
+          "condition": {
+            "any": [
+              "outcome.major_failure",
+              "outcome.critical_failure"
+            ]
+          }
+        },
+        {
+          "label": "Fatigued",
+          "event": "checkOutcome",
+          "kind": "debuff",
+          "debuff": "fatigued",
+          "minRank": 15,
+          "condition": {
+            "any": [
+              "outcome.critical_failure"
+            ]
+          }
+        }
+      ],
       "damageModifiers": [],
       "rankBreaks": {
         "rank5": {
@@ -15203,7 +15644,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+5 bon",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Craft tattoos with up to +5 bonus level.",
           "isArmorPiercing": false,
@@ -15223,7 +15664,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+10 bon",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Craft tattoos with up to +10 bonus level.",
           "isArmorPiercing": false,
@@ -15784,7 +16225,7 @@ export const COG_SKILLS = [
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+5 Spl",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "Add +5 Splash to trap at no added Difficulty; takes half time.",
           "isArmorPiercing": false,
@@ -16389,7 +16830,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "+1d8 base damage and critical hits ignore armor DR.",
-          "isArmorPiercing": true,
+          "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -16773,7 +17214,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "+1d8 base damage and crushes target's armor DR by 1 point.",
-          "isArmorPiercing": true,
+          "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -17158,7 +17599,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "held",
           "notes": "Critical hit knocks the target prone and disarms held weapons.",
-          "isArmorPiercing": true,
+          "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -17543,7 +17984,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "+1d8 base damage. You can grapple up to two targets simultaneously.",
-          "isArmorPiercing": true,
+          "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -17927,7 +18368,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "paralyzed",
           "notes": "Critical hit inflicts Paralyzed debuff for 1 round.",
-          "isArmorPiercing": true,
+          "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -18314,7 +18755,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "+1d6 base damage and delivers a secondary kick that pushes the target back 10ft.",
-          "isArmorPiercing": true,
+          "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -18698,7 +19139,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "+1d6 base damage (4d6). 25% chance on hit to trigger the Earthquake spell centered on the target!",
-          "isArmorPiercing": true,
+          "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -19085,7 +19526,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "+1d8 base damage (4d8) and creates a 10ft pool of burning acid on the ground.",
-          "isArmorPiercing": true,
+          "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -19474,7 +19915,7 @@ export const COG_SKILLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "+1d10 base damage (4d10) and melts stone to slag, ignoring 3 points of enemy DR.",
-          "isArmorPiercing": true,
+          "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -20090,6 +20531,7 @@ export const COG_SKILLS = [
         "action.attack",
         "element.bludgeoning",
         "kind.skill",
+        "race.perk",
         "rule.requires-weapon",
         "skillGroup.combat",
         "skillGroup.weapon",
@@ -20687,6 +21129,7 @@ export const COG_SKILLS = [
       "identifier": "lava-burst",
       "tags": [
         "kind.skill",
+        "race.perk",
         "element.fire",
         "skillGroup.utility",
         "stat.con",
@@ -21000,12 +21443,14 @@ export const COG_SKILLS = [
       "identifier": "monster-truck-charge",
       "tags": [
         "kind.skill",
+        "shape.line",
         "action.attack",
         "element.bludgeoning",
         "skillGroup.combat",
         "stat.dex",
         "weaponClass.natural",
-        "skillGroup.strike"
+        "skillGroup.strike",
+        "natural.fail.4"
       ],
       "rank": 1,
       "boonBonus": 0,
@@ -21021,6 +21466,14 @@ export const COG_SKILLS = [
       },
       "range": "",
       "rangeFeet": 0,
+      "area": {
+        "hasArea": true,
+        "shape": "line",
+        "lineLength": 0,
+        "lineLengthFormula": "2d10+3",
+        "lineWidth": 5,
+        "targetFilter": "enemies"
+      },
       "baseDamage": {
         "dice": "1d12",
         "stat": "",
@@ -21245,28 +21698,6 @@ export const COG_SKILLS = [
             "rangeBonus": 0
           }
         }
-      },
-      "area": {
-        "hasArea": false,
-        "shape": "burst",
-        "radius": 0,
-        "lineLength": 0,
-        "lineWidth": 5,
-        "targetFilter": "allies",
-        "hasPeriodicDamage": false,
-        "periodicDamageFormula": "",
-        "periodicDamageType": "",
-        "grantedResistances": [],
-        "grantedImmunities": [],
-        "evadeBonus": 0,
-        "attackBonus": 0,
-        "damageBonus": 0,
-        "grantedBuffs": [],
-        "inflictedDebuffs": [],
-        "healingBars": 0,
-        "isHoT": false,
-        "hotRounds": 0,
-        "cleanseDebuffs": []
       },
       "delivery": "target",
       "tempBars": {
@@ -21892,298 +22323,6 @@ export const COG_SKILLS = [
     }
   },
   {
-    "_id": "dccskl0000000156",
-    "name": "Shadow Taunt",
-    "type": "skill",
-    "img": "icons/svg/sound.svg",
-    "system": {
-      "identifier": "shadow-taunt",
-      "tags": [
-        "action.interrupt",
-        "kind.skill",
-        "interrupt.redirect_attack",
-        "skillGroup.utility",
-        "stat.cha",
-        "trigger.on_ally_attack",
-        "skillGroup.defensive"
-      ],
-      "rank": 0,
-      "boonBonus": 0,
-      "stat": "cha",
-      "checkType": "opposed",
-      "checkNote": "Opposed, Interrupt",
-      "rankSource": "floor",
-      "isAttack": false,
-      "hasDamage": false,
-      "cooldown": {
-        "value": 1,
-        "unit": "day"
-      },
-      "range": "",
-      "rangeFeet": 0,
-      "baseDamage": {
-        "dice": "",
-        "stat": "",
-        "damageType": ""
-      },
-      "notes": "Int-Opposed check to redirect Mob Attack within 30 ft away from ally onto yourself.",
-      "limitations": "",
-      "description": "",
-      "upgrades": "Rank 5: Free Evade check against each taunted Attack.\nRank 10: Affect Mobs within 60 feet.\nRank 15: Free Evade checks against taunted Attacks rolled with Advantage.",
-      "damageModifiers": [],
-      "defenseModifiers": [],
-      "attackModifiers": [],
-      "checkModifiers": [],
-      "rankDamageParts": [],
-      "checked": false,
-      "investedHours": 0,
-      "grindStamp": {
-        "expiresAt": null
-      },
-      "isTechnique": false,
-      "appliesToQuery": {
-        "all": [],
-        "none": []
-      },
-      "requires": [],
-      "techniqueConfig": {
-        "isDamageEffect": false,
-        "baseDiceCountMod": "",
-        "flatDamageMod": "",
-        "damageBonus": "",
-        "damageType": "",
-        "debuffId": "",
-        "isArmorPiercing": false,
-        "notes": "",
-        "stat": ""
-      },
-      "optionalEffects": [],
-      "fumbleDebuff": "",
-      "critMultiplierR5": 1,
-      "critMultiplierR15": 1,
-      "healing": {
-        "hasHealing": false,
-        "barsFormula": "1",
-        "targetFilter": "allies",
-        "isHoT": false,
-        "hotRounds": 3,
-        "cleanseDebuffs": []
-      },
-      "contest": {
-        "hasContest": false,
-        "contestType": "dc",
-        "targetStat": "dex",
-        "targetSkill": "",
-        "customDC": 0,
-        "onFailDebuff": "",
-        "onFailNotes": "",
-        "onSuccessNotes": ""
-      },
-      "interrupt": {
-        "range": 30,
-        "unlimited": false,
-        "rangeFrom": "attacker"
-      },
-      "rankBreaks": {
-        "rank5": {
-          "rank": 5,
-          "critMultiplier": 1,
-          "damageDice": "",
-          "damageType": "",
-          "baseDiceCountMod": "",
-          "baseDiceMultiplier": 1,
-          "rankDamageDice": 0,
-          "buffsResistances": "",
-          "debuff": "",
-          "debuffOn": "hit",
-          "notes": "Free Evade check against each taunted Attack.",
-          "isArmorPiercing": false,
-          "tags": [],
-          "rangeBonus": 0,
-          "durationBonus": 0,
-          "toHitBonus": 0,
-          "checkBonus": 0,
-          "healing": {
-            "barsBonus": 0,
-            "cleanseDebuff": ""
-          },
-          "contest": {
-            "dcBonus": 0,
-            "onFailDebuff": ""
-          },
-          "area": {
-            "lineLengthBonus": 0,
-            "lineWidthBonus": 0
-          },
-          "tempBars": {
-            "hpPerSlot": 0,
-            "barsGranted": 0
-          },
-          "interrupt": {
-            "rangeBonus": 0
-          }
-        },
-        "rank10": {
-          "rank": 10,
-          "critMultiplier": 1,
-          "damageDice": "",
-          "damageType": "",
-          "baseDiceCountMod": "",
-          "baseDiceMultiplier": 1,
-          "rankDamageDice": 0,
-          "buffsResistances": "",
-          "debuff": "",
-          "debuffOn": "hit",
-          "notes": "Affect Mobs within 60 feet.",
-          "isArmorPiercing": false,
-          "tags": [],
-          "rangeBonus": 0,
-          "durationBonus": 0,
-          "toHitBonus": 0,
-          "checkBonus": 0,
-          "healing": {
-            "barsBonus": 0,
-            "cleanseDebuff": ""
-          },
-          "contest": {
-            "dcBonus": 0,
-            "onFailDebuff": ""
-          },
-          "area": {
-            "lineLengthBonus": 0,
-            "lineWidthBonus": 0
-          },
-          "tempBars": {
-            "hpPerSlot": 0,
-            "barsGranted": 0
-          },
-          "interrupt": {
-            "rangeBonus": 30
-          }
-        },
-        "rank15": {
-          "rank": 15,
-          "critMultiplier": 1,
-          "damageDice": "",
-          "damageType": "",
-          "baseDiceCountMod": "",
-          "baseDiceMultiplier": 1,
-          "rankDamageDice": 0,
-          "buffsResistances": "",
-          "debuff": "",
-          "debuffOn": "hit",
-          "notes": "Free Evade checks against taunted Attacks rolled with Advantage.",
-          "isArmorPiercing": false,
-          "tags": [],
-          "rangeBonus": 0,
-          "durationBonus": 0,
-          "toHitBonus": 0,
-          "checkBonus": 0,
-          "healing": {
-            "barsBonus": 0,
-            "cleanseDebuff": ""
-          },
-          "contest": {
-            "dcBonus": 0,
-            "onFailDebuff": ""
-          },
-          "area": {
-            "lineLengthBonus": 0,
-            "lineWidthBonus": 0
-          },
-          "tempBars": {
-            "hpPerSlot": 0,
-            "barsGranted": 0
-          },
-          "interrupt": {
-            "rangeBonus": 0
-          }
-        },
-        "rank20": {
-          "rank": 20,
-          "critMultiplier": 1,
-          "damageDice": "",
-          "damageType": "",
-          "baseDiceCountMod": "",
-          "baseDiceMultiplier": 1,
-          "rankDamageDice": 0,
-          "buffsResistances": "",
-          "debuff": "",
-          "debuffOn": "hit",
-          "notes": "",
-          "isArmorPiercing": false,
-          "tags": [],
-          "rangeBonus": 0,
-          "durationBonus": 0,
-          "toHitBonus": 0,
-          "checkBonus": 0,
-          "healing": {
-            "barsBonus": 0,
-            "cleanseDebuff": ""
-          },
-          "contest": {
-            "dcBonus": 0,
-            "onFailDebuff": ""
-          },
-          "area": {
-            "lineLengthBonus": 0,
-            "lineWidthBonus": 0
-          },
-          "tempBars": {
-            "hpPerSlot": 0,
-            "barsGranted": 0
-          },
-          "interrupt": {
-            "rangeBonus": 0
-          }
-        }
-      },
-      "area": {
-        "hasArea": false,
-        "shape": "burst",
-        "radius": 0,
-        "lineLength": 0,
-        "lineWidth": 5,
-        "targetFilter": "allies",
-        "hasPeriodicDamage": false,
-        "periodicDamageFormula": "",
-        "periodicDamageType": "",
-        "grantedResistances": [],
-        "grantedImmunities": [],
-        "evadeBonus": 0,
-        "attackBonus": 0,
-        "damageBonus": 0,
-        "grantedBuffs": [],
-        "inflictedDebuffs": [],
-        "healingBars": 0,
-        "isHoT": false,
-        "hotRounds": 0,
-        "cleanseDebuffs": []
-      },
-      "delivery": "target",
-      "tempBars": {
-        "hasTempBars": false,
-        "slotsFormula": "con",
-        "hpPerSlot": 2
-      },
-      "durationConfig": {
-        "type": "instant",
-        "value": 0
-      },
-      "active": false,
-      "appliedAllyUuids": []
-    },
-    "flags": {
-      "sprinter-rpg": {
-        "sourcery": {
-          "emptied": [
-            "system.description"
-          ]
-        }
-      }
-    }
-  },
-  {
     "_id": "dccskl0000000157",
     "name": "",
     "type": "skill",
@@ -22192,6 +22331,7 @@ export const COG_SKILLS = [
       "identifier": "tongue-lashing",
       "tags": [
         "kind.skill",
+        "race.perk",
         "action.attack",
         "element.bludgeoning",
         "skillGroup.combat",
@@ -22485,6 +22625,7 @@ export const COG_SKILLS = [
       "identifier": "dccskl0000000158",
       "tags": [
         "kind.skill",
+        "race.perk",
         "skillGroup.utility",
         "stat.str"
       ],
@@ -22773,6 +22914,7 @@ export const COG_SKILLS = [
       "identifier": "volcanic-sprint",
       "tags": [
         "kind.skill",
+        "race.perk",
         "skillGroup.utility",
         "stat.dex"
       ],
@@ -23313,6 +23455,127 @@ export const COG_SKILLS = [
             "dcBonus": 0,
             "onFailDebuff": ""
           }
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccskl1000000003",
+    "name": "Rooted in Place",
+    "type": "skill",
+    "img": "icons/svg/shield.svg",
+    "system": {
+      "identifier": "rooted-in-place",
+      "tags": [
+        "kind.skill",
+        "skillGroup.utility",
+        "stat.con",
+        "action.passive"
+      ],
+      "rank": 0,
+      "stat": "con",
+      "checkType": "passive",
+      "checkNote": "Passive",
+      "description": "",
+      "rankBreaks": {
+        "rank5": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 5,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank10": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 10,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank15": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 15,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank20": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 20,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        }
+      },
+      "defenseModifiers": [
+        {
+          "kind": "forcedMoveResist",
+          "value": 1,
+          "scaleBy": {
+            "source": "rank"
+          },
+          "label": "Rooted in Place"
+        }
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "emptied": [
+            "system.description"
+          ]
         }
       }
     }

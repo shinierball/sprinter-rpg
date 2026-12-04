@@ -2,7 +2,7 @@
  * The Race and Class Creators' view model: the inline rows' display model and the context fields the three parts read.
  */
 
-import { BP_PER_RANK, DEFAULT_RANK_BONUS_COST } from '../../data/rules/point-buy-budget.mjs';
+import { BP_PER_RANK, DEFAULT_RANK_BONUS_COST, coversWholeStat } from '../../data/rules/point-buy-budget.mjs';
 import { COG_BENEFIT_TIERS, COG_DETRIMENT_TIERS } from '../../data/rules/point-build-tiers.mjs';
 import { identifierOptions, pickedBadge } from '../../utils/ui/identifier-options.mjs';
 import { getAvailableBuffs, getAvailableDebuffs, getAvailableSpells, getCompendiumSkills } from '../../sheets/item/catalogs.mjs';
@@ -89,7 +89,7 @@ export async function pointBuyRowViews(app) {
       const cost = Number(row.cost) || DEFAULT_RANK_BONUS_COST;
       return {
         index, grant: bonusViews[index], unfilled: bonusViews[index].incomplete, negative: value < 0,
-        earns: Math.abs(Math.trunc(value)), cost: rankBonusCounts(row) && value > 0 ? cost : 0, costOptions: costOptions(cost)
+        earns: Math.abs(Math.trunc(value)), pooled: !coversWholeStat(row), cost: rankBonusCounts(row) && value > 0 ? cost : 0, costOptions: costOptions(cost)
       };
     }),
     skillRows: app.spec.skills.map(reference(skillCatalog)),

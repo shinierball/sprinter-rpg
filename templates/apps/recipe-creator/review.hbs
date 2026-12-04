@@ -1,0 +1,12 @@
+{{!-- The recipe creator's Review page: what is missing (checkItem) and what the recipe does. Add to book is in the footer. One root. --}}
+<section class="cog-wb-page cog-rc-page" data-page="review">
+  <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.RecipeCreator.Review.Intro"}}</p>
+  {{#unless hasFindings}}<p class="cog-text-success"><i class="fa-solid fa-circle-check"></i> {{localize "COG.ItemBuilder.Review.Clean"}}</p>{{/unless}}
+  <div class="cog-rc-steps" data-readout="review">
+    <div class="cog-rc-plan-head"><span class="cog-field-label">{{localize "COG.RecipeCreator.Review.Plan"}}</span>{{#unless readout.empty}}<span class="cog-badge cog-rc-total">{{readout.total}}</span>{{/unless}}</div>
+    {{#if readout.empty}}<p class="cog-rule-hint">{{readout.emptyLabel}}</p>{{/if}}
+    {{#each readout.steps as |step|}}<div class="cog-rc-step"><span class="cog-rc-step-n">{{n}}</span><span class="cog-rc-step-label" data-tooltip-text="{{label}}">{{label}}</span><span class="cog-badge">{{dc}}</span><span class="cog-badge">{{time}}</span></div>{{/each}}
+  </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/findings.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/summary.hbs"}}
+</section>

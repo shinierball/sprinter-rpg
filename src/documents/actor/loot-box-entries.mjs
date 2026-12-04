@@ -8,6 +8,7 @@
 import { runKeyed } from '../../utils/keyed-queue.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { deepEqual } from '../../utils/migrations/migrate-tree.mjs';
+import { lootBoxKindLabel } from '../../data/loot-box-kinds.mjs';
 import { DEFAULT_LOOT_BOX_IMG, lootBoxTierDef, resolveLootBoxTier } from '../../data/loot-box-tiers.mjs';
 import {
   newLootBoxId, sanitizeLootBox, sanitizeLootBoxEntries, sanitizeLootBoxEntry, sanitizeRewardBoxes
@@ -17,11 +18,13 @@ import { entryFromBoxItem } from './migrate-loot-boxes-onto-crawler.mjs';
 /** The actor type that holds loot boxes: the book gives boxes to crawlers. */
 const CRAWLER_TYPE = 'crawler';
 
-const TEXT = Object.freeze({ 'COG.Award.BoxName': '{tier} Loot Box' });
+const TEXT = Object.freeze({ 'COG.Award.BoxName': '{tier} Loot Box', 'COG.Award.KindBoxName': '{tier} {kind} Box' });
 const boxText = langText(TEXT);
 
-/** "<Tier label> Loot Box" for a tier id, from the registry. */
-export function lootBoxName(tier) {
+/** "<Tier label> <Kind label> Box" for a registered kind, else "<Tier label> Loot Box" (an unregistered kind is never printed). */
+export function lootBoxName(tier, kind = '') {
+  const kindLabel = lootBoxKindLabel(kind);
+  if (kindLabel) return boxText('COG.Award.KindBoxName', { tier: lootBoxTierDef(tier).label, kind: kindLabel });
   return boxText('COG.Award.BoxName', { tier: lootBoxTierDef(tier).label });
 }
 
@@ -51,6 +54,7 @@ export function entryFromRow(row, template = null, { sourceName = '', id = '' } 
   const box = sanitizeLootBox(isTemplate ? template.system?.box : null);
   const tier = resolveLootBoxTier((isTemplate ? template.system?.box?.tier : '') || clean.tier);
   const whenEmpty = clean.whenEmpty === 'keep' ? 'keep' : box.whenEmpty;
+  const kind = clean.kind || box.kind;
   const base = { id: id || newLootBoxId(), quantity: clean.quantity, awardedBy: sourceName };
   if (isTemplate) {
     return sanitizeLootBoxEntry({
@@ -62,15 +66,17 @@ export function entryFromRow(row, template = null, { sourceName = '', id = '' } 
       description: template.system?.description,
       ...box,
       tier,
+      kind,
       whenEmpty
     });
   }
   return sanitizeLootBoxEntry({
     ...base,
-    name: lootBoxName(tier),
+    name: lootBoxName(tier, kind),
     img: lootBoxTierDef(tier).img || DEFAULT_LOOT_BOX_IMG,
     identifier: `loot-box-${tier}`,
     tier,
+    kind,
     contents: [],
     whenEmpty
   });
@@ -106,7 +112,7 @@ export function startingBoxEntry(planned, { id = '' } = {}) {
 }
 
 /**
- * Pure: the entry of `entries` that `candidate` stacks onto (same identifier, tier, template, `whenEmpty` and equal
+ * Pure: the entry of `entries` that `candidate` stacks onto (same identifier, tier, kind, template, `whenEmpty` and equal
  * contents), or null. A box the GM edited no longer matches, so it stays separate.
  * @param {object[]} entries
  * @param {object} candidate
@@ -115,7 +121,7 @@ function findEntryStack(entries, candidate) {
   const wanted = sanitizeLootBoxEntry(candidate);
   return Array.from(entries ?? []).find((entry) => {
     const have = sanitizeLootBoxEntry(entry);
-    return have.identifier === wanted.identifier && have.tier === wanted.tier && have.template === wanted.template
+    return have.identifier === wanted.identifier && have.tier === wanted.tier && have.kind === wanted.kind && have.template === wanted.template
       && have.whenEmpty === wanted.whenEmpty && deepEqual(have.contents, wanted.contents);
   }) ?? null;
 }

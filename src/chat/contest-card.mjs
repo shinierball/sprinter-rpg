@@ -75,9 +75,13 @@ function resultCell(result) {
   return `<strong>${escapeAttr(result.total)}</strong>${src}${badge}${note}`;
 }
 
+/** A stage's Difficulty as the GM's card shows it (the builder's span and the GM's render step both use it). */
+export const contestDifficultyLabel = (leg) => `Difficulty ${leg.dc}`;
+
 /**
  * A closed stage's head text: its degree and safety net. The Difficulty is the GM's (core p. 60 tells the players the
- * degree, not the margin), so it sits alone in a `data-gm-only` span that a player's client hides.
+ * degree, not the margin): with `difficulty` on, the builder writes it alone in a `data-gm-only` span that a player's client
+ * hides; with it off the card holds no Difficulty and the GM's client draws it at render time (render/contest.mjs).
  */
 function stageResultHtml(row) {
   if (row.missing) return ' <span class="cog-contest-stage-result">no roller result</span>';
@@ -107,10 +111,11 @@ function rowStatus(state, p, standing) {
 /**
  * The card's HTML from a contest wrapper.
  * @param {{ id: string, state: object }} wrapper
- * @param {{ resolve?: (uuid: string) => object|null }} [opts] actor lookup for Move (tie-breaks, the Move line)
+ * @param {{ resolve?: (uuid: string) => object|null, difficulty?: boolean }} [opts] actor lookup for Move (tie-breaks, the
+ *   Move line); `difficulty` false leaves a challenge stage's Difficulty out of the HTML
  * @returns {string}
  */
-export function buildContestCardHtml(wrapper, { resolve } = {}) {
+export function buildContestCardHtml(wrapper, { resolve, difficulty: withDifficulty = true } = {}) {
   const w = sanitizeContestWrapper(wrapper) ?? { id: '', state: sanitizeContest(null) };
   const { state } = w;
   const kind = contestKindInfo(state.kind);
@@ -144,7 +149,7 @@ export function buildContestCardHtml(wrapper, { resolve } = {}) {
     }).join('');
     const stageRow = isChallenge ? standing.legs.find((l) => l.id === leg.id) : null;
     const stageText = stageRow ? `${stageResultHtml(stageRow)}${stageRow.overspent || leg.netRuleBreak ? ` ${ruleBreakBadgeHtml()}` : ''}` : '';
-    const difficulty = isChallenge ? ` <span class="cog-contest-dc" data-gm-only="true">Difficulty ${escapeAttr(leg.dc)}</span>` : '';
+    const difficulty = isChallenge && withDifficulty ? ` <span class="cog-contest-dc" data-gm-only="true">${escapeAttr(contestDifficultyLabel(leg))}</span>` : '';
     return `<div class="cog-contest-leg" data-leg-id="${escapeAttr(leg.id)}" data-leg-status="${escapeAttr(leg.status)}">
       <div class="cog-contest-leg-head"><strong>${escapeAttr(leg.label)}</strong> <span class="cog-contest-check">${escapeAttr(legCheckLabel(leg))}</span> <span class="cog-contest-leg-status">[${escapeAttr(leg.status)}]</span>${difficulty}${stageText}</div>
       <table class="cog-contest-table"><tbody>${rows}</tbody></table>

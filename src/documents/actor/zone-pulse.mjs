@@ -14,16 +14,13 @@
 import { isActiveGM } from '../../utils/gm-relay.mjs';
 import { combatText } from '../../utils/combat/combat-round-text.mjs';
 import { areaFlagsOf, areaUpdate, findAreaRegions, tokensInRegion } from '../../utils/area/region-shapes.mjs';
-import { isAuraRegion, stampAuraDebuff } from '../../utils/area/aura-flags.mjs';
-import { markAppliedRound } from '../../utils/time/duration-flags.mjs';
+import { isAuraRegion } from '../../utils/area/aura-flags.mjs';
 import { isMarkerActor } from '../../utils/area/marker.mjs';
 import { positionAfterMovement } from '../../utils/combat/movement-position.mjs';
-import { pulseRows } from '../combat-aura-pulse.mjs';
-import { applyAuraPulse, auraSideOf, normalizeAuraFilter, withAuraLock } from './aura-pulse.mjs';
+import { conditionRows, pulseRows } from '../combat-aura-pulse.mjs';
+import { applyAuraPulse, applyPulseConditions, auraSideOf, normalizeAuraFilter, withAuraLock } from './aura-pulse.mjs';
 import { findAuraEffects, removeAuraItems } from './aura-relay.mjs';
 import { findHolderToken, deleteAreaGroup } from './area-relay.mjs';
-import { debuffHasConditionRef } from './actor-conditions.mjs';
-import { conditionLabel } from './condition-data.mjs';
 import { EFFECT_ITEM_TYPES } from '../../utils/document-types.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 
@@ -90,11 +87,6 @@ async function clearStaleEffects(scene, sourceItemUuid, exceptRegionId = '', { p
   return removed;
 }
 
-/** Mark a pulse condition as this zone item's (by UUID, like an aura debuff), so leaving the zone can find it. */
-async function stampZoneEffect(debuff, item, ref) {
-  await stampAuraDebuff(debuff, item, ref);
-}
-
 /**
  * `moveToken` hook body (active GM only; the hook fires on every client, so a player's drag is handled here): the
  * moved token's effects from any zone it is no longer inside come off, measured at its destination. One run per zone
@@ -153,20 +145,7 @@ async function pulseZone(region, { combat, round = combat?.round } = {}) {
     const { allies, enemies } = zoneMembers(region, caster, { filter });
     report.pulse = await applyAuraPulse(caster, item, { allies, enemies, stamp: { round: when, combatId: combat.id ?? '' } });
 
-    const refs = (item.system?.area?.pulseConditions ?? []).filter(Boolean);
-    for (const actor of enemies) {
-      for (const ref of refs) {
-        const has = Array.from(actor.items ?? []).some(i => i.type === 'debuff' && debuffHasConditionRef(i, ref));
-        if (has) continue;
-        const created = await actor.applyCondition?.(ref, { sourceItem: item });
-        if (created) {
-          // Applied at this Clean Up: the same Clean Up's durations step must not count it down (3.40 g).
-          await markAppliedRound(created, { round: when, combatId: combat.id ?? '' });
-          await stampZoneEffect(created, item, ref);
-          report.conditions.push({ actorUuid: actor.uuid, name: actor.name, ref });
-        }
-      }
-    }
+    report.conditions = await applyPulseConditions(enemies, item, { round: when, combatId: combat.id ?? '' });
     report.removed = await clearStaleEffects(scene, item.uuid);
 
     const counted = flags.remainingRounds !== null && flags.remainingRounds !== undefined && Number.isFinite(Number(flags.remainingRounds));
@@ -193,9 +172,8 @@ async function postZonePulseCard(reports, round) {
   for (const r of reports) {
     const pulsed = r.pulse ? pulseRows({ item: { name: r.itemName, system: r.itemSystem }, result: { report: r.pulse } }) : '';
     if (pulsed) rows.push(pulsed);
-    for (const c of r.conditions) {
-      rows.push(`<div class="cog-bg-danger-tint"><strong>${escapeAttr(r.itemName)}</strong> &rarr; ${escapeAttr(c.name)}: ${escapeAttr(combatText('COG.ZonePulse.Condition', { condition: conditionLabel(c.ref) }))}</div>`);
-    }
+    const landed = conditionRows(r.itemName, r.conditions);
+    if (landed) rows.push(landed);
     if (r.expired) rows.push(`<div class="cog-text-muted">${escapeAttr(combatText('COG.ZonePulse.Ended', { zone: r.itemName }))}</div>`);
   }
   if (!rows.length || typeof globalThis.ChatMessage?.create !== 'function') return null;

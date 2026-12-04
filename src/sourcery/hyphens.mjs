@@ -9,6 +9,7 @@
  *     compound and stays; a U+2011 glued to the end of a word is the typesetter's break and is joined.
  *   - the book's own vocabulary, for a plain hyphen at a line end (no item structure tells them apart): the joined word
  *     printed elsewhere means join, the hyphenated word printed elsewhere means keep.
+ * A hyphen after a digit is always kept (a number range wrapped over a line end is `2-4`, not `24`).
  * An em dash at a line end loses the space that followed it. A printed word is never altered: a join removes only the
  * hyphen and the line break, a kept hyphen stays.
  *
@@ -97,6 +98,8 @@ function decide(char, lone, head, tail, vocab) {
   if (char === EM) return 'dash';
   if (char === SOFT) return 'join';
   if (!head || !tail) return 'none';
+  // a digit before the hyphen: a number range or a numeral compound (`2-4`, `3-handed`), never a split word
+  if (/\p{N}$/u.test(head)) return 'keep';
   if (char === NB) return lone ? 'keep' : 'join';
   return decideBreak(head, tail, vocab);
 }

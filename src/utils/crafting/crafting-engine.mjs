@@ -17,14 +17,17 @@ import { ENCHANTMENT_ROW_ARRAYS } from '../loot/outcome-defaults.mjs';
 import { craftText } from './craft-text.mjs';
 import { getRowKind, kindOf } from '../row-kinds.mjs';
 import { getSizeInfo, sanitizeSizeId } from '../../data/sizes.mjs';
+import { bestSalvageCheck } from './salvage-check.mjs';
 import { unopposedDifficulty } from '../../data/rules/difficulty-rules.mjs';
-import { enchantmentFactor, getEnchantmentCategory } from '../../data/rules/crafting-rules.mjs';
+import { enchantmentFactor, getEnchantmentCategory, imbuedSpellPrice } from '../../data/rules/crafting-rules.mjs';
 import { upgradeKindsOf } from '../../data/rules/vehicle-rules.mjs';
 import { VEHICLE_TAGS } from '../../data/tag-vocabulary.mjs';
 import { CHECK_TAGS, CRAFT_TAGS, ITEM_STATE_TAGS, MATERIAL_UNSALVAGEABLE_TAG } from '../tag/tag-mechanics.mjs';
 import { firstScalar } from '../first-scalar.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
-import { MINUTES_PER_HOUR } from '../time/day-clock.mjs';
+import { MINUTES_PER_HOUR, SECONDS_PER_HOUR } from '../time/day-clock.mjs';
+import { actingRank, baseRankOf, isFloorRanked } from '../skill/rank-source.mjs';
+import { normalizeTiming, unitSeconds, TIME_UNITS } from '../time/timing.mjs';
 import { queryParts, isEmptyQuery, matchMaterials, planJunkSpend } from './craft-materials.mjs';
 
 /** The highest table tier. */
@@ -52,6 +55,9 @@ export function breakItemUpdate(itemState, { destroyed = false } = {}) {
   return update;
 }
 
+/** The ledger method of a weapon coat (a poison spread on a blade, core p. 227): not counted as an enchantment, not copied into a blueprint. */
+export const COAT_METHOD = 'coat';
+
 /** The row arrays an enchantment writes into (one list, defined in `outcome-defaults.mjs`). */
 export { ENCHANTMENT_ROW_ARRAYS };
 
@@ -60,12 +66,13 @@ export { ENCHANTMENT_ROW_ARRAYS };
  * stamp, plus one ledger entry. Pure; no confirm, no dialog. `applyEnchantment` and the Floor Simulator both use it.
  * @param {object} itemSystem the item's `system` (or a snapshot with the row arrays and `enchantments`)
  * @param {object} template a sanitised enchantment template
- * @param {{ id?: string, method?: string, ruleBreak?: boolean, asBreak?: boolean, tags?: string[], name?: string }} [opts] `asBreak` marks the
+ * @param {{ id?: string, method?: string, ruleBreak?: boolean, asBreak?: boolean, tags?: string[], name?: string, previousName?: string, expiresAt?: number }} [opts] `asBreak` marks the
  *   copied AS trigger rows; `tags` are added to `system.tags` when not already there (the new ones go in the ledger entry, so removing
- *   the enchantment removes them); a non-blank `name` renames the item
+ *   the enchantment removes them); a non-blank `name` renames the item (the entry's `renamedFrom` records `previousName`, or the new name when none is
+ *   given, when that differs from `previousName`; otherwise it stays blank); a finite `expiresAt` is the world time the entry ends (omitted: permanent)
  * @returns {{ id: string, update: object, entry: object, rows: object }} `rows` are the stamped rows by array
  */
-export function buildEnchantmentWrite(itemSystem, template, { id, method = 'craft', ruleBreak = false, asBreak = false, tags = [], name } = {}) {
+export function buildEnchantmentWrite(itemSystem, template, { id, method = 'craft', ruleBreak = false, asBreak = false, tags = [], name, previousName, expiresAt } = {}) {
   const ledgerId = id || globalThis.foundry?.utils?.randomID?.() || Math.random().toString(36).slice(2, 18);
   const keep = (v) => (Array.isArray(v) ? structuredClone(v) : []);
   const update = {};
@@ -87,8 +94,12 @@ export function buildEnchantmentWrite(itemSystem, template, { id, method = 'craf
   const have = Array.isArray(itemSystem?.tags) ? itemSystem.tags.filter((t) => typeof t === 'string') : [];
   const added = [...new Set((Array.isArray(tags) ? tags : []).filter((t) => typeof t === 'string').map((t) => t.trim()).filter(Boolean))].filter((t) => !have.includes(t));
   entry.tags = added;
+  if (Number.isFinite(expiresAt)) entry.expiresAt = expiresAt;
   if (added.length) update['system.tags'] = [...have, ...added];
-  if (typeof name === 'string' && name.trim()) update.name = name.trim();
+  const renamed = typeof name === 'string' ? name.trim() : '';
+  if (renamed) update.name = renamed;
+  const before = typeof previousName === 'string' ? previousName : '';
+  entry.renamedFrom = renamed && renamed !== before.trim() ? (before || renamed) : '';
   update['system.enchantments'] = [...keep(itemSystem?.enchantments), entry];
   return { id: ledgerId, update, entry, rows };
 }
@@ -335,11 +346,11 @@ export function effectiveTableBonus(tables, query, floor) {
 
 /**
  * A crafting check against its Difficulty: Table 47's outcome plus the margin and what follows from it.
- * @param {{ total: number, d20: number|null, dc: number }} params
+ * @param {{ total: number, d20: number|null, dc: number, naturals?: { failMax?: number, hitMin?: number }|null }} params
  * @returns {{ outcome: string, margin: number, success: boolean, itemBreaks: boolean }}
  */
-export function craftOutcome({ total, d20, dc } = {}) {
-  const outcome = evaluateRollOutcome({ total, d20Result: d20, targetDC: dc });
+export function craftOutcome({ total, d20, dc, naturals = null } = {}) {
+  const outcome = evaluateRollOutcome({ total, d20Result: d20, targetDC: dc, naturals });
   const margin = num(total) - num(dc);
   const success = isCraftSuccess(outcome);
   return { outcome, margin, success, itemBreaks: outcome === OUTCOME.CRITICAL_FAILURE };
@@ -440,7 +451,7 @@ function salvageTier(outcome, margin) {
  * or the `material.unsalvageable` tag) keeps nothing.
  * `steps` (a `salvage` craft row) moves the tier that many places toward all: none, half, all.
  * @param {{ outcome: string, margin?: number, materials: Array<object>, steps?: number }} params lines carry `needed` (or `quantity`)
- * @returns {Array<{ index: number, label: string, identifier: string, needed: number, kept: number, consumed: number }>}
+ * @returns {Array<{ index: number, label: string, identifier: string, needed: number, kept: number, consumed: number, salvageable: boolean }>}
  */
 export function evaluateSalvage({ outcome, margin = 0, materials, steps = 0 } = {}) {
   const order = ['none', 'half', 'all'];
@@ -451,7 +462,7 @@ export function evaluateSalvage({ outcome, margin = 0, materials, steps = 0 } = 
       || asArray(line?.tags).includes(MATERIAL_UNSALVAGEABLE_TAG);
     let kept = 0;
     if (!never) kept = tier === 'all' ? needed : tier === 'half' ? Math.floor(needed / 2) : 0;
-    return { index, label: String(line?.label ?? ''), identifier: String(line?.identifier ?? ''), needed, kept, consumed: needed - kept };
+    return { index, label: String(line?.label ?? ''), identifier: String(line?.identifier ?? ''), needed, kept, consumed: needed - kept, salvageable: !never };
   });
 }
 
@@ -503,13 +514,13 @@ export function propertyKeys(rowsByArray, property = '') {
 }
 
 /**
- * How many enchantments an item carries: its ledger entries plus every enabled row that has no `enchantment` stamp (a looted
+ * How many enchantments an item carries: its ledger entries (a weapon coat is not one) plus every enabled row that has no `enchantment` stamp (a looted
  * item with a skill grant and a damage row counts 2 with no authoring). Base properties are not rows, so they do not count.
  * @param {object} itemSystem `item.system`
  * @returns {number}
  */
 export function enchantmentCount(itemSystem) {
-  let count = asArray(itemSystem?.enchantments).length;
+  let count = asArray(itemSystem?.enchantments).filter((entry) => entry?.method !== COAT_METHOD).length;
   for (const array of ENCHANTMENT_ROW_ARRAYS) {
     for (const row of asArray(itemSystem?.[array])) {
       if (row?.disabled === true || text(row?.enchantment)) continue;
@@ -563,6 +574,30 @@ function skillOptions(skills, query) {
   return asArray(skills).filter((s) => matchesTagQuery(itemTags(s), query)).map(idOf);
 }
 
+/** The crawler's Skill among `optionIds` with the highest Rank by `rankOf` (acting Rank by default; the first on a tie), or null. */
+function bestOwnedSkill(skills, optionIds, rankOf = actingRank) {
+  let best = null;
+  let bestRank = -1;
+  for (const s of asArray(skills)) {
+    if (!optionIds.includes(idOf(s))) continue;
+    const rank = rankOf(s);
+    if (rank > bestRank) { best = s; bestRank = rank; }
+  }
+  return best;
+}
+
+/**
+ * The Rank the infusion count reads (core p. 194): the skill's derived Modified Rank (gear and penalties included, the soft
+ * cap below the Sixth Floor, a pet's Floor), and for a skill nothing derived (a stand-in) the Rank it would act at.
+ * Not `actingRank` alone: that takes the higher of derived and stored, which undoes a negative bonus.
+ */
+function infusionRankOf(skill) {
+  if (!skill) return 0;
+  const derived = skill?.system?.modifiedRank;
+  if (derived !== null && derived !== undefined && derived !== '') return num(derived);
+  return isFloorRanked(skill) ? baseRankOf(skill) : actingRank(skill);
+}
+
 /** The grant kinds whose `value` is a number a bonus-value row raises (the rest of the numbers come from the row-kind registry). */
 const RAISABLE_GRANT_KINDS = Object.freeze(['stat', 'skill', 'rank_bonus']);
 
@@ -605,6 +640,27 @@ export function raiseTemplateBonus(template, n) {
 }
 
 /**
+ * The first spell grant of an enchantment template whose cooldown is shorter than the book's price at the template's
+ * bonus level (core p. 228; the base bonus level is the Spell Rank). A cooldown the price cannot be compared with (no
+ * time unit, or scaled by something) is not checked. Null when every spell grant is priced at or above the price.
+ * @param {object} template
+ * @returns {{ rank: number, bonus: number, hours: number, price: number }|null}
+ */
+function underpricedSpell(template) {
+  const bonus = nonNeg(template?.bonusLevel);
+  for (const row of asArray(template?.rows?.grants)) {
+    if (row?.kind !== 'spell') continue;
+    const rank = Math.floor(nonNeg(row.rank));
+    const { value, unit, scaleBy } = normalizeTiming(row.cooldown);
+    if (!rank || !value || scaleBy || TIME_UNITS[unit]?.kind !== 'time') continue;
+    const hours = round6((value * unitSeconds(unit)) / SECONDS_PER_HOUR);
+    const price = imbuedSpellPrice({ rank, faster: Math.max(0, bonus - rank), slower: Math.max(0, rank - bonus) });
+    if (hours < price) return { rank, bonus, hours, price };
+  }
+  return null;
+}
+
+/**
  * Plan a craft without doing it: the steps with their Difficulty, hours, materials and table tier, and the warnings that
  * later steps turn into Rule Break confirms. Nothing is blocked here; a warning is information.
  *
@@ -613,7 +669,8 @@ export function raiseTemplateBonus(template, n) {
  * `space.linked`. `modifiers` may carry `timeMultiplier`, `batchMultiplier` and `maxBonus` (the highest bonus level the
  * skill may craft; null = no cap), the same for every step, and `resolve(step, index)`, a function that returns those three
  * for one step (the crafter's rows for the skill that rolls it, read after the step's table and mode are known; its
- * multipliers multiply the fixed ones, a fixed `maxBonus` wins over its cap). `clockHours` is the time left on the floor
+ * multipliers multiply the fixed ones, a fixed `maxBonus` wins over its cap; it also returns `skillRank` and `skillName`, the
+ * Rank and name of the Skill that rolls the step, judged against the blueprint's minimum). `clockHours` is the time left on the floor
  * clock (null = not checked).
  *
  * A `oneRoll` blueprint folds its enchantment steps into one step at the combined Difficulty. With `quantity` above 1 a
@@ -634,6 +691,8 @@ export function planCraft(input = {}) {
   const craftKind = craftProcessOf(input.blueprint);
   const mods = input.modifiers ?? {};
   const resolve = typeof mods.resolve === 'function' ? mods.resolve : null;
+  // A blueprint's minimum Skill Rank and table tier (whole numbers, 0 = none)
+  const minOf = (v) => Math.max(0, Math.floor(num(v)));
   const timeMultiplier = num(mods.timeMultiplier, 1);
   const batchMultiplier = num(mods.batchMultiplier, 1);
   /** Per step: how its hours follow from the multipliers (the plan fills `hours` in again once they are resolved). */
@@ -673,7 +732,9 @@ export function planCraft(input = {}) {
       materialLines: asArray(bp.materials),
       junkBase: (sizeJunk(bp.size) + nonNeg(bp.junk)) * quantity,
       skillQuery: blueprintSkills,
-      tables: bp.tables ?? null
+      tables: bp.tables ?? null,
+      minSkillRank: minOf(bp.minSkillRank),
+      minTableTier: minOf(bp.minTableTier)
     };
     hoursOf.set(base, (m) => round6(stepHours({ size: bp.size, timeMultiplier: m.timeMultiplier }) * unitHoursOf(m)));
     steps.push(base);
@@ -699,7 +760,10 @@ export function planCraft(input = {}) {
       materialLines: group.flatMap((t) => asArray(t.materials)),
       junkBase: 0,
       skillQuery: queryOr(first.skills, blueprintSkills),
-      tables: queryOr(first.tables, bp.tables)
+      tables: queryOr(first.tables, bp.tables),
+      // A template's own minimum always counts; with no Skills (or Tables) of its own it also needs the blueprint's
+      minSkillRank: Math.max(...group.map((t) => minOf(t.minSkillRank)), isEmptyQuery(first.skills) ? minOf(bp.minSkillRank) : 0),
+      minTableTier: Math.max(...group.map((t) => minOf(t.minTableTier)), isEmptyQuery(first.tables) ? minOf(bp.minTableTier) : 0)
     };
     hoursOf.set(step, (m) => inProcessTime(hoursFor(m)));
     return step;
@@ -709,7 +773,7 @@ export function planCraft(input = {}) {
 
   steps.forEach((step, index) => {
     step.skillOptions = skillOptions(crawler.skills, step.skillQuery);
-    const needsTable = step.kind === 'enchant' || !isEmptyQuery(step.tables);
+    const needsTable = step.kind === 'enchant' || !isEmptyQuery(step.tables) || step.minTableTier > 0;
     step.tableBonus = inSpace
       ? effectiveTableBonus(space.furniture ?? space.items, step.tables, floor)
       : { tier: 0, used: [], missing: needsTable ? queryParts(step.tables).all : [] };
@@ -717,6 +781,11 @@ export function planCraft(input = {}) {
 
     // The crafter's own limits and speed-ups for this step (S7), read once the table and the mode are known.
     const found = resolve ? (resolve(step, index) ?? {}) : {};
+    // The Rank that counts is the rolling Skill's when the caller knows it, else the best owned Skill the step accepts.
+    const resolved = found.skillRank !== null && found.skillRank !== undefined && Number.isFinite(Number(found.skillRank));
+    const best = resolved ? null : bestOwnedSkill(crawler.skills, step.skillOptions);
+    step.skillRank = resolved ? Number(found.skillRank) : (best ? actingRank(best) : 0);
+    step.skillName = text(found.skillName) || best?.name || '';
     const fixedCap = mods.maxBonus;
     const hasFixedCap = fixedCap !== null && fixedCap !== undefined && Number.isFinite(Number(fixedCap));
     const foundCap = found.maxBonus;
@@ -735,6 +804,9 @@ export function planCraft(input = {}) {
       batchAny: found.batchAny === true,
       unlocked: found.unlocked === true,
       salvageSteps: Math.max(0, Math.floor(num(found.salvageSteps, 0))),
+      salvageCheck: bestSalvageCheck(found.salvageChecks),
+      craftReroll: found.craftReroll ?? null,
+      salvageBlocked: found.salvageBlocked ? { salvageCheck: bestSalvageCheck(found.salvageBlocked.salvageChecks), craftReroll: found.salvageBlocked.craftReroll ?? null } : null,
       maxBonus: hasFixedCap ? Number(fixedCap) : (foundCap !== null && foundCap !== undefined && Number.isFinite(Number(foundCap)) ? Number(foundCap) : null)
     };
     step.hours = hoursOf.get(step)(step.modifiers);
@@ -746,7 +818,9 @@ export function planCraft(input = {}) {
   const totalHours = round6(steps.reduce((s, st) => s + st.hours, 0));
   const warnings = [];
   const notices = [];
-  const warn = (code, data, key = code) => warnings.push({ code, message: craftText(`COG.CraftWarn.${key}`, data), ruleBreak: true });
+  const warn = (code, data, key = code, extra = {}) => warnings.push({ code, message: craftText(`COG.CraftWarn.${key}`, data), ruleBreak: true, ...extra });
+  /** A shortfall warning over several steps: `lines` hold one text per step (`craft()` filters them), `list` the texts de-duplicated. */
+  const warnShort = (code, short) => warn(code, { list: [...new Set(short.map((l) => l.text))].join('; ') }, code, { steps: short.map((l) => l.step), lines: short });
   const enchantSteps = steps.filter((s) => s.kind === 'enchant');
   const tableSteps = steps.filter((s) => s.needsTable);
 
@@ -758,6 +832,18 @@ export function planCraft(input = {}) {
     if (bad.length) {
       const types = [...new Set(bad.flatMap((s) => s.tableBonus.missing))];
       warn('noTable', { types: types.join(', ') }, types.length ? 'noTable' : 'noTableAny');
+    }
+  }
+  if (inSpace) {
+    // The tier is the step's table quality before a `tableTier` row scales the bonus (the lowest of the tables used)
+    const tierOf = (s) => s.tableBonus.baseTier ?? s.tableBonus.tier;
+    const low = steps.map((s, step) => ({ s, step })).filter(({ s }) => s.needsTable && s.minTableTier > 0 && !s.tableBonus.missing.length
+      && s.tableBonus.used.length && tierOf(s) < s.minTableTier);
+    if (low.length) {
+      warnShort('tableTierLow', low.map(({ s, step }) => {
+        const lowest = s.tableBonus.used.reduce((a, t) => (t.tier < a.tier ? t : a));
+        return { step, text: craftText('COG.CraftWarn.tableTierLine', { need: s.minTableTier, tables: lowest.name, have: tierOf(s) }) };
+      }));
     }
   }
   if (enchantSteps.length && floor < ENCHANTING_FLOOR) warn('belowFourthFloor', { floor: ENCHANTING_FLOOR });
@@ -800,11 +886,21 @@ export function planCraft(input = {}) {
   const recipeTags = [...itemTags(input.blueprint ?? {})].filter((t) => t.startsWith(CRAFT_TAGS.recipePrefix));
   if (recipeTags.length && !steps.some((s) => s.modifiers.unlocked)) warn('recipeLocked', { list: recipeTags.map((t) => getTagDefinition(t)?.label || t).join(', ') });
 
+  const rankLow = steps.map((s, step) => ({ s, step })).filter(({ s }) => s.minSkillRank > 0 && s.skillRank < s.minSkillRank);
+  if (rankLow.length) {
+    warnShort('skillRankLow', rankLow.map(({ s, step }) => ({
+      step,
+      text: craftText('COG.CraftWarn.skillRankLine', { skill: s.skillName || craftText('COG.CraftWarn.TheSkill'), need: s.minSkillRank, have: s.skillRank })
+    })));
+  }
+
   const overCap = enchantSteps.filter((s) => s.modifiers.maxBonus !== null && s.bonusLevel > s.modifiers.maxBonus);
   if (overCap.length) {
     const cap = Math.min(...overCap.map((s) => s.modifiers.maxBonus));
     warn('overSkillCap', { cap });
   }
+  const cheap = templates.map(underpricedSpell).filter(Boolean);
+  if (cheap.length) warn('imbuePrice', { list: cheap.map((c) => craftText('COG.CraftWarn.imbuePriceLine', c)).join(' ') });
   const clock = input.clockHours;
   if (clock !== null && clock !== undefined && Number.isFinite(Number(clock)) && totalHours > Number(clock)) {
     warn('clockShort', { hours: totalHours, left: Number(clock) });
@@ -815,7 +911,7 @@ export function planCraft(input = {}) {
     notices.push({ code: 'table48', message: craftText('COG.CraftWarn.table48') });
   }
   if (craftKind === 'infusion' && target) {
-    const best = enchantSteps.reduce((top, s) => Math.max(top, ...asArray(crawler.skills).filter((k) => s.skillOptions.includes(idOf(k))).map((k) => num(k.system?.modifiedRank ?? k.system?.rank))), 0);
+    const best = enchantSteps.reduce((top, s) => Math.max(top, infusionRankOf(bestOwnedSkill(crawler.skills, s.skillOptions, infusionRankOf))), 0);
     const items = infusionItemsPerPotion(best);
     const held = Math.max(1, Math.floor(num(target.system?.quantity, 1)));
     if (held > items) warn('infusionQuantity', { quantity: held, items, rank: best });

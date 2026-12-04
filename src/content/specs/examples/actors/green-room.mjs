@@ -21,7 +21,7 @@ function embedded(identifier, rank) {
   return rest;
 }
 
-const stat = (value) => ({ value, mod: Math.floor(value / 3) + 1 });
+const stat = (value) => ({ value });
 
 export const SPECS = Object.freeze([
   {

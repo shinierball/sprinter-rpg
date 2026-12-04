@@ -5,8 +5,17 @@ import { findActorToken } from '../../utils/combat/interrupts.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { attackCardOf } from '../../utils/combat/card-flags.mjs';
 import { findEvadeFor } from '../../utils/attack/evade-link.mjs';
+import { sanitizeNaturals } from '../../documents/session/roll-outcomes.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
 import { mobAttackText, TARGET_VIA } from '../../utils/combat/declared-attacks.mjs';
+import { canEditCombatantActions } from '../../documents/combat/combatants.mjs';
+
+/** May this user press the button for this interrupter? The combatant's owner or the GM; with no combatant, the actor's owner. */
+function mayTriggerFor(combatant, interrupter, user = globalThis.game?.user) {
+  if (combatant) return canEditCombatantActions(combatant, user);
+  if (!user || user.isGM) return true;
+  return Boolean(interrupter?.testUserPermission?.(user, 'OWNER'));
+}
 
 /**
  * A Catcher takes an un-evaded hit (3.18): catching a declared attack the defender already avoided with an Evade is a
@@ -70,6 +79,7 @@ export async function handleTriggerInterrupt(event, button, message) {
       attackTotal: Number(attackTotalRaw),
       floor: Number(button.dataset.floor),
       d20Face: Number(button.dataset.d20) || null,
+      ...(button.dataset.critFailMax || button.dataset.critHitMin ? { naturals: sanitizeNaturals({ failMax: button.dataset.critFailMax, hitMin: button.dataset.critHitMin }) } : {}),
       // Every attack card, not only a mob's auto-hit: the interrupt's effect on this one attack is looked up by it.
       attackMessageId: typeof message?.id === 'string' && message.id ? message.id : null,
       ...autoHitContextOf(message)
@@ -81,6 +91,10 @@ export async function handleTriggerInterrupt(event, button, message) {
     ? Array.from(combat.combatants).find(c => c?.id === combatantId) ?? null
     : null;
   const interrupter = combatant?.actor ?? resolveActorByUuid(actorUuid);
+  if (!mayTriggerFor(combatant, interrupter)) {
+    ui.notifications?.warn?.('Sprinter RPG | Only the owner of this combatant, or the GM, can trigger its interrupt.');
+    return;
+  }
   if (!(await confirmCatchOfEvadedHit(interrupter, interruptId, attackContext))) return;
   // A card button the interrupter cannot afford (no Action left, not enough mana) asks for a Rule Break first.
   let unaffordable = false;

@@ -54,6 +54,8 @@ export function asTriggerField(fields) {
     ruleBreak: new fields.BooleanField({ initial: false }),
     // a ranked carrier's row (buff, skill, spell): the trigger fires only from this Rank of its carrier (0: always); inert on gear, attack items and templates
     minRank: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
+    // a debuff trigger: added to the landed debuff's round damage (core p. 227)
+    roundDamageBonus: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     enchantment: enchantmentRef(fields)
   });
 }
@@ -288,10 +290,11 @@ export function popularityTriggersField(fields) {
 /**
  * Moments an event trigger can fire on. `kill` is lethal damage applied by the actor, the moment kill Popularity uses.
  * `use` is a posted use card of a skill, attack or spell (`fireUseTriggers`). `levelUp` is each Level a crawler gains
- * (`gainLevels`); it has no limit. Later events join this list beside the engine
+ * (`gainLevels`); it has no limit. `checkOutcome` is offered on a check card whose current outcome matches the row's condition
+ * (`outcomeEffectOffers`); it has no limit, the card records that it landed. Later events join this list beside the engine
  * code that detects them.
  */
-export const TRIGGER_EVENTS = Object.freeze(['kill', 'use', 'levelUp']);
+export const TRIGGER_EVENTS = Object.freeze(['kill', 'use', 'levelUp', 'checkOutcome']);
 
 /** How often an event trigger may fire before it asks for a Rule Break: never limited, within one combat, within one floor. */
 const TRIGGER_ONCE_PER = Object.freeze(['', 'combat', 'floor']);
@@ -364,4 +367,50 @@ export function statSubstitutionsField(fields) {
     optional: new fields.BooleanField({ initial: false }),
     condition: tagQueryField(fields)
   }), { initial: [] });
+}
+
+/**
+ * Reaction rows: how a Mob or NPC regards a crawler. `reactor` says who reacts: `bearer` (the item's holder reacts to the other
+ * party) or `other` (other parties that match react to the holder); either way `condition` reads the other party as `subject.*`.
+ * `kind` names an entry in the `reactions` row-kind table (no `choices`: the registry validates, so a module may add kinds),
+ * `option` and `value` are what that kind reads. `lapse` `hostileFloor` marks a row that turns hostile for the rest of the Floor
+ * when the item comes off. `notoriety` is the least Notoriety the party reacted to must have (0 is anyone).
+ * @param {object} fields foundry.data.fields
+ */
+export function reactionsField(fields) {
+  return new fields.ArrayField(new fields.SchemaField({
+    label: new fields.StringField({ initial: '' }),
+    kind: new fields.StringField({ initial: 'attitude', blank: false }),
+    reactor: new fields.StringField({ initial: 'bearer', choices: ['bearer', 'other'] }),
+    option: new fields.StringField({ initial: '', blank: true }),
+    value: new fields.NumberField({ initial: 0, integer: true }),
+    lapse: new fields.StringField({ initial: '', blank: true, choices: ['', 'hostileFloor'] }),
+    notoriety: new fields.NumberField({ initial: 0, integer: true, min: 0 }),
+    condition: tagQueryField(fields),
+    disabled: new fields.BooleanField({ initial: false })
+  }), { initial: [] });
+}
+
+/**
+ * Trade row: a perk the merchant quote and the floor change read. `kind` is a `rowKinds.tradeModifiers` id: `discount`
+ * (percent off the buy lines), `saleBonus` (percent on the sell lines) or `interest` (percent of the gold held, paid at each
+ * new floor); `value` is the whole percent. `condition` is matched against an empty tag set (a row that names a tag never applies).
+ * @param {object} fields foundry.data.fields
+ */
+function tradeModifierField(fields) {
+  return new fields.SchemaField({
+    label: new fields.StringField({ initial: '' }),
+    kind: new fields.StringField({ initial: 'discount', blank: false }),
+    value: new fields.NumberField({ initial: 0, integer: true, min: 0 }),
+    disabled: new fields.BooleanField({ initial: false }),
+    condition: tagQueryField(fields)
+  });
+}
+
+/**
+ * Array of trade rows (gear, buffs, races and classes).
+ * @param {object} fields foundry.data.fields
+ */
+export function tradeModifiersField(fields) {
+  return new fields.ArrayField(tradeModifierField(fields), { initial: [] });
 }

@@ -28,11 +28,16 @@
         </div>
         <div class="cog-field-group flex-1">
           <span class="cog-field-label">Creature Type</span>
-          <input class="cog-field-input" name="system.details.creatureType" type="text" value="{{system.details.creatureType}}" placeholder="Beast" />
+          <select class="cog-field-input" name="system.details.creatureType">
+            <option value="">-- None / Unknown --</option>
+            {{#each creatureTypeOptions as |opt|}}
+              <option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>
+            {{/each}}
+          </select>
         </div>
         <div class="cog-field-group small">
           <span class="cog-field-label">Level</span>
-          <input class="cog-field-input" name="system.details.level" type="number" value="{{system.details.level}}" placeholder="1" />
+          <input class="cog-field-input" name="system.details.level" type="number" min="1" value="{{system.details.level}}" placeholder="1" />
         </div>
         <div class="cog-field-group flex-1">
           <span class="cog-field-label">Mount</span>
@@ -100,10 +105,6 @@
               <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
             {{/each}}
           </select>
-        </div>
-        <div class="cog-field-group flex-2">
-          <span class="cog-field-label">Special Trait / Attack</span>
-          <input class="cog-field-input" name="system.details.special" type="text" value="{{system.details.special}}" placeholder="Signature Trait..." />
         </div>
       </div>
       {{> "systems/sprinter-rpg/templates/actors/parts/pet-role.hbs"}}

@@ -1,0 +1,36 @@
+{{!-- The blueprint part's make block: the output, size, Difficulty and junk (item mode) or the target query (enchant mode). Included by blueprint.hbs. --}}
+{{#if blueprint.isItemMode}}
+  <div class="cog-field-group">
+    <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.Output"}}</span>
+    <div class="cog-blueprint-output cog-bg-surface" data-blueprint-output>
+      {{#if blueprint.output.has}}
+        <span class="cog-badge">{{blueprint.output.name}}</span>
+        {{#if blueprint.output.identifier}}<span class="cog-text-secondary">{{blueprint.output.identifier}}</span>{{/if}}
+        <a class="cog-text-accent" data-action="clearBlueprintOutput" data-tooltip="{{localize 'COG.CraftSheet.Blueprint.ClearOutput'}}"><i class="fa-solid fa-xmark"></i></a>
+      {{else}}
+        <span class="cog-text-secondary"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "COG.CraftSheet.Blueprint.DropOutput"}}</span>
+      {{/if}}
+    </div>
+  </div>
+  <div class="cog-field-row">
+    <div class="cog-field-group flex-1">
+      <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.Size"}}</span>
+      <select class="cog-field-input" name="system.blueprint.size">
+        {{#each blueprint.sizeOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+      </select>
+    </div>
+    <div class="cog-field-group flex-1">
+      <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.Dc"}}</span>
+      <input class="cog-field-input" type="number" min="0" step="1" name="system.blueprint.dc" value="{{blueprint.dc}}" placeholder="{{localize 'COG.CraftSheet.Blueprint.DcHint'}}" />
+    </div>
+    <div class="cog-field-group flex-1">
+      <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.Junk"}}</span>
+      <input class="cog-field-input" type="number" min="0" step="1" name="system.blueprint.junk" value="{{system.blueprint.junk}}" />
+    </div>
+  </div>
+{{else}}
+  <div class="cog-field-group">
+    <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.Target"}}</span>
+    {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=blueprint.target tagOptions=blueprint.tagOptions}}
+  </div>
+{{/if}}

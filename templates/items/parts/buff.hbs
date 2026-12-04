@@ -10,6 +10,20 @@
     <input class="cog-field-input" type="text" name="system.healingPerRound" value="{{system.healingPerRound}}" placeholder="1d4 / 1 bar" title="{{localize 'COG.Buff.Sheet.HealingPerRoundHint'}}" />
   </div>
   <div class="cog-field-group small">
+    <span class="cog-field-label">{{localize "COG.Buff.Sheet.ManaPerRound"}}</span>
+    <input class="cog-field-input" type="text" name="system.manaPerRound" value="{{system.manaPerRound}}" placeholder="2 / 1d4" title="{{localize 'COG.Buff.Sheet.ManaPerRoundHint'}}" />
+  </div>
+  <div class="cog-field-group small">
+    <span class="cog-field-label" title="{{localize 'COG.Buff.Sheet.HealingEveryHint'}}">{{localize "COG.Buff.Sheet.HealingEvery"}}</span>
+    <input class="cog-field-input" type="number" min="1" step="1" name="system.healingCadence.every" value="{{system.healingCadence.every}}" title="{{localize 'COG.Buff.Sheet.HealingEveryHint'}}" />
+  </div>
+  <div class="cog-field-group small">
+    <span class="cog-field-label" title="{{localize 'COG.Buff.Sheet.HealingFastAtStatHint'}}">{{localize "COG.Buff.Sheet.HealingFastAtStat"}}</span>
+    <select name="system.healingCadence.fastAtStat" class="cog-field-input" title="{{localize 'COG.Buff.Sheet.HealingFastAtStatHint'}}">
+      {{#each healingFastOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+    </select>
+  </div>
+  <div class="cog-field-group small">
     <span class="cog-field-label">{{localize "COG.Buff.Sheet.DamageType"}}</span>
     <select name="system.damageType" class="cog-field-input" title="{{localize 'COG.Buff.Sheet.DamageTypeHint'}}">
       <option value="">{{localize "COG.Buff.Sheet.DamageTypeAny"}}</option>
@@ -44,6 +58,44 @@
     <label style="display: flex; align-items: center; justify-content: center; height: 24px; cursor: pointer;">
       <input class="cog-checkbox-lg" type="checkbox" name="system.repeat.maxFromRank" {{#if system.repeat.maxFromRank}}checked{{/if}} title="{{localize 'COG.Buff.Sheet.RepeatMaxFromRankHint'}}" />
     </label>
+  </div>
+</div>
+
+{{!-- DEBUFF TIMERS: debuffs this buff's tags match end a set time after they land, from a Rank (Regeneration's upgrades) --}}
+<div class="cog-stat-block cog-debuff-timers" style="margin-bottom: 10px;">
+  <div class="cog-banner-header cog-bg-info-fill" style="font-size: 11px; padding: 3px 6px;">
+    <span><i class="fa-solid fa-hourglass-end"></i> {{localize "COG.Buff.Sheet.DebuffTimers"}}</span>
+  </div>
+  {{> "systems/sprinter-rpg/templates/shared/content-hint.hbs" key="COG.Buff.Sheet.DebuffTimersHint"}}
+  <div class="cog-bg-surface-alt" style="padding: 6px; border: 1px solid var(--cog-divider);">
+    {{#each debuffTimers.rows as |row|}}
+    <div class="cog-debuff-timer-row" style="margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--cog-divider);">
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize "COG.Buff.Sheet.DebuffTimerTags"}}</span>
+        {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=row.query tagOptions=../debuffTimers.tagOptions}}
+      </div>
+      <div class="cog-field-row" style="align-items: flex-end; gap: 8px; flex-wrap: wrap;">
+        <div class="cog-field-group small">
+          <span class="cog-field-label">{{localize "COG.Buff.Sheet.DebuffTimerValue"}}</span>
+          <input class="cog-field-input" type="number" min="0" step="any" name="{{row.valueName}}" value="{{row.value}}" style="font-size: 11px;" />
+        </div>
+        <div class="cog-field-group">
+          <span class="cog-field-label">{{localize "COG.Buff.Sheet.DebuffTimerUnit"}}</span>
+          <select class="cog-field-input" name="{{row.unitName}}" style="font-size: 11px;">
+            {{#each row.unitOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+          </select>
+        </div>
+        <div class="cog-field-group small">
+          <span class="cog-field-label">{{localize "COG.Buff.Sheet.DebuffTimerFromRank"}}</span>
+          <input class="cog-field-input" type="number" min="0" step="1" name="{{row.fromRankName}}" value="{{row.fromRank}}" style="font-size: 11px;" />
+        </div>
+        <a class="cog-text-accent" data-action="removeDebuffTimer" data-index="{{row.index}}" data-tooltip="{{localize 'COG.Buff.Sheet.DebuffTimerRemove'}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></a>
+      </div>
+    </div>
+    {{/each}}
+    <button type="button" class="cog-btn cog-bg-accent-strong-fill cog-text-on-fill" data-action="addDebuffTimer" style="font-size: 11px; padding: 3px 6px; border: 1px solid var(--cog-ink); border-radius: 3px; cursor: pointer;">
+      <i class="fa-solid fa-plus"></i> {{localize "COG.Buff.Sheet.DebuffTimerAdd"}}
+    </button>
   </div>
 </div>
 

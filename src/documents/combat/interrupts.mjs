@@ -5,8 +5,9 @@
 
 import { resolveInterception, renderInterceptionHtml, interruptCardHtml, findActorToken } from '../../utils/combat/interrupts.mjs';
 import { recordInterceptionOnDeclaration } from '../combat-declarations.mjs';
-import { findCombatant } from './combatants.mjs';
+import { findCombatant, combatantActor } from './combatants.mjs';
 import { spendActivationUses } from '../actor/buff-activation.mjs';
+import { gateUseInterrupt } from '../actor/cooldown-gate.mjs';
 import { COG_ACTION_TYPES, hasEvadeAction } from './action-ledger.mjs';
 import { withFlags } from '../../utils/flags.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
@@ -60,7 +61,7 @@ export async function triggerInterrupt(combat, combatantOrId, interruptOrId, opt
   const c = (combat.combatants || []).find(con => con.id === id);
   if (!c) throw new Error(`Combatant ${id} not found in this combat.`);
 
-  const actor = c.actor || (globalThis.game?.actors?.get ? globalThis.game.actors.get(c.actorId) : null);
+  const actor = combatantActor(c);
   if (!actor) throw new Error(`Actor for combatant ${c.name} not found.`);
 
   const targetRound = Number(options.round) || (combat.round || 1);
@@ -108,6 +109,10 @@ export async function triggerInterrupt(combat, combatantOrId, interruptOrId, opt
       }
     }
   }
+
+  // The cooldown of a use a grant row gives (`skill_use`): a spent one asks a Rule Break, declined spends nothing
+  const useGate = await gateUseInterrupt(actor, interrupt, options);
+  if (!useGate.proceed) return { success: false, declined: true, reason: 'cooldown' };
 
   // One Evade Action covers the round (9.17): a covered crawler pressing Evade again pays nothing.
   const isFree = Boolean(interrupt.isFree || interrupt.actionCost === 0 || (interrupt.id === 'evade' && hasEvadeAction(combat, c, targetRound)));

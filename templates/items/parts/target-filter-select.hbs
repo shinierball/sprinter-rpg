@@ -1,0 +1,6 @@
+{{!-- The Affects select of an area or aura block. Hash: base (the input name prefix, e.g. system.aura), options (value, label, selected). --}}
+<select class="cog-field-input" name="{{base}}.targetFilter" style="font-size: 11px;">
+  {{#each options}}
+  <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+  {{/each}}
+</select>

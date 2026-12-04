@@ -14,7 +14,7 @@ import { isSkillUnusable } from '../../utils/skill/animal-skills.mjs';
 import { getRequiredGrindingHours, getAdvancementTarget } from '../../data/rules/grinding-rules.mjs';
 import { catalogEntries } from '../../content/catalog-lookup.mjs';
 import { sortItems } from './context-items.mjs';
-import { cooldownBadge, grantedSpellCooldownBadge } from '../../utils/time/cooldown-badge.mjs';
+import { cooldownBadge, grantedCooldownBadge } from '../../utils/time/cooldown-badge.mjs';
 import { currentTimeContext } from '../../documents/actor/dungeon-time.mjs';
 import { isAttackSkill, skillGroupLabel, spellRole, spellRoleLabel } from '../../utils/tag/tag-mechanics.mjs';
 import { offersSpellAttack } from '../../utils/attack/spell-cast-link.mjs';
@@ -23,6 +23,7 @@ import { hasRuleFlag, RULE_FLAGS } from '../../utils/tag/tag-behaviour.mjs';
 import { checkTypeLabel, checkTypeOptions } from '../../data/rules/check-types.mjs';
 import { specialtyLabel } from '../../utils/skill/skill-specialty-options.mjs';
 import { buildSkillStandIn } from '../../utils/skill/skill-stand-in.mjs';
+import { skillUseStandIns } from '../../utils/skill/skill-use.mjs';
 import { rankGrantSources } from '../../utils/skill/rank-grant-sources.mjs';
 import { collectGearSkillBonuses, collectRankRaiseGrants, gearGrantKey, raiseRowsFor, raisedRank } from '../../models/actors/actor-derivation.mjs';
 import { sourceBadge } from '../../utils/content-source.mjs';
@@ -40,6 +41,7 @@ function asList(raw) {
 const SKILL_TEXT = {
   'COG.Skill.HighRankBadge': 'Acts as 15',
   'COG.Skill.HighRankTip': 'Rank {rank} is kept, and acts as 15 until the crawler reaches Floor {floor}.',
+  'COG.Skill.UseSuffix': 'use',
   'COG.Skill.TutorialUpgradeBadge': 'Upgrades: Floor 3',
   'COG.Skill.TutorialUpgradeTip': 'Rank {rank} counts for checks; its Rank 10 and 15 Upgrades start on Floor {floor}.'
 };
@@ -130,6 +132,26 @@ function grantedSkill(data, actor) {
   skill.damageFormulaWithStat = dmg.formulaWithStat;
   skill.isAttack = isAttackSkill(skill) || dmg.hasDamage;
   return skill;
+}
+
+/**
+ * The uses a `skill_use` grant row gives (the race's, the class's, worn gear's, an active buff's), one row of the Skills list
+ * per Skill used. Nothing is embedded, so a Skill the crawler owns is listed beside its own use.
+ * @returns {Map<string, object>} stand-ins by their synthetic id `granted-use-<identifier>`
+ */
+function grantedSkillUses(actor, context) {
+  const listed = new Map();
+  for (const stand of skillUseStandIns(actor, context.gear.filter((g) => g.system?.equipped))) {
+    // A label on the row names the use (`stand.name` already); else the Skill's name with the use suffix
+    if (!stand.hasRowLabel) stand.name = `${stand.name} (${skillText('COG.Skill.UseSuffix', {})})`;
+    stand.groupLabel = skillGroupLabel(stand);
+    const dmg = actor.getSkillDamageData(stand);
+    stand.hasDamage = dmg.hasDamage;
+    stand.damageFormulaWithStat = dmg.formulaWithStat;
+    stand.isAttack = isAttackSkill(stand) || dmg.hasDamage;
+    listed.set(stand.id, stand);
+  }
+  return listed;
 }
 
 /**
@@ -243,6 +265,10 @@ export function prepareSkillsAndSpells(context, actor) {
     grantedSkills.set(skill.id, skill);
     context.skills.push(skill);
   }
+  for (const use of grantedSkillUses(actor, context).values()) {
+    grantedSkills.set(use.id, use);
+    context.skills.push(use);
+  }
   context.skills.sort(sortItems);
 
   // Owned spell ranks come from the DataModel; only gear-granted spells are built here.
@@ -290,11 +316,12 @@ export function prepareSkillsAndSpells(context, actor) {
   const now = currentTimeContext(actor);
   for (const skill of context.skills) {
     if (!skill.isGranted) skill.cooldownBadge = cooldownBadge(actor, skill, now);
+    else if (skill.isSkillUse) skill.cooldownBadge = grantedCooldownBadge(actor, skill, now);
     skill.checkTypeLabel = checkTypeLabel(skill.system?.checkType);
     if (!skill.isGranted) skill.checkTypeOptions = checkTypeOptions(skill.system?.checkType);
   }
   for (const spell of context.spells) {
-    spell.cooldownBadge = spell.isGranted ? grantedSpellCooldownBadge(actor, spell, now) : cooldownBadge(actor, spell, now);
+    spell.cooldownBadge = spell.isGranted ? grantedCooldownBadge(actor, spell, now) : cooldownBadge(actor, spell, now);
   }
 
   return { grantedSkills, grantedSpells };

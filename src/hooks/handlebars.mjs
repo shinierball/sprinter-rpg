@@ -19,7 +19,11 @@ import { COGTagManager } from '../apps/tag-manager.mjs';
 import { COGAchievementManagerApp } from '../apps/achievement-manager.mjs';
 import { COGSkillManager } from '../apps/skill-manager.mjs';
 import { COGItemSetupApp } from '../apps/item-setup-app.mjs';
-import { COGWeaponBuilderApp } from '../apps/weapon-builder/weapon-builder-app.mjs';
+import { COGItemBuilderApp } from '../apps/item-builder/item-builder-app.mjs';
+import { COGRecipeApp } from '../apps/recipe-app/recipe-app.mjs';
+import { COGRecipeCreatorApp } from '../apps/recipe-app/recipe-creator-app.mjs';
+import { COGWorkbenchApp } from '../apps/workbench/workbench-app.mjs';
+import '../apps/workbench/kinds/index.mjs';
 import { COGSpellManager } from '../apps/spell-manager.mjs';
 import { COGItemManager } from '../apps/item-manager.mjs';
 import { COGDeityPicker } from '../apps/deity-picker.mjs';
@@ -27,12 +31,18 @@ import { COGPatronPicker } from '../apps/patron-picker.mjs';
 import { COGGrindApp } from '../apps/grind-app.mjs';
 import { COGCraftingApp } from '../apps/crafting-app.mjs';
 import { COGAwardLevelsApp } from '../apps/award-levels-app.mjs';
+import { COGTransformDialog } from '../apps/transform-quick-dialog.mjs';
+import { COGAttackSituationsApp } from '../apps/attack-situations-app.mjs';
+import { COGObstacleSearchApp } from '../apps/obstacle-search-app.mjs';
+import { COGObstaclesApp } from '../apps/obstacles-app.mjs';
 import { COGPopularityChecklistApp } from '../apps/popularity-checklist-app.mjs';
+import { COGMerchantApp } from '../apps/merchant-app.mjs';
 import { COGAuthorshipApp } from '../apps/authorship-dialog.mjs';
 import { COGItemFromWordsApp } from '../apps/item-from-words-app.mjs';
 import { COGDraftReviewApp } from '../apps/draft-review-app.mjs';
 import { COGThemeCleanupApp } from '../apps/theme-cleanup.mjs';
 import { COGSpacePricesApp } from '../apps/space-prices-app.mjs';
+import { COGItemPricesApp } from '../apps/item-prices-app.mjs';
 import { COGRapidBatchImportApp } from '../apps/rapid-batch-import.mjs';
 import { COGMercenaryGuildApp } from '../apps/mercenary-guild.mjs';
 import { COGCombatArchiveApp } from '../apps/combat-archive.mjs';
@@ -109,11 +119,23 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/actors/parts/tables/quick-spells-table.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/tables/skills-table.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/tables/inventory-table.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/tables/inventory-row.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/tables/item-history-table.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/tables/column-menu.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/tables/definition-row.hbs`,
   `${SYSTEM_PATH}/templates/shared/item-definition.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/advancement-check-button.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/page0-play.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/page0/round.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/page0/mount.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/page0/drive.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/page0/vehicle-difficulties.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/page0/crew.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/page0/incoming.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/page0/mob-difficulties.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/page0/declared.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/page0/spells.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/reactions-readout.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/page4-inventory.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/conditions.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/transformation-banner.hbs`,
@@ -121,12 +143,10 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/actors/parts/deity-block.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/patron-row.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/achievements.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/header.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/provenance-badges.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/attack.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/spell.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/container-contents.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/base-damage.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/gear.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/gold-value-input.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/basics.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/weapon.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/weapon-skills.hbs`,
@@ -139,24 +159,15 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/gear/stat-bonuses.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/skill-spell-grants.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/aura.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/gear/area.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/ability.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/persistent-effects.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/healing.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/notes.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/datalists.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/findings.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/buff.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/debuff.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/limb-modifiers.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/stat-grant-rows.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/transform.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/achievement.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/space-upgrade.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/skill.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/loot.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/traits.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/race.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/class.hbs`,
   `${SYSTEM_PATH}/templates/apps/add-event-dialog.hbs`,
   // Shared GM advancement controls (Session Hub, Grind app)
   `${SYSTEM_PATH}/templates/apps/partials/advancement-controls.hbs`,
@@ -172,25 +183,31 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/apps/partials/cooldown-badge.hbs`,
   `${SYSTEM_PATH}/templates/apps/attack-options.hbs`,
   `${SYSTEM_PATH}/templates/apps/item-setup/field.hbs`,
+  `${SYSTEM_PATH}/templates/apps/item-setup/kind-tiles.hbs`,
   `${SYSTEM_PATH}/templates/shared/attack-options-line.hbs`,
   // Combat tracker parts: its footer is a core template, so the class is not collected below.
   `${SYSTEM_PATH}/templates/apps/combat-tracker/header.hbs`,
   `${SYSTEM_PATH}/templates/apps/combat-tracker/tracker.hbs`,
   `${SYSTEM_PATH}/templates/shared/tag-pills.hbs`,
   `${SYSTEM_PATH}/templates/shared/requirement-badges.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/tags.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/interrupt.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/on-hit.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/ammunition.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/contest.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/rank-break-extras.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/ability/healing.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/ability/rank-breaks.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/ability/rank-break-card.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/ability/rank-break-card-body.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/ability/rank-break-item.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/ability/rank-break-list.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/ability/rank-damage-parts.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/area-shape.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/target-filter-select.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/absorb-element-select.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/tag-query-editor.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/modifier-rows.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/modifier-row.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/worth-readout.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-blank.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/skill-order-list.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/identity-rows.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/grant-rows.hbs`,
@@ -205,12 +222,15 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/pick-list.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/as-triggers.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/applied-buffs.hbs`,
-  `${SYSTEM_PATH}/templates/items/parts/blueprint.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/recipe-book.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/loot-box.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/trap.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/loot-box-rows.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/outcome-cure-filter.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/outcome-spell-damage.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/outcome-recharge-amount.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/outcome-buff-grant.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/outcome-coat-weapon.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/outcome-recharge-query.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/charges-recharge.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/reward-boxes.hbs`,
@@ -219,11 +239,18 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/enchantment-template.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/enchantment-templates.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/copy-blueprint.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/write-recipe.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/blueprint-run.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/blueprint-make.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/blueprint-needs.hbs`,
   // The Loot Box Showcase's prize card (its stage and summary parts share it)
   `${SYSTEM_PATH}/templates/apps/loot-box-show/prize.hbs`
 ]);
 
 /** Sheet classes whose PARTS declare their own templates (CONTRIBUTING §5: sheets register themselves). */
+// The Workbench's "Start from one like it" opens the item library in pick mode; the window cannot import the library (an import cycle), so it is wired here.
+COGWorkbenchApp.libraryOpener = (options) => new COGItemManager(options).render({ force: true });
+
 const SHEET_CLASSES = [COGCrawlerSheet, COGPetSheet, COGMercenarySheet, COGVehicleSheet, COGMobSheet, COGPersonalSpaceSheet, COGMarkerSheet, COGItemSheet];
 
 /**
@@ -231,11 +258,11 @@ const SHEET_CLASSES = [COGCrawlerSheet, COGPetSheet, COGMercenarySheet, COGVehic
  */
 export const TOOL_APP_CLASSES = [
   COGStashApp, COGBuffDebuffManager, COGTagManager, COGAchievementManagerApp, COGSkillManager,
-  COGSpellManager, COGItemManager, COGDeityPicker, COGPatronPicker, COGDeityGiftDialog, COGOfferingDialog, COGGrindApp, COGCraftingApp, COGAwardLevelsApp, COGRapidBatchImportApp, COGMercenaryGuildApp,
+  COGSpellManager, COGItemManager, COGDeityPicker, COGPatronPicker, COGDeityGiftDialog, COGOfferingDialog, COGGrindApp, COGCraftingApp, COGAwardLevelsApp, COGTransformDialog, COGAttackSituationsApp, COGObstacleSearchApp, COGObstaclesApp, COGRapidBatchImportApp, COGMercenaryGuildApp,
   COGCombatArchiveApp, COGCombatMetricsApp, COGSessionManagerApp, COGClassCreatorApp,
   COGRaceCreatorApp, COGCrawlerCreatorApp, COGMobCreatorV2App, COGPetCreatorApp, COGContestTrackerApp,
   COGFloorClockHUD, COGCrawlerClockHUD, COGEffectsPanel,
-  COGCrawlerHotbarHUD, COGCrawlerActionHUD, COGSourceryImporterApp, COGLootBoxShowApp, COGLootBoxEditorApp, COGAuthorshipApp, COGThemeCleanupApp, COGSpacePricesApp, COGItemFromWordsApp, COGDraftReviewApp, COGItemSetupApp, COGWeaponBuilderApp, COGPopularityChecklistApp, COGItemDefinitionApp
+  COGCrawlerHotbarHUD, COGCrawlerActionHUD, COGSourceryImporterApp, COGLootBoxShowApp, COGLootBoxEditorApp, COGAuthorshipApp, COGThemeCleanupApp, COGSpacePricesApp, COGItemPricesApp, COGItemFromWordsApp, COGDraftReviewApp, COGItemSetupApp, COGItemBuilderApp, COGRecipeApp, COGRecipeCreatorApp, COGPopularityChecklistApp, COGItemDefinitionApp, COGMerchantApp, COGWorkbenchApp
 ];
 
 export function preloadTemplates() {

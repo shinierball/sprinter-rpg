@@ -25,6 +25,57 @@ export const COG_OUTCOME_CONFIG = Object.freeze({
   pending:          { label: 'Pending DC',       badge: 'PENDING DC', class: 'outcome-pending', color: 'var(--cog-neutral-fill)' }
 });
 
+/** The d20 faces that are a Natural 1 and a Natural 20. */
+export const NATURAL_ONE = 1;
+export const NATURAL_TWENTY = 20;
+
+/** The default Critical Fail / Critical Hit range: a Natural 1 fails, a Natural 20 hits. */
+const DEFAULT_NATURALS = Object.freeze({ failMax: NATURAL_ONE, hitMin: NATURAL_TWENTY });
+
+function wholeNumber(raw) {
+  const v = firstScalar(raw, null);
+  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
+  const n = Number(v);
+  return Number.isInteger(n) ? n : null;
+}
+
+/**
+ * A Critical Fail / Critical Hit range read defensively: faces 1..failMax fail (1-19), hitMin..20 hit (2-20, a smaller one is unusable); where the two
+ * overlap the Critical Fail keeps the shared faces (hitMin becomes failMax + 1). Anything unusable is the default.
+ * @param {{ failMax?: unknown, hitMin?: unknown }|null} raw
+ * @returns {{ failMax: number, hitMin: number }}
+ */
+export function sanitizeNaturals(raw) {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_NATURALS };
+  const f = wholeNumber(raw.failMax);
+  const h = wholeNumber(raw.hitMin);
+  const failMax = f === null ? NATURAL_ONE : Math.min(NATURAL_TWENTY - 1, Math.max(NATURAL_ONE, f));
+  // A hit face below 2 would leave no face for a Natural 1: unusable, so the default
+  let hitMin = h === null || h <= NATURAL_ONE ? NATURAL_TWENTY : Math.min(NATURAL_TWENTY, h);
+  if (failMax >= hitMin) hitMin = failMax + 1;
+  return { failMax, hitMin };
+}
+
+/** Is this range the default (a Natural 1 fails, a Natural 20 hits)? */
+export function isDefaultNaturals(naturals) {
+  const n = sanitizeNaturals(naturals);
+  return n.failMax === DEFAULT_NATURALS.failMax && n.hitMin === DEFAULT_NATURALS.hitMin;
+}
+
+/** Is this kept d20 face a Critical Fail under the range (default: a Natural 1)? A null face is neither. */
+export function isCriticalFailFace(d20, naturals = DEFAULT_NATURALS) {
+  const face = typeof d20 === 'number' ? d20 : (d20 === null || d20 === undefined || d20 === '' ? NaN : Number(d20));
+  if (!Number.isInteger(face)) return false;
+  return face >= NATURAL_ONE && face <= sanitizeNaturals(naturals).failMax;
+}
+
+/** Is this kept d20 face a Critical Hit under the range (default: a Natural 20)? A null face is neither. */
+export function isCriticalHitFace(d20, naturals = DEFAULT_NATURALS) {
+  const face = typeof d20 === 'number' ? d20 : (d20 === null || d20 === undefined || d20 === '' ? NaN : Number(d20));
+  if (!Number.isInteger(face)) return false;
+  return face >= sanitizeNaturals(naturals).hitMin && face <= NATURAL_TWENTY;
+}
+
 /**
  * Evaluates a d20 roll against a Target Number (DC / AC) according to Sprinter RPG rules:
  * - Critical Failure: d20 shows 1
@@ -39,12 +90,13 @@ export const COG_OUTCOME_CONFIG = Object.freeze({
  * @param {number} params.total - Evaluated total roll including modifiers
  * @param {number|null} [params.d20Result=null] - Natural result of the d20 die
  * @param {number|null} [params.targetDC=null] - Target DC / AC
+ * @param {{ failMax?: number, hitMin?: number }|null} [params.naturals=null] - the roll's Critical Fail / Hit range (null: 1 and 20)
  * @returns {string} One of COG_ROLL_OUTCOMES
  */
-export function evaluateRollOutcome({ total, d20Result = null, targetDC = null } = {}) {
-  const d20 = Number(d20Result);
-  if (d20 === 1) return COG_ROLL_OUTCOMES.CRITICAL_FAILURE;
-  if (d20 === 20) return COG_ROLL_OUTCOMES.CRITICAL_SUCCESS;
+export function evaluateRollOutcome({ total, d20Result = null, targetDC = null, naturals = null } = {}) {
+  const d20 = d20Result === null || d20Result === undefined ? NaN : Number(d20Result);
+  if (isCriticalFailFace(d20, naturals)) return COG_ROLL_OUTCOMES.CRITICAL_FAILURE;
+  if (isCriticalHitFace(d20, naturals)) return COG_ROLL_OUTCOMES.CRITICAL_SUCCESS;
 
   if (targetDC === null || targetDC === undefined || targetDC === '' || isNaN(Number(targetDC))) {
     return COG_ROLL_OUTCOMES.PENDING;
@@ -67,12 +119,26 @@ export function evaluateRollOutcome({ total, d20Result = null, targetDC = null }
  * @param {number} total attack total including modifiers
  * @param {number|null} dc the target's Difficulty (Evade)
  * @param {number|null} [d20] natural die face, when known
+ * @param {{ failMax?: number, hitMin?: number }|null} [naturals=null] the roll's Critical Fail / Hit range
  * @returns {boolean}
  */
-export function attackHits(total, dc, d20 = null) {
-  if (d20 === 1) return false;
-  if (d20 === 20) return true;
+export function attackHits(total, dc, d20 = null, naturals = null) {
+  if (isCriticalFailFace(d20, naturals)) return false;
+  if (isCriticalHitFace(d20, naturals)) return true;
   return total >= dc;
+}
+
+/**
+ * Did an attack roll fumble: its kept first die shows a Critical Fail face (a Natural 1 unless the roll's range is wider)?
+ * A roll with no recorded dice is judged on its total.
+ * @param {Roll|object} roll
+ * @param {{ failMax?: number, hitMin?: number }|null} [naturals=null]
+ * @returns {boolean}
+ */
+export function isFumbleRoll(roll, naturals = null) {
+  const results = roll?.dice?.[0]?.results ?? roll?.terms?.[0]?.results;
+  if (!results) return isCriticalFailFace(roll?.total, naturals);
+  return results.some((r) => (r.active ?? true) && isCriticalFailFace(r.result, naturals));
 }
 
 /**
@@ -130,6 +196,17 @@ export function d20ExpressionOf(roll) {
 
 const FAIL_DEGREES = [COG_ROLL_OUTCOMES.CRITICAL_FAILURE, COG_ROLL_OUTCOMES.MAJOR_FAILURE, COG_ROLL_OUTCOMES.FAILURE];
 const DEGREE_LADDER = [...FAIL_DEGREES, COG_ROLL_OUTCOMES.NEAR_MISS, COG_ROLL_OUTCOMES.SUCCESS, COG_ROLL_OUTCOMES.AMAZING_SUCCESS, COG_ROLL_OUTCOMES.CRITICAL_SUCCESS];
+
+/**
+ * Where a degree sits on the ladder from Critical Failure (0) to Critical Success (6); -1 for an id that is not a degree
+ * (`pending` included). Compares two degrees, for a settle that applies only what a better degree adds.
+ * @param {string} outcome a COG_ROLL_OUTCOMES id
+ * @returns {number}
+ */
+export function degreeRank(outcome) {
+  const raw = firstScalar(outcome);
+  return DEGREE_LADDER.indexOf(typeof raw === 'string' ? raw.trim() : '');
+}
 
 /**
  * Shift a check degree by a number of steps (the book's "reduce the level of a Fail by 1"). Upward from a Fail

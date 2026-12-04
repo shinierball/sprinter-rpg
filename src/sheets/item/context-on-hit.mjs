@@ -15,13 +15,22 @@ const knownOr = (value, allowed, fallback) => (allowed.includes(value) ? value :
 
 /**
  * The On Hit rider picker (3.48-4b): one pick list over the three debuff lists, plus the Evade degree, the slot
- * threshold and a mode select per list.
+ * threshold and a mode select per list, and the Critical Hit and kill lists with the kill list's mode select.
  */
 export function buildOnHitDebuffPicker(block, availableDebuffs) {
   const entries = identifierEntries(availableDebuffs);
   const evade = block.evadeFail ?? {};
   const slot = block.slotLoss ?? {};
   const degree = knownOr(evade.degree, EVADE_FAIL_DEGREES, 'major_fail');
+  const lists = [
+    { list: 'onHitDebuffs', badge: 'HIT', stored: block.debuffs, entries, groupLabel: loc('COG.OnHitRiders.GroupHit'), customLabel: loc('COG.OnHitRiders.ButtonHit') },
+    { list: 'evadeFailDebuffs', badge: 'EVADE', stored: evade.debuffs, entries, groupLabel: loc(`COG.OnHitRiders.GroupEvade${DEGREE_KEYS[degree]}`), customLabel: loc('COG.OnHitRiders.ButtonEvade') },
+    { list: 'slotLossDebuffs', badge: 'SLOT', stored: slot.debuffs, entries, groupLabel: loc('COG.OnHitRiders.GroupSlotLoss'), customLabel: loc('COG.OnHitRiders.ButtonSlot') }
+  ];
+  lists.push(
+    { list: 'critDebuffs', badge: 'CRIT', stored: block.crit?.debuffs, entries, groupLabel: loc('COG.OnHitRiders.GroupCrit'), customLabel: loc('COG.OnHitRiders.ButtonCrit') },
+    { list: 'lethalDebuffs', badge: 'KILL', stored: block.lethal?.debuffs, entries, groupLabel: loc('COG.OnHitRiders.GroupLethal'), customLabel: loc('COG.OnHitRiders.ButtonLethal') }
+  );
   return {
     picker: buildPickList({
       label: loc('COG.OnHitRiders.Label'),
@@ -29,17 +38,14 @@ export function buildOnHitDebuffPicker(block, availableDebuffs) {
       emptyText: loc('COG.OnHitRiders.Empty'),
       choose: loc('COG.OnHitRiders.Choose'),
       placeholder: loc('COG.OnHitRiders.Placeholder'),
-      lists: [
-        { list: 'onHitDebuffs', badge: 'HIT', stored: block.debuffs, entries, groupLabel: loc('COG.OnHitRiders.GroupHit'), customLabel: loc('COG.OnHitRiders.ButtonHit') },
-        { list: 'evadeFailDebuffs', badge: 'EVADE', stored: evade.debuffs, entries, groupLabel: loc(`COG.OnHitRiders.GroupEvade${DEGREE_KEYS[degree]}`), customLabel: loc('COG.OnHitRiders.ButtonEvade') },
-        { list: 'slotLossDebuffs', badge: 'SLOT', stored: slot.debuffs, entries, groupLabel: loc('COG.OnHitRiders.GroupSlotLoss'), customLabel: loc('COG.OnHitRiders.ButtonSlot') }
-      ]
+      lists
     }),
     degreeOptions: options(EVADE_FAIL_DEGREES, (d) => `COG.OnHitRiders.Degree${DEGREE_KEYS[d]}`, degree),
     minSlotsLost: Math.max(1, Number(slot.minSlotsLost) || 1),
     hitModeOptions: modeOptions(knownOr(block.debuffMode, ON_HIT_MODES, 'all')),
     evadeModeOptions: modeOptions(knownOr(evade.mode, ON_HIT_MODES, 'all')),
-    slotModeOptions: modeOptions(knownOr(slot.mode, ON_HIT_MODES, 'all'))
+    slotModeOptions: modeOptions(knownOr(slot.mode, ON_HIT_MODES, 'all')),
+    lethalModeOptions: modeOptions(knownOr(block.lethal?.mode, ON_HIT_MODES, 'all'))
   };
 }
 

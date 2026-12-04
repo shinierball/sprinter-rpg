@@ -17,7 +17,7 @@ import { evaluateRows } from '../../utils/roll/damage-modifiers.mjs';
 import { applyRowKind, getRowKind, kindOf } from '../../utils/row-kinds.mjs';
 import { TRIGGER_EVENTS } from '../../models/fields/modifier-fields.mjs';
 import { extendContext, buildRollContext } from '../../utils/roll/roll-context.mjs';
-import { COG_ROLL_OUTCOMES, extractD20Result } from '../session/roll-outcomes.mjs';
+import { COG_ROLL_OUTCOMES, extractD20Result, isCriticalFailFace, isCriticalHitFace } from '../session/roll-outcomes.mjs';
 import { OUTCOME_TAGS } from '../../data/tag-vocabulary.mjs';
 import { applyCondition } from './actor-conditions.mjs';
 import { landBuff, gatherBuffRecipients, buffStackState, stackCapText } from './item-buffs.mjs';
@@ -28,10 +28,10 @@ import { buffCardText } from '../../utils/card/buff-card-text.mjs';
 import { actingRank } from '../../utils/skill/rank-source.mjs';
 import { addAiFavor } from '../../chat/actions/ai-favor-tally.mjs';
 import { TRIGGER_USAGE_FLAG, usesSoFar, withUses } from '../../utils/floor/trigger-usage.mjs';
-import { readFlag, withFlags, writeFlag } from '../../utils/flags.mjs';
+import { readFlag, flagPath, withFlags, writeFlag } from '../../utils/flags.mjs';
 import { registerRelayAction, requestRelay } from '../../utils/gm-relay.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
-import { confirmRuleBreak } from '../../utils/rule-break.mjs';
+import { confirmRuleBreak, markRuleBreak } from '../../utils/rule-break.mjs';
 import { ruleBreakBadgeHtml, ruleBreakMessageData } from '../../utils/rule-break-visibility.mjs';
 import { ownerAndGmIds } from '../../utils/owner-recipients.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
@@ -41,11 +41,18 @@ import { findDamageUndoRecord, markDamageUndoTriggersFired } from '../../utils/d
 import { currentTokens, killApplicationPayable, killContextOf, readApplication } from './actor-popularity.mjs';
 import { skillStandIn } from '../../utils/skill/skill-stand-in.mjs';
 import { AFTER_KILL_CHECK_FLAG } from '../../chat/actions/after-kill-check.mjs';
+import { rowSourceLabel, sourceLabel } from '../../utils/effects/row-source-label.mjs';
 
 const FIRE_EVENT_TRIGGERS = 'fireEventTriggers';
 
 /** The event of a Level gained, fired once per Level by `fireLevelUpTriggers`. */
 const LEVEL_UP_EVENT = 'levelUp';
+
+/** The event of a check card's outcome, offered on the card (`outcomeEffectOffers`), never fired by itself. */
+const CHECK_OUTCOME_EVENT = 'checkOutcome';
+
+/** The check-card flag that records which `checkOutcome` rows landed: `{ '<row key>': { outcome, debuff } }`. */
+const OUTCOME_EFFECTS_FLAG = 'outcomeEffects';
 
 /** The flag a chat card of a firing carries. */
 const CARD_FLAG = 'eventTriggerCard';
@@ -89,10 +96,10 @@ function matchEventTriggers(actor, event, context, tokens, record = readFlag(act
     if (row.event !== event) continue;
     const def = getRowKind('eventTriggers', kindOf('eventTriggers', row));
     const effects = [];
-    applyRowKind('eventTriggers', def, 'fire', effects, row, { actor, source, context, key, label: row.label || source.name || 'Trigger' });
+    applyRowKind('eventTriggers', def, 'fire', effects, row, { actor, source, context, key, label: rowSourceLabel(row, source) || 'Trigger' });
     for (const effect of effects) {
       // a Level gained has no limit (the book gives none): the row's `oncePer` is ignored for it
-      if (event === LEVEL_UP_EVENT) effect.oncePer = '';
+      if (event === LEVEL_UP_EVENT || event === CHECK_OUTCOME_EVENT) effect.oncePer = '';
       const used = effect.oncePer ? usesSoFar(record, tokens, effect.oncePer, effect.key) : 0;
       if (effect.oncePer && used >= effect.limit) out.spent.push({ ...effect, used });
       else out.fire.push(effect);
@@ -121,7 +128,7 @@ function buffEffectPlan(actor, effect) {
   const data = buffCopyData(effect.ref);
   const rank = ['skill', 'spell'].includes(source?.type) ? actingRank(source) : 0;
   if (rank > 0) data.system = { ...data.system, rank };
-  let copy = withFlags(data, { appliedBy: { messageId: '', sourceUuid: effect.sourceUuid, sourceName: source?.name ?? effect.label, casterUuid: actor.uuid ?? '' } });
+  let copy = withFlags(data, { appliedBy: { messageId: '', sourceUuid: effect.sourceUuid, sourceName: sourceLabel(source, effect.label), casterUuid: actor.uuid ?? '' } });
   copy = copyWithItemDuration(actor, source, effect, rank) ?? copy;
   const { recipients } = gatherBuffRecipients(actor, source, { row: { target: effect.target, range: effect.range } }, { rank: rank || 1, buffData: copy });
   return { entry, copy, recipients };
@@ -318,6 +325,20 @@ async function confirmStackCaps(actor, effects, options) {
 }
 
 /**
+ * The stack-cap question for a buff row offered on a check card, asked of the clicking user before anything is written
+ * (the GM's relay cannot ask). Reuses the use path's `confirmStackCaps`.
+ * @param {Actor} roller the actor the buff would land on
+ * @param {{ kind?: string, effect?: object }} offer one of `outcomeEffectOffers`
+ * @param {object} [options] go to the Rule Break confirm
+ * @returns {Promise<{ atCap: boolean, confirmed: boolean }>} `atCap` false: no question was needed
+ */
+export async function askOutcomeBuffCap(roller, offer, options = {}) {
+  if (offer?.kind !== 'buff' || !offer.effect || buffsAtCap(roller, offer.effect).length === 0) return { atCap: false, confirmed: false };
+  const keys = await confirmStackCaps(roller, [offer.effect], options);
+  return { atCap: true, confirmed: keys.length > 0 };
+}
+
+/**
  * Fire an event on an actor: apply what matches, confirm what is past its limit, record uses, post one card.
  * @param {Actor} actor
  * @param {string} event one of `TRIGGER_EVENTS`
@@ -374,12 +395,12 @@ export async function fireEventTriggers(actor, event, { context = null, combatId
  * The context of a use: the use's own roll context (or one built from the item when nothing was rolled), plus the outcome
  * tags a kept d20 decides alone (a 1: `outcome.critical_failure`; a 20: `outcome.critical_success`). Anything that needs a
  * Difficulty is not known at the use. Pure.
- * @param {{ actor: Actor, item: Item, context?: object|null, d20?: number|null }} use
+ * @param {{ actor: Actor, item: Item, context?: object|null, d20?: number|null, naturals?: object|null }} use
  * @returns {object} a RollContext
  */
-function useEventContext({ actor, item, context = null, d20 = null }) {
+function useEventContext({ actor, item, context = null, d20 = null, naturals = null }) {
   const base = context?.tags ? context : buildRollContext({ actor, phase: 'check', item });
-  const outcome = d20 === 1 ? COG_ROLL_OUTCOMES.CRITICAL_FAILURE : (d20 === 20 ? COG_ROLL_OUTCOMES.CRITICAL_SUCCESS : null);
+  const outcome = isCriticalFailFace(d20, naturals) ? COG_ROLL_OUTCOMES.CRITICAL_FAILURE : (isCriticalHitFace(d20, naturals) ? COG_ROLL_OUTCOMES.CRITICAL_SUCCESS : null);
   return outcome ? extendContext(base, { tags: [OUTCOME_TAGS[outcome]] }) : base;
 }
 
@@ -387,13 +408,70 @@ function useEventContext({ actor, item, context = null, d20 = null }) {
  * Fire the `use` rows of the user for one posted use card (a skill's check or card, an attack's hit roll, a spell's cast).
  * @param {Actor} actor the user
  * @param {Item} item the skill, attack item or spell used
- * @param {{ context?: object|null, roll?: Roll|null, options?: object }} [use] `roll` is the use's d20 roll, when it rolled one
+ * @param {{ context?: object|null, roll?: Roll|null, options?: object, naturals?: object|null }} [use] `roll` is the use's d20 roll, when it rolled one; `naturals` its Critical Fail / Hit range
  * @returns {Promise<{ fired: Array<object> }>}
  */
-export async function fireUseTriggers(actor, item, { context = null, roll = null, options = {} } = {}) {
+export async function fireUseTriggers(actor, item, { context = null, roll = null, options = {}, naturals = null } = {}) {
   if (!actor || !item) return { fired: [] };
-  const live = useEventContext({ actor, item, context, d20: roll ? extractD20Result(roll) : null });
+  const live = useEventContext({ actor, item, context, d20: roll ? extractD20Result(roll) : null, naturals });
   return fireEventTriggers(actor, 'use', { context: live, options });
+}
+
+/** A row key as a flag key: the keys of a flag are paths, so a dot in a name-derived key cannot stay. */
+const outcomeKey = (rowKey) => String(rowKey).replaceAll('.', '_');
+
+/**
+ * The `checkOutcome` rows a check card shows now. The roller's rows are matched against the card's context with its current
+ * outcome tag (a `debuff` or `buff` row; its `oncePer` does not apply, the card is the limit). Each has its row key, its debuff or buff and the
+ * name of it, whether the card records it as landed (`applied`) the outcome it landed on (`appliedAt`) and whether it landed as a Rule Break (`ruleBreak`). A row that landed
+ * and no longer matches (a reroll or a shift moved the outcome) stays listed with `stale: true`.
+ * @param {{ message: object, roller: object|null, outcome: string|null, context: object|null }} info `checkCardInfo`'s
+ * @returns {Array<{ rowKey: string, label: string, debuff: string, debuffName: string, applied: boolean, appliedAt: string, ruleBreak: boolean, stale: boolean }>}
+ */
+export function outcomeEffectOffers(info) {
+  if (!info?.roller || !info.context || !info.outcome) return [];
+  const landed = readFlag(info.message, OUTCOME_EFFECTS_FLAG);
+  const record = landed && typeof landed === 'object' ? landed : {};
+  const { fire } = matchEventTriggers(info.roller, CHECK_OUTCOME_EVENT, info.context, null, {});
+  const kinds = ['debuff', 'buff'];
+  const offers = fire.filter((e) => kinds.includes(e.type)).map((e) => {
+    const done = record[outcomeKey(e.key)];
+    const base = { rowKey: e.key, label: e.label, kind: e.type, debuff: '', buff: '', applied: Boolean(done), appliedAt: done?.outcome ?? '', ruleBreak: done?.ruleBreak === true, stale: false };
+    return e.type === 'buff' ? { ...base, buff: e.ref, effect: e } : { ...base, debuff: e.ref };
+  });
+  const shown = new Set(offers.map((o) => outcomeKey(o.rowKey)));
+  for (const [key, done] of Object.entries(record)) {
+    if (shown.has(key) || !done) continue;
+    const base = { rowKey: key, label: '', applied: true, appliedAt: String(done.outcome ?? ''), ruleBreak: done.ruleBreak === true, stale: true };
+    if (typeof done.debuff === 'string') offers.push({ ...base, kind: 'debuff', debuff: done.debuff, buff: '' });
+    else if (typeof done.buff === 'string') offers.push({ ...base, kind: 'buff', debuff: '', buff: done.buff });
+  }
+  return offers.map((o) => ({ ...o, debuffName: o.kind === 'buff' ? '' : findConditionEntry('debuffs', o.debuff)?.name ?? o.debuff, buffName: o.kind === 'buff' ? findConditionEntry('buffs', o.buff)?.name ?? o.buff : '' }));
+}
+
+/**
+ * Land one offered row on the roller and return the card update that records it. A debuff goes through
+ * `applyCondition` (immunity and the repeat rule hold); a buff through the same landing a use card's `buff` row takes
+ * (`applyBuffEffect`: reach, immunity and the stack cap hold). A null means nothing landed and nothing is recorded.
+ * @param {{ message: object, roller: object, outcome: string|null }} info `checkCardInfo`'s
+ * @param {{ rowKey: string, label: string, kind?: string, debuff: string, buff?: string, effect?: object }} offer one of `outcomeEffectOffers`
+ * @param {object} [options] passed to `applyCondition`, except `capConfirmed: true` (a buff row's cap was confirmed) and `ruleBreak: true` (the row had already landed and the roller
+ *   confirmed landing it again): the landed debuff and the card's record of the row are stamped as a Rule Break
+ * @returns {Promise<object|null>} the update for the check card, or null when the effect did not land
+ */
+export async function landOutcomeEffect(info, offer, { ruleBreak = false, capConfirmed = false, ...options } = {}) {
+  const at = `${flagPath(OUTCOME_EFFECTS_FLAG)}.${outcomeKey(offer.rowKey)}`;
+  const stamp = ruleBreak ? { ruleBreak: true } : {};
+  if (offer.kind === 'buff') {
+    // a stack at its cap lands one more only when the clicking user confirmed the cap (`askOutcomeBuffCap`); it lands as a Rule Break
+    const res = await applyBuffEffect(info.roller, { ...offer.effect, ...(capConfirmed ? { capConfirmed: true } : {}) }, { ...options, interactive: false });
+    if (res.blocked) return null;
+    return { [at]: { outcome: info.outcome ?? '', buff: offer.buff, ...(ruleBreak || capConfirmed ? { ruleBreak: true } : {}) } };
+  }
+  const landed = await applyCondition(info.roller, offer.debuff, { ...options, source: offer.label });
+  if (!landed) return null;
+  if (ruleBreak) await markRuleBreak(landed);
+  return { [at]: { outcome: info.outcome ?? '', debuff: offer.debuff, ...stamp } };
 }
 
 /**

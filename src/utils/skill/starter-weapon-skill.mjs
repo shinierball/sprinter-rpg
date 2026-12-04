@@ -10,7 +10,7 @@ function upgradeRankBreaks(upgrades) {
   const breaks = {};
   for (const { rank, dice } of Array.isArray(upgrades) ? upgrades : []) {
     if (![5, 10, 15, 20].includes(rank) || !dice) continue;
-    breaks[`rank${rank}`] = { damageDice: dice };
+    breaks[`rank${rank}`] = { rank, damageDice: dice };
   }
   return breaks;
 }

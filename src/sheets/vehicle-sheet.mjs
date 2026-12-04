@@ -16,10 +16,19 @@ import { COGBuffDebuffManager } from '../apps/buff-manager.mjs';
 import { prepareItemLists, prepareItemSummaries, sortItems } from './crawler/context-items.mjs';
 import { healthSegments } from './crawler/context-core.mjs';
 import { itemActions } from './crawler/actions-items.mjs';
+import { slotActions } from './crawler/actions-slots.mjs';
+import { transformationActions } from './crawler/actions-transformation.mjs';
+import { storyActions } from './crawler/actions-story.mjs';
+import { PageZeroHostMixin } from './page-zero/page-zero-host.mjs';
+import { pageZeroActions } from './page-zero/actions.mjs';
+import { preparePageZero, PAGE_ZERO_PART_ID } from './page-zero/context.mjs';
 import { dropCreateData, isOwnedBy } from './crawler/drop.mjs';
 import { driveContext } from './vehicle/drive-context.mjs';
 import { isMountedWeapon } from '../documents/actor/vehicle-weapons.mjs';
 import { driveActions } from './vehicle/drive-actions.mjs';
+import { TAG_ACTIONS } from './item/actions-tags.mjs';
+import { buildQueryView } from './item/context-query.mjs';
+import { tagPickerOptions } from './item/row-host.mjs';
 
 const DIR = `${SYSTEM_PATH}/templates/actors/vehicle`;
 const PARTS_PATH = `${SYSTEM_PATH}/templates/actors/parts`;
@@ -87,30 +96,58 @@ async function vehicleExplode() {
   await explodeVehicleNow(this.actor);
 }
 
+/** Open or close the full Operating Skills editor under its chip line (a sheet-local view state, not stored). */
+async function vehicleToggleOperateSkills() {
+  this._operateSkillsOpen = !this._operateSkillsOpen;
+  await this.render();
+}
+
 /** The item actions a vehicle's upgrade and Buff lists use; the rest of the crawler's item actions have no control here. */
 const ITEM_ACTION_NAMES = ['createItem', 'editItem', 'deleteItem', 'useItem', 'toggleGearEquipped', 'openGearPicker', 'openBuffPicker', 'openDebuffPicker'];
 const vehicleItemActions = Object.fromEntries(ITEM_ACTION_NAMES.map((name) => [name, itemActions[name]]));
+
+/** The operating-Skills query editor's controls: the item sheet's tag-query handlers, run against this vehicle actor. */
+const queryTagAction = (name) => async function vehicleQueryTag(event, target) {
+  await TAG_ACTIONS[name].call({ isEditable: this.isEditable, item: this.actor }, event, target);
+};
+
+/**
+ * The shared Effects tab's controls beyond the item actions above (Use, End, Pause, hide and ask, the affliction controls,
+ * the external Buff slot assign): the crawler sheet's own handlers, which only read `this.actor` and the row.
+ */
+const EFFECTS_ACTIONS = {
+  ...Object.fromEntries(['useBuffActivation', 'endBuffActivation', 'toggleDebuffPaused', 'escapeDebuff', 'toggleDebuffMask', 'askDiagnosis'].map((name) => [name, itemActions[name]])),
+  ...transformationActions,
+  assignBuffSlot: slotActions.assignBuffSlot
+};
 
 /**
  * Dedicated sheet for Mounts and Vehicles (3.44g). Not a crawler sheet: a vehicle has no stats, mana, Evade, limbs or
  * hotlist. Parts: identity (header), health (10 slots of `size` HP), then tabs for the drive panel, the crew roster, the
  * upgrades (installed gear) and the Buffs and Debuffs on the vehicle.
  */
-export class COGVehicleSheet extends COGActorSheetV2 {
+export class COGVehicleSheet extends PageZeroHostMixin(COGActorSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ['actor', 'vehicle', 'mount-vehicle'],
     position: { width: 820, height: 760 },
     window: { title: 'COG.VehicleSheet' },
     actions: {
       ...vehicleItemActions,
+      ...EFFECTS_ACTIONS,
       ...driveActions((sheet) => sheet.actor),
+      pageZeroHpBar: pageZeroActions.pageZeroHpBar,
+      openCompanion: storyActions.openCompanion,
       vehicleOpenOwner,
       vehicleUnlinkOwner,
       vehicleCrew,
       vehicleCrewRole,
       vehicleOverride,
+      vehicleToggleOperateSkills,
       vehicleClearResult,
-      vehicleExplode
+      vehicleExplode,
+      addQueryTag: queryTagAction('addQueryTag'),
+      removeQueryTag: queryTagAction('removeQueryTag'),
+      createSituationTag: queryTagAction('createSituationTag')
     }
   };
 
@@ -256,6 +293,14 @@ export class COGVehicleSheet extends COGActorSheetV2 {
 
     // Drive panel
     context.drive = driveContext(actor);
+    // The Skills that drive it, when not the kind's own (`operateSkills`; empty = the kind's)
+    context.operateSkillsQuery = buildQueryView(actor.system.operateSkills, 'system.operateSkills');
+    // One chip line plus an Edit control that reveals the full editor
+    context.operateSkillsChips = {
+      open: this._operateSkillsOpen === true,
+      chips: context.operateSkillsQuery.buckets.flatMap((b) => b.tags.map((t) => ({ ...t, bucketLabel: b.label })))
+    };
+    context.tagOptions = tagPickerOptions();
 
     // Upgrades and Effects
     prepareItemLists(context, actor);
@@ -271,6 +316,7 @@ export class COGVehicleSheet extends COGActorSheetV2 {
     }
     context.upgradeGroups = upgradeGroupsOf(context.gear);
     context.upgradeCount = context.gear.length;
+    if (context.tabs?.[PAGE_ZERO_PART_ID]) preparePageZero(context, actor, this);
     return context;
   }
 }

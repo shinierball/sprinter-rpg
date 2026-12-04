@@ -1,3 +1,5 @@
+import './migrate-sponsor-text-fields.mjs';
+import './migrate-drop-ability-mod.mjs';
 import { TOP_TEN_PLACES } from '../../data/rules/top-ten.mjs';
 import { getStatCaps } from '../../utils/character/stat-caps.mjs';
 import { percentStatMode } from '../../utils/character/stat-percent.mjs';
@@ -6,17 +8,19 @@ import { getCOGStatModifier } from '../../documents/actor/actor-constants.mjs';
 import { calculateItemHandsRequired } from '../../utils/gear/wielding.mjs';
 import { collectActorTags } from '../../documents/active-tags.mjs';
 import {
-  collectGearBonuses, statBonuses, collectBuffBonuses, collectStaticDefense, collectDebuffEffects, resolvePersistentDebuffs, collectTagBonusGrants, collectRankRaiseGrants,
-  collectGearSkillBonuses, gearGrantKey, animalSkillsLockedFor, deriveSkillRanks, deriveSpellRanks, isUnsetScore, resolveBaseScore, mergeFloored
+  collectGearBonuses, statBonuses, collectBuffBonuses, collectStaticDefense, collectDebuffEffects, resolvePersistentDebuffs, skillRankRows,
+  collectGearSkillBonuses, gearGrantKey, animalSkillsLockedFor, deriveSkillRanks, deriveSpellRanks, deriveAttackLocks, isUnsetScore, resolveBaseScore, mergeFloored
 } from './actor-derivation.mjs';
 import { debuffInForce } from '../../utils/effects/debuff-force.mjs';
 import { suppressionQueries } from '../../utils/effects/debuff-suppresses.mjs';
 import { flooredScore } from '../../utils/character/transform-rules.mjs';
 import { getActiveModifierSources } from '../../utils/roll/damage-modifiers.mjs';
 import { gearOfflineState, workingGear, offlineGear } from '../../utils/effects/gear-suppression.mjs';
+import { grantedSkillSources } from '../../utils/skill/skill-stand-in.mjs';
 import { buildRollContext } from '../../utils/roll/roll-context.mjs';
 import { collectSenses } from '../../utils/character/senses.mjs';
 import { resolveStatSubstitution } from '../../utils/roll/narrow-modifiers.mjs';
+import { shapeLocked } from '../../utils/skill/form-locks.mjs';
 import { transformationOfItem, formSkillInForce } from '../../utils/character/overlay-state.mjs';
 import { highRankActive } from '../../utils/skill/rank-limits.mjs';
 import { overlayContext, applyOverlayToAttributes } from './transform-overlay.mjs';
@@ -44,8 +48,7 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
     const fields = globalThis.foundry.data.fields;
     const defineAbility = () => new fields.SchemaField({
       value: new fields.NumberField({ required: true, integer: true, initial: initialValue }),
-      unenhanced: new fields.NumberField({ integer: true, nullable: true, initial: null }),
-      mod: new fields.NumberField({ required: true, integer: true, initial: getCOGStatModifier(initialValue) })
+      unenhanced: new fields.NumberField({ integer: true, nullable: true, initial: null })
     });
 
     return new fields.SchemaField({
@@ -158,15 +161,13 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
         pct: new fields.NumberField({ initial: 0, integer: true })
       }),
       popularity: new fields.NumberField({ initial: 0, integer: true }),
+      /** House rule: set by the GM; no automatic effect; a row may require a minimum. */
+      notoriety: new fields.NumberField({ initial: 0, integer: true, min: 0 }),
       /** The place on the Top Ten (core p. 282), set by the GM on the Story tab; null = not listed. */
       topTen: new fields.NumberField({ integer: true, min: 1, max: TOP_TEN_PLACES, nullable: true, initial: null }),
       pastTrauma: new fields.StringField({ initial: '' }),
       looseEnds: new fields.StringField({ initial: '' }),
-      regrets: new fields.StringField({ initial: '' }),
-      // Free-text placeholders until sponsors are designed
-      sponsor1: new fields.StringField({ initial: '' }),
-      sponsor2: new fields.StringField({ initial: '' }),
-      sponsor3: new fields.StringField({ initial: '' })
+      regrets: new fields.StringField({ initial: '' })
     };
   }
 
@@ -290,6 +291,10 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
     const buffs = collectBuffBonuses(activeBuffs);
 
     // Typed defenseModifiers rows: equipped gear, and every other source (buffs, debuffs, skills, race, class)
+    // The Skills held only through a grant, before any reader of the sources (the static rows below)
+    this.grantedSkillSources = grantedSkillSources(actor, { grantGear: workingGear(actor, equippedGear, 'grantedAbilities'), rankGear });
+    // Owned Skills and spells take this prepare's Rank before any reader of their rows (a Rank-gated static row)
+    this.prepareDerivedItemRanks({ items, equippedGear, rankGear, activeBuffs });
     const modifierSources = getActiveModifierSources(actor);
     if (this.attributes) this.attributes.senses = collectSenses(actor, modifierSources);
     const gearDefense = collectStaticDefense(modifierSources.filter(s => s.type === 'gear'), derivedContext);
@@ -356,6 +361,7 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
           ability.buffBonus += floored - ability.value;
           ability.value = floored;
         }
+        // Derived only: the modifier is never stored (Table 20 of the enhanced score)
         ability.mod = getCOGStatModifier(ability.value);
       }
     }
@@ -512,10 +518,12 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
         if (others.has(key)) gearSkillBonuses.set(key, others.get(key)); else gearSkillBonuses.delete(key);
       }
     }
-    const tagGrants = collectTagBonusGrants({ equippedGear: rankGear, activeBuffs, items });
-    const rankRaises = collectRankRaiseGrants({ sources: [...rankGear, ...activeBuffs], items });
+    const { tagGrants, rankRaises } = skillRankRows({ gear: rankGear, activeBuffs, items });
     const opts = { abilities: this.abilities, gearSkillBonuses, tagGrants, rankRaises, ranksFollowFloor: this.ranksFollowFloor === true };
-    deriveSkillRanks(items.filter(i => i.type === 'skill'), { ...opts, formLocked: (item) => !formSkillInForce(items, item), animalSkillsLocked: animalSkillsLockedFor(this.tagSet, items), skillSuppressions: suppressionQueries(items, 'skills', { paused: this.gearOffline.active }), highRankActive: highRankActive(this.actor) });
-    deriveSpellRanks(items.filter(i => i.type === 'spell'), { ...opts, highRankActive: highRankActive(this.actor) });
+    // A lock per form: an item whose `usableWhile` does not match the bearer's tags is unusable (reason 'shape')
+    const shapeLock = (item) => shapeLocked(item, this.tagSet);
+    deriveSkillRanks(items.filter(i => i.type === 'skill'), { ...opts, shapeLocked: shapeLock, formLocked: (item) => !formSkillInForce(items, item), animalSkillsLocked: animalSkillsLockedFor(this.tagSet, items), skillSuppressions: suppressionQueries(items, 'skills', { paused: this.gearOffline.active }), highRankActive: highRankActive(this.actor) });
+    deriveSpellRanks(items.filter(i => i.type === 'spell'), { ...opts, shapeLocked: shapeLock, highRankActive: highRankActive(this.actor) });
+    deriveAttackLocks(items.filter(i => i.type === 'attack'), shapeLock);
   }
 }

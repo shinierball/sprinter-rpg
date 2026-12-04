@@ -31,6 +31,7 @@ import { ADVANCEMENT_ROUTES } from '../../utils/skill/advancement-routes.mjs';
 import { roomOf, tablesIn, confirmRoomFor, studioProblems, confirmStudioFor } from './space-room.mjs';
 import { spaceGroupFurniture } from './space-group.mjs';
 import { isGmOnlyItem, isBoxTemplate, refuseGmOnlyItem, refuseStashedBox } from './gm-only-items.mjs';
+import { contentsOf, itemTreeData } from '../../utils/gear/containers.mjs';
 
 /** The `restBuff` flag of the buff a rest in a personal space applies; found by this flag, never by name. */
 const REST_BUFF_FLAG = 'restBuff';
@@ -69,18 +70,31 @@ const STASH_REFUSALS = {
 /** Stash moves for one space run one at a time (create-then-delete must not interleave); the item is read inside. */
 const runStashMove = (space, fn) => runKeyed(`stash:${space?.uuid ?? space?.id}`, fn);
 
-/** Move one item from the crawler into the space vault. Runs where the caller can write both documents. */
+/**
+ * What one stash move carries: the item and, (12.36, D6), everything it holds at any depth (`tree`);
+ * the creation data of the copies (`records()`: fresh ids and nesting kept, created with `createOptions`; else the one item
+ * without its id).
+ */
+function stashPlan(item) {
+  const tree = [item, ...contentsOf(item, { deep: true })];
+  const records = () => itemTreeData(item, { newId: () => globalThis.foundry.utils.randomID() });
+  return { tree, records, createOptions: [{ keepId: true }] };
+}
+
+/** Move one item (a container with everything inside it) from the crawler into the space vault. Runs where the caller can write both documents. */
 async function performDeposit(crawler, space, itemId, { ruleBreak = false, performer = globalThis.game?.user } = {}) {
   const item = crawler.items?.get(itemId);
   if (!item) return { ok: false, reason: 'missing' };
   if (item.system?.equipped) return { ok: false, reason: 'equipped' };
-  if (isBoxTemplate(item)) return { ok: false, reason: 'box' };
-  if (performer && !performer.isGM && isGmOnlyItem(item)) return { ok: false, reason: 'gm-only' };
+  const { tree, records, createOptions } = stashPlan(item);
+  if (tree.some(isBoxTemplate)) return { ok: false, reason: 'box' };
+  if (performer && !performer.isGM && tree.some(isGmOnlyItem)) return { ok: false, reason: 'gm-only' };
 
   const stashItems = getPersonalSpaceStashItems(crawler, space);
   const maxCapacity = space.system?.effectiveStashCapacity ?? space.system?.stashCapacity ?? 100;
   // A space upgrade (a table, a studio) is installed, not stashed: it takes no stash slot
-  const over = item.type !== 'space_upgrade' && stashItems.length >= maxCapacity;
+  // A container takes a slot for every item it holds, and one Rule Break covers the lot
+  const over = item.type !== 'space_upgrade' && stashItems.length + tree.length > maxCapacity;
   if (over && !ruleBreak) return { ok: false, reason: 'full' };
   // A table past the group's room is a Rule Break too (the caller asks through `confirmRoomFor`).
   const overRoom = tablesIn([item]) > roomOf(space).left;
@@ -90,13 +104,11 @@ async function performDeposit(crawler, space, itemId, { ruleBreak = false, perfo
   const overStudio = found.tooSmall || found.duplicates.length > 0;
   if (overStudio && !ruleBreak) return { ok: false, reason: 'noStudio' };
 
-  const itemData = item.toObject ? item.toObject() : structuredClone(item);
-  delete itemData._id;
-  delete itemData.id;
-  if (over || overRoom || overStudio) itemData.flags = withRuleBreak(itemData).flags;
+  const data = records();
+  if (over || overRoom || overStudio) data[0].flags = withRuleBreak(data[0]).flags;
 
-  await space.createEmbeddedDocuments('Item', [itemData]);
-  await crawler.deleteEmbeddedDocuments('Item', [item.id]);
+  await space.createEmbeddedDocuments('Item', data, ...createOptions);
+  await crawler.deleteEmbeddedDocuments('Item', tree.map((member) => member.id));
   return { ok: true, ruleBreak: over || overRoom || overStudio };
 }
 
@@ -104,15 +116,12 @@ async function performDeposit(crawler, space, itemId, { ruleBreak = false, perfo
 async function performWithdraw(crawler, space, itemId, { performer = globalThis.game?.user } = {}) {
   const item = space.items?.get(itemId);
   if (!item) return { ok: false, reason: 'missing' };
-  if (isBoxTemplate(item)) return { ok: false, reason: 'box' };
-  if (performer && !performer.isGM && isGmOnlyItem(item)) return { ok: false, reason: 'gm-only' };
+  const { tree, records, createOptions } = stashPlan(item);
+  if (tree.some(isBoxTemplate)) return { ok: false, reason: 'box' };
+  if (performer && !performer.isGM && tree.some(isGmOnlyItem)) return { ok: false, reason: 'gm-only' };
 
-  const itemData = item.toObject ? item.toObject() : structuredClone(item);
-  delete itemData._id;
-  delete itemData.id;
-
-  await crawler.createEmbeddedDocuments('Item', [itemData]);
-  await space.deleteEmbeddedDocuments('Item', [item.id]);
+  await crawler.createEmbeddedDocuments('Item', records(), ...createOptions);
+  await space.deleteEmbeddedDocuments('Item', tree.map((member) => member.id));
   return { ok: true };
 }
 
@@ -182,7 +191,8 @@ registerRelayAction(RELAY_ACTION_SPACE_STASH, {
     if (!space || crawler?.type !== 'crawler' || !spaceLinksCrawler(space, crawler)) return false;
     if (requester.isGM === true) return true;
     const itemId = String(payload?.itemId ?? '');
-    if (isGmOnlyItem(payload?.mode === 'withdraw' ? space.items?.get(itemId) : crawler.items?.get(itemId))) return false;
+    const moving = payload?.mode === 'withdraw' ? space.items?.get(itemId) : crawler.items?.get(itemId);
+    if (moving && stashPlan(moving).tree.some(isGmOnlyItem)) return false;
     return userOwnsActor(crawler, requester);
   },
   apply: async (payload) => {

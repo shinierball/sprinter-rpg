@@ -14,6 +14,7 @@ import { restoreFromPoop } from './theme-restore.mjs';
 import { slotReferencesTo } from '../utils/ui/slot-references.mjs';
 import { RACE_CLASS_TYPES } from '../utils/document-types.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { gmWhisper } from '../utils/owner-recipients.mjs';
 
 /** World setting: the off-content list the GM has already been shown. */
 export const THEME_CLEANUP_SEEN_SETTING = 'themeCleanupSeen';
@@ -229,7 +230,7 @@ export async function postCleanupSummary(counts) {
   if (replaced) lines.push(t('COG.ThemeCleanup.SummaryReplaced', { count: replaced, owners, types: typeCountsText(byType) }));
   if (deleted) lines.push(t('COG.ThemeCleanup.SummaryDeleted', { count: deleted }));
   if (restored) lines.push(t('COG.ThemeCleanup.SummaryRestored', { count: restored }));
-  const whisper = globalThis.ChatMessage?.getWhisperRecipients?.('GM')?.map((u) => u.id);
+  const whisper = gmWhisper();
   return globalThis.ChatMessage.create(withFlags({
     speaker: { alias: t('COG.ThemeCleanup.Title') },
     content: `<div class="cog-theme-cleanup-card"><h3>${escapeAttr(t('COG.ThemeCleanup.Title'))}</h3><ul>${lines.map((l) => `<li>${escapeAttr(l)}</li>`).join('')}</ul></div>`,

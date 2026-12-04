@@ -12,7 +12,7 @@ import { isChecked } from '../../utils/roll/roll-context.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { MAX_PARTY_PARTICIPANTS } from '../../data/rules/party-check-rules.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
-import { foeEntryFor, askOpposed, setCheckDifficulty } from './check-difficulty.mjs';
+import { foeEntryFor, presetFoeEntryFor, askOpposed, setCheckDifficulty } from './check-difficulty.mjs';
 import { readPartyCheck, findPartyMessage, updatePartyCheck, postPartyCheckCard, difficultySpecOf, partyText } from '../party-check-card.mjs';
 
 const notify = (level, text) => globalThis.ui?.notifications?.[level]?.(`Sprinter RPG | ${text}`);
@@ -109,7 +109,10 @@ export async function openPartyCheckDialog() {
   let spec = null;
   if (choice.mode === 'unopposed') spec = { mode: 'unopposed' };
   else if (choice.mode === 'typed') spec = { mode: 'typed', value: choice.value };
-  else if (choice.mode === 'opposed' && foe) spec = { mode: 'opposed', stat: skill.stat, foe: foeEntryFor(foe, skill.stat, null) };
+  else if (choice.mode === 'opposed' && foe) {
+    const preset = presetFoeEntryFor(foe, { skillIdentifier: skill.identifier }, skill.stat, null);
+    spec = { mode: 'opposed', stat: preset.stat, foe: preset.entry };
+  }
   return startPartyCheck({ skill, actors, spec });
 }
 

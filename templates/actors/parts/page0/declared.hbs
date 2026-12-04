@@ -1,0 +1,12 @@
+{{!-- Page 0, mob: what it declared this round and how each target stands. Read-only; Step 3 is the tracker's. --}}
+<section class="cog-p0-sec cog-p0-inc cog-p0-declared" aria-label="Declared">
+<div class="cog-p0-sechead"><span>{{pageZero.declared.title}}</span></div>
+{{#each pageZero.declared.rows as |row|}}
+<div class="cog-p0-standing cog-p0-incoming-row" data-declaration-id="{{row.declarationId}}">
+  <span class="cog-p0-rule">{{row.itemName}}{{#if row.resolved}} <small>{{../pageZero.declared.resolvedLabel}}</small>{{/if}}</span>
+  {{#each row.targets as |target|}}
+  <span class="cog-target-status status-{{target.status}}" data-tooltip-text="{{target.name}}{{#if target.viaLabel}} · {{target.viaLabel}}{{/if}}">{{target.name}}: {{target.statusLabel}}</span>
+  {{/each}}
+</div>
+{{/each}}
+</section>

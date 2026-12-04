@@ -6,6 +6,12 @@
         <span>{{crawlerName}} • ACTIONS</span>
       </div>
       <div class="cog-action-hud-controls">
+        {{#if incoming.rows.length}}<span class="cog-incoming-badge" title="{{incomingText.title}}">{{incoming.rows.length}}</span>{{/if}}
+        {{#if incoming.evadeAll.offered}}
+        <button type="button" data-action="evadeAllIncoming" class="cog-action-hud-toggle cog-evade-all" title="{{incoming.evadeAll.label}}">
+          <i class="fa-solid fa-person-running"></i> {{incoming.evadeAll.label}}
+        </button>
+        {{/if}}
         {{#if cameraArm}}
         <button type="button" data-action="cycleCameras" class="cog-action-hud-toggle cog-camera-arm {{#if cameraArm.active}}is-armed{{/if}}" title="{{cameraArm.title}}">
           <i class="fa-solid fa-video"></i>{{#if cameraArm.active}} {{cameraArm.label}}{{/if}}
@@ -21,7 +27,42 @@
     </div>
 
     {{#unless isCollapsed}}
+    {{#if inForce}}
+    <div class="cog-in-force" data-tooltip-text="{{inForce.tooltip}}">
+      <span class="cog-in-force-heading">{{inForce.heading}}</span>
+      {{#each inForce.rows as |row|}}<span class="cog-in-force-chip side-{{row.side}}">{{row.label}}</span>{{/each}}
+    </div>
+    {{/if}}
     <div class="cog-action-hud-content">
+      {{!-- INCOMING SECTION: the declared attacks aimed at this crawler --}}
+      {{#if incoming.rows.length}}
+      <div class="cog-action-hud-section cog-incoming-section">
+        <div class="cog-action-section-header">
+          <span class="cog-action-section-title"><i class="fa-solid fa-bullseye"></i> {{incomingText.title}}{{#if incoming.evadeCovered}} • {{incomingText.covered}}{{/if}}</span>
+        </div>
+        <div class="cog-action-list">
+          {{#each incoming.rows as |row|}}
+            <div class="cog-action-item cog-incoming-row" data-declaration-id="{{row.declarationId}}">
+              <div class="cog-action-item-details">
+                <span class="cog-action-item-name" data-tooltip-text="{{row.attackerName}}: {{row.itemName}}">{{row.attackerName}}: {{row.itemName}}</span>
+                <span class="cog-action-item-sub">{{row.dcLabel}}{{#if row.isArea}} • {{incomingText.area}}{{/if}}</span>
+              </div>
+              <div class="cog-action-item-btns">
+                <span class="cog-target-status status-{{row.status}}">{{row.statusLabel}}</span>
+                {{#if row.viaLabel}}<span class="cog-action-item-sub">{{row.viaLabel}}</span>{{/if}}
+                {{#if row.outOfRange}}<span class="cog-action-item-sub">{{incomingText.outOfRange}}</span>{{/if}}
+                {{#if row.canEvade}}
+                  <button type="button" data-action="evadeIncomingOne" class="cog-hud-btn cog-hud-btn-use">
+                    <i class="fa-solid fa-person-running"></i> {{#if row.retry}}{{incomingText.retry}}{{else}}{{incomingText.evade}}{{/if}}
+                  </button>
+                {{/if}}
+              </div>
+            </div>
+          {{/each}}
+        </div>
+      </div>
+      {{/if}}
+
       {{!-- ATTACKS SECTION --}}
       <div class="cog-action-hud-section">
         <div class="cog-action-section-header">
@@ -40,12 +81,18 @@
                 </div>
               </div>
               <div class="cog-action-item-btns">
+                {{#if atk.declares}}
+                <button type="button" data-action="attackHit" class="cog-hud-btn cog-hud-btn-hit roll-attack-declare" data-tooltip-text="{{atk.declareTitle}}">
+                  <i class="fa-solid fa-bullhorn"></i> {{../hudText.declare}}
+                </button>
+                {{else}}
                 <button type="button" data-action="attackHit" class="cog-hud-btn cog-hud-btn-hit roll-attack-hit" title="Roll Attack (To Hit): {{atk.name}}">
                   <i class="fa-solid fa-crosshairs"></i> Hit
                 </button>
                 <button type="button" data-action="attackDamage" class="cog-hud-btn cog-hud-btn-dmg roll-attack-dmg" title="Roll Damage: {{atk.name}}">
                   <i class="fa-solid fa-burst"></i> Dmg
                 </button>
+                {{/if}}
               </div>
             </div>
           {{else}}
@@ -70,7 +117,11 @@
                 </div>
               </div>
               <div class="cog-action-item-btns">
-                {{#if sk.isAttack}}
+                {{#if sk.declares}}
+                  <button type="button" data-action="rollSkill" class="cog-hud-btn cog-hud-btn-hit roll-skill-declare" data-tooltip-text="{{sk.declareTitle}}">
+                    <i class="fa-solid fa-bullhorn"></i> {{../hudText.declare}}
+                  </button>
+                {{else if sk.isAttack}}
                   <button type="button" data-action="rollSkill" class="cog-hud-btn cog-hud-btn-hit roll-skill" title="Roll Attack Check: {{sk.name}}">
                     <i class="fa-solid fa-crosshairs"></i> Hit
                   </button>
@@ -91,6 +142,43 @@
           {{/each}}
         </div>
       </div>
+
+      {{!-- SPELLS SECTION: only an actor with no hotlist (a mob, an NPC) casts from here --}}
+      {{#if spells}}
+      <div class="cog-action-hud-section cog-spells-section">
+        <div class="cog-action-section-header">
+          <span class="cog-action-section-title"><i class="fa-solid fa-wand-sparkles"></i> {{hudText.spells}}</span>
+        </div>
+        <div class="cog-action-list">
+          {{#each spells as |sp|}}
+            <div class="cog-action-item" data-item-id="{{sp.id}}">
+              <div class="cog-action-item-info">
+                <img class="cog-action-item-icon" src="{{sp.img}}" alt="{{sp.name}}" />
+                <div class="cog-action-item-details">
+                  <span class="cog-action-item-name" title="{{sp.name}}">{{sp.name}}</span>
+                  <span class="cog-action-item-sub">{{sp.manaCost}} MP{{#if sp.roleLabel}} • {{sp.roleLabel}}{{/if}}</span>
+                </div>
+              </div>
+              <div class="cog-action-item-btns">
+                <button type="button" data-action="castSpell" class="cog-hud-btn cog-hud-btn-spell roll-spell-cast">
+                  <i class="fa-solid fa-wand-sparkles"></i> {{../hudText.cast}}
+                </button>
+                {{#if sp.isAttackSpell}}
+                  <button type="button" data-action="spellAttack" class="cog-hud-btn cog-hud-btn-atk roll-spell-atk" data-tooltip-text="{{sp.attackTitle}}">
+                    <i class="fa-solid {{#if sp.declares}}fa-bullhorn{{else}}fa-crosshairs{{/if}}"></i> {{#if sp.declares}}{{../hudText.declare}}{{else}}Atk{{/if}}
+                  </button>
+                {{/if}}
+                {{#if sp.hasDamage}}{{#unless sp.declares}}
+                  <button type="button" data-action="spellDamage" class="cog-hud-btn cog-hud-btn-dmg roll-spell-dmg" data-tooltip-text="{{sp.damageTitle}}">
+                    <i class="fa-solid fa-burst"></i> Dmg
+                  </button>
+                {{/unless}}{{/if}}
+              </div>
+            </div>
+          {{/each}}
+        </div>
+      </div>
+      {{/if}}
 
       {{!-- CONDITIONS SECTION: the pause switch on each debuff --}}
       {{#if debuffs.length}}

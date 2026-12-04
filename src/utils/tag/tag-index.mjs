@@ -452,3 +452,12 @@ export class TagIndex {
 
 /** Global singleton instance */
 export const tagIndex = new TagIndex();
+
+/**
+ * The index after a Sourcery import wrote or dropped compendium packs: built again from the packs now in the game, so a pack the
+ * import removed stops offering its Skills and Spells in race and class choice lists.
+ * @returns {Promise<void>}
+ */
+export async function refreshTagIndexAfterImport() {
+  await tagIndex.buildIndex();
+}

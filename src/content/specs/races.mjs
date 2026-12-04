@@ -1357,11 +1357,17 @@ export const COG_RACES = [
           "rank": 3
         },
         {
-          "kind": "skill",
+          "kind": "skill_use",
           "mode": "fixed",
-          "identifier": "shadow-taunt",
+          "identifier": "taunt",
           "label": "",
-          "rank": 1
+          "rank": 1,
+          "rankFrom": "floor",
+          "stat": "none",
+          "cooldown": {
+            "value": 1,
+            "unit": "day"
+          }
         },
         {
           "kind": "rank_cap",
@@ -3256,7 +3262,12 @@ export const COG_RACES = [
         },
         {
           "kind": "rank_bonus",
-          "tag": "stat.cha",
+          "query": {
+            "all": [
+              "kind.skill",
+              "stat.cha"
+            ]
+          },
           "value": 2
         }
       ],

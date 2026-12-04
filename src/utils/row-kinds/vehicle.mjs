@@ -1,5 +1,7 @@
 /** Core kinds of `vehicleModifiers`, registered at import. */
-import { registerCoreKind } from './registry.mjs';
+import { registerCoreKind, appraisal, pricedAs } from './registry.mjs';
+import { moveBonus, tierLevel } from '../../data/rules/value-rules.mjs';
+import { FLIGHT_LIMITED_TAG } from '../../data/tag-vocabulary.mjs';
 
 /**
  * The Moves a creature may have (`CONFIG.COG.moveModes`): `move` is the ground Move; the rest are the extra modes of a pet's
@@ -24,6 +26,8 @@ registerCoreKind('vehicleModifiers', {
   label: 'COG.Rows.Kind.Vehicle.moveAdd.Label',
   hint: 'COG.Rows.Kind.Vehicle.moveAdd.Hint',
   fields: ['value'],
+  // Extra Move is Table 46's: +5 ft level 3, then 2 more a 5 ft; a loss of Move mirrors it.
+  appraise(row) { const feet = Number(row.value) || 0; return appraisal(Math.sign(feet) * moveBonus(Math.abs(feet)), 'other'); },
   apply: {
     // acc: { adds: number[], multipliers: number[], breakdown }; the rated Move adds every matching row, then multiplies
     move(acc, row, ctx) {
@@ -40,6 +44,11 @@ registerCoreKind('vehicleModifiers', {
   label: 'COG.Rows.Kind.Vehicle.moveMultiply.Label',
   hint: 'COG.Rows.Kind.Vehicle.moveMultiply.Hint',
   fields: ['multiplier'],
+  // A Move that grows by a factor gains (m - 1) times the baseline Move (Table 46's feet scale); one that shrinks loses it.
+  appraise(row, ctx) {
+    const feet = (Number(row.multiplier) - 1) * ctx.prices.baselineMoveFeet;
+    return pricedAs(Math.sign(feet) * moveBonus(Math.abs(feet)), 'other');
+  },
   apply: {
     move(acc, row, ctx) {
       const m = Number(row.multiplier);
@@ -55,6 +64,13 @@ registerCoreKind('vehicleModifiers', {
   label: 'COG.Rows.Kind.Vehicle.moveSet.Label',
   hint: 'COG.Rows.Kind.Vehicle.moveSet.Hint',
   fields: ['value', 'option'],
+  // Ground Move set above the baseline is Table 46's extra Move; the other modes are class-builder benefits (core pp. 159-160).
+  appraise(row, ctx) {
+    const mode = (typeof row.option === 'string' && row.option.trim()) || 'move';
+    if (mode === 'move') return pricedAs(moveBonus(Math.max(0, (Number(row.value) || 0) - ctx.prices.baselineMoveFeet)), 'other');
+    if (mode === 'fly') return pricedAs(ctx.item?.system?.tags?.includes(FLIGHT_LIMITED_TAG) ? 0 : tierLevel('epic', ctx.prices), 'other');
+    return pricedAs(tierLevel(mode === 'jump' ? 'minor' : 'moderate', ctx.prices), 'other');
+  },
   option: { label: 'COG.Rows.Kind.Vehicle.moveSet.OptionLabel', choices: MOVE_MODE_CHOICES, default: 'move', labels: MOVE_MODE_LABELS },
   apply: {
     // acc.sets: { [mode]: feet }; the creature's Move in that mode is at least the highest matching row (before the adds)

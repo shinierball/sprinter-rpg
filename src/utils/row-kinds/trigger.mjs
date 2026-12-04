@@ -4,8 +4,10 @@
  * `fireEventTriggers` (documents/actor/event-triggers.mjs) judges the limit and applies what was pushed. A row's scaled
  * `value` arrives already worked out by `scaleBy`. `ctx.key` is the row key, `ctx.label` its label (or its carrier's name).
  */
-import { registerCoreKind } from './registry.mjs';
+import { registerCoreKind, appraisal, pricedAs } from './registry.mjs';
+import { tierLevel } from '../../data/rules/value-rules.mjs';
 import { SELF_TARGET_TAG } from '../../data/tag-vocabulary.mjs';
+import { debuffWorth, buffParts } from '../value/condition-worth.mjs';
 
 /** The scopes a row's `limit` counts in, as the row summary says them. */
 const ONCE_PER_TEXT = Object.freeze({ combat: 'a combat', floor: 'a floor' });
@@ -50,6 +52,8 @@ registerCoreKind('eventTriggers', {
   label: 'COG.Rows.Kind.Trigger.heal.Label',
   hint: 'COG.Rows.Kind.Trigger.heal.Hint',
   fields: ['value', 'oncePer', 'limit'],
+  // Healing slots on a kill is a moderate benefit a slot (core p. 159).
+  appraise(row, ctx) { return pricedAs(wholeValue(row) * tierLevel('moderate', ctx.prices), 'other'); },
   scaled: { value: 'whole' },
   apply: {
     // acc: Array<{ type: 'heal', slots, key, label, oncePer, limit }>
@@ -71,6 +75,8 @@ registerCoreKind('eventTriggers', {
   label: 'COG.Rows.Kind.Trigger.gold.Label',
   hint: 'COG.Rows.Kind.Trigger.gold.Hint',
   fields: ['value', 'oncePer', 'limit'],
+  // Gold on a kill is a moderate benefit (core p. 159: Mobs dropping Floor gold).
+  appraise(row, ctx) { return pricedAs(wholeValue(row) > 0 ? tierLevel('moderate', ctx.prices) : 0, 'other'); },
   scaled: { value: 'whole' },
   apply: {
     // acc: Array<{ type: 'gold', amount, key, label, oncePer, limit }>
@@ -100,6 +106,11 @@ registerCoreKind('eventTriggers', {
       acc.push({ type: 'debuff', ref, ...effectBase(row, ctx) });
     }
   },
+  // A debuff the holder takes is a drawback: it lowers the price by its level (the unresolved reference is unpriced).
+  appraise(row, ctx) {
+    const worth = debuffWorth(debuffRef(row), ctx);
+    return worth ? appraisal(-worth.level, 'other') : null;
+  },
   summarize(row) {
     return [`Gain ${debuffRef(row) || 'a debuff'} on ${row.event || 'use'}`, limitText(row)].filter(Boolean).join(', ');
   }
@@ -125,6 +136,11 @@ registerCoreKind('eventTriggers', {
       });
     }
   },
+  // The buff's own parts, scaled by `conditionShare`: it lands only when the event happens.
+  appraise(row, ctx) {
+    const buff = buffParts(buffRef(row), ctx);
+    return buff ? buff.parts.map((part) => ({ ...part, bonusLevel: part.bonusLevel * ctx.prices.conditionShare })).filter((part) => part.bonusLevel !== 0) : null;
+  },
   summarize(row) {
     return [`Gain ${buffRef(row) || 'a buff'} on ${row.event || 'use'}`, limitText(row)].filter(Boolean).join(', ');
   }
@@ -138,6 +154,8 @@ registerCoreKind('eventTriggers', {
   label: 'COG.Rows.Kind.Trigger.check.Label',
   hint: 'COG.Rows.Kind.Trigger.check.Hint',
   fields: ['skill', 'oncePer', 'limit'],
+  // An offered Skill check after the event is a minor benefit (core p. 159).
+  appraise(row, ctx) { return pricedAs(skillRef(row) ? tierLevel('minor', ctx.prices) : 0, 'other'); },
   apply: {
     // acc: Array<{ type: 'check', offer: true, skill, key, label, oncePer, limit }>
     fire(acc, row, ctx) {
@@ -158,6 +176,8 @@ registerCoreKind('eventTriggers', {
   label: 'COG.Rows.Kind.Trigger.aiFavor.Label',
   hint: 'COG.Rows.Kind.Trigger.aiFavor.Hint',
   fields: ['value', 'oncePer', 'limit'],
+  // AI Favor is worth the proposed level a point.
+  appraise(row, ctx) { return pricedAs(wholeValue(row) * ctx.prices.aiFavorPoint, 'other'); },
   scaled: { value: 'whole' },
   apply: {
     // acc: Array<{ type: 'aiFavor', amount, key, label, oncePer, limit }>

@@ -3,18 +3,30 @@
  * the `condition` of a modifier row). Every handler runs with `this` = the item sheet.
  */
 import { COGTagManager } from '../../apps/tag-manager.mjs';
-import { RANK_BREAK_THRESHOLDS, roleTag } from '../../data/tag-vocabulary.mjs';
+import { roleTag } from '../../data/tag-vocabulary.mjs';
 import { getTagDefinition, registerCustomTag } from '../../data/tag-definitions.mjs';
 import { slugifyIdentifier } from '../../utils/identifier.mjs';
-import { rankBreakFillPatch, upgradeTextDebuffs } from '../../apps/rank-break-parser.mjs';
-import { getAvailableDebuffs } from './catalogs.mjs';
-import { normalizeTagList } from '../../utils/tag/tag-query.mjs';
+import { isNonEmptyTagQuery, normalizeTagList } from '../../utils/tag/tag-query.mjs';
 import { composeQueryTag } from './context-query.mjs';
 import { queryBucketsAt } from './util.mjs';
 import { addTagFromInput, removeTagFromDocument } from '../base/tag-editor.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { langText } from '../../utils/lang-text.mjs';
 
-export { addTagFromInput };
+/**
+ * Pressing Enter in the new-tag input adds its text as a tag instead of submitting the form.
+ * @param {HTMLElement} root The tags part's element.
+ * @param {() => Document} getHost The document the tag is added to.
+ * @param {() => boolean} isEditable
+ */
+export function bindTagEntry(root, getHost, isEditable) {
+  root.querySelector('[data-tag-entry] input')?.addEventListener('keydown', async (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    if (!isEditable()) return;
+    await addTagFromInput(getHost(), event.currentTarget ?? event.target);
+  });
+}
 
 /** The stored bucket (a copy) at a query path, or null when the path or bucket is not an editable query. */
 function readBucket(item, path, bucket) {
@@ -48,6 +60,10 @@ async function writeBucket(item, path, bucket, ids) {
   // An optional query (a grant row's) is null until first edited: start it as an empty object.
   if (foundry.utils.getProperty(rows, rest) == null) foundry.utils.setProperty(rows, rest, {});
   foundry.utils.setProperty(rows, `${rest}.${bucket}`, ids);
+  // A nullable query whose last tag went is written back as null (it names nothing), never as an empty object.
+  let target = field?.element;
+  for (const key of segments.slice(arrayDepth + 2)) target = target?.fields?.[key];
+  if (target?.nullable && !isNonEmptyTagQuery(foundry.utils.getProperty(rows, rest))) foundry.utils.setProperty(rows, rest, null);
   return item.update({ [arrayPath]: rows });
 }
 
@@ -86,9 +102,16 @@ export function situationTagId(label) {
   return slug ? `situation.${slug}` : '';
 }
 
+const TEXT = Object.freeze({
+  'COG.Rows.Badge.DoubleRole': 'That tag already names whose it is; the chosen role was ignored'
+});
+
+/** A tag-editor string by its full lang key (English fallback without a catalogue). */
+const tagEditorText = langText(TEXT);
+
 /** Warn that a role chosen on a role-prefixed tag was ignored (spec 8.2 `DoubleRole`). */
 function warnDoubleRole() {
-  ui.notifications?.warn(game.i18n.localize('COG.Rows.Badge.DoubleRole'));
+  ui.notifications?.warn(tagEditorText('COG.Rows.Badge.DoubleRole'));
 }
 
 /** Ask for a situation label with a DialogV2 prompt; null when cancelled or empty. */
@@ -126,29 +149,8 @@ export const TAG_ACTIONS = {
   async setRankBreakTags(event, target) {
     if (!this.isEditable) return;
     const key = target.dataset.rankBreak;
-    if (!Object.hasOwn(RANK_BREAK_THRESHOLDS, key)) return;
+    if (!Object.hasOwn(this.item.system?.rankBreaks ?? {}, key)) return;
     await this.item.update({ [`system.rankBreaks.${key}.tags`]: normalizeTagList(target.value) });
-  },
-
-  /**
-   * Authoring action: parse the item's upgrade text once and fill only the empty rank-break inputs.
-   * The result stays in the form for review; nothing is saved until the author submits.
-   */
-  async parseRankBreaks(event, target) {
-    if (!this.isEditable) return;
-    const debuffs = await getAvailableDebuffs();
-    const patch = rankBreakFillPatch(this.item.system.rankBreaks, this.item.system.upgrades, upgradeTextDebuffs(debuffs));
-    let filled = 0;
-    for (const [name, value] of Object.entries(patch)) {
-      const input = this.element.querySelector(`[name="${name}"]`);
-      if (!input || (input.value !== '' && Number(input.value) !== 0) || input.type === 'checkbox') continue;
-      input.value = String(value);
-      if (input.value !== String(value)) continue; // a select without that option stays as it was
-      filled += 1;
-    }
-    ui.notifications.info(filled
-      ? `Filled ${filled} empty rank-break field(s) from the upgrade text. Review them, then save.`
-      : 'No empty rank-break fields could be filled from the upgrade text.');
   },
 
   /** Add the custom ID typed in the editor row, or else the selected registered tag. */

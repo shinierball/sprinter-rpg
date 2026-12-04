@@ -220,7 +220,7 @@ export async function loadTemplatePdf(options = {}) {
   return await fs.readFile(filePath);
 }
 
-/** The Pet box's values from a bonded pet document (its signature attacks and special live under `details`). */
+/** The Pet box's values from a bonded pet document. */
 function petBoxData(pet) {
   const sys = pet.system || {};
   const d = sys.details || {};
@@ -228,10 +228,7 @@ function petBoxData(pet) {
     name: pet.name,
     level: d.level,
     abilities: sys.abilities,
-    attributes: sys.attributes,
-    attack1: d.attack1,
-    attack2: d.attack2,
-    special: d.special
+    attributes: sys.attributes
   };
 }
 
@@ -600,9 +597,6 @@ export async function exportCrawlerToPdf(actor, options = {}) {
     setTextField(form, 'Text Field 3079', petData.attributes?.evade?.total ?? petData.evade ?? '');
     setTextField(form, 'Text Field 3081', petData.attributes?.speed?.move ?? petData.move ?? '');
     setTextField(form, 'Text Field 3083', sizeName(petData.attributes?.size ?? petData.size ?? 'small'));
-    setTextField(form, 'Text Field 3084', petData.attack1 || '');
-    setTextField(form, 'Text Field 3085', petData.attack2 || '');
-    setTextField(form, 'Text Field 3086', petData.special || '');
 
     const petConMod = petData.abilities?.con?.mod ?? petData.conMod ?? petData.abilities?.con?.value;
     const petSlotVal = petConMod ? Number(petConMod) : '';

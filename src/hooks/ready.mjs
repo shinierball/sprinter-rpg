@@ -15,15 +15,24 @@ import { registerSceneEpochHooks } from '../documents/actor/dungeon-time.mjs';
 import { migrateWorldAtReady } from '../documents/migrations/migrate-at-ready.mjs';
 import { isMigrationWrite } from '../documents/migrations/world-migration.mjs';
 import { registerDurationHooks } from '../documents/actor/duration-expiry.mjs';
+import { registerBuffHealHooks } from '../documents/actor/buff-heal-sweep.mjs';
+import { registerDebuffTimers } from '../documents/actor/debuff-timer-sweep.mjs';
 import { registerRechargeHooks } from '../documents/actor/charge-recharge.mjs';
 import { registerDevotionHooks } from '../documents/actor/devotion-sweep.mjs';
 import { registerPopularityChecklistHooks } from '../documents/actor/popularity-checklist.mjs';
+import { registerHungerThirstHooks } from '../documents/actor/hunger-thirst-sweep.mjs';
 import { registerFanBoxAlertHooks } from '../documents/actor/fan-box-alert.mjs';
 import { setPopularityChecklistOpener } from '../documents/actor/popularity-checklist-due.mjs';
 import { COGPopularityChecklistApp } from '../apps/popularity-checklist-app.mjs';
+import { COGMerchantApp } from '../apps/merchant-app.mjs';
+import { setMerchantOpener } from '../documents/actor/merchant-trade.mjs';
 import { COGItemDefinitionApp } from '../apps/item-definition-app.mjs';
 import { setItemDefinitionOpener } from '../utils/ui/item-definition-opener.mjs';
+import { COGRecipeApp } from '../apps/recipe-app/recipe-app.mjs';
+import { COGRecipeCreatorApp } from '../apps/recipe-app/recipe-creator-app.mjs';
+import { setRecipeCreatorOpener, setRecipeWindowOpener } from '../utils/ui/recipe-window-opener.mjs';
 import { registerLightExpiry } from '../documents/actor/light-source.mjs';
+import { registerEnchantmentExpiry } from '../documents/item/enchantments.mjs';
 import { registerActivationHooks } from '../documents/actor/buff-activation.mjs';
 import { registerCameraHooks } from '../chat/actions/cameras.mjs';
 import { registerContestHooks } from '../chat/contest-ingest.mjs';
@@ -31,24 +40,30 @@ import { registerPartyCheckHooks } from '../chat/party-check-ingest.mjs';
 import { registerVehicleDriveHooks } from '../documents/actor/vehicle-drive.mjs';
 import { moveWaitingSecrets } from '../documents/pending-secrets.mjs';
 import { registerPetCheckHooks } from '../documents/actor/pet-checks.mjs';
+import { registerObstacleCheckHooks } from '../documents/obstacle/obstacle-ingest.mjs';
+import { registerObstacleDetectHooks } from '../documents/obstacle/obstacle-detect.mjs';
 import { getActiveGM, isActiveGM } from '../utils/gm-relay.mjs';
 import { COGThemeCleanupApp } from '../apps/theme-cleanup.mjs';
 import { maybePromptCleanup } from '../content/theme-cleanup.mjs';
 import { noteAiContentAtReady } from './ai-content.mjs';
 import { clearPopularityUsage } from '../documents/actor/actor-popularity.mjs';
 import { postEvadeInjuryCard } from '../chat/evade-injury-card.mjs';
+import { dropPendingRoundDamage } from '../documents/actor/pending-round-damage.mjs';
 import { relinkAtReady } from './tokens.mjs';
 import { reconcilePersonalSpaceOwnership } from '../documents/actor/personal-space-links.mjs';
 import { reconcileVehicleOwnership } from '../documents/actor/vehicle-crew.mjs';
 import { sourceryCatalogsReady } from '../content/sourcery-content-provider.mjs';
 import { refreshHudVisibility } from '../utils/effects/hud-visibility.mjs';
+import { applySmallScreenAtReady } from './small-screen.mjs';
 import { syncAllTokenSizes } from '../documents/actor/token-size.mjs';
 import { reconcileAllOnReady, refreshOnCanvasReady } from '../utils/effects/gear-offline-refresh.mjs';
 import { contentRegistry } from '../content/registry.mjs';
 import { registerDeityTagHooks } from './deity-tags.mjs';
 import { registerWorshipMarkerHooks } from './worship-markers.mjs';
 import { registerWorshipNoticeHooks } from './worship-notices.mjs';
+import { registerSituationBadgeHooks } from './situation-badges.mjs';
 import { registerPatronOfferHooks } from './patron-offer.mjs';
+import { sweepLightGatesAtReady } from './light-gate-hooks.mjs';
 
 /**
  * The primary theme is always on. When the off list names it, the GM is told once at ready that it was ignored.
@@ -77,6 +92,9 @@ export async function onReady() {
   // The crawler token HUD listens for token control before the awaits below: a token controlled while ready is still
   // running must get its HUD, so the listener cannot wait for the end of this hook.
   const crawlerHud = initCrawlerTokenHUD();
+  // A combat deleted while ready is still running still resets Popularity, posts the Injury card and drops the pending
+  // round-end damage: the handler cannot wait for the end of this hook either (12.35).
+  Hooks.on('deleteCombat', onDeleteCombat);
   // On a page load the canvas is drawn (and a player's character token controlled) before `ready`, so the first
   // `canvasReady` and `controlToken` have already fired: pick up the token that is controlled now.
   if (globalThis.canvas?.ready) crawlerHud.syncControlledToken();
@@ -85,6 +103,10 @@ export async function onReady() {
   const migration = await migrateWorldAtReady();
   // A scene here is bounded by a combat starting or ending (or the GM's New Scene button), not by a Foundry scene.
   registerSceneEpochHooks();
+  // A buff's heal on the world clock reads the buffs before the duration sweep below ends a copy that expires in the same step (the active GM only).
+  registerBuffHealHooks();
+  // Debuffs a buff in force ends after a set time are collected by the duration sweep below (the active GM only).
+  registerDebuffTimers();
   // Timed effects end on the world clock and at the end of a combat (the active GM only).
   registerDurationHooks();
   // Charges that come back on the clock, at a rest, or when a scene or floor ends (the active GM only).
@@ -93,13 +115,25 @@ export async function onReady() {
   registerDevotionHooks();
   // Each crawler's Popularity at the start of the dungeon day is recorded when the clock crosses a day (active GM only).
   registerPopularityChecklistHooks();
+  // The GM gets a Hunger and thirst card for the tracked party when the clock crosses a day (active GM only).
+  registerHungerThirstHooks();
   // A crawler reaching a Fan Box milestone alerts the GM; crossings stamped while no GM was connected are posted now.
   registerFanBoxAlertHooks();
   // The due card's button reaches the checklist window (apps/ code) through this opener.
   setPopularityChecklistOpener((moment) => COGPopularityChecklistApp.open({ moment }));
+  // The shop card's Trade button reaches the merchant window (apps/ code) through this opener.
+  setMerchantOpener(({ merchant }) => COGMerchantApp.open({ merchant }));
+  // An open merchant window follows a change to a merchant, a crawler or their items.
+  for (const hook of ['updateActor', 'createItem', 'updateItem', 'deleteItem']) Hooks.on(hook, (doc) => COGMerchantApp.refreshFor(doc));
   // A chat card's spell or skill name reaches the definition window (apps/ code) through this opener.
   setItemDefinitionOpener((item, access) => COGItemDefinitionApp.open(item, access));
+  // The recipe book part's Edit and New recipe, and the crafting app's Open blueprint, reach the Recipe window (apps/ code) through this opener.
+  setRecipeWindowOpener((book, recipeId, options) => COGRecipeApp.open({ book, recipeId, ...options }));
+  // The book part's New recipe reaches the guided recipe creator (apps/ code) through this opener.
+  setRecipeCreatorOpener((book, options) => COGRecipeCreatorApp.open({ book, ...options }));
   registerLightExpiry();
+  // A timed enchantment on an item ends on the same clock.
+  registerEnchantmentExpiry();
   // An activated buff's combat window closes when the combat ends (the active GM only).
   registerActivationHooks();
   // The per-god tags follow the world's deity items.
@@ -107,6 +141,8 @@ export async function onReady() {
   // Rival worshippers: per-viewer markers on tokens and a GM whisper (token disposition is never changed).
   registerWorshipMarkerHooks();
   registerWorshipNoticeHooks();
+  // Marked tokens show small situation badges on the map (the GM's marks, drawn for everyone who sees the token).
+  registerSituationBadgeHooks();
   // A class that must choose a patron tells the active GM to offer some.
   registerPatronOfferHooks();
   // The Playing to the Cameras award settles on the active GM's client as camera cards are created and updated.
@@ -118,10 +154,12 @@ export async function onReady() {
   // A vehicle check card reaches its vehicle (Table 6, braking) on the active GM's client.
   registerVehicleDriveHooks();
   registerPetCheckHooks();
+  registerObstacleCheckHooks();
+  registerObstacleDetectHooks();
   // Imported Sourcery text joins the registry catalogs (built sync from the redacted specs; the world packs are async). The
   // refresh began at `setup`; this only waits for it.
   await sourceryCatalogsReady().catch(err => console.warn('Sprinter RPG | Sourcery catalog refresh failed:', err));
-  if (game.user.isGM && !migration?.skipWorldSetup) await runGMWorldSetup();
+  if (isActiveGM() && !migration?.skipWorldSetup) await runGMWorldSetup();
   if (game.user.isGM) noticePrimaryListedOff();
   noteAiContentAtReady();
   // The active GM is offered the cleanup of a turned-off theme (or hidden AI content) once per change of the off list.
@@ -134,6 +172,7 @@ export async function onReady() {
   }
   // Secret debuffs that landed while no GM was connected wait on their carriers; the active GM's client files them.
   await sweepWaitingSecretsAtReady();
+  await sweepLightGatesAtReady().catch(err => console.warn('Sprinter RPG | Light gate sweep failed:', err));
   await syncAllTokenSizes().catch(err => console.warn('Sprinter RPG | Token size sweep failed:', err));
   Hooks.on('updateActor', sweepWaitingSecretsOfActor);
   await checkDefaultUnpause();
@@ -142,6 +181,7 @@ export async function onReady() {
   if (ui.combat) ui.combat.render(false);
   initHuds();
   refreshHudVisibility();
+  applySmallScreenAtReady();
   // Moves made while no GM was connected: the active GM brings token vision and gear auras in line with the zone.
   await reconcileAllOnReady().catch(err => console.warn('Sprinter RPG | Zero zone reconcile failed:', err));
   await initTagIndex();
@@ -159,6 +199,8 @@ export function onDeleteCombat(combat) {
     clearPopularityUsage(actors, 'combat').catch(() => {});
     // Foundry ends a combat by deleting it: a combat deleted without End Combat still gets its Injury card, once.
     postEvadeInjuryCard(combat).catch(err => console.warn('Sprinter RPG | Could not post the Injury card:', err));
+    // A pending round-end spell die is dropped with its combat, not dealt (12.19, Question 3790 b)
+    dropPendingRoundDamage(combat).catch(err => console.warn('Sprinter RPG | Could not drop the pending round-end damage:', err));
   }
 }
 
@@ -198,7 +240,6 @@ export function initHuds() {
     if (hud?.activeActor && hud.activeActor.id === actor?.id) hud.render();
   });
 
-  Hooks.on('deleteCombat', onDeleteCombat);
 
   Hooks.on('updateActor', (actor) => {
     const active = COGEffectsPanel.get().getControlledActor()?.actor;
@@ -209,7 +250,7 @@ export function initHuds() {
 
   // A badge must follow its item: switching an aura off, or adding/removing a buff, refreshes the panel.
   for (const hook of ['createItem', 'updateItem', 'deleteItem']) {
-    Hooks.on(hook, (item) => COGEffectsPanel.onItemChange(item));
+    Hooks.on(hook, (item) => { COGEffectsPanel.onItemChange(item); });
   }
 
   // A player's HUD goes dark while their own character is Dying or Dead: follow that actor's debuffs.

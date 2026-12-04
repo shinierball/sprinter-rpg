@@ -20,6 +20,12 @@ import { withRuleBreak } from '../../utils/rule-break.mjs';
 import { getItemAllTags } from '../../documents/active-tags.mjs';
 import { MOB_SPEC_TAGS } from '../../data/mob-creation-rules.mjs';
 import { promptChoicePicks } from '../../utils/ui/choice-picker.mjs';
+import { sourceLabel } from '../../utils/effects/row-source-label.mjs';
+import { withGiverStamp, mergeHistoryUpdate } from '../../documents/item/item-history-record.mjs';
+import { isContainer, containerOf } from '../../utils/gear/containers.mjs';
+import { isInventoryItem } from '../../utils/document-types.mjs';
+import { dropContainerTree } from '../../documents/item/container-moves.mjs';
+import { dropOwnItem, dropPlace, withPlace } from './container-actions.mjs';
 
 /** Drop target attribute values (`data-drop-target`) and the actor field each slot writes. */
 const SLOT_DROP_TARGETS = Object.freeze({
@@ -41,7 +47,7 @@ function dropSlot(event) {
 
 /** Creation data for a dropped item, with its origin recorded for spell idempotence. */
 export function dropCreateData(item) {
-  const data = item.toObject();
+  const data = withGiverStamp(item.toObject(), item);
   return item.uuid ? withCompendiumLink(data, item.id, item.uuid) : data;
 }
 
@@ -50,9 +56,11 @@ async function createDropped(sheet, item, event, data = dropCreateData(item)) {
   return Array.isArray(created) ? created[0] : created;
 }
 
-/** Assign a dropped item to a hotlist / buff slot, embedding it first when the actor lacks it. */
-async function dropOnSlot(sheet, event, item, { kind, slot }) {
-  const actor = sheet.actor;
+/**
+ * Assign a dropped item to a hotlist / buff slot, embedding it first (through `create(data)`, which returns the created
+ * item) when the actor lacks it. The sheet's drop and the Token HUD hot bar's drop both come through here.
+ */
+export async function assignDropToSlot(actor, item, { kind, slot }, create) {
   const cfg = SLOT_DROP_TARGETS[kind];
   const field = `${cfg.path}.${slot}`;
   if (isOwnedBy(item, actor)) {
@@ -68,15 +76,23 @@ async function dropOnSlot(sheet, event, item, { kind, slot }) {
     ? await withLandingRank(dropCreateData(item))
     : dropCreateData(item);
   if (!data) return null;
-  const created = await createDropped(sheet, item, event, data);
+  const created = await create(data);
   if (created?.id) await actor.update({ [field]: created.id });
   return created;
 }
 
-/** An owned item of the same type that is the same entry (compendium source or identifier) as the dropped one. */
-function ownedEntry(actor, item) {
+/** Assign a dropped item to a hotlist / buff slot of the sheet's actor. */
+function dropOnSlot(sheet, event, item, target) {
+  return assignDropToSlot(sheet.actor, item, target, (data) => createDropped(sheet, item, event, data));
+}
+
+/**
+ * An owned item of the same type that is the same entry (compendium source or identifier) as the dropped one. With a
+ * `place` (a container id, '' for loose; containers, 12.36) only a stack in that same place counts.
+ */
+function ownedEntry(actor, item, place = null) {
   const data = dropCreateData(item);
-  return actor.items.find(i => i.type === item.type && isSameOwnedEntry(i, data)) ?? null;
+  return actor.items.find(i => i.type === item.type && isSameOwnedEntry(i, data) && (place === null || (containerOf(i)?.id ?? '') === place)) ?? null;
 }
 
 /**
@@ -89,6 +105,7 @@ function ownedEntry(actor, item) {
 export async function dropItem(sheet, event, item) {
   const actor = sheet.actor;
   const interactive = typeof document !== 'undefined';
+  // Containers (12.36): an own row dropped on a container goes in; a dropped item lands in the place it was dropped on
 
   // A form race an affliction embeds is the affliction's, not a race to apply (D4); one dropped from another actor is a race like any other (its flags are stripped on landing)
   if (item.type === 'race' && !(transformationOfItem(item) && isOwnedBy(item, actor))) {
@@ -114,7 +131,11 @@ export async function dropItem(sheet, event, item) {
   if (slot && SLOT_DROP_TARGETS[slot.kind].accepts(item)) return dropOnSlot(sheet, event, item, slot);
 
   // Owned items dropped elsewhere on the sheet only re-sort.
-  if (isOwnedBy(item, actor)) return sheet._onSortItem(event, item);
+  if (isOwnedBy(item, actor)) return dropOwnItem(sheet, event, item);
+
+  // A container from another actor comes with everything inside it, landing where it was dropped (D6)
+  const tree = await dropContainerTree(item, actor, dropPlace(actor, event));
+  if (tree !== undefined) return tree;
 
   if (item.type === 'spell') {
     const existing = ownedEntry(actor, item);
@@ -126,12 +147,12 @@ export async function dropItem(sheet, event, item) {
     }
   }
 
-  if (item.type === 'loot') {
-    const existing = ownedEntry(actor, item);
+  if (item.type === 'loot' && !isContainer(item)) {
+    const existing = ownedEntry(actor, item, dropPlace(actor, event));
     if (existing) {
       const addQty = Number(item.system?.quantity) || 1;
       const total = (Number(existing.system?.quantity) || 1) + addQty;
-      await existing.update({ 'system.quantity': total });
+      await existing.update({ 'system.quantity': total, ...mergeHistoryUpdate(existing, item) });
       ui.notifications?.info(`Added ${addQty}x "${item.name}" (total: ${total}).`);
       return existing;
     }
@@ -146,12 +167,12 @@ export async function dropItem(sheet, event, item) {
     return createDropped(sheet, item, event, added.ruleBreak ? withRuleBreak(data, added.reason) : data);
   }
 
-  return createDropped(sheet, item, event);
+  return createDropped(sheet, item, event, isInventoryItem(item) ? withPlace(dropCreateData(item), dropPlace(actor, event)) : undefined);
 }
 
 /** A buff dropped on the sheet body lands in force and timed, through the one landing rule. Returns the copy, or null when declined. */
 async function dropBuffOnBody(actor, item, casterUuid = '') {
-  const data = withFlags(dropCreateData(item), { appliedBy: { messageId: '', sourceName: item.name, ...(casterUuid ? { casterUuid } : {}) } });
+  const data = withFlags(dropCreateData(item), { appliedBy: { messageId: '', sourceName: sourceLabel(item), ...(casterUuid ? { casterUuid } : {}) } });
   data.system = { ...data.system, active: true };
   const ranked = await withLandingRank(data);
   if (!ranked) return null;

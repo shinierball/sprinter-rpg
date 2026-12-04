@@ -11,16 +11,13 @@ import { isMigrationWrite } from '../documents/migrations/world-migration.mjs';
 import { isActiveGM } from '../utils/gm-relay.mjs';
 import { positionAfterMovement } from '../utils/combat/movement-position.mjs';
 import { isMarkerActor } from '../utils/area/marker.mjs';
-import { collectMoveInterruptOffers, interruptEffectsText } from '../utils/combat/interrupts.mjs';
-import { escapeAttr } from '../utils/escape-attr.mjs';
+import { collectMoveInterruptOffers, interruptEffectsText, interruptOffersHtml } from '../utils/combat/interrupts.mjs';
 import { ownerAndGmIds } from '../utils/owner-recipients.mjs';
 import { MOVE_EVENTS } from '../utils/tag/tag-mechanics.mjs';
+import { createSceneQueue } from '../utils/scene-queue.mjs';
 
-/** Moves for one scene inside this window share one evaluation (a drag fires many). Tests may lower it. */
-export const movementOffersConfig = { debounceMs: 75 };
-
-/** Scene id -> { movers: Map(tokenId -> { tokenDoc, origin }), promise }. The first origin of a window is kept. */
-const pending = new Map();
+/** Moves for one scene inside this window share one evaluation (a drag fires many). */
+const MOVEMENT_OFFERS_DELAY_MS = 75;
 
 const EVENT_TEXT = Object.freeze({
   [MOVE_EVENTS.leave]: { title: 'moved out of reach', note: 'Not offered if the foe used its Step.' },
@@ -36,28 +33,26 @@ function movementOfferHtml(offers) {
     const effects = interruptEffectsText(int);
     const detail = [int.costDesc ? `(${int.costDesc})` : '', effects ? `(${effects})` : ''].filter(Boolean).join(' ');
     const unusable = int.canUse === false;
-    return `
-        <button type="button" class="cog-trigger-interrupt-btn cog-dark cog-bg-header-fill cog-text-on-fill" data-action="crawlerTriggerInterrupt"
-          data-actor-uuid="${escapeAttr(o.actorUuid)}"
-          data-combatant-id="${escapeAttr(o.combatantId)}"
-          data-interrupt-id="${escapeAttr(int.id)}"
-          data-target-name="${escapeAttr(o.moverName)}"
-          data-can-use="${unusable ? 'false' : 'true'}"
-          data-reason="${escapeAttr(int.reasonCannotUse || '')}"
-          data-role="foe"
-          style="width: 100%; margin-top: 4px; padding: 5px 8px; font-size: 11px; cursor: pointer; border: 1px solid var(--cog-warning); border-radius: 3px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: bold; font-family: var(--font-primary, 'Oswald', sans-serif); text-transform: uppercase;">
-          <span><i class="${escapeAttr(int.icon || 'fa-solid fa-bolt')}"></i> ${escapeAttr(`${o.actorName}: ${int.name}`)}</span>
-          <span style="font-size: 10px; white-space: nowrap;">${escapeAttr(detail)}</span>
-        </button>`;
-  }).join('');
-  return `
-      <div class="cog-interrupt-prompts-container cog-bg-warning-tint" style="margin-top: 8px; padding: 6px 8px; border: 1.5px solid var(--cog-warning); border-radius: 4px; font-family: var(--font-primary, 'Oswald', sans-serif);">
-        <div class="cog-text-warning" style="font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;">
-          <i class="fa-solid fa-bolt"></i> Interrupt Opportunities
-        </div>
-        <div class="cog-text" style="font-size: 11px; margin-top: 2px;"><strong>${escapeAttr(mover.moverName)}</strong> ${escapeAttr(lines)}</div>
-        ${buttons}
-      </div>`;
+    return {
+      label: `${o.actorName}: ${int.name}`,
+      detail,
+      icon: int.icon,
+      attrs: {
+        actorUuid: o.actorUuid,
+        combatantId: o.combatantId,
+        interruptId: int.id,
+        targetName: o.moverName,
+        canUse: unusable ? 'false' : 'true',
+        reason: int.reasonCannotUse || '',
+        role: 'foe'
+      }
+    };
+  });
+  return interruptOffersHtml({
+    offers: buttons,
+    lead: mover.moverName,
+    note: lines
+  });
 }
 
 /** Post the card for one moved token (nothing when it earned no offers). */
@@ -73,6 +68,15 @@ async function offerForMover({ tokenDoc, origin, destination }) {
   }, { movementOffer: { moverUuid: tokenDoc.uuid ?? '', events: [...new Set(offers.map(o => o.event))] } }));
 }
 
+/** An entry holds `movers`: Map(tokenId -> { tokenDoc, origin, destination }). The first origin of a window is kept. */
+const queue = createSceneQueue({
+  delayMs: MOVEMENT_OFFERS_DELAY_MS,
+  start: () => ({ movers: new Map() }),
+  run: async (_scene, entry) => {
+    if (isActiveGM()) for (const mover of entry.movers.values()) await offerForMover(mover);
+  }
+});
+
 /**
  * Queue a movement evaluation for the token's scene; moves inside the window coalesce (one offer per mover, measured
  * from where it first stood to where it ended). The returned promise settles when the evaluation is done.
@@ -85,26 +89,12 @@ function queueMovementOffers(tokenDoc, movement) {
   const origin = movement?.origin;
   if (!isActiveGM() || !actor || isMarkerActor(actor) || !globalThis.game?.combat || !origin) return Promise.resolve();
   const scene = tokenDoc.parent ?? globalThis.canvas?.scene;
-  const key = scene?.id ?? '';
-  let entry = pending.get(key);
-  if (!entry) {
-    entry = { movers: new Map() };
-    entry.promise = new Promise(resolve => {
-      setTimeout(async () => {
-        pending.delete(key);
-        try {
-          if (isActiveGM()) for (const mover of entry.movers.values()) await offerForMover(mover);
-        } catch (err) { console.error('sprinter-rpg | movement offers failed', err); }
-        resolve();
-      }, movementOffersConfig.debounceMs);
-    });
-    pending.set(key, entry);
-  }
   const destination = positionAfterMovement(tokenDoc, movement);
-  const mover = entry.movers.get(tokenDoc.id);
-  if (mover) mover.destination = destination;
-  else entry.movers.set(tokenDoc.id, { tokenDoc, origin: { x: origin.x, y: origin.y }, destination });
-  return entry.promise;
+  return queue(scene, (entry) => {
+    const mover = entry.movers.get(tokenDoc.id);
+    if (mover) mover.destination = destination;
+    else entry.movers.set(tokenDoc.id, { tokenDoc, origin: { x: origin.x, y: origin.y }, destination });
+  });
 }
 
 function onMovementOffersTokenMove(tokenDoc, movement) { return queueMovementOffers(tokenDoc, movement); }

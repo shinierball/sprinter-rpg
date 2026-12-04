@@ -2,7 +2,7 @@
  * src/data/item-setup/kinds/loot.mjs
  * The consumable, item or loot page: its name and what kind of item it is, then the one more answer the kinds that cannot
  * work without it need: what using a consumable does, the spell a scroll or wand holds, a wand's charges, a loot box's tier.
- * The other types (lottery ticket, blueprint, treasure, crafting material, quest item) are made by type and name; their
+ * The other types (lottery ticket, blueprint, recipe book, treasure, crafting material, quest item) are made by type and name; their
  * tables and recipes are filled on the sheet.
  */
 import { registerSetupKind } from '../registry.mjs';

@@ -64,7 +64,10 @@ export function getContest(contestId) {
   return message ? readContest(message) : null;
 }
 
-const cardHtml = (wrapper) => buildContestCardHtml(wrapper, { resolve: resolveActorByUuid });
+/** The card's stored HTML. It holds no stage Difficulty: the GM's client draws it at render. */
+function cardHtml(wrapper) {
+  return buildContestCardHtml(wrapper, { resolve: resolveActorByUuid, difficulty: false });
+}
 
 function cardData(wrapper) {
   return withFlags({ content: cardHtml(wrapper) }, { [CONTEST_FLAG]: wrapper });

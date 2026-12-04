@@ -1,6 +1,6 @@
 /**
  * Page 0 window settings (two client-scope settings, so nothing here is world data): which page a character sheet opens
- * on, and the size the user last gave the play page. Pure of any sheet; `src/sheets/crawler/page-zero-window.mjs` uses it.
+ * on, and the size the user last gave the play page. Pure of any sheet; `src/sheets/page-zero/window.mjs` uses it.
  */
 import { SYSTEM_ID } from '../../constants.mjs';
 import { readSetting } from './read-setting.mjs';

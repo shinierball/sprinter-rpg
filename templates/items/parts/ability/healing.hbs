@@ -1,4 +1,4 @@
-{{!-- Healing and cleansing block shared by the skill and spell sheets. Hash: barsPlaceholder. --}}
+{{!-- Healing and cleansing block shared by the skill and spell sheets. Hash: barsPlaceholder, showPerDegree (a Skill heal grows with the check's degree). --}}
 <details class="cog-collapsible-block" {{#if hasHealingConfigured}}open{{/if}}>
   <summary class="cog-collapsible-summary cog-bg-success-fill">
     <span class="cog-collapsible-title"><i class="fa-solid fa-chevron-right cog-chevron"></i> <i class="fa-solid fa-heart-pulse"></i> {{localize "COG.AbilitySheet.Healing.Title"}}</span>
@@ -15,6 +15,13 @@
         <input class="cog-field-input" type="text" name="system.healing.barsFormula" value="{{system.healing.barsFormula}}" placeholder="{{barsPlaceholder}}" style="font-size: 11px; font-weight: bold;" />
         <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.AbilitySheet.Healing.BarsHint"}}</p>
       </div>
+      {{#if showPerDegree}}
+      <div class="cog-field-group small" style="width: 110px;">
+        <span class="cog-field-label">{{localize "COG.AbilitySheet.Healing.PerDegree"}}</span>
+        <input class="cog-field-input" type="number" name="system.healing.perDegree" value="{{system.healing.perDegree}}" placeholder="0" min="0" step="1" style="font-size: 11px;" />
+        <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.AbilitySheet.Healing.PerDegreeHint"}}</p>
+      </div>
+      {{/if}}
       <div class="cog-field-group small" style="flex: 1;">
         <span class="cog-field-label">{{localize "COG.AbilitySheet.Healing.Who"}}</span>
         <select class="cog-field-input" name="system.healing.targetFilter" style="font-size: 11px;">

@@ -6,6 +6,8 @@
  */
 
 import { COGCombat } from '../documents/combat.mjs';
+import { metricsWithoutHidden } from '../documents/combat/archive.mjs';
+import { combatantActor } from '../documents/combat/combatants.mjs';
 import { COG_ACTION_TYPES } from '../documents/combat/action-ledger.mjs';
 import { metricsOf, roundHistoryOf } from '../documents/combat/combat-flags.mjs';
 import { COGExperienceTracker } from './xp-tracker.mjs';
@@ -62,8 +64,14 @@ export class COGCombatArchiveApp extends COGToolApp {
     const data = await super._prepareContext(options);
 
     // 1. Gather permanently archived combats
+    // A player does not see a combatant that was hidden: live (core's `visible`) or when the record was saved.
+    const hideHidden = !globalThis.game?.user?.isGM;
     const archivedCombats = (COGCombat.getArchivedCombats() || []).map(c => ({
       ...c,
+      ...(hideHidden ? {
+        combatants: (c.combatants || []).filter(con => !con?.hidden),
+        metrics: metricsWithoutHidden(c.metrics, (c.combatants || []).filter(con => con?.hidden))
+      } : {}),
       isArchived: true,
       isLive: false
     }));
@@ -77,8 +85,10 @@ export class COGCombatArchiveApp extends COGToolApp {
           const metrics = metricsOf(c);
           const roundHistory = roundHistoryOf(c);
 
-          const combatantsData = Array.from(c.combatants || []).map(con => {
-            const actor = con.actor || (globalThis.game?.actors?.get ? globalThis.game.actors.get(con.actorId) : null);
+          const isHiddenCon = (con) => hideHidden && (con.visible === false || con.hidden);
+          const hiddenCons = Array.from(c.combatants || []).filter(isHiddenCon).map(con => ({ id: con.id, actorId: con.actorId, name: con.name }));
+          const combatantsData = Array.from(c.combatants || []).filter(con => !isHiddenCon(con)).map(con => {
+            const actor = combatantActor(con);
             const isMob = COGCombat.isMobCombatant(con);
             return {
               id: con.id,
@@ -105,12 +115,12 @@ export class COGCombatArchiveApp extends COGToolApp {
             isSurpriseRound: Boolean(c.isSurpriseRound),
             combatants: combatantsData,
             roundHistory,
-            metrics: {
+            metrics: metricsWithoutHidden({
               totalDamageDealt: metrics.totalDamageDealt || 0,
               mvp: metrics.mvp || null,
               awards: metrics.awards || [],
               events: metrics.events || []
-            },
+            }, hiddenCons),
             isArchived: false,
             isLive: true
           });
@@ -227,7 +237,8 @@ export class COGCombatArchiveApp extends COGToolApp {
       xpSummary,
       customXPWeights: this.customXPWeights || xpSummary?.weights,
       customXPPool: this.customXPPool ?? xpSummary?.totalPool,
-      isGM: Boolean(globalThis.game?.user?.isGM)
+      isGM: Boolean(globalThis.game?.user?.isGM),
+      canSaveLive: !hideHidden
     };
   }
 
@@ -270,6 +281,10 @@ export class COGCombatArchiveApp extends COGToolApp {
   }
 
   static async #onSaveLive() {
+    if (!globalThis.game?.user?.isGM) {
+      ui.notifications?.warn('Sprinter RPG | Only the GM saves a battle to the permanent archive.');
+      return;
+    }
     const liveCombat = (globalThis.game?.combats || []).find(c => c.id === this.selectedCombatId);
     if (liveCombat && typeof liveCombat.archiveCombat === 'function') {
       await liveCombat.archiveCombat();

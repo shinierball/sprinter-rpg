@@ -8,14 +8,16 @@
  */
 import { SYSTEM_ID } from '../../constants.mjs';
 import { cardFloorOf } from '../combat/card-flags.mjs';
-import { COG_ROLL_OUTCOMES } from '../../documents/session/roll-outcomes.mjs';
+import { COG_ROLL_OUTCOMES, isCriticalHitFace } from '../../documents/session/roll-outcomes.mjs';
 import { ENGINE_SITUATIONS, identityTag } from '../../data/tag-vocabulary.mjs';
+import { findDebuffDefinition } from '../../content/catalog-lookup.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { queryReferences } from '../tag/tag-query.mjs';
 import { readCheckRecord, effectiveCheck } from './check-assists.mjs';
 import { WEAPON_CAPABLE_TYPES } from '../document-types.mjs';
 import { escapeAttr, jsonAttr } from '../escape-attr.mjs';
 import { langText } from '../lang-text.mjs';
+import { firstScalar } from '../first-scalar.mjs';
 
 export const AS_TRIGGER_TYPES = Object.freeze(['debuff', 'narrative']);
 /** Read cap: a stored array longer than this is truncated with one console warning. */
@@ -27,7 +29,7 @@ const AS_ITEM_TYPES = WEAPON_CAPABLE_TYPES;
 /** Record kinds whose degree counts (D3): an attack or a spell attack. */
 const AS_RECORD_KINDS = Object.freeze(['attack', 'spell']);
 
-/** @typedef {{ type: 'debuff'|'narrative', identifier: string, text: string, label: string, ruleBreak: boolean }} AsTrigger */
+/** @typedef {{ type: 'debuff'|'narrative', identifier: string, text: string, label: string, ruleBreak: boolean, roundDamageBonus?: number }} AsTrigger */
 
 const isPlain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const trimmed = (v) => {
@@ -51,13 +53,17 @@ export function sanitizeAsTrigger(raw) {
   const text = trimmed(raw.text);
   if (type === 'debuff' && !identifier) return null;
   if (type === 'narrative' && !text) return null;
-  return {
+  const trigger = {
     type,
     identifier: type === 'debuff' ? identifier : '',
     text: type === 'narrative' ? text : '',
     label: trimmed(raw.label),
     ruleBreak: raw.ruleBreak === true
   };
+  // A debuff's round damage bonus (a coated weapon's poison, core p. 227); absent when 0 and on narrative (a missing key reads 0).
+  const bonus = Math.max(0, Math.floor(Number(firstScalar(raw.roundDamageBonus, 0)) || 0));
+  if (type === 'debuff' && bonus > 0) trigger.roundDamageBonus = bonus;
+  return trigger;
 }
 
 /** Sanitised, capped list from any raw value (an array, or an index-keyed object). */
@@ -117,6 +123,24 @@ export function isAmazingOutcome(outcomeId) {
   return outcomeId === COG_ROLL_OUTCOMES.AMAZING_SUCCESS;
 }
 
+/** An Amazing Success, or the Critical Success a Natural 20 is (core p. 190: "Amazing Success or better"). */
+export function isAmazingOrBetterOutcome(outcomeId) {
+  return outcomeId === COG_ROLL_OUTCOMES.AMAZING_SUCCESS || outcomeId === COG_ROLL_OUTCOMES.CRITICAL_SUCCESS;
+}
+
+/**
+ * The degree an Attack's mark is judged on: the first target's, or with no target a Natural 20 (a Critical Success at any
+ * Difficulty); null when neither gives one.
+ * @param {Array<{ outcomeId?: string }>} targetResults
+ * @param {number|null} d20 the kept d20 face
+ * @param {{ failMax?: number, hitMin?: number }|null} [naturals] the roll's Critical Hit range
+ * @returns {string|null}
+ */
+export function attackMarkDegree(targetResults, d20, naturals = null) {
+  if (Array.isArray(targetResults) && targetResults.length > 0) return targetResults[0]?.outcomeId ?? null;
+  return isCriticalHitFace(d20, naturals) ? COG_ROLL_OUTCOMES.CRITICAL_SUCCESS : null;
+}
+
 function floorOf(message) {
   const raw = cardFloorOf(message);
   const n = Number(raw);
@@ -153,17 +177,23 @@ export function amazingTargetsOf(message) {
   return eff.targets.filter((t) => isAmazingOutcome(t.outcome)).map((t) => ({ actorUuid: t.actorUuid, actorId: t.actorId, name: t.name }));
 }
 
-/** The identity tags of the debuff triggers (condition tags the apply adds to the target). */
-export function asTriggerConditionRefs(triggers) {
+/**
+ * What an Amazing Success lands: one entry per debuff trigger, the identity tag and the round damage bonus it carries.
+ * @param {AsTrigger[]} triggers
+ * @returns {Array<{ ref: string, roundDamageBonus: number }>}
+ */
+export function asTriggerLandings(triggers) {
   return (Array.isArray(triggers) ? triggers : []).filter((t) => t?.type === 'debuff' && t.identifier)
-    .map((t) => identityTag('debuff', t.identifier));
+    .map((t) => ({ ref: identityTag('debuff', t.identifier), roundDamageBonus: Math.max(0, Math.floor(Number(t.roundDamageBonus) || 0)) }));
 }
 
 /** The names a card shows for its Amazing Success debuff triggers: the tag's label, else the identifier. */
 export function amazingNames(triggers) {
   const names = new Map();
   for (const t of Array.isArray(triggers) ? triggers : []) {
-    if (t?.type === 'debuff' && t.identifier) names.set(t.identifier, getTagDefinition(identityTag('debuff', t.identifier))?.label || t.identifier);
+    if (!(t?.type === 'debuff' && t.identifier)) continue;
+    const resolved = findDebuffDefinition(t.identifier)?.name;
+    names.set(t.identifier, resolved || getTagDefinition(identityTag('debuff', t.identifier))?.label || t.identifier);
   }
   return names;
 }
@@ -180,7 +210,8 @@ export function asTriggerLines(triggers, { found = null } = {}) {
   for (const t of Array.isArray(triggers) ? triggers : []) {
     if (t?.type === 'debuff') {
       const name = names.get(t.identifier) || t.identifier;
-      lines.push({ stage: 'attacker', text: `AS: ${t.label || name} (inflicts ${name})` });
+      const bonus = Math.floor(Number(t.roundDamageBonus) || 0);
+      lines.push({ stage: 'attacker', text: `AS: ${t.label || name} (inflicts ${name}${bonus > 0 ? ` +${bonus}` : ''})` });
     } else if (t?.type === 'narrative') {
       const body = clip(t.text);
       lines.push({ stage: 'attacker', text: t.label ? `AS: ${t.label}: ${body} (GM adjudicates)` : `AS: ${body} (GM adjudicates)` });

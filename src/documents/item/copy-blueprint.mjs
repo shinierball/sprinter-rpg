@@ -4,7 +4,7 @@
  * stamps them again). The blueprint is a new loot item compiled through `buildPayload`, like any other content.
  */
 import { buildPayload } from '../../data/builders/item-payload.mjs';
-import { ENCHANTMENT_ROW_ARRAYS } from '../../utils/crafting/crafting-engine.mjs';
+import { ENCHANTMENT_ROW_ARRAYS, COAT_METHOD } from '../../utils/crafting/crafting-engine.mjs';
 import { sanitizeEnchantmentTemplate } from '../../utils/loot/outcome-defaults.mjs';
 import { BLUEPRINT_LOOT_TYPE } from '../../models/items/loot-model.mjs';
 
@@ -12,12 +12,13 @@ const asArray = (v) => (Array.isArray(v) ? v : []);
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
 
 /**
- * The enchantment templates of an item: one per ledger entry, with the rows stamped with that entry's id.
+ * The enchantment templates of an item: one per ledger entry, with the rows stamped with that entry's id. A weapon coat and
+ * any entry that ends on the clock (`expiresAt`) are skipped: neither is a permanent recipe.
  * @param {object} itemSystem `item.system`
  * @returns {object[]} sanitised templates
  */
 export function enchantmentTemplatesOf(itemSystem) {
-  return asArray(itemSystem?.enchantments).filter((entry) => text(entry?.id)).map((entry) => {
+  return asArray(itemSystem?.enchantments).filter((entry) => text(entry?.id) && entry.method !== COAT_METHOD && !Number.isFinite(entry.expiresAt)).map((entry) => {
     const rows = {};
     for (const array of ENCHANTMENT_ROW_ARRAYS) {
       rows[array] = asArray(itemSystem?.[array])

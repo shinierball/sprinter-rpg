@@ -5,12 +5,12 @@ import { COGDamage } from '../../documents/actor/damage-pipeline.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { elementToDamageType } from '../../data/tag-vocabulary.mjs';
 import { parseRollContext } from '../../utils/roll/roll-context.mjs';
-import { parseCardParts, parseSpellBase } from '../../utils/damage/damage-parts.mjs';
+import { parseCardParts, parseRoundEndParts, parseSpellBase } from '../../utils/damage/damage-parts.mjs';
 import { parseTargetRows, targetRowsFor } from '../../utils/damage/per-target-damage.mjs';
 import { resolveActorByUuid, findTokenByActorUuid, isSameActor } from '../../utils/actor-uuid.mjs';
 import { clickTargetsOf } from '../../utils/roll/scalars.mjs';
 import { getActiveGM } from '../../utils/gm-relay.mjs';
-import { applyCardEffect, canWriteTarget, registerChatApplier, messageAuthorId } from '../chat-relay.mjs';
+import { applyCardEffect, canWriteTarget, isAuthoredByGmOrOwnerOf, registerChatApplier } from '../chat-relay.mjs';
 import { multiplierOf } from '../../utils/damage/per-target-damage.mjs';
 import { findEvadeFor } from '../../utils/attack/evade-link.mjs';
 import { isTrustedEvade } from '../../documents/actor/evade-aftermath.mjs';
@@ -22,7 +22,7 @@ import { offerPaidDr } from './paid-dr.mjs';
 import { newApplicationId, setDamageUndoInflictedItems } from '../../utils/damage/damage-undo.mjs';
 import { indexDamageApplication } from '../damage-applications.mjs';
 import { appliedEffectLine } from '../../utils/item-describer/card-summary.mjs';
-import { amazingSuccessFor, asTriggerConditionRefs, parseAsTriggers } from '../../utils/roll/amazing-success.mjs';
+import { amazingSuccessFor, asTriggerLandings, parseAsTriggers } from '../../utils/roll/amazing-success.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { parseOnHitCard } from '../../utils/attack/on-hit.mjs';
 import { evadeFailDegree, meetsEvadeGate } from '../../utils/attack/evade-degrees.mjs';
@@ -31,6 +31,13 @@ import { addDispelEntry } from '../../utils/effects/dispel.mjs';
 import { isOutOfRangeOnMessage, rangeText } from '../../utils/attack/attack-range.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { onLethalDamage } from '../../documents/actor/transform-cues.mjs';
+import { langText } from '../../utils/lang-text.mjs';
+import { filterImmuneRiders, riderImmunity } from '../../utils/damage/rider-immunity.mjs';
+import { findDebuffDefinition } from '../../content/catalog-lookup.mjs';
+import { addPendingRoundDamage } from '../../documents/actor/pending-round-damage.mjs';
+import { activeCombatFor } from '../../documents/combat/combatants.mjs';
+import { hitFactors, targetDamageContexts } from '../../documents/actor/damage-math.mjs';
+import { castOptionText } from '../../utils/skill/cast-option-label.mjs';
 
 /** The Amazing Success mode of a clicked button (E6.9 D6): `auto` (absent), `force` or `off`. */
 function amazingModeOf(raw) {
@@ -118,6 +125,7 @@ export function parseApplyDamage(button) {
     attackerUuid: card.dataset?.attackerUuid,
     typedDamage,
     damageParts,
+    roundEndParts: parseRoundEndParts(card.dataset?.damageParts),
     targetRows,
     rollContext,
     isCrit,
@@ -128,6 +136,7 @@ export function parseApplyDamage(button) {
     debuffPick: onHit.debuffPick,
     evadeFailDebuffs: onHit.evadeFail,
     slotLossDebuffs: onHit.slotLoss,
+    lethalDebuffs: onHit.lethal,
     sourceMessageId: typeof card.dataset?.sourceMessageId === 'string' && card.dataset.sourceMessageId ? card.dataset.sourceMessageId : null,
     ignoreEvade: button.dataset?.evade === 'ignore',
     asTriggers: parseAsTriggers(card.dataset?.asTriggers),
@@ -153,11 +162,7 @@ function clickBatchOf(targets) {
  * an actor they own (the same rule as `isTrustedEvade`).
  */
 function isTrustedInterception(message, record) {
-  const interrupter = resolveActorByUuid(record.interrupterUuid);
-  if (!interrupter) return false;
-  const author = game.users?.get?.(messageAuthorId(message));
-  if (!author) return false;
-  return Boolean(author.isGM) || Boolean(interrupter.testUserPermission?.(author, 'OWNER'));
+  return isAuthoredByGmOrOwnerOf(message, resolveActorByUuid(record.interrupterUuid));
 }
 
 /**
@@ -186,14 +191,15 @@ function amazingFor(targetActor, params) {
  * @returns {Promise<{ lifesteal: { slots: number, healed: number, attackerName: string, skipped: boolean }|null,
  *   dispelled: Array<{ source: string, count: number }> }>}
  */
-async function applyOnHitRiders({ targetActor, attacker, params, res, evaded }) {
+async function applyOnHitRiders({ targetActor, attacker, params, res, evaded, message }) {
   const none = { lifesteal: null, dispelled: [] };
   if (evaded || !res || res.error || !(Number(res.damageAfterDR) > 0)) return none;
 
   let lifesteal = null;
   const slotsLost = Number(res.slotsLost) || 0;
   const slots = (params.lifesteal ?? []).reduce((sum, e) => sum + (slotsLost >= e.minSlotsLost ? e.heal : 0), 0);
-  if (slots > 0 && attacker && typeof attacker.applyHealingBars === 'function') {
+  // A card's attacker is a claim: the heal lands only when a GM or an owner of that attacker wrote the card (A-L5).
+  if (slots > 0 && attacker && typeof attacker.applyHealingBars === 'function' && isAuthoredByGmOrOwnerOf(message, attacker)) {
     lifesteal = { slots, healed: 0, attackerName: attacker.name, skipped: false };
     if (game.user?.isGM || canWriteTarget(attacker)) {
       const healed = await attacker.applyHealingBars(slots);
@@ -269,6 +275,56 @@ async function resolvePicks(entries, targetActor, params) {
   return refs;
 }
 
+const immuneText = langText({
+  'COG.Damage.ImmuneRider': 'Immune ({type}): {debuff} not applied',
+  'COG.Damage.ImmuneRiderAll': 'Immune: {debuff} not applied'
+});
+
+/** The immune target's breakdown line for a rider it did not take (core p. 93). Plain text; the card escapes it. */
+const immuneRiderLine = ({ ref, type }) => ({
+  stage: 'defense',
+  text: type ? immuneText('COG.Damage.ImmuneRider', { type, debuff: conditionLabel(ref) }) : immuneText('COG.Damage.ImmuneRiderAll', { debuff: conditionLabel(ref) })
+});
+
+/**
+ * The card's round-end Rank dice for one hit target (12.19): each part's amount for this target (the pipeline's per-target
+ * context, the button's multiplier and the target's Evade), stamped as pending damage when a started combat holds the target
+ * (a stage of the round-end effects applies it), else dealt at once with no riders (Question 3791 a). A part is never
+ * stamped for an evaded or out-of-range target. Runs on the writing client, which is the GM with a GM connected.
+ * @returns {Promise<Array<{ stage: string, text: string }>>} lines for the damage application row
+ */
+async function landRoundEndParts({ targetActor, attacker, params, evade, evaded, res, ctx }) {
+  if (evaded || !res || res.error || !params.roundEndParts?.length) return [];
+  // The amount is worked out in the damage pipeline's own per-target context (the retargeted roll context, this target's
+  // Evade degree and the click's batch), so a row conditioned on the target reads the same here as on the hit
+  const { stageA } = targetDamageContexts({
+    targetActor, attackerActor: attacker, rollContext: params.rollContext, isCrit: false, amazingOn: false,
+    targetRows: params.targetRows, clickTargets: clickBatchOf(ctx?.targets), parts: params.roundEndParts, evadeDegree: evadeFailDegree(evade)
+  });
+  const { parts } = stageA;
+  const factors = hitFactors({ multiplier: params.multiplier, evade, isCrit: false });
+  const combat = activeCombatFor(targetActor);
+  const lines = [];
+  for (const part of parts) {
+    const amount = Math.max(0, Math.floor(part.amount * factors.mult * factors.evadeMult));
+    if (amount <= 0) continue;
+    if (combat) {
+      await addPendingRoundDamage(targetActor, {
+        amount, damageType: part.type, ignoreDR: params.ignoreDR, combatId: combat.id, round: combat.round,
+        source: params.itemName, attackerUuid: params.attackerUuid ?? ''
+      });
+      lines.push({ stage: 'effect', text: castOptionText('COG.CastOption.RoundEnd', { n: amount, type: part.type }) });
+    } else {
+      await targetActor.applyDamage(amount, {
+        damageType: part.type, ignoreDR: params.ignoreDR, attackName: params.itemName, attackType: params.attackType,
+        attackerActor: attacker, rollContext: params.rollContext
+      });
+      lines.push({ stage: 'effect', text: castOptionText('COG.CastOption.RoundEndNow', { n: amount, type: part.type }) });
+    }
+  }
+  return lines;
+}
+
 /** Apply the parsed damage (and any condition tags) to one target. Runs on whichever client writes. */
 export async function applyDamageTo(targetActor, params, ctx) {
   const attacker = resolveActorByUuid(params.attackerUuid);
@@ -288,6 +344,23 @@ export async function applyDamageTo(targetActor, params, ctx) {
   const interception = params.sourceMessageId
     ? findInterceptionFor(game.messages, { attackMessageId: params.sourceMessageId, interrupterUuid: targetActor.uuid, isTrusted: isTrustedInterception })
     : null;
+  // A fully evaded target takes no on-hit conditions (the book's Step 3); Ignore Evade applies them.
+  const evaded = Boolean(evade && !evade.ignored && evade.multiplier === 0);
+  // An interrupt with `ignoreDebuffs` (Catcher Rank 15) takes the hit without the debuffs attached to it.
+  const ignoreRiders = interception?.ignoreDebuffs === true;
+  // The kill riders land at the death: at once for a target that dies at 0, or (asked only then) with the downing record of
+  // a crawler or mercenary put at 0, who takes them when the countdown ends.
+  // Immunity to the hit's damage also stops the debuffs that come from it (core p. 93).
+  const immuneRiders = [];
+  const typeOf = (ref) => findDebuffDefinition(ref)?.system?.damageType ?? '';
+  /** The entries this target's Immunity lets through; what it stops is recorded for the card line. */
+  const letThrough = (entries, immunity) => {
+    if (!immunity) return entries;
+    const { kept, skipped } = filterImmuneRiders(entries, immunity, typeOf);
+    for (const s of skipped) if (!immuneRiders.some((r) => r.ref === s.ref)) immuneRiders.push(s);
+    return kept;
+  };
+  const killRiders = !evaded && !ignoreRiders && (params.lethalDebuffs ?? []).length > 0;
   // A holder of a `paidDr` row may spend AI Favor for DR on this one application (asked on this client, before the hit lands)
   const paid = await offerPaidDr(targetActor, attacker, params, ctx);
   const res = await COGDamage.applyDamageToTarget({
@@ -312,23 +385,25 @@ export async function applyDamageTo(targetActor, params, ctx) {
     extraDrLabel: [interception?.name, paid.label].filter(Boolean).join(', '),
     intercepting: Boolean(interception),
     applicationId: newApplicationId(),
-    messageId: ctx?.message?.id ?? null
+    messageId: ctx?.message?.id ?? null,
+    resolveLethal: killRiders ? (info) => resolvePicks(letThrough(params.lethalDebuffs, riderImmunity(info ?? {})), targetActor, params) : null
   });
 
+  const immunity = res && !res.error ? riderImmunity(res) : null;
   const inflictedItemIds = [];
   const appliedEffects = [];
   const prevItemIds = new Set(Array.from(targetActor.items || []).map(i => i.id || i._id).filter(Boolean));
-  // A fully evaded target takes no on-hit conditions (the book's Step 3); Ignore Evade applies them.
-  const evaded = Boolean(evade && !evade.ignored && evade.multiplier === 0);
-  // An interrupt with `ignoreDebuffs` (Catcher Rank 15) takes the hit without the debuffs attached to it.
-  const ignoreRiders = interception?.ignoreDebuffs === true;
   // An Amazing Success's debuff triggers (E6.9 D9) go through the same loop for this target alone, after the card-wide
   // conditions; a crit click or a mode of `off` leaves `amazing` null, and a full Evade skips them like any on-hit debuff.
-  const asRefs = amazing ? asTriggerConditionRefs(amazing.triggers).filter(ref => !(params.conditionTags || []).includes(ref)) : [];
-  for (const cTag of (evaded || ignoreRiders ? [] : [...(params.conditionTags || []), ...asRefs])) {
+  const cardTags = params.conditionTags || [];
+  // A coated weapon's trigger carries a round damage bonus: it is never dropped as a duplicate of the card's own on-hit
+  // debuff (Poisoned is Stackable, so the two are two stacks, the second with the bonus).
+  const landings = [...cardTags.map(ref => ({ ref, roundDamageBonus: 0 })),
+    ...(amazing ? asTriggerLandings(amazing.triggers).filter(l => l.roundDamageBonus > 0 || !cardTags.includes(l.ref)) : [])];
+  for (const { ref: cTag, roundDamageBonus } of (evaded || ignoreRiders ? [] : letThrough(landings, immunity))) {
     let created = null;
     if (typeof targetActor.applyCondition === 'function') {
-      created = await targetActor.applyCondition(cTag, { source: params.itemName, appId: res?.applicationId });
+      created = await targetActor.applyCondition(cTag, { source: params.itemName, appId: res?.applicationId, ...(roundDamageBonus > 0 ? { roundDamageBonus } : {}) });
     } else if (typeof targetActor.applyDebuff === 'function') {
       created = await targetActor.applyDebuff(cTag, { source: params.itemName });
     }
@@ -342,16 +417,19 @@ export async function applyDamageTo(targetActor, params, ctx) {
   if (!evaded && !ignoreRiders) {
     const anyHit = [];
     for (const pick of (params.debuffPick ?? [])) {
-      const ref = await chooseOneDebuff(pick.refs, { title: pick.label || params.itemName, target: targetActor.name });
+      const refs = letThrough(pick.refs ?? [], immunity);
+      if (refs.length === 0) continue;
+      const ref = await chooseOneDebuff(refs, { title: pick.label || params.itemName, target: targetActor.name });
       if (ref) anyHit.push(ref);
     }
     // Evade-gated: this target's own Evade degree (no record, or Ignore Evade, is a plain fail).
     const degree = evadeFailDegree(evade);
-    const gated = (params.evadeFailDebuffs ?? []).filter(e => meetsEvadeGate(degree, e.degree));
+    const gated = letThrough((params.evadeFailDebuffs ?? []).filter(e => meetsEvadeGate(degree, e.degree)), immunity);
     // Slot loss: only when the hit removed at least `minSlotsLost` Health Bar slots from this target.
     const lost = res && !res.error ? Number(res.slotsLost) || 0 : 0;
-    const slotLoss = (params.slotLossDebuffs ?? []).filter(e => lost >= e.minSlotsLost);
-    const refs = [...anyHit, ...await resolvePicks(gated, targetActor, params), ...await resolvePicks(slotLoss, targetActor, params)];
+    const slotLoss = letThrough((params.slotLossDebuffs ?? []).filter(e => lost >= e.minSlotsLost), immunity);
+    const dying = killRiders && res?.lethalNow ? await resolvePicks(letThrough(params.lethalDebuffs, immunity), targetActor, params) : [];
+    const refs = [...anyHit, ...await resolvePicks(gated, targetActor, params), ...await resolvePicks(slotLoss, targetActor, params), ...dying];
     for (const ref of refs) {
       const created = typeof targetActor.applyCondition === 'function'
         ? await targetActor.applyCondition(ref, { source: params.itemName, appId: res?.applicationId })
@@ -366,7 +444,8 @@ export async function applyDamageTo(targetActor, params, ctx) {
   // A killing blow that landed an affliction after the pipeline's own card pass: its `death` card, once per application
   if (res?.isLethal && inflictedItemIds.length > 0) await onLethalDamage(targetActor, { isLethal: true, appId: res.applicationId });
 
-  const { lifesteal, dispelled } = await applyOnHitRiders({ targetActor, attacker, params, res, evaded });
+  const { lifesteal, dispelled } = await applyOnHitRiders({ targetActor, attacker, params, res, evaded, message: ctx?.message });
+  appliedEffects.push(...await landRoundEndParts({ targetActor, attacker, params, evade, evaded, res, ctx }));
 
   if (inflictedItemIds.length > 0 && res?.applicationId) {
     await setDamageUndoInflictedItems(targetActor, res.applicationId, inflictedItemIds);
@@ -378,7 +457,7 @@ export async function applyDamageTo(targetActor, params, ctx) {
       targetUuid: targetActor.uuid,
       targetName: res.targetName ?? targetActor.name,
       actualDamage: res.actualDamage,
-      lines: [...(res.perTarget?.lines ?? []), ...lifestealLines(lifesteal), ...appliedEffects]
+      lines: [...(res.perTarget?.lines ?? []), ...lifestealLines(lifesteal), ...appliedEffects, ...immuneRiders.map(immuneRiderLine)]
     });
   }
   // Damage Reflection and Retaliation: the holder's player is offered each; nothing is written to the attacker until they accept.
@@ -393,7 +472,7 @@ export async function applyDamageTo(targetActor, params, ctx) {
   return {
     ...res, applicationId: res?.applicationId, targetUuid: targetActor.uuid,
     targetName: res?.targetName ?? targetActor.name, conditions: [...params.conditionTags],
-    inflictedItemIds, lifesteal, dispelled
+    inflictedItemIds, lifesteal, dispelled, immuneRiders
   };
 }
 
@@ -456,7 +535,9 @@ export async function handleApplyDamage(event, button, message) {
   const { results } = await applyCardEffect('crawlerApplyDamage', { message, button, params, targets: targetActors });
   if (!results.length) return;
 
-  const conditionTagsToApply = params.conditionTags;
+  // A condition an Immunity stopped on every target did not land (core p. 93): the notification does not name it.
+  const stoppedEverywhere = (ref) => results.every((r) => r.skipped === 'out-of-range' || (r.immuneRiders ?? []).some((s) => s.ref === ref));
+  const conditionTagsToApply = params.conditionTags.filter((ref) => !stoppedEverywhere(ref));
   const applied = results.filter(r => r.skipped !== 'out-of-range');
   const summary = results.map(r => {
     if (r.skipped === 'out-of-range') return `${r.targetName}: ${rangeText('COG.AttackRange.Badge').toLowerCase()}, not hit`;
@@ -480,7 +561,8 @@ export async function handleApplyDamage(event, button, message) {
         : ` (Life Drain: ${r.lifesteal.attackerName} +${r.lifesteal.slots} slot${r.lifesteal.slots === 1 ? '' : 's'})`;
     }
     if (r.dispelled?.length) text += ` (Buffs dispelled${r.dispelled.some(d => d.count > 0) ? ` (${r.dispelled.reduce((n, d) => n + d.count, 0)})` : ''} until the combat ends)`;
-    const notes = (r.perTarget?.lines ?? []).filter(l => l.stage === 'attacker' || l.stage === 'crit').map(l => l.text);
+    // A rider an Immunity stopped is said beside the other notes
+    const notes = [...(r.perTarget?.lines ?? []).filter(l => l.stage === 'attacker' || l.stage === 'crit'), ...(r.immuneRiders ?? []).map(immuneRiderLine)].map(l => l.text);
     if (notes.length) text += ` (${notes.join(', ')})`;
     return text;
   }).join(', ');
@@ -489,9 +571,12 @@ export async function handleApplyDamage(event, button, message) {
 
   card.querySelectorAll('.cog-damage-applied-feedback').forEach(el => el.remove());
 
+  const stoppedLines = applied.flatMap((r) => (r.immuneRiders ?? []).map((s) => `${r.targetName}: ${immuneRiderLine(s).text}`));
+  const stoppedHtml = stoppedLines.map((line) => `<div>${escapeAttr(line)}</div>`).join('');
   const feedbackHtml = `
         <div class="cog-damage-applied-feedback cog-bg-success-tint cog-text-success" style="margin-top: 6px; font-size: 11px; border: 1px solid var(--cog-success); padding: 4px 6px; border-radius: 3px; font-family: 'Oswald', sans-serif;">
           <i class="fa-solid fa-check"></i> Applied to ${escapeAttr(applied.length)} target(s). Logged to combat!
+          ${stoppedHtml}
         </div>
       `;
   card.insertAdjacentHTML('beforeend', feedbackHtml);

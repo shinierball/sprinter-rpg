@@ -22,8 +22,10 @@ import { measureTokenFeet } from '../../utils/combat/interrupts.mjs';
 import { isMobSide } from '../../utils/combat/combat-sides.mjs';
 import { isAuraItem } from '../../utils/tag/tag-mechanics.mjs';
 import { isMarkerActor } from '../../utils/area/marker.mjs';
+import { auraConfigOf } from '../../utils/area/aura-config.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
-import { auraSourceUuidOf, madeByAuraFor } from '../../utils/area/aura-flags.mjs';
+import { auraSourceUuidOf, madeByAuraFor, stampAuraDebuff } from '../../utils/area/aura-flags.mjs';
+import { debuffHasConditionRef } from './actor-conditions.mjs';
 import { markAppliedRound } from '../../utils/time/duration-flags.mjs';
 import { auraRank, computeAuraTempBars, buildAuraEffectItems, inflictedDebuffsOf } from './aura-effects.mjs';
 import {
@@ -64,7 +66,7 @@ export function normalizeAuraFilter(raw) {
  * @returns {number}
  */
 export function auraRadius(holder, item) {
-  let radius = Number(item?.system?.area?.radius);
+  let radius = Number(auraConfigOf(item).radius);
   if (!Number.isFinite(radius) || radius <= 0) radius = 5;
   return radius + (resolveReachedRankBreaks(item, auraRank(holder, item)).area?.radiusBonus || 0);
 }
@@ -94,7 +96,7 @@ export function auraSideOf(caster, casterToken, candidate, candidateToken) {
  *   hostile: { damageFormula: string|null, damageType: string, debuffs: string[] } }}
  */
 export function auraEffectsOf(holder, item) {
-  const area = item?.system?.area || {};
+  const area = auraConfigOf(item);
   const { slots, hpPerSlot, element, passTag } = computeAuraTempBars(holder, item);
   const formula = String(area.periodicDamageFormula ?? '').trim();
   return {
@@ -216,7 +218,7 @@ export function computeAuraMembers({ caster, casterToken, tokens, radius, filter
  * @returns {Actor[]}
  */
 export function fallbackAuraAllies(holder, item, options = {}) {
-  const filter = normalizeAuraFilter(item?.system?.area?.targetFilter);
+  const filter = normalizeAuraFilter(auraConfigOf(item).targetFilter);
   if (filter !== 'allies' && filter !== 'both') return [];
   const found = [];
   const add = (actor) => {
@@ -401,7 +403,7 @@ export async function syncAuraMembership(holder, item, { centres = null } = {}) 
       casterToken: geometry.casterToken,
       tokens: geometry.tokens,
       radius: auraRadius(holder, item),
-      filter: item.system.area?.targetFilter,
+      filter: auraConfigOf(item).targetFilter,
       hostile: hasHostileEffects(item),
       measure: geometry.measure
     });
@@ -506,6 +508,32 @@ export async function applyAuraPulse(holder, item, { allies = [], enemies = [], 
   return report;
 }
 
+/**
+ * An item's `area.pulseConditions` on the enemies inside: each ref lands on an enemy that does not already carry it,
+ * stamped as the item's (so leaving the area finds it) and as applied this round (so the same Clean Up's durations
+ * step does not count it down). One path for a placed zone and an actor's own aura.
+ * @param {Actor[]} enemies
+ * @param {Item} item
+ * @param {{ round: number, combatId: string }} stamp
+ * @returns {Promise<Array<{ actorUuid: string, name: string, ref: string }>>} the conditions that landed
+ */
+export async function applyPulseConditions(enemies, item, stamp) {
+  const refs = (auraConfigOf(item).pulseConditions ?? []).filter(Boolean);
+  const landed = [];
+  for (const actor of enemies) {
+    for (const ref of refs) {
+      const has = Array.from(actor.items ?? []).some(i => i.type === 'debuff' && debuffHasConditionRef(i, ref));
+      if (has) continue;
+      const created = await actor.applyCondition?.(ref, { sourceItem: item });
+      if (!created) continue;
+      await markAppliedRound(created, stamp);
+      await stampAuraDebuff(created, item, ref);
+      landed.push({ actorUuid: actor.uuid, name: actor.name, ref });
+    }
+  }
+  return landed;
+}
+
 // ---------------------------------------------------------------- lock, pulse, discovery
 
 const auraLocks = new Map();
@@ -548,7 +576,9 @@ export function pulseAura(holder, item, { combat = null, round = null } = {}) {
 
     if (resolveAuraGeometry(holder, item) === 'gone') return { pulsed: false, skipped: 'no-token' };
     const sync = await syncAuraMembership(holder, item);
-    const report = await applyAuraPulse(holder, item, { allies: [holder, ...sync.allies], enemies: sync.enemies, stamp: { round: when, combatId: combat.id ?? '' } });
+    const stamp = { round: when, combatId: combat.id ?? '' };
+    const report = await applyAuraPulse(holder, item, { allies: [holder, ...sync.allies], enemies: sync.enemies, stamp });
+    report.conditions = await applyPulseConditions(sync.enemies, item, stamp);
     await item.update({ 'system.auraState.pulseCombatId': combat.id || '', 'system.auraState.pulseRound': when });
     return { pulsed: true, entered: sync.entered, left: sync.left, allies: sync.allies, enemies: sync.enemies, report };
   });

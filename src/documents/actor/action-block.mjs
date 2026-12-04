@@ -11,6 +11,9 @@ import { confirmRuleBreak, RULE_BREAK_REFUSALS } from '../../utils/rule-break.mj
 import { langText } from '../../utils/lang-text.mjs';
 import { guidanceCausesFor } from './pet-guidance.mjs';
 import { minionOrderCausesFor } from './minion-orders.mjs';
+import { durationSpec } from '../../utils/time/durations.mjs';
+import { NEXT_ACTION_UNIT } from '../../utils/time/timing.mjs';
+import { sourceLabel } from '../../utils/effects/row-source-label.mjs';
 
 const NO_FLAGS = Object.freeze({});
 
@@ -76,10 +79,40 @@ function actionBlockCauses(actor, actionType, extra) {
 function blockSourceNames(actor, flag) {
   const names = [];
   for (const src of collectItemSources(actor)) {
-    const label = typeof src?.name === 'string' ? src.name.trim() : '';
+    const name = sourceLabel(src);
+    const label = typeof name === 'string' ? name.trim() : '';
     if (label && hasRuleFlag(src, flag) && !names.includes(label)) names.push(label);
   }
   return names;
+}
+
+/** The in-force sources carrying a flag: how much of the round's Move or Step they deny, and their names. */
+function limitOf(actor, flag) {
+  const names = [];
+  let level = 'none';
+  for (const src of collectItemSources(actor)) {
+    if (!hasRuleFlag(src, flag)) continue;
+    const name = sourceLabel(src);
+    const label = typeof name === 'string' ? name.trim() : '';
+    if (label && !names.includes(label)) names.push(label);
+    // A source that lasts only until the next Action denies one Action's worth; any other unit denies the round's
+    const nextOnly = durationSpec(src.system?.durationConfig).unit === NEXT_ACTION_UNIT;
+    if (!nextOnly) level = 'all';
+    else if (level === 'none') level = 'one';
+  }
+  return { level, names };
+}
+
+/**
+ * What the in-force debuffs deny of the round's Move Actions and Steps (core p. 97, Table 11): `'none'`, `'one'` (the
+ * next Action's only) or `'all'`. Pure; the movement ruler reads it and never blocks.
+ * @param {Actor} actor
+ * @returns {{ move: 'none'|'one'|'all', step: 'none'|'one'|'all', moveSources: string[], stepSources: string[] }}
+ */
+export function movementLimits(actor) {
+  const move = limitOf(actor, RULE_FLAGS.noMove);
+  const step = limitOf(actor, RULE_FLAGS.noStep);
+  return { move: move.level, step: step.level, moveSources: move.names, stepSources: step.names };
 }
 
 /**

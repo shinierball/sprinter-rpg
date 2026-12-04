@@ -1,0 +1,18 @@
+<div class="cog-item-prices">
+  <p class="cog-text-secondary">{{localize "COG.ItemPrices.Hint"}}</p>
+  {{#each groups as |group|}}
+  <fieldset class="cog-item-prices-group" data-price-group="{{group.id}}">
+    <legend>{{group.label}}</legend>
+    {{#each group.rows as |row|}}
+    <div class="cog-form-group">
+      <label for="cog-item-price-{{row.key}}" data-tooltip-text="{{row.hint}}">{{row.label}} <span class="cog-text-secondary">({{row.unit}})</span></label>
+      <input id="cog-item-price-{{row.key}}" type="number" min="0" {{#if row.max}}max="{{row.max}}"{{/if}} step="{{row.step}}" data-price-key="{{row.key}}" value="{{row.value}}" placeholder="{{row.placeholder}}">
+    </div>
+    {{/each}}
+  </fieldset>
+  {{/each}}
+  <footer>
+    <button type="button" class="cog-btn cog-btn-secondary" data-action="resetItemPrices"><i class="fa-solid fa-rotate-left"></i> {{localize "COG.ItemPrices.Reset"}}</button>
+    <button type="button" class="cog-btn cog-btn-primary" data-action="saveItemPrices"><i class="fa-solid fa-floppy-disk"></i> {{localize "COG.ItemPrices.Save"}}</button>
+  </footer>
+</div>

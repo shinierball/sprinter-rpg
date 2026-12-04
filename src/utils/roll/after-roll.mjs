@@ -11,6 +11,7 @@
 import { evaluateRows } from './damage-modifiers.mjs';
 import { applyRowKind, getRowKind } from '../row-kinds.mjs';
 import { shiftDegree } from '../../documents/session/roll-outcomes.mjs';
+import { rowSourceLabel, sourceLabel } from '../effects/row-source-label.mjs';
 
 /**
  * @typedef {object} AfterRollOffer
@@ -41,7 +42,7 @@ export function afterRollOffers(actor, context, { extraSources = [], outcome = '
     const def = getRowKind('checkModifiers', row.kind);
     if (!def?.apply?.afterRoll) continue;
     const acc = { offers: [] };
-    const label = row.label || source.name || 'After-roll';
+    const label = rowSourceLabel(row, source) || 'After-roll';
     applyRowKind('checkModifiers', def, 'afterRoll', acc, row, { actor, source, scale, context, label });
     for (const offer of acc.offers) {
       if (offer.kind === 'degreeShift' && outcome && shiftDegree(outcome, offer.steps, { failOnly: offer.failOnly }) === outcome) continue;
@@ -49,7 +50,7 @@ export function afterRollOffers(actor, context, { extraSources = [], outcome = '
       out.push({
         ...rest,
         rowKey: key,
-        sourceName: String(src?.name ?? ''),
+        sourceName: String(sourceLabel(src)),
         itemUuid: String(src?.uuid ?? ''),
         itemId: String(src?.id ?? src?._id ?? '')
       });

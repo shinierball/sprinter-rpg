@@ -27,10 +27,11 @@
         <tbody>
           {{#each enchantmentLedger.entries as |entry|}}
             <tr data-enchantment-id="{{entry.id}}">
-              <td>{{entry.label}} {{#if entry.ruleBreak}}{{{entry.ruleBreakBadge}}}{{/if}}</td>
+              <td>{{entry.label}} {{#if entry.ruleBreak}}{{{entry.ruleBreakBadge}}}{{/if}}
+                {{#if entry.timeLeft}}<span class="cog-badge cog-badge-info cog-ledger-time-left" data-tooltip-text="{{entry.timeEndsTooltip}}">{{entry.timeLeft}}</span>{{/if}}</td>
               <td>{{entry.categoryLabel}}</td>
               <td>{{entry.bonusLevel}}</td>
-              <td>{{entry.methodLabel}}</td>
+              <td>{{#if entry.notCountedTooltip}}<span class="cog-ledger-not-counted" data-tooltip-text="{{entry.notCountedTooltip}}">{{entry.methodLabel}}</span>{{else}}{{entry.methodLabel}}{{/if}}</td>
               <td>
                 {{#if ../owner}}
                   <a class="cog-text-accent" data-action="removeItemEnchantment" data-id="{{entry.id}}" data-tooltip="{{localize 'COG.CraftSheet.Ledger.RemoveHint'}}"><i class="fa-solid fa-trash"></i> {{localize "COG.CraftSheet.Ledger.Remove"}}</a>

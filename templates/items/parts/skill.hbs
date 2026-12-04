@@ -273,9 +273,11 @@
 
 {{> "systems/sprinter-rpg/templates/items/parts/ammunition.hbs"}}
 
-{{> "systems/sprinter-rpg/templates/items/parts/ability/healing.hbs" barsPlaceholder="1 or 1 + con"}}
+{{> "systems/sprinter-rpg/templates/items/parts/ability/healing.hbs" barsPlaceholder="1 or 1 + con" showPerDegree=true}}
 
 {{> "systems/sprinter-rpg/templates/items/parts/applied-buffs.hbs"}}
+
+{{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=persistentBuffsPicker}}
 
 {{> "systems/sprinter-rpg/templates/items/parts/aura.hbs" titleKey="COG.AuraSheet.AbilityTitle" emitsKey="COG.AuraSheet.AbilityEmits" configureKey="COG.AuraSheet.AbilityConfigure"}}
 
@@ -286,6 +288,13 @@
 
 {{> "systems/sprinter-rpg/templates/items/parts/ability/rank-damage-parts.hbs"}}
 
+
+{{#if usableWhileQuery}}
+<div class="cog-field-group" style="margin-bottom: 8px;" data-tooltip-text="{{localize 'COG.UsableWhile.Hint'}}">
+  <span class="cog-field-label">{{localize "COG.UsableWhile.Label"}}</span>
+  {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=usableWhileQuery tagOptions=techniqueTagOptions}}
+</div>
+{{/if}}
 
 <div class="cog-field-group" style="margin-bottom: 8px;">
   <span class="cog-field-label">{{localize "COG.Skill.Sheet.Limitations"}}</span>

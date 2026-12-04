@@ -9,6 +9,7 @@ import { COGToolApp } from './tool-app.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { getDragDropClass } from '../compat.mjs';
 import { roleTag } from '../data/tag-vocabulary.mjs';
+import { cleanLootBoxKind, lootBoxKindOptions } from '../data/loot-box-kinds.mjs';
 import { lootBoxTierOptions, resolveLootBoxTier } from '../data/loot-box-tiers.mjs';
 import { updateLootBoxEntry } from '../documents/actor/loot-box-entries.mjs';
 import { BOX_ROW_ACTIONS, dropBoxItem, dropBoxTable, editBoxRowQuery } from '../sheets/item/actions-loot-box.mjs';
@@ -30,6 +31,7 @@ const ENTRY_FIELD_READERS = Object.freeze({
   name: (v) => String(v ?? '').trim(),
   img: (v) => String(v ?? '').trim(),
   tier: (v) => resolveLootBoxTier(v),
+  kind: (v) => cleanLootBoxKind(v),
   quantity: (v) => Math.max(1, Math.trunc(Number(v)) || 1)
 });
 
@@ -103,6 +105,7 @@ export class COGLootBoxEditorApp extends COGToolApp {
       img: entry.img ?? '',
       quantity: Number(entry.quantity) || 1,
       tierOptions: lootBoxTierOptions(resolveLootBoxTier(entry.tier)),
+      kindOptions: lootBoxKindOptions(entry.kind, t('COG.RewardBoxes.KindNone')),
       awardedBy: entry.awardedBy ?? '',
       hasTemplate: Boolean(entry.template)
     };
@@ -160,7 +163,7 @@ export class COGLootBoxEditorApp extends COGToolApp {
     return null;
   }
 
-  /** change: the box's name, image, tier or units (`data-field`). */
+  /** change: the box's name, image, tier, kind or units (`data-field`). */
   static async #onEditField(event, target) {
     if (!isGM() || !this.entry) return;
     const field = String(target?.dataset?.field ?? '');

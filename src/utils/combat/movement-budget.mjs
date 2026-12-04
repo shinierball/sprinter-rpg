@@ -13,12 +13,17 @@ const feetOf = (value) => {
 };
 
 /**
- * @param {{ move: number, step: number, actions: number }} budget the rated Move, the Step, the round's Action budget
+ * @param {{ move: number, step: number, actions: number, moveActions?: number, steps?: number }} budget the rated Move, the
+ *   Step, the round's Action budget; `moveActions` and `steps` cap how many of those Actions may be Move Actions and bring
+ *   a Step (a debuff that denies them), each defaulting to `actions`
  * @returns {{ upTo: number, moveActions: number }[]} ascending: `moveActions` Move Actions reach `upTo` feet
  */
-export function movementBands({ move, step, actions }) {
+export function movementBands({ move, step, actions, moveActions, steps }) {
   const count = Math.max(0, Math.floor(feetOf(actions)));
-  return Array.from({ length: count + 1 }, (_, k) => ({ upTo: k * feetOf(move) + count * feetOf(step), moveActions: k }));
+  const capped = (n) => Math.min(count, Math.max(0, Math.floor(Number.isFinite(n) ? n : count)));
+  const moves = capped(moveActions);
+  const stepCount = capped(steps);
+  return Array.from({ length: moves + 1 }, (_, k) => ({ upTo: k * feetOf(move) + stepCount * feetOf(step), moveActions: k }));
 }
 
 /**
@@ -51,10 +56,11 @@ export function isMoveWarningRecipient({ isGM, isOwner, hasPlayerOwner }) {
 
 /**
  * The one-line warning text, or null when the creature stayed inside its budget.
- * @param {{ name: string, feet: number, budget: number, actions: number }} move
+ * @param {{ name: string, feet: number, budget: number, actions: number, cause?: string }} move `cause` names the debuff that shrank the budget
  * @returns {string|null}
  */
-export function overBudgetWarning({ name, feet, budget, actions }) {
+export function overBudgetWarning({ name, feet, budget, actions, cause }) {
   if (!(feet > budget)) return null;
-  return globalThis.game.i18n.format('COG.Movement.OverBudget', { name, feet, actions, budget });
+  const key = cause ? 'COG.Movement.OverBudgetCause' : 'COG.Movement.OverBudget';
+  return globalThis.game.i18n.format(key, { name, feet, actions, budget, cause });
 }

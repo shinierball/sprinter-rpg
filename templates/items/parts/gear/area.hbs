@@ -1,0 +1,20 @@
+{{!-- The area this gear's attacks and uses cover (its shape only; the aura it emits is the Aura block). Context: hasAreaConfigured, areaShapeView. --}}
+<details class="cog-collapsible-block" {{#if hasAreaConfigured}}open{{/if}}>
+  <summary class="cog-collapsible-summary">
+    <span class="cog-collapsible-title"><i class="fa-solid fa-chevron-right cog-chevron"></i> <i class="fa-solid fa-bullseye"></i> {{localize "COG.GearSheet.AreaTitle"}}</span>
+    <span class="cog-toggle-indicator {{#if hasAreaConfigured}}active{{/if}}">{{#if hasAreaConfigured}}{{localize "COG.AuraSheet.Configured"}}{{else}}{{localize "COG.GearSheet.AreaConfigure"}}{{/if}}</span>
+  </summary>
+  <div class="cog-collapsible-content">
+    <div class="cog-field-row" style="margin-bottom: 6px; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <label class="cog-text" style="display: flex; align-items: center; gap: 4px; font-weight: bold; font-size: 11px; cursor: pointer;">
+        <input type="checkbox" name="system.area.hasArea" {{#if system.area.hasArea}}checked{{/if}} />
+        <span>{{localize "COG.GearSheet.AreaHas"}}</span>
+      </label>
+      {{> "systems/sprinter-rpg/templates/items/parts/area-shape.hbs" hideAbsorb=true}}
+      <div class="cog-field-group small" style="flex: 1.2;">
+        <span class="cog-field-label">{{localize "COG.GearSheet.AreaTargets"}}</span>
+        {{> "systems/sprinter-rpg/templates/items/parts/target-filter-select.hbs" base="system.area" options=areaTargetFilterOptions}}
+      </div>
+    </div>
+  </div>
+</details>

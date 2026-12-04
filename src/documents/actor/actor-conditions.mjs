@@ -1,4 +1,7 @@
+import { firstScalar } from '../../utils/first-scalar.mjs';
+import { restampPatch } from './duration-expiry.mjs';
 import { findConditionEntry } from '../../content/catalog-lookup.mjs';
+import { maskOf, maskedCreationData, publicDebuffName } from '../../utils/effects/debuff-mask.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { getHpPerBar } from '../combat-metrics.mjs';
 import { isAreaAttack } from '../../utils/area/area-attack.mjs';
@@ -7,6 +10,7 @@ import { carrySourceStamp, landItems } from '../../utils/content-source.mjs';
 import { conditionTagId, itemIdentifier } from '../../utils/identifier.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { resolveAreaGeometry } from '../../utils/area/area-geometry.mjs';
+import { collectAreaBonus } from '../../utils/area/area-bonus.mjs';
 import { isBuffSuppressed } from '../../utils/effects/dispel.mjs';
 import { isGearSuppressed } from '../../utils/effects/gear-suppression.mjs';
 import { isMarkerActor } from '../../utils/area/marker.mjs';
@@ -24,6 +28,9 @@ import { askRepeatRuling } from './condition-repeat-ask.mjs';
 import { toStringList } from '../../utils/first-scalar.mjs';
 import { incomingEffectTags } from '../../utils/effects/incoming-effect.mjs';
 import { effectImmunityFor, immuneText } from '../../utils/effects/effect-immunity.mjs';
+import { outlastsRestAndCureAll, SECONDS_PER_ROUND } from '../../utils/time/timing.mjs';
+import { activeCombatFor } from '../combat/combatants.mjs';
+import { withFlags } from '../../utils/flags.mjs';
 import { landedAtOf, landedAtUpdate, withLandedAt } from '../../utils/time/duration-flags.mjs';
 import { isDyingDebuff, isDeadDebuff } from './dying.mjs';
 import { settleForfeitsOf } from './condition-expiry.mjs';
@@ -218,7 +225,7 @@ export function resolveBuff(actor, rawVal) {
 
 /**
  * Mend injury debuffs from this actor.
- * @param {string} [severity='minor'] 'minor' | 'major' | 'long_term' | 'any'
+ * @param {string} [severity='minor'] 'minor' | 'major' | 'long_term' | 'any' | 'all' | 'worst' ('worst' mends one Major Injury, else one Minor, never a Long-Term form)
  * @returns {Promise<Array<object>>} Removed debuffs
  */
 export async function mendInjury(actor, severity = 'minor') {
@@ -230,7 +237,18 @@ export async function mendInjury(actor, severity = 'minor') {
   // An injury is a debuff carrying an `injury.<severity>` tag; the severity is that tag, never the name.
   const wanted = `${INJURY_NAMESPACE}.${norm.includes('long') ? 'long_term' : norm}`;
   const toRemove = [];
-  for (const debuff of allDebuffs) {
+  const longTermTag = `${INJURY_NAMESPACE}.long_term`;
+  if (norm === 'worst') {
+    // The worst Injury (core p. 217): the first Major, else the first Minor; a Long-Term form is never taken.
+    const grade = (tag) => allDebuffs.find((d) => {
+      if (transformationBody(d)) return false;
+      const tags = tagListOf(d);
+      return tags.includes(tag) && !tags.includes(longTermTag);
+    });
+    const pick = grade(`${INJURY_NAMESPACE}.major`) || grade(`${INJURY_NAMESPACE}.minor`);
+    if (pick) toRemove.push(pick);
+  }
+  for (const debuff of norm === 'worst' ? [] : allDebuffs) {
     if (transformationBody(debuff)) continue;
     const injuryTags = tagListOf(debuff).filter(t => t.startsWith(`${INJURY_NAMESPACE}.`));
     if (injuryTags.length === 0) continue;
@@ -264,8 +282,8 @@ export async function mendInjury(actor, severity = 'minor') {
 /**
  * Cure debuffs matching filter: 'all', a condition (`condition.burned` or an identifier), or a damage type.
  * A changed transformation obeys its cure window (D9): open reverts it, closed asks a Rule Break and otherwise
- * stays; the stayed ones are on the result's `held`. `'all'` leaves Dying and Dead alone: Dying ends by healing or
- * death, Dead by the GM; a filter that names the condition still removes it.
+ * stays; the stayed ones are on the result's `held`. `'all'` leaves Dying and Dead alone (Dying ends by healing or
+ * death, Dead by the GM) and a debuff whose unit outlasts a cure-all (hunger and thirst, core p. 76); a filter that names the condition still removes it.
  * @param {string} [filter='all']
  * @param {object} [options] Rule Break options (`interactive: false` never opens a dialog)
  * @returns {Promise<Array<object>>} Removed debuffs (`held`: the transformations a closed window kept)
@@ -280,7 +298,7 @@ export async function cureDebuffs(actor, filter = 'all', options = {}) {
   for (const debuff of allDebuffs) {
     const dType = String(debuff.system?.damageType || '').toLowerCase().trim();
     if (norm === 'all') {
-      if (!isDyingDebuff(debuff) && !isDeadDebuff(debuff)) matched.push(debuff);
+      if (!isDyingDebuff(debuff) && !isDeadDebuff(debuff) && !outlastsRestAndCureAll(debuff.system?.durationConfig?.type)) matched.push(debuff);
     } else if (debuffHasConditionRef(debuff, norm) || tagListOf(debuff).includes(`damage.${norm}`) || dType.includes(norm)) {
       matched.push(debuff);
     }
@@ -355,6 +373,36 @@ export async function applyHoT(actor, { name = 'Regeneration', healBars = 1, rou
   return created[0] || null;
 }
 
+/**
+ * Apply a Mana-over-time buff to this actor: `amount` Mana every round for `rounds` rounds.
+ * In a running combat it counts in rounds (restored at each Clean Up before the count falls); otherwise in seconds
+ * (SECONDS_PER_ROUND each, stamped on create, restored by the clock sweep).
+ * @param {object} params
+ * @param {string} [params.name]
+ * @param {number|string} params.amount Mana a round (a number or dice formula)
+ * @param {number} params.rounds
+ * @returns {Promise<Item>}
+ */
+export async function applyManaOverTime(actor, { name = 'Mana over time', amount, rounds } = {}) {
+  const inCombat = Boolean(activeCombatFor(actor));
+  const durationConfig = inCombat
+    ? { type: 'rounds', value: rounds, remainingRounds: rounds }
+    : { type: 'seconds', value: rounds * SECONDS_PER_ROUND };
+  // Stamped as an applied copy (`appliedBy`), so it is deleted when its time is up rather than left switched off
+  const buffData = withFlags({
+    name,
+    type: 'buff',
+    img: 'icons/svg/aura.svg',
+    system: {
+      manaPerRound: String(amount),
+      active: true,
+      durationConfig,
+      description: `Restores ${amount} Mana each round for ${rounds} rounds.`
+    }
+  }, { appliedBy: { sourceName: name } });
+  const created = await actor.createEmbeddedDocuments('Item', [buffData]);
+  return created[0] || null;
+}
 
 /**
  * Cleanse / remove debuffs matching a condition reference or all debuffs. A debuff matches by the condition tag
@@ -372,7 +420,7 @@ export async function cleanseDebuff(actor, debuffName = '', options = {}) {
   if (plain.length > 0) {
     await actor.deleteEmbeddedDocuments('Item', plain.map(d => d.id || d._id));
   }
-  return Object.defineProperty([...plain, ...reverted].map(d => d.name), 'held', { value: held });
+  return Object.defineProperty([...plain, ...reverted].map(d => publicDebuffName(d)), 'held', { value: held });
 }
 
 
@@ -399,7 +447,7 @@ export function resolveActionTargets(actor, sourceItem, options = {}) {
 
   // Only a burst is measured around the caster. A blast, cone, line, wall or rectangle is placed by the user, whose
   // targets (set when the area was placed) are the ones the action hits.
-  const geometry = resolveAreaGeometry(sourceItem, { rank });
+  const geometry = resolveAreaGeometry(sourceItem, { rank, extra: collectAreaBonus(actor, sourceItem) });
   const placedArea = Boolean(geometry && geometry.shape !== 'burst' && !options.isBurst);
 
   let radius = Number(options.radius ?? area.radius);
@@ -492,6 +540,28 @@ async function createThroughSeam(actor, debuffData, options, source) {
   return created;
 }
 
+/** The immunity Rule Break question for a debuff that is about to land on an immune carrier. */
+function confirmImmunity(actor, debuffData, immunity, options) {
+  const sources = immunity.sources.join(', ');
+  const data = { actor: actor.name, effect: debuffData.name, sources };
+  return confirmRuleBreak({
+    title: immuneText('Title', data, 'Immune'),
+    message: immuneText('Message', data, `${data.actor} is immune to ${data.effect} (${sources}). Apply anyway as a Rule Break?`),
+    options
+  });
+}
+
+/**
+ * A promotion's second stage that the carrier is immune to: asks the Rule Break now, before the first stage is deleted.
+ * Null when there is nothing to ask (not immune, or a secret stage the GM's reveal rules on later).
+ */
+async function secondStageImmunity(actor, into, options) {
+  const next = conditionItemData(into, options);
+  if (!next || next.system?.secret === true) return null;
+  const immunity = effectImmunityFor(actor, incomingEffectTags({ debuff: next }), { other: options.sourceActor ?? null });
+  return immunity.immune ? confirmImmunity(actor, next, immunity, options) : null;
+}
+
 /**
  * Apply a condition/debuff to this actor using the unified Tag System.
  * Resolves by condition tag (condition.*), item ID, or data object.
@@ -500,6 +570,7 @@ async function createThroughSeam(actor, debuffData, options, source) {
  * @param {object} [options={}] - Options (source, sourceItem, duration, durationRounds, description, img;
  *   `reveal: true` lands a secret debuff for real, `postCue: false` skips the landing card; both are the pending store's).
  *   `durationRounds` > 0 makes the condition a round-counted effect of that many combat rounds.
+ *   `roundDamageBonus` > 0 adds that to the landed debuff's round damage (a refresh keeps the larger).
  * @returns {Promise<Item|null>} The created embedded debuff item
  */
 export async function applyCondition(actor, conditionTagOrData, options = {}) {
@@ -542,6 +613,11 @@ export async function applyCondition(actor, conditionTagOrData, options = {}) {
   // When it landed, on the clock a ledger slot's `timestamp` uses: Clean Up compares them for `next_action` debuffs.
   debuffData = withLandedAt(debuffData, Date.now());
 
+  // A landing's round damage bonus (a coated weapon's poison, core p. 227) replaces the catalog debuff's authored value. Set before the
+  // secret branch, so a held secret debuff carries it.
+  const roundDamageBonus = Math.floor(Number(firstScalar(options.roundDamageBonus, 0)) || 0);
+  if (roundDamageBonus > 0) debuffData.system.roundDamageBonus = roundDamageBonus;
+
   const durationRounds = Math.floor(Number(options.durationRounds) || 0);
   if (durationRounds > 0) {
     debuffData.system.durationConfig = { type: 'rounds', value: durationRounds, remainingRounds: durationRounds };
@@ -557,25 +633,26 @@ export async function applyCondition(actor, conditionTagOrData, options = {}) {
   // An `effectImmunity` row that matches this Debuff stops it landing. Never a hard block (Directive 2): the GM or player may force it.
   const immunity = effectImmunityFor(actor, incomingEffectTags({ debuff: debuffData }), { other: options.sourceActor ?? null });
   if (immunity.immune) {
-    const sources = immunity.sources.join(', ');
-    const data = { actor: actor.name, effect: debuffData.name, sources };
-    const verdict = await confirmRuleBreak({
-      title: immuneText('Title', data, 'Immune'),
-      message: immuneText('Message', data, `${data.actor} is immune to ${data.effect} (${sources}). Apply anyway as a Rule Break?`),
-      options
-    });
-    if (!verdict.confirmed) return null;
+    if (!(await confirmImmunity(actor, debuffData, immunity, options)).confirmed) return null;
     debuffData = withRuleBreak(debuffData);
   }
 
   // What a second application does is the debuff's own `repeat` (refresh, stack, or promote), judged by `repeatVerdict`.
   const verdict = repeatVerdict(actor.items, debuffData, tagId);
+  // What the crawler was not told stays unknown: a stacked copy lands hidden beside a hidden twin, and a promotion
+  // (below) hands the mask on to the debuff it becomes.
+  if (verdict.action === 'create' && !options.mask) debuffData = maskedCreationData(debuffData, maskOf(verdict.existing));
+  if (options.mask) debuffData = maskedCreationData(debuffData, options.mask);
   // A changed body is permanent (D8) and leaves only through a cure that obeys its window (D9): a second landing, a
   // refresh or a promotion never touches it.
   if (verdict.action !== 'create' && transformationBody(verdict.existing)) return verdict.existing;
   if (verdict.action === 'promote') {
+    const mask = maskOf(verdict.existing);
+    // The second stage's immunity is asked before the first stage goes: a declined Rule Break leaves the first stage on.
+    const nextStage = await secondStageImmunity(actor, verdict.into, options);
+    if (nextStage && !nextStage.confirmed) return null;
     await verdict.existing.delete();
-    return applyCondition(actor, verdict.into, { ...options, ...(immunity.immune ? { ruleBreak: true } : {}) });
+    return applyCondition(actor, verdict.into, { ...options, mask, ...(immunity.immune || nextStage ? { ruleBreak: true } : {}) });
   }
   if (verdict.action === 'ask') {
     const ruling = await askRepeatRuling(actor, { existing: verdict.existing, incoming: debuffData, options });
@@ -588,17 +665,22 @@ export async function applyCondition(actor, conditionTagOrData, options = {}) {
     if (typeof existing.update === 'function') {
       await existing.update({
         'system.duration': debuffData.system.duration,
-        ...(durationRounds > 0 ? { 'system.durationConfig': debuffData.system.durationConfig } : {}),
+        'system.durationConfig': debuffData.system.durationConfig,
         'system.active': true,
+        'system.roundDamageBonus': Math.max(Number(existing.system?.roundDamageBonus) || 0, Number(debuffData.system.roundDamageBonus) || 0),
         ...landedAtUpdate(landedAtOf(debuffData)),
         'system.description': debuffData.system.description || existing.system.description || '',
         ...(immunity.immune ? ruleBreakUpdate() : {})
       });
+      // A refresh restarts the timer as a fresh landing would set it (expiry, rounds, scene epoch, floor stamp).
+      const patch = restampPatch(existing);
+      if (patch) await existing.update(patch);
     } else {
       existing.system = existing.system || {};
       existing.system.duration = debuffData.system.duration;
       if (durationRounds > 0) existing.system.durationConfig = debuffData.system.durationConfig;
       existing.system.active = true;
+      existing.system.roundDamageBonus = Math.max(Number(existing.system.roundDamageBonus) || 0, Number(debuffData.system.roundDamageBonus) || 0);
       if (debuffData.system.description) existing.system.description = debuffData.system.description;
     }
     if (typeof actor.prepareData === 'function') {
@@ -615,7 +697,7 @@ export async function applyCondition(actor, conditionTagOrData, options = {}) {
   if (created && !options.companion) {
     for (const id of toStringList(debuffData.system?.alsoApplies)) {
       if (conditionRefTag(id) === tagId) continue;
-      await applyCondition(actor, id, { ...options, reveal: false, postCue: false, companion: true });
+      await applyCondition(actor, id, { ...options, mask: null, reveal: false, postCue: false, companion: true, roundDamageBonus: 0 });
     }
   }
 

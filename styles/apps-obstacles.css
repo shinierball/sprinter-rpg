@@ -1,0 +1,17 @@
+/* GM Obstacles window: each row is a name line (name, state badges, Difficulty chips) and a button line, so it is two lines at 320 px; colours through theme tokens only */
+.cog-obstacles-window .window-content { padding: 6px 8px; }
+.cog-obstacles { display: flex; flex-direction: column; gap: 6px; font-family: 'Oswald', sans-serif; color: var(--cog-text); }
+.cog-obstacles__group { display: flex; flex-direction: column; gap: 3px; padding-bottom: 4px; border-bottom: 1px solid var(--cog-divider); }
+.cog-obstacles__heading { margin: 0 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--cog-accent-strong); border: 0; }
+.cog-obstacles__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 6px; min-width: 0; }
+.cog-obstacles__main { display: flex; flex: 1 1 200px; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.cog-obstacles__name { flex: 0 1 auto; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+.cog-obstacles__badge { flex: 0 0 auto; font-size: 10px; font-weight: bold; color: var(--cog-text-muted); }
+.cog-obstacles__badge--warn { color: var(--cog-accent); }
+.cog-obstacles__chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; font-size: 11px; line-height: 16px; border: 1px solid var(--cog-divider); border-radius: 8px; }
+/* The Lock prompt's Difficulty chips are the same chip, in a wrapping row. */
+.cog-lock-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0 0 6px; font-family: 'Oswald', sans-serif; }
+.cog-lock-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; font-size: 12px; line-height: 18px; border: 1px solid var(--cog-divider); border-radius: 9px; white-space: nowrap; }
+.cog-obstacles__buttons { display: flex; flex: 0 0 auto; gap: 3px; }
+.cog-obstacles__button { flex: 0 0 auto; width: 24px; min-height: 22px; margin: 0; padding: 0; font-size: 11px; line-height: 1; }
+.cog-obstacles__hint { margin: 0; font-size: 11px; color: var(--cog-text-muted); }

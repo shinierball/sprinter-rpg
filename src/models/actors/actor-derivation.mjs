@@ -11,7 +11,7 @@ import { gearSkillGrantBonus } from '../items/grant-validation.mjs';
 import { catalogEntries, findCatalogEntry } from '../../content/catalog-lookup.mjs';
 import { slugifyIdentifier } from '../../utils/identifier.mjs';
 import { normalizeTiming } from '../../utils/time/timing.mjs';
-import { matchesTagQuery } from '../../utils/tag/tag-query.mjs';
+import { isNonEmptyTagQuery, matchesTagQuery } from '../../utils/tag/tag-query.mjs';
 import { matchesAnySuppression } from '../../utils/effects/debuff-suppresses.mjs';
 import { baseRankOf } from '../../utils/skill/rank-source.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
@@ -298,6 +298,20 @@ export function collectRankRaiseGrants({ sources = [], items = [] } = {}) {
 }
 
 /**
+ * The rank_bonus and rank_raise rows that reach an actor's Skills and Spells: the gear whose Ranks count, the active
+ * buffs, and the class and race in force. One definition for owned Skills (prepareDerivedItemRanks) and granted ones
+ * (buildSkillStandIn).
+ * @param {{ gear?: object[], activeBuffs?: object[], items?: object[] }} sources
+ * @returns {{ tagGrants: object[], rankRaises: object[] }}
+ */
+export function skillRankRows({ gear = [], activeBuffs = [], items = [] } = {}) {
+  return {
+    tagGrants: collectTagBonusGrants({ equippedGear: gear, activeBuffs, items }),
+    rankRaises: collectRankRaiseGrants({ sources: [...gear, ...activeBuffs], items })
+  };
+}
+
+/**
  * A Rank after its rank_raise rows: each row takes a Rank below its `floor` up to the floor and a Rank at or above it
  * up by `value`; the best row wins and a Rank is never lowered.
  * @param {number} pre the acting Rank before the rows
@@ -316,7 +330,9 @@ export function raiseRowsFor(item, rankRaises) {
   const rawTags = item.allTags instanceof Set ? item.allTags : getItemAllTags(item);
   const tagSet = rawTags instanceof Set ? rawTags : new Set(rawTags || []);
   const id = item.system?.identifier;
-  return rankRaises.filter((g) => (g.identifier && g.identifier === id) || (g.tag && tagSet.has(g.tag)) || Boolean(g.query && matchesTagQuery(tagSet, g.query)));
+  // An emptied query names nothing: it matches no Skill or Spell.
+  const queryMatches = (query) => Boolean(query && isNonEmptyTagQuery(query) && matchesTagQuery(tagSet, query));
+  return rankRaises.filter((g) => (g.identifier && g.identifier === id) || (g.tag && tagSet.has(g.tag)) || queryMatches(g.query));
 }
 
 /**
@@ -396,24 +412,41 @@ export function gearBonusEntryFor(gearSkillBonuses, item, kind = item?.type) {
   return gearSkillBonuses.get(gearGrantKey(kind, id));
 }
 
+/** A row's identity for stacking: tag or query (key order ignored), floor and onlyIfOwned. */
+function rowIdentity(g) {
+  const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object'
+    ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
+  return JSON.stringify([g.tag || null, g.tag ? null : canon(g.query ?? null), Number(g.floor) || 0, Boolean(g.onlyIfOwned)]);
+}
+
+/**
+ * The `rank_bonus` total for one skill or spell. Across source items the rows add. Within one source, rows that match the
+ * item and differ give only the largest (a fire row and an ice row do not both lift a fire-and-ice spell). Identical
+ * rows on one source (the same benefit taken twice) add first, and the largest group counts.
+ */
 function tagBonusFor(item, tagGrants) {
   if (!tagGrants?.length) return 0;
   const rawTags = item.allTags instanceof Set ? item.allTags : getItemAllTags(item);
   const tagSet = rawTags instanceof Set ? rawTags : new Set(rawTags || []);
   const baseRank = Number(item.system?.rank) || 0;
-  // Rows from one source item that match this skill do not stack: only the largest applies.
-  const bySource = new Map();
+  const clamp = (g, val) => (g.floor > 0 && val < 0 ? Math.max(val, g.floor - baseRank) : val);
+  const groups = new Map();
   for (const g of tagGrants) {
-    const matches = g.tag ? tagSet.has(g.tag) : Boolean(g.query && matchesTagQuery(tagSet, g.query));
+    const matches = g.tag ? tagSet.has(g.tag) : Boolean(g.query && isNonEmptyTagQuery(g.query) && matchesTagQuery(tagSet, g.query));
     if (!matches) continue;
     if (g.onlyIfOwned && baseRank <= 0) continue;
-    let val = Number(g.value) || 0;
-    if (g.floor > 0 && val < 0) val = Math.max(val, g.floor - baseRank);
     const key = g.sourceKey ?? Symbol('row');
-    bySource.set(key, bySource.has(key) ? Math.max(bySource.get(key), val) : val);
+    const id = rowIdentity(g);
+    if (!groups.has(key)) groups.set(key, new Map());
+    const sources = groups.get(key);
+    const group = sources.get(id);
+    if (group) group.sum += Number(g.value) || 0;
+    else sources.set(id, { row: g, sum: Number(g.value) || 0 });
   }
   let bonus = 0;
-  for (const val of bySource.values()) bonus += val;
+  for (const sources of groups.values()) {
+    bonus += Math.max(...[...sources.values()].map(({ row, sum }) => clamp(row, sum)));
+  }
   return bonus;
 }
 
@@ -422,10 +455,11 @@ const signed = (n) => (n >= 0 ? `+${n}` : `${n}`);
 /**
  * Writes item.system.{itemBonus, boonBonus, modifiedRank, totalSkill, statMod} and the
  * document accessors (baseRank, itemBonus, ..., itemSources).
- * The one place a skill's acting Rank is derived: with `highRankActive` false (a crawler above the Sixth Floor's
- * reach), a stored Rank past the soft cap acts as the soft cap, so every reader of `modifiedRank` follows.
+ * The one place a skill's acting Rank is derived: with `highRankActive` false (a crawler below the Sixth Floor), a stored
+ * Rank past the soft cap acts as the soft cap, and so does the whole derived Rank, so every reader of `modifiedRank` follows.
  */
-export function deriveSkillRanks(skills, { abilities, gearSkillBonuses = new Map(), tagGrants = [], rankRaises = [], animalSkillsLocked = false, skillSuppressions = [], highRankActive = true, ranksFollowFloor = false, formLocked = () => false } = {}) {
+export function deriveSkillRanks(skills, { abilities, gearSkillBonuses = new Map(), tagGrants = [], rankRaises = [], animalSkillsLocked = false, skillSuppressions = [], highRankActive = true, ranksFollowFloor = false, formLocked = () => false, shapeLocked = () => false } = {}) {
+  // The soft cap holds for the derived Rank too (gear, buffs and raises included), not only the stored one
   // Each skill's itemBonus (gear + tag grants) is computed once and used in both passes.
   const bonuses = new Map();
   for (const item of skills) {
@@ -442,8 +476,9 @@ export function deriveSkillRanks(skills, { abilities, gearSkillBonuses = new Map
     const itemBonus = bonuses.get(item);
     const boonBonus = ranksFollowFloor ? 0 : Number(item.system?.boonBonus) || 0;
     const preRank = Math.max(0, baseRank + itemBonus + boonBonus);
-    const modifiedRank = raisedRank(preRank, raiseRowsFor(item, rankRaises));
-    const raiseBonus = modifiedRank - preRank;
+    const raisedTo = raisedRank(preRank, raiseRowsFor(item, rankRaises));
+    const modifiedRank = !highRankActive && !ranksFollowFloor ? Math.min(raisedTo, SKILL_SOFT_CAP) : raisedTo;
+    const raiseBonus = raisedTo - preRank;
     const stat = item.system?.stat || 'str';
     const statMod = abilities?.[stat]?.mod ?? 0;
     const totalSkill = modifiedRank + statMod;
@@ -475,12 +510,28 @@ export function deriveSkillRanks(skills, { abilities, gearSkillBonuses = new Map
     const tags = getItemAllTags(item);
     const unusableReason = animalSkillsLocked && tags.has?.(ANIMAL_TAGS.skill) ? 'animal'
       : matchesAnySuppression(tags, skillSuppressions) ? 'smite'
-        : formLocked(item) ? 'form' : '';
-    const unusable = unusableReason !== '';
-    if (item.system) { item.system.unusable = unusable; item.system.unusableReason = unusableReason; }
-    item.unusable = unusable;
-    item.unusableReason = unusableReason;
+        : formLocked(item) ? 'form'
+          : shapeLocked(item) ? 'shape' : '';
+    setUnusable(item, unusableReason);
   }
+}
+
+/** Writes the derived `unusable` flag and its reason on an item and its data (the item sheet and the roll gate both read them). */
+function setUnusable(item, reason) {
+  const unusable = reason !== '';
+  if (item.system) { item.system.unusable = unusable; item.system.unusableReason = reason; }
+  item.unusable = unusable;
+  item.unusableReason = reason;
+}
+
+/**
+ * Marks each attack item whose `usableWhile` lock does not hold unusable, reason `'shape'` (a Chomp that works only in the shark form).
+ * Attacks derive no Rank here: this pass only writes `unusable` and `unusableReason`.
+ * @param {object[]} attacks the actor's attack items
+ * @param {(item: object) => boolean} shapeLocked
+ */
+export function deriveAttackLocks(attacks, shapeLocked) {
+  for (const item of attacks) setUnusable(item, shapeLocked(item) ? 'shape' : '');
 }
 
 /**
@@ -501,7 +552,7 @@ export function animalSkillsLockedFor(tagSet, items = []) {
  * Writes spell.system.{itemBonus, modifiedRank, effectiveRank, statMod} and spell.{baseRank, itemBonus, modifiedRank, effectiveRank, statMod, statModStr}.
  * baseRank = Number(rank) || 1; modifiedRank = Math.max(1, baseRank + itemBonus).
  */
-export function deriveSpellRanks(spells, { abilities, gearSkillBonuses = new Map(), tagGrants = [], rankRaises = [], ranksFollowFloor = false, highRankActive = true } = {}) {
+export function deriveSpellRanks(spells, { abilities, gearSkillBonuses = new Map(), tagGrants = [], rankRaises = [], ranksFollowFloor = false, highRankActive = true, shapeLocked = () => false } = {}) {
   for (const spell of spells) {
     const storedRank = Number(spell.system?.rank) || 1;
     // A stored Rank past the soft cap acts at the soft cap below the Sixth Floor, as for a Skill (p. 128)
@@ -509,8 +560,9 @@ export function deriveSpellRanks(spells, { abilities, gearSkillBonuses = new Map
     const gearData = gearBonusEntryFor(gearSkillBonuses, spell, 'spell');
     const itemBonus = (gearData ? gearData.bonus : 0) + tagBonusFor(spell, tagGrants);
     const preRank = Math.max(1, baseRank + itemBonus);
-    const modifiedRank = raisedRank(preRank, raiseRowsFor(spell, rankRaises));
-    const raiseBonus = modifiedRank - preRank;
+    const raisedTo = raisedRank(preRank, raiseRowsFor(spell, rankRaises));
+    const modifiedRank = !highRankActive && !ranksFollowFloor ? Math.min(raisedTo, SKILL_SOFT_CAP) : raisedTo;
+    const raiseBonus = raisedTo - preRank;
     const stat = spell.system?.stat || 'int';
     const statMod = abilities?.[stat]?.mod ?? 0;
     if (spell.system) {
@@ -527,5 +579,6 @@ export function deriveSpellRanks(spells, { abilities, gearSkillBonuses = new Map
     spell.effectiveRank = modifiedRank;
     spell.statMod = statMod;
     spell.statModStr = signed(statMod);
+    setUnusable(spell, shapeLocked(spell) ? 'shape' : '');
   }
 }

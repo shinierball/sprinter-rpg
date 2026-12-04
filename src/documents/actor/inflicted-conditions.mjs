@@ -10,7 +10,8 @@ import { getSpellRank } from './spell-rank.mjs';
  * A rank break debuff with `debuffOn: 'crit'` is included only when `options.isCrit` is true.
  * @param {Actor} actor the actor the item belongs to (its rank for a spell)
  * @param {COGItem} item
- * @param {{isCrit?: boolean}} [options]
+ * @param {{isCrit?: boolean, castOption?: object|null}} [options] `castOption`: the cast option chosen for this cast
+ *   (12.19, resolved by the entry point); its debuffs always land on the hit
  * @returns {Array<string>} List of unique condition tag IDs (e.g. ['condition.queasy', ...])
  */
 export function getItemInflictedConditions(actor, item, options = {}) {
@@ -73,6 +74,9 @@ export function getItemInflictedConditions(actor, item, options = {}) {
     if (tier.debuff && (tier.debuffOn !== 'crit' || options?.isCrit === true)) addCondition(tier.debuff);
     if (tier.contest?.onFailDebuff) addCondition(tier.contest.onFailDebuff);
   }
+
+  // 7. The chosen cast option's debuffs (Shock Treatment's Stun instead of damage)
+  if (Array.isArray(options?.castOption?.debuffs)) addCondition(options.castOption.debuffs);
 
   return conditionTags;
 }

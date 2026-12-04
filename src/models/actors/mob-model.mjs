@@ -3,7 +3,6 @@ import { resolveHpPerBar } from '../../utils/damage/hp-per-bar.mjs';
 import { BaseActorDataModel } from './base-actor-model.mjs';
 import { resolveStatSubstitution } from '../../utils/roll/narrow-modifiers.mjs';
 import { buildRollContext } from '../../utils/roll/roll-context.mjs';
-import { getCOGStatModifier } from '../../documents/actor.mjs';
 import { bossTierFromTags, mobTotalDr, defaultEvadeBase, defaultSurpriseBase, hbSlots, slotPercentages, statBudget, statSpent } from '../../data/mob-creation-rules.mjs';
 import { MOB_UNIQUE_TAG } from '../../utils/tag/tag-mechanics.mjs';
 import { MOB_BOSS_TAG } from '../../data/tag-vocabulary.mjs';
@@ -132,7 +131,7 @@ export class MobDataModel extends BaseActorDataModel {
       : derivedBars;
 
     const hbSub = this.actor ? resolveStatSubstitution(this.actor, 'healthBar', 'con', buildRollContext({ actor: this.actor, phase: 'derived' })) : null;
-    const conMod = hbSub?.substituted ? hbSub.mod : (this.abilities?.con?.mod ?? getCOGStatModifier(this.abilities?.con?.value ?? 10));
+    const conMod = hbSub?.substituted ? hbSub.mod : this.abilities.con.mod;
     const sourceHpPerBar = this._source?.attributes?.hp?.hpPerBar;
     const hpPerBar = resolveHpPerBar(sourceHpPerBar !== undefined ? sourceHpPerBar : this.attributes.hp?.hpPerBar, conMod);
 
@@ -152,8 +151,9 @@ export class MobDataModel extends BaseActorDataModel {
     this.attributes.hp.slotPercentages = slotPercentages(bars);
 
     // 2. Evade & Surprise difficulty ratings (D6, §5.2)
-    const dexMod = this.abilities?.dex?.mod ?? getCOGStatModifier(this.abilities?.dex?.value ?? 10);
-    const intMod = this.abilities?.int?.mod ?? getCOGStatModifier(this.abilities?.int?.value ?? 10);
+    // `mod` is derived from each score by prepareDerivedBaseStats() above; a stored one is never read.
+    const dexMod = this.abilities.dex.mod;
+    const intMod = this.abilities.int.mod;
 
     const sourceEvadeBase = this._source?.attributes?.evadeBase;
     const rawEvadeBase = sourceEvadeBase !== undefined ? sourceEvadeBase : this.attributes.evadeBase;
@@ -169,12 +169,8 @@ export class MobDataModel extends BaseActorDataModel {
 
     this.attributes.evadeBase = evadeBase;
     this.attributes.surpriseBase = surpriseBase;
-    this.attributes.effectiveEvadeDC = (rawEvadeBase !== null && rawEvadeBase !== undefined && rawEvadeBase !== '')
-      ? Number(rawEvadeBase) + F
-      : defaultEvadeBase(this.abilities.dex?.mod ?? 0) + F;
-    this.attributes.effectiveSurpriseDC = (rawSurpriseBase !== null && rawSurpriseBase !== undefined && rawSurpriseBase !== '')
-      ? Number(rawSurpriseBase) + F
-      : defaultSurpriseBase(this.abilities.int?.mod ?? 0) + F;
+    this.attributes.effectiveEvadeDC = evadeBase + F;
+    this.attributes.effectiveSurpriseDC = surpriseBase + F;
 
     // 3. Stat budget & spent readouts (D5-D, §5.2)
     const budget = statBudget({ level: this.details.level || 1, bossTier: this.bossTier });

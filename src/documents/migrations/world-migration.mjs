@@ -27,7 +27,7 @@
  * - `release()`: drop the `init` capture; called on every way out of a run.
  */
 import { pendingMigrations, MIGRATION_FLOOR } from '../../utils/migrations/registry.mjs';
-import { migrateTree, collectionsToWalk, deepEqual } from '../../utils/migrations/migrate-tree.mjs';
+import { migrateTree, collectionsToWalk, deepEqual, baseActorLookup } from '../../utils/migrations/migrate-tree.mjs';
 
 /** The world setting holding the release the world's data was last migrated to (`''` reads as `MIGRATION_FLOOR`). */
 export const MIGRATED_VERSION_SETTING = 'migratedVersion';
@@ -252,7 +252,7 @@ async function planDocuments({ port, list, report }) {
   if (cleaned) return { entries: [], options: {}, cleaned, packs: [] };
 
   const actorTypes = new Map((fetched.get('Actor')?.sources ?? []).map((actor) => [actor._id, actor.type ?? null]));
-  const options = { embedded, actorTypeOf: (token) => actorTypes.get(token.actorId) ?? null };
+  const options = { embedded, actorTypeOf: (token) => actorTypes.get(token.actorId) ?? null, baseActorOf: baseActorLookup(fetched.get('Actor')?.sources, embedded) };
 
   const entries = [];
   const plan = (pack, documentName, source, invalid) => {

@@ -4,14 +4,16 @@
 
   {{!-- TOP SECTION: STORY & PSYCHOLOGICAL BACKGROUND --}}
   <div class="cog-stat-block" style="margin-bottom: 14px;">
-    <div class="cog-banner-header" style="display: flex; justify-content: space-between; align-items: center;">
+    <div class="cog-banner-header" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;">
       <div style="display: flex; align-items: center; gap: 8px;">
         <i class="fa-solid fa-feather-pointed"></i>
         <span>NARRATIVE &amp; PSYCHOLOGICAL BACKGROUND</span>
       </div>
-      <div style="display: flex; align-items: center; gap: 8px;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
         <span class="cog-field-label cog-text-on-fill" style="margin: 0; font-size: 11px;">Popularity:</span>
         <input class="cog-field-input cog-bg-surface" type="number" step="1" name="system.details.popularity" value="{{system.details.popularity}}" placeholder="0" style="width: 120px; height: 22px; font-size: 11px;" />
+        <span class="cog-field-label cog-text-on-fill" style="margin: 0; font-size: 11px;" data-tooltip-text="{{notoriety.tooltip}}">{{localize 'COG.Notoriety.Label'}}</span>
+        <input class="cog-field-input cog-bg-surface cog-notoriety-input" type="number" min="0" step="1" name="system.details.notoriety" value="{{notoriety.value}}" {{#unless notoriety.editable}}disabled{{/unless}} />
         <span class="cog-field-label cog-text-on-fill" style="margin: 0; font-size: 11px;">{{localize 'COG.TopTen.Label'}}</span>
         <select class="cog-field-input cog-bg-surface" name="system.details.topTen" data-dtype="Number" style="width: 80px; height: 22px; font-size: 11px;">
           {{#each topTen.options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
@@ -225,11 +227,6 @@
             </div>
           </div>
         {{/each}}
-        <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;">
-          <input class="cog-field-input" type="text" name="system.details.sponsor1" value="{{system.details.sponsor1}}" placeholder="Sponsor 1 details..." />
-          <input class="cog-field-input" type="text" name="system.details.sponsor2" value="{{system.details.sponsor2}}" placeholder="Sponsor 2 details..." />
-          <input class="cog-field-input" type="text" name="system.details.sponsor3" value="{{system.details.sponsor3}}" placeholder="Sponsor 3 details..." />
-        </div>
       </div>
     </div>
   </div>

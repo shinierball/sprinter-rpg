@@ -36,7 +36,7 @@
               <div class="cog-hotbar-slot-info">
                 <span class="cog-hotbar-slot-name">{{slot.name}}</span>
                 {{#if slot.detail}}
-                  <span class="cog-hotbar-slot-detail">{{slot.detail}}</span>
+                  <span class="cog-hotbar-slot-detail" data-tooltip-text="{{slot.name}}: {{slot.detail}}">{{slot.detail}}</span>
                 {{/if}}
               </div>
             </div>

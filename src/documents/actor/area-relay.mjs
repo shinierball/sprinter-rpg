@@ -10,6 +10,7 @@
  */
 import { registerRelayAction, requestRelay, isNoGmReason } from '../../utils/gm-relay.mjs';
 import { resolveAreaGeometry } from '../../utils/area/area-geometry.mjs';
+import { collectAreaBonus } from '../../utils/area/area-bonus.mjs';
 import { areaFlagsOf, buildAreaRegions, findAreaRegions, findAuraRegions, sceneRegions, deleteRegions } from '../../utils/area/region-shapes.mjs';
 import { auraSourceUuidOf } from '../../utils/area/aura-flags.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../../utils/tag/tag-behaviour.mjs';
@@ -57,12 +58,14 @@ export function findHolderToken(scene, holder) {
  * region with its round count; anything else is a one-shot `marker`.
  * @param {Item} item the spell, skill or gear item holding the area
  * @param {{ scene: object, origin?: { x: number, y: number }, rotation?: number, userId?: string, messageId?: string|null,
- *   groupId?: string, casterToken?: object, kind?: 'zone'|'marker' }} p
+ *   groupId?: string, casterToken?: object, kind?: 'zone'|'marker', rolledLength?: number }} p `rolledLength` is the feet a line-length
+ *   formula rolled at placement
  * @returns {object[]|null} region data, or null when the item has no area
  */
-function planAreaRegions(item, { scene, origin, rotation = 0, userId, messageId = null, groupId, casterToken, kind } = {}) {
+function planAreaRegions(item, { scene, origin, rotation = 0, userId, messageId = null, groupId, casterToken, kind, rolledLength } = {}) {
   const holder = item?.parent ?? null;
-  const geometry = resolveAreaGeometry(item, { rank: auraRank(holder, item) });
+  const bonus = collectAreaBonus(holder, item);
+  const geometry = resolveAreaGeometry(item, { rank: auraRank(holder, item), extra: bonus, rolledLength });
   if (!geometry) return null;
   const token = casterToken ?? findHolderToken(scene, holder);
   const start = geometry.anchor === 'caster' && token ? tokenCenterOf(token, scene) : origin;
@@ -80,20 +83,21 @@ function planAreaRegions(item, { scene, origin, rotation = 0, userId, messageId 
     remainingRounds: isZone && geometry.durationRounds > 0 ? geometry.durationRounds : null,
     sourceItemUuid: item.uuid || '',
     casterUuid: holder?.uuid || '',
-    messageId
+    messageId,
+    ...(bonus.evadeAdvantage.length ? { splashAdvantage: bonus.evadeAdvantage } : {})
   });
 }
 
 /**
  * Create the regions for a placed item area on a scene: directly when the user may, else through the GM.
  * @param {Item} item
- * @param {{ scene: object, origin?: { x: number, y: number }, rotation?: number, messageId?: string|null, casterToken?: object }} p
+ * @param {{ scene: object, origin?: { x: number, y: number }, rotation?: number, messageId?: string|null, casterToken?: object, rolledLength?: number }} p
  * @returns {Promise<object[]>} the created RegionDocuments (empty when nothing was created)
  */
-export async function createAreaRegions(item, { scene, origin, rotation = 0, messageId = null, casterToken } = {}) {
+export async function createAreaRegions(item, { scene, origin, rotation = 0, messageId = null, casterToken, rolledLength } = {}) {
   const user = globalThis.game?.user;
   if (user?.isGM || user?.hasPermission?.('REGION_CREATE')) {
-    const data = planAreaRegions(item, { scene, origin, rotation, userId: user?.id, messageId, casterToken });
+    const data = planAreaRegions(item, { scene, origin, rotation, userId: user?.id, messageId, casterToken, rolledLength });
     if (!data?.length) return [];
     return (await scene.createEmbeddedDocuments('Region', data)) ?? [];
   }
@@ -102,7 +106,8 @@ export async function createAreaRegions(item, { scene, origin, rotation = 0, mes
     sceneUuid: scene.uuid || '',
     origin: { x: Number(origin?.x) || 0, y: Number(origin?.y) || 0 },
     rotation: Number(rotation) || 0,
-    messageId
+    messageId,
+    ...(Number.isFinite(Number(rolledLength)) ? { rolledLength: Number(rolledLength) } : {})
   }, { direct: false });
   if (!reply.ok) {
     if (!isNoGmReason(reply.reason)) warn('The GM could not place this area.');
@@ -151,7 +156,8 @@ registerRelayAction(AREA_CREATE_REGIONS, {
       origin: { x: Number(p.origin.x), y: Number(p.origin.y) },
       rotation: Number(p.rotation) || 0,
       userId: user?.id,
-      messageId: typeof p.messageId === 'string' ? p.messageId : null
+      messageId: typeof p.messageId === 'string' ? p.messageId : null,
+      rolledLength: Number.isFinite(Number(p.rolledLength)) && p.rolledLength !== null ? Number(p.rolledLength) : undefined
     });
     if (!data?.length) return { ids: [] };
     const created = (await scene.createEmbeddedDocuments('Region', data)) ?? [];

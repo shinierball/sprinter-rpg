@@ -4,7 +4,6 @@
  * `Scene.<id>.Token.<id>.Actor.<base id>`; the bare token UUID resolves to the TokenDocument, so unwrap `.actor`.
  * Imports nothing from documents so any module may use it without an import cycle.
  */
-
 /**
  * Resolve an actor from an actor UUID (world actor or synthetic token actor).
  * @param {string} [uuid]
@@ -21,6 +20,19 @@ export function resolveActorByUuid(uuid) {
   if (!doc) return null;
   if (doc.documentName === 'Token') return doc.actor ?? null;
   return doc;
+}
+
+/**
+ * The actor a stored record (an archived combat's crawler row, a metrics row, an XP award row) names. Such a row keeps
+ * the actor's `uuid` and, on older rows, only its bare `actorId`. A row that has a UUID resolves by that UUID alone: when
+ * the token or actor is gone the answer is null, never the world actor of the same id (an unlinked token's actor shares
+ * it, so a write would land on the wrong document). A row with no UUID falls back to the world actor by id.
+ * @param {{ actorUuid?: string, actorId?: string }} [row]
+ * @returns {Actor|null}
+ */
+export function resolveRecordedActor({ actorUuid, actorId } = {}) {
+  if (actorUuid) return resolveActorByUuid(actorUuid);
+  return (actorId && globalThis.game?.actors?.get ? globalThis.game.actors.get(actorId) : null) ?? null;
 }
 
 /** True when both actors are the same actor by UUID (never by id, which unlinked tokens share). */

@@ -2,7 +2,8 @@
  * Progression chat buttons: grant skill rank, grant stat boost.
  * Through the GM relay these only apply to the card's own data-target-uuid (targetPolicy 'button').
  */
-import { applyCardEffect, registerChatApplier } from '../chat-relay.mjs';
+import { applyCardEffect, chatButtonIndex, registerChatApplier } from '../chat-relay.mjs';
+import { cardUseKey, pressCardButtonOnce } from '../card-use.mjs';
 import { resolveTargetActors } from './targets.mjs';
 
 const base = (target) => ({ targetUuid: target.uuid, targetName: target.name });
@@ -61,7 +62,8 @@ export async function handleGrantSkillRank(event, button, message) {
     return;
   }
 
-  const { results } = await applyCardEffect('crawlerGrantSkillRank', { message, button, params, targets: targetActors });
+  const run = () => applyCardEffect('crawlerGrantSkillRank', { message, button, params, targets: targetActors });
+  const { results } = await pressCardButtonOnce(message, cardUseKey('rank', chatButtonIndex(button)), button, params.targetUuid, run);
   if (!results.length) return;
   ui.notifications?.info(`Sprinter RPG | Increased skill "${params.skillName}" by +${params.bonus} for ${results.map(r => r.targetName).join(', ')}.`);
 }
@@ -81,7 +83,8 @@ export async function handleGrantStat(event, button, message) {
     return;
   }
 
-  const { results } = await applyCardEffect('crawlerGrantStat', { message, button, params, targets: targetActors });
+  const run = () => applyCardEffect('crawlerGrantStat', { message, button, params, targets: targetActors });
+  const { results } = await pressCardButtonOnce(message, cardUseKey('stat', chatButtonIndex(button)), button, params.targetUuid, run);
   if (!results.length) return;
   ui.notifications?.info(`Sprinter RPG | Permanently increased ${params.stat.toUpperCase()} by +${params.bonus} for ${results.map(r => r.targetName).join(', ')}.`);
 }

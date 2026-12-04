@@ -33,7 +33,8 @@ export function itemKindsOf(item) {
       break;
     case 'skill':
       if (sys.isTechnique === true) kinds.push('technique');
-      if (tags.includes(WEAPON_SKILL_TAG)) kinds.push('weaponSkill');
+      // A weapon Skill is one that rolls an attack; a passive Skill that carries every skill group is not one.
+      if (tags.includes(WEAPON_SKILL_TAG) && (sys.isAttack === true || sys.checkType === 'attack')) kinds.push('weaponSkill');
       else if (sys.isTechnique !== true && (sys.isAttack === true || sys.checkType === 'attack')) kinds.push('attackSkill');
       break;
     case 'spell':

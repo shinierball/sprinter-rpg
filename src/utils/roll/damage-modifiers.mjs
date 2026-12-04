@@ -1,11 +1,13 @@
 import { getItemAllTags } from '../../documents/active-tags.mjs';
-import { identityTag, isTargetSensitiveTag, SIZE_SITUATIONS, USE_TAG_PREFIX, useTagFor } from '../../data/tag-vocabulary.mjs';
+import { identityTag, isApplySensitiveTag, SIZE_SITUATIONS, USE_TAG_PREFIX, useTagFor } from '../../data/tag-vocabulary.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { isWeaponGear } from '../gear/wield-mode.mjs';
 import { floorRowsUsed } from '../floor/floor-row-usage.mjs';
 import { matchesTagQuery, matchesTagQueryIgnoring, queryReferences } from '../tag/tag-query.mjs';
 import { MAX_TARGET_ROWS, snapshotTargetRow } from '../damage/per-target-damage.mjs';
-import { rankBreakRollRows } from '../skill/rank-breaks.mjs';
+import { rankBreakRollRows, rankBreakDamageMultiplier } from '../skill/rank-breaks.mjs';
+import { localiseKey } from '../lang-text.mjs';
+import { multiplyInto } from '../row-kinds/registry.mjs';
 import { hasScale, scaleRow, isApplyScale, deferScale, normalizeScaleSpec, resolveApplyScale, clickTargetsOf } from './scalars.mjs';
 import { collectItemSources, appendTagSources, hasRuleFlag, RULE_FLAGS } from '../tag/tag-behaviour.mjs';
 import { isGearSuppressed } from '../effects/gear-suppression.mjs';
@@ -17,6 +19,7 @@ import { drivingLabel, itemOwnedByVehicle } from '../vehicle/vehicle-combat.mjs'
 import { ROW_ARRAYS, getRowKind, kindOf, rowKindOf, warnRowKindOnce, applyRowKind } from '../row-kinds.mjs';
 import { actingRank } from '../skill/rank-source.mjs';
 import { isRankedItem } from '../document-types.mjs';
+import { rowSourceLabel, sourceLabel } from '../effects/row-source-label.mjs';
 
 /**
  * Pure, synchronous evaluation engine for conditional damage, attack, check, and defense modifiers.
@@ -154,8 +157,8 @@ function isActionOf(source, context) {
  */
 export function rowAppliesToAction(source, row, key, context) {
   if (!SCOPED_ARRAYS.has(key) || row?.scope === 'owner' || !isScopedSource(source)) return true;
-  // An event trigger is tied to an action only when the event is a use of one (a kill row on a skill stays owner-wide)
-  if (key === 'eventTriggers' && row?.event !== 'use') return true;
+  // An event trigger is tied to an action only when the event is a use of one or the outcome of its check (a kill row on a skill stays owner-wide)
+  if (key === 'eventTriggers' && row?.event !== 'use' && row?.event !== 'checkOutcome') return true;
   return isActionOf(source, context);
 }
 
@@ -315,8 +318,8 @@ export function collectDamageModifiers(actor, context, { primaryType: primary, s
     const def = getRowKind('damageModifiers', kindId);
     // A kind with no stage of the damage roll (`healAdd`, `forcedMove`) is read by its own collector, never here.
     if (!def || (!def.apply.damage && !def.apply.target)) continue;
-    const ctx = { actor, source, rowKey, context, tags: context.tags, primaryType, scale, label: row.label || source.name || '' };
-    let asTarget = split && (queryReferences(row.condition, isTargetSensitiveTag) || Boolean(scale?.deferred));
+    const ctx = { actor, source, rowKey, context, tags: context.tags, primaryType, scale, label: rowSourceLabel(row, source) };
+    let asTarget = split && (queryReferences(row.condition, isApplySensitiveTag) || Boolean(scale?.deferred));
     if (asTarget && !def.apply.target) {
       // A kind with no Stage A handler cannot be judged per target: it is judged against the roll subject.
       warnRowKindOnce('damageModifiers', kindId, 'no-target');
@@ -325,7 +328,7 @@ export function collectDamageModifiers(actor, context, { primaryType: primary, s
     if (asTarget) {
       // A target row: its truth depends on the target (or the apply button), so it is not in the frozen numbers.
       if (!matched && reason !== 'condition' && reason !== 'deferred') continue;
-      if (!matched && !matchesTagQueryIgnoring(context.tags, row.condition, isTargetSensitiveTag)) continue;
+      if (!matched && !matchesTagQueryIgnoring(context.tags, row.condition, isApplySensitiveTag)) continue;
       const scratch = { addParts: [], multipliers: { all: 1, byType: {} }, multiplierSources: [], suppressStat: false, suppressStatTypes: new Set() };
       if (def.apply.damage && !applyRowKind('damageModifiers', def, 'damage', scratch, row, { ...ctx, serial: targetAddParts.length })) continue;
       const snap = snapshotTargetRow({ source, row, key: rowKey, scale });
@@ -392,6 +395,24 @@ export function multiplierOf(raw) {
 }
 
 /**
+ * Folds the total-damage multiplier of an item's reached rank breaks into a roll's multipliers ("x2 the total damage"),
+ * beside the multiply rows already there, and names it among the multiplier sources. Call once per item whose breaks
+ * count (a weapon's matched skill, the weapon itself, a spell).
+ * @param {{ multipliers: object, multiplierSources: Array<string> }} dmod the result of `collectDamageModifiers` (mutated)
+ * @param {object} item the item (or its `system`) whose breaks are judged
+ * @param {number} rank the Rank to judge them at
+ * @param {{ owner?: object }} [options] see `rankBreakDamageMultiplier`
+ * @returns {number} the multiplier folded in (1 when none)
+ */
+export function applyRankBreakDamageMultiplier(dmod, item, rank, options = {}) {
+  const { multiplier, rank: at } = rankBreakDamageMultiplier(item, rank, options);
+  if (multiplier <= 1) return 1;
+  multiplyInto(dmod.multipliers, '', multiplier);
+  dmod.multiplierSources.push(localiseKey('COG.AbilitySheet.RankBreaks.DamageMultiplierSource', { rank: at, mult: multiplier }));
+  return multiplier;
+}
+
+/**
  * Calculates the combined multiplier for a specific damage type:
  * multipliers.all * (multipliers.byType[damageType] ?? 1).
  *
@@ -436,7 +457,7 @@ function collectRollRows(actor, key, context, fallbackLabel, floorRows = null) {
     if (!matched && reason !== 'deferred') continue;
     const def = getRowKind(key, kindOf(key, row));
     if (!def) continue;
-    const label = row.label || source.name || fallbackLabel;
+    const label = rowSourceLabel(row, source) || fallbackLabel;
     if (reason === 'deferred') {
       const note = scale.note;
       if (!subject) {
@@ -461,7 +482,7 @@ function collectRollRows(actor, key, context, fallbackLabel, floorRows = null) {
 
 /**
  * Advantage / Disadvantage granted by matching `checkModifiers` rows (every roll, attacks included) and, for
- * attacks, `attackModifiers` rows. One entry per matching row, labelled `row.label || source.name`.
+ * attacks, `attackModifiers` rows. One entry per matching row, labelled `rowSourceLabel(row, source)`.
  *
  * @param {object} actor
  * @param {object} context - the roll's RollContext (its item's own rows count when unequipped, like the other collectors)
@@ -478,8 +499,8 @@ export function collectRollAdvantage(actor, context, { isAttack = false, floorRo
     for (const { source, row, scale } of evaluateRows(actor, key, context, { floorRows })) {
       const def = getRowKind(key, kindOf(key, row));
       if (!def) continue;
-      applyRowKind(key, def, 'rollAdvantage', acc, row, { actor, source, scale, context, label: row.label || source.name || 'Modifier' });
-      applyRowKind(key, def, 'waive', waive, row, { actor, source, scale, context, label: row.label || source.name || 'Modifier' });
+      applyRowKind(key, def, 'rollAdvantage', acc, row, { actor, source, scale, context, label: rowSourceLabel(row, source) || 'Modifier' });
+      applyRowKind(key, def, 'waive', waive, row, { actor, source, scale, context, label: rowSourceLabel(row, source) || 'Modifier' });
     }
   }
   // 3.44e: the driver of a moving vehicle rolls with one Disadvantage, unless the roll is a driving check, the weapon is
@@ -519,9 +540,15 @@ function isOfferableSituation(tag, withSubjects = true) {
  * @param {boolean} [opts.exclusive=false] - read only `opts.keys` (a rest or spell-cost dialog, not a roll)
  * @param {Set<string>} [opts.floorRows] - `usesPer: 'floor'` keys chosen for this skill (End-of-floor rolls)
  * @param {boolean} [opts.withRows=false] - also return the first referencing row (`row`, `arrayKey`) and the item or tag it sits on (`sourceRef`), for the Attack Options model
- * @returns {Array<{ tag: string, label: string, source: string, used?: boolean, rowLabel?: string, row?: object, arrayKey?: string, sourceRef?: object }>} label is the first referencing row's label, else the tag's registry label;
+ * @returns {Array<{ tag: string, label: string, source: string, used?: boolean, rowLabel?: string, markOn?: 'amazing', row?: object, arrayKey?: string, sourceRef?: object }>} label is the first referencing row's label, else the tag's registry label;
  *   source is the name of the item that row sits on (shown small, after the label)
  */
+/** A `declare` row set to mark only on an Amazing Success (the choice of its option). */
+function declareMarksOnAmazing(arrayKey, row) {
+  const kind = rowKindOf(arrayKey, row);
+  return kind.id === 'declare' && kind.option === 'amazing';
+}
+
 export function getOfferedSituations(actor, context, opts = {}) {
   const base = context.tags instanceof Set ? context.tags : new Set(context.tags ?? []);
   const keys = opts.exclusive
@@ -540,7 +567,7 @@ export function getOfferedSituations(actor, context, opts = {}) {
         const useTag = useTagFor(rowKey);
         const refsNeeded = [...(row.condition?.all ?? []), ...(row.condition?.any ?? [])].filter(tag => isOfferableSituation(tag, opts.subjects !== false) && !base.has(tag));
         if (!base.has(useTag) && !offered.has(useTag) && matchesTagQuery(new Set([...base, ...refsNeeded]), row.condition)) {
-          offered.set(useTag, { rowLabel: row.label || source.name || 'Modifier', label: `${row.label || source.name || 'Modifier'} (once per floor)`, source: source.name || '', used: used.has(rowKey) });
+          offered.set(useTag, { rowLabel: rowSourceLabel(row, source) || 'Modifier', label: `${rowSourceLabel(row, source) || 'Modifier'} (once per floor)`, source: sourceLabel(source), used: used.has(rowKey) });
         }
       }
       if (!matched && reason !== 'condition') continue;
@@ -550,13 +577,21 @@ export function getOfferedSituations(actor, context, opts = {}) {
       const withSituations = new Set([...base, ...refs]);
       if (!matchesTagQuery(withSituations, cond)) continue;
       if (!limited && !passesFloorLimit(withSituations, row, source, index, opts.floorRows)) continue; // a limited row also needs its use toggle (offered above)
+      const strict = opts.withRows && declareMarksOnAmazing(key, row);
       for (const tag of refs) {
-        if (!offered.has(tag)) offered.set(tag, { label: row.label || getTagDefinition(tag)?.label || tag, source: source.name || '', used: false, ...(opts.withRows ? { row, arrayKey: key, sourceRef: source } : {}) });
+        const have = offered.get(tag);
+        // One carrier offering a maneuver through two rows that disagree: the stricter mark rule stands
+        if (have) {
+          if (strict && have.sourceRef === source) have.markOn = 'amazing';
+          continue;
+        }
+        offered.set(tag, { label: row.label || getTagDefinition(tag)?.label || tag, source: sourceLabel(source), used: false, ...(opts.withRows ? { row, arrayKey: key, sourceRef: source } : {}), ...(strict ? { markOn: 'amazing' } : {}) });
       }
     }
   }
-  return [...offered].map(([tag, { label, source, used: wasUsed, rowLabel, row, arrayKey, sourceRef }]) => ({
+  return [...offered].map(([tag, { label, source, used: wasUsed, rowLabel, row, arrayKey, sourceRef, markOn }]) => ({
     tag, label, source,
+    ...(markOn ? { markOn } : {}),
     ...(tag.startsWith(USE_TAG_PREFIX) ? { used: wasUsed, rowLabel } : {}),
     ...(opts.withRows && row ? { row, arrayKey, sourceRef } : {})
   }));
@@ -602,9 +637,33 @@ export function collectCraftModifiers(actor, context, { extraSources = [] } = {}
   for (const { source, row, scale } of evaluateRows(actor, 'craftModifiers', context, { extraSources })) {
     const def = getRowKind('craftModifiers', kindOf('craftModifiers', row));
     if (!def) continue;
-    applyRowKind('craftModifiers', def, 'craft', acc, row, { actor, source, scale, context, label: row.label || source.name || 'Craft Modifier' });
+    applyRowKind('craftModifiers', def, 'craft', acc, row, { actor, source, scale, context, label: rowSourceLabel(row, source) || 'Craft Modifier' });
   }
   return acc;
+}
+
+/**
+ * The Salvage rows (`salvageCheck`, `craftReroll`) that a crafting step rejects only on their condition (the explosives
+ * limit): offered through a Rule Break instead of dropped (Directive 2). Folded with the kinds' own `craft` handlers.
+ *
+ * @param {object} actor
+ * @param {object} context - the `check` RollContext `collectCraftModifiers` takes
+ * @param {{ extraSources?: Array<object> }} [opts]
+ * @returns {{ salvageChecks: Object<string, object>|undefined, craftReroll: object|undefined }|null} null when no row is blocked
+ */
+export function collectBlockedSalvage(actor, context, { extraSources = [] } = {}) {
+  const acc = { breakdown: [] };
+  let found = false;
+  for (const { source, row, matched, reason } of evaluateRows(actor, 'craftModifiers', context, { extraSources, explain: true })) {
+    if (matched || reason !== 'condition') continue;
+    const id = kindOf('craftModifiers', row);
+    if (id !== 'salvageCheck' && id !== 'craftReroll') continue;
+    const def = getRowKind('craftModifiers', id);
+    if (!def) continue;
+    const ok = applyRowKind('craftModifiers', def, 'craft', acc, row, { actor, source, scale: null, context, label: rowSourceLabel(row, source) || 'Craft Modifier' });
+    found ||= ok;
+  }
+  return found ? { salvageChecks: acc.salvageChecks, craftReroll: acc.craftReroll } : null;
 }
 
 /**
@@ -621,7 +680,7 @@ export function collectVehicleModifiers(vehicle, context, { extraSources = [] } 
   for (const { source, row, scale } of evaluateRows(vehicle, 'vehicleModifiers', context, { extraSources })) {
     const def = getRowKind('vehicleModifiers', kindOf('vehicleModifiers', row));
     if (!def) continue;
-    applyRowKind('vehicleModifiers', def, 'move', acc, row, { actor: vehicle, source, scale, context, label: row.label || source.name || 'Vehicle Move' });
+    applyRowKind('vehicleModifiers', def, 'move', acc, row, { actor: vehicle, source, scale, context, label: rowSourceLabel(row, source) || 'Vehicle Move' });
   }
   return acc;
 }
@@ -640,7 +699,7 @@ export function collectForcedMoves(actor, context) {
   for (const { source, row, key } of evaluateRows(actor, 'damageModifiers', context)) {
     const def = getRowKind('damageModifiers', kindOf('damageModifiers', row));
     if (!def?.apply?.forced) continue;
-    applyRowKind('damageModifiers', def, 'forced', acc, row, { actor, source, rowKey: key, context, tags: context.tags, label: row.label || source?.name || '' });
+    applyRowKind('damageModifiers', def, 'forced', acc, row, { actor, source, rowKey: key, context, tags: context.tags, label: rowSourceLabel(row, source) });
   }
   return Object.values(acc.moves);
 }
@@ -738,7 +797,7 @@ export function collectDefenseModifiers(actor, context, { perHit = false } = {})
     if (!def) continue;
     if (perHit && (!def.apply.defense || isStaticDefenseRow(row, context))) continue;
 
-    const label = `${row.label || source.name || 'Defense Modifier'}${scale ? ` (${scale.note})` : ''}`;
+    const label = `${rowSourceLabel(row, source) || 'Defense Modifier'}${scale ? ` (${scale.note})` : ''}`;
     rows.push({
       kind, def, row, source, label,
       damageType: row.damageType || '',
@@ -763,7 +822,7 @@ export function collectIncomingAdvantage(target, defenseContext) {
   for (const { source, row } of evaluateRows(target, 'defenseModifiers', defenseContext)) {
     const def = getRowKind('defenseModifiers', kindOf('defenseModifiers', row));
     if (!def?.apply?.incoming) continue;
-    applyRowKind('defenseModifiers', def, 'incoming', acc, row, { actor: target, source, context: defenseContext, label: row.label || source.name || 'Attacked' });
+    applyRowKind('defenseModifiers', def, 'incoming', acc, row, { actor: target, source, context: defenseContext, label: rowSourceLabel(row, source) || 'Attacked' });
   }
   return acc;
 }
@@ -781,7 +840,25 @@ export function collectPaidDr(target, defenseContext) {
   for (const { source, row, key } of evaluateRows(target, 'defenseModifiers', defenseContext)) {
     const def = getRowKind('defenseModifiers', kindOf('defenseModifiers', row));
     if (!def?.apply?.paid) continue;
-    applyRowKind('defenseModifiers', def, 'paid', acc, row, { actor: target, source, context: defenseContext, key, label: row.label || source.name || 'Paid DR' });
+    applyRowKind('defenseModifiers', def, 'paid', acc, row, { actor: target, source, context: defenseContext, key, label: rowSourceLabel(row, source) || 'Paid DR' });
+  }
+  return acc;
+}
+
+/**
+ * The feet a hit's forced movement is cut by on the target: its `forcedMoveResist` rows, judged against the hit's own defence
+ * context. Of several matching rows the largest reduction counts, and its label comes with it.
+ * @param {object} target - the one hit
+ * @param {object} defenseContext - the `defense` RollContext built as for `collectPaidDr`
+ * @returns {{ feet: number, labels: string[] }}
+ */
+export function collectForcedMoveResist(target, defenseContext) {
+  const acc = { feet: 0, labels: [] };
+  if (!target || !defenseContext) return acc;
+  for (const { source, row, key } of evaluateRows(target, 'defenseModifiers', defenseContext)) {
+    const def = getRowKind('defenseModifiers', kindOf('defenseModifiers', row));
+    if (!def?.apply?.forcedResist) continue;
+    applyRowKind('defenseModifiers', def, 'forcedResist', acc, row, { actor: target, source, context: defenseContext, key, label: rowSourceLabel(row, source) });
   }
   return acc;
 }
@@ -800,7 +877,7 @@ export function collectDamageCaps(target, defenseContext) {
   for (const { source, row, key } of evaluateRows(target, 'defenseModifiers', defenseContext)) {
     const def = getRowKind('defenseModifiers', kindOf('defenseModifiers', row));
     if (!def?.apply?.cap) continue;
-    applyRowKind('defenseModifiers', def, 'cap', acc, row, { actor: target, source, context: defenseContext, key, label: row.label || source.name || 'Rank 1 base cap' });
+    applyRowKind('defenseModifiers', def, 'cap', acc, row, { actor: target, source, context: defenseContext, key, label: rowSourceLabel(row, source) || 'Rank 1 base cap' });
   }
   return acc;
 }
@@ -818,7 +895,7 @@ export function collectEvadeOutcome(actor, context) {
   for (const { source, row } of evaluateRows(actor, 'defenseModifiers', context)) {
     const def = getRowKind('defenseModifiers', kindOf('defenseModifiers', row));
     if (!def?.apply?.evade) continue;
-    applyRowKind('defenseModifiers', def, 'evade', acc, row, { actor, source, context, label: row.label || source.name || 'Area Evade' });
+    applyRowKind('defenseModifiers', def, 'evade', acc, row, { actor, source, context, label: rowSourceLabel(row, source) || 'Area Evade' });
   }
   return acc;
 }

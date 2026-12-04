@@ -24,12 +24,14 @@
           {{#each row.asOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
         </select>
         <input class="cog-field-input" type="text" style="width: 64px;" data-change-action="editBoxRow" data-index="{{row.index}}" data-field="times" value="{{row.times}}" placeholder="{{localize 'COG.LootBoxSheet.TimesPlaceholder'}}" title="{{localize 'COG.LootBoxSheet.TimesHint'}}" />
+        <input class="cog-field-input" type="text" style="width: 96px;" data-change-action="editBoxRow" data-index="{{row.index}}" data-field="formula" value="{{row.formula}}" placeholder="{{localize 'COG.LootBoxSheet.TableFormula'}}" title="{{localize 'COG.LootBoxSheet.TableFormula'}}" />
       {{else if row.isGold}}
         <input class="cog-field-input flex-1" type="text" data-change-action="editBoxRow" data-index="{{row.index}}" data-field="formula" value="{{row.formula}}" placeholder="{{localize 'COG.LootBoxSheet.Formula'}}" title="{{localize 'COG.LootBoxSheet.Formula'}}" />
       {{else if row.isMagicItem}}
         <select class="cog-field-input flex-1" data-change-action="editBoxRow" data-index="{{row.index}}" data-field="tier" title="{{localize 'COG.LootBoxSheet.Tier'}}">
           {{#each row.tierOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
         </select>
+        <input class="cog-field-input" type="text" style="width: 120px;" data-change-action="editBoxRow" data-index="{{row.index}}" data-field="generator" value="{{row.generator}}" placeholder="{{localize 'COG.LootBoxSheet.Generator'}}" title="{{localize 'COG.LootBoxSheet.Generator'}}" />
       {{else if row.isChoice}}
         <select class="cog-field-input flex-1" data-change-action="editBoxRow" data-index="{{row.index}}" data-field="itemType" title="{{localize 'COG.LootBoxSheet.ChoiceItemType'}}">
           {{#each row.itemTypeOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
@@ -51,13 +53,19 @@
       {{#if row.hasRank}}
         <input class="cog-field-input" type="number" min="1" step="1" style="width: 56px;" data-change-action="editBoxRow" data-index="{{row.index}}" data-field="rank" value="{{row.rank}}" placeholder="1" title="{{localize 'COG.LootBoxSheet.Rank'}}" />
       {{/if}}
-      {{#if row.isMagicItem}}
+      {{#if row.isMagicItem}}{{#unless @root.isDraft}}
         <button type="button" data-action="prerollBoxRow" data-index="{{row.index}}" data-tooltip="{{localize 'COG.LootBoxSheet.PrerollHint'}}"><i class="fa-solid fa-dice"></i> {{localize "COG.LootBoxSheet.Preroll"}}</button>
-      {{/if}}
-      {{#if row.canChoose}}
+      {{/unless}}{{/if}}
+      {{#if row.canChoose}}{{#unless @root.isDraft}}
         <button type="button" data-action="chooseBoxRow" data-index="{{row.index}}" data-tooltip="{{localize 'COG.LootBoxSheet.ChooseNowHint'}}"><i class="fa-solid fa-hand-pointer"></i> {{localize "COG.LootBoxSheet.ChooseNow"}}</button>
-      {{/if}}
+      {{/unless}}{{/if}}
       <a class="cog-text-accent" data-action="removeBoxRow" data-index="{{row.index}}" data-tooltip="{{localize 'COG.LootBoxSheet.Remove'}}"><i class="fa-solid fa-xmark"></i></a>
+    </div>
+    <div class="cog-field-row" title="{{localize 'COG.LootBoxSheet.PartyHint'}}">
+      <span class="cog-text-secondary">{{localize "COG.LootBoxSheet.PartyFrom"}}</span>
+      <input class="cog-field-input" type="number" min="0" step="1" style="width: 56px;" data-change-action="editBoxRow" data-index="{{row.index}}" data-field="partyMin" value="{{row.partyMin}}" />
+      <span class="cog-text-secondary">{{localize "COG.LootBoxSheet.PartyTo"}}</span>
+      <input class="cog-field-input" type="number" min="0" step="1" style="width: 56px;" data-change-action="editBoxRow" data-index="{{row.index}}" data-field="partyMax" value="{{row.partyMax}}" />
     </div>
     <input class="cog-field-input" type="text" data-change-action="editBoxRow" data-index="{{row.index}}" data-field="label" value="{{row.label}}" placeholder="{{localize 'COG.LootBoxSheet.Note'}}" />
     {{#if row.isChoice}}

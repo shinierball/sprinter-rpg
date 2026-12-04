@@ -9,7 +9,7 @@ import { flagPath, readFlag, withFlags } from '../../utils/flags.mjs';
 import { resolveActorByUuid, findTokenByActorUuid } from '../../utils/actor-uuid.mjs';
 import { readCheckRecord, effectiveCheck } from '../../utils/roll/check-assists.mjs';
 import { buildRollContext } from '../../utils/roll/roll-context.mjs';
-import { vehicleDamageCardHtml } from '../../utils/vehicle/vehicle-damage-card.mjs';
+import { plainDamageCardHtml } from '../../utils/damage/plain-damage-card.mjs';
 import { isTrustedAssist } from '../../chat/actions/use-assist.mjs';
 import { actorSizeNumber } from '../../data/sizes.mjs';
 import { THROWN_DAMAGE_TYPE, riderMayBeThrown, thrownFormula } from '../../data/rules/pet-rules.mjs';
@@ -56,8 +56,8 @@ export async function throwRiderFromCard(message) {
   const token = findTokenByActorUuid(globalThis.canvas?.tokens?.placeables ?? [], rider.uuid);
   token?.setTarget?.(true, { releaseOthers: true });
   const context = buildRollContext({ actor: pet, phase: 'damage', other: rider });
-  const content = vehicleDamageCardHtml({
-    attackerUuid: pet.uuid, itemName: 'Thrown', title: `${rider.name ?? 'The rider'} is thrown from ${pet.name ?? 'the mount'}`,
+  const content = plainDamageCardHtml({
+    attackerUuid: pet.uuid, attackType: 'thrown', itemName: 'Thrown', title: `${rider.name ?? 'The rider'} is thrown from ${pet.name ?? 'the mount'}`,
     parts: [{ type: THROWN_DAMAGE_TYPE, finalDamage: total, baseTotal: total, formula: spec }], rollContext: context
   });
   return globalThis.ChatMessage.create(withFlags({

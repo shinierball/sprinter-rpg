@@ -1,3 +1,8 @@
+{{#if canDeconstruct}}
+<div class="cog-field-row" style="margin-bottom: 8px; align-items: center;">
+  <button type="button" class="cog-btn" data-action="deconstructItem" data-tooltip="{{localize "COG.Deconstruct.Tooltip"}}" style="font-size: 11px; padding: 3px 8px; border-radius: 3px; cursor: pointer;"><i class="fa-solid fa-recycle"></i> {{localize "COG.Deconstruct.Button"}}</button>
+</div>
+{{/if}}
 {{#if brokenState}}
 <div class="cog-field-row" style="margin-bottom: 8px; align-items: center;">
   <span class="cog-badge cog-bg-danger-fill cog-text-on-fill" style="font-size: 11px; padding: 2px 6px; border-radius: 2px;">{{brokenLabel}}</span>
@@ -25,6 +30,14 @@
       <input type="checkbox" name="system.isWeapon" {{#if isWeaponChecked}}checked{{/if}} class="cog-checkbox-lg" />
     </label>
   </div>
+  {{#unless isWeaponChecked}}
+  <div class="cog-field-group small" style="text-align: center;" data-tooltip="{{localize "COG.GearSheet.Basics.ArmorPiercingHint"}}">
+    <span class="cog-field-label">{{localize "COG.GearSheet.Basics.ArmorPiercing"}}</span>
+    <label style="display: flex; align-items: center; justify-content: center; height: 28px; cursor: pointer;">
+      <input type="checkbox" name="system.ignoreDR" {{#if system.ignoreDR}}checked{{/if}} class="cog-checkbox-lg" />
+    </label>
+  </div>
+  {{/unless}}
   <div class="cog-field-group small">
     <span class="cog-field-label">{{localize "COG.GearSheet.Basics.DamageResist"}}</span>
     <input class="cog-field-input" type="number" name="system.drBonus" value="{{system.drBonus}}" placeholder="0" title="{{localize "COG.GearSheet.Basics.DrTip"}}" />
@@ -35,14 +48,12 @@
   </div>
   <div class="cog-field-group small">
     <span class="cog-field-label"><i class="fa-solid fa-coins cog-text-gold"></i> {{localize "COG.GearSheet.Basics.GoldValue"}}</span>
-    {{#if isGM}}
-      <input class="cog-field-input cog-bd-warning-fill" type="number" name="system.value" value="{{system.value}}" min="0" placeholder="0" title="{{localize "COG.GearSheet.Basics.GoldGmTip"}}" style="font-weight: bold;" />
-    {{else}}
-      {{#if canSeeItemValue}}
-        <input class="cog-field-input cog-bg-surface-alt cog-text" type="number" value="{{system.value}}" disabled readonly title="{{localize "COG.GearSheet.Basics.GoldInspectedTip"}}" style="cursor: not-allowed;" />
-      {{else}}
-        <input class="cog-field-input cog-bg-surface-muted cog-text-muted" type="text" value="???" disabled readonly title="{{localize "COG.GearSheet.Basics.GoldHiddenTip"}}" style="text-align: center; font-style: italic; cursor: not-allowed;" />
-      {{/if}}
-    {{/if}}
+    {{> "systems/sprinter-rpg/templates/items/parts/gold-value-input.hbs"}}
   </div>
+  {{#if showMinPrice}}
+    <div class="cog-field-group small">
+      <span class="cog-field-label" title="{{localize 'COG.Merchant.MinPriceTip'}}">{{localize 'COG.Merchant.MinPrice'}}</span>
+      <input class="cog-field-input" type="number" name="system.minPrice" value="{{system.minPrice}}" min="0" placeholder="0" title="{{localize 'COG.Merchant.MinPriceTip'}}" />
+    </div>
+  {{/if}}
 </div>

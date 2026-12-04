@@ -1,4 +1,4 @@
-import { COG_ROLL_OUTCOMES } from '../documents/session/roll-outcomes.mjs';
+import { COG_ROLL_OUTCOMES, NATURAL_ONE, NATURAL_TWENTY } from '../documents/session/roll-outcomes.mjs';
 import { firstScalar } from '../utils/first-scalar.mjs';
 
 /**
@@ -8,6 +8,23 @@ import { firstScalar } from '../utils/first-scalar.mjs';
  * Definition lookups (`getTagDefinition`, custom tags) live in `tag-definitions.mjs`; the tags a live document
  * carries come from `documents/active-tags.mjs`.
  */
+
+/** An item's Critical Fail / Critical Hit range tags: `natural.fail.<n>` (faces 1..n fail), `natural.hit.<n>` (faces n..20 hit). */
+export const NATURAL_TAG_PREFIX = 'natural.';
+export const NATURAL_SIDES = Object.freeze({ fail: 'fail', hit: 'hit' });
+/** The first and last face a `natural.<side>.<n>` tag may name (a Natural 20 always hits, a Natural 1 always fails). */
+export const NATURAL_FAIL_FACES = Object.freeze({ min: NATURAL_ONE, max: NATURAL_TWENTY - 1 });
+export const NATURAL_HIT_FACES = Object.freeze({ min: NATURAL_ONE + 1, max: NATURAL_TWENTY });
+/** The id of the range tag for a side and face. */
+export function naturalTag(side, face) {
+  return `${NATURAL_TAG_PREFIX}${side}.${face}`;
+}
+
+/** The descriptive tag of an item that flies within a limit: a Move row that flies adds nothing to what the tag is worth. */
+export const FLIGHT_LIMITED_TAG = 'perk.flight_limited';
+
+/** The prefix of a container tag: a gear or loot item carrying any tag that starts with it holds other items (12.36). */
+export const CONTAINER_TAG_PREFIX = 'container.';
 
 export const TAG_NAMESPACES = {
   kind:         { label: 'Kind', description: 'Core item or document classification' },
@@ -25,6 +42,7 @@ export const TAG_NAMESPACES = {
   weaponGroup:  { label: 'Weapon Group', description: 'Weapon group category (power, edge, bashing, reach, ranged, hand to hand, utility, exotic)' },
   weaponProp:   { label: 'Weapon Property', description: 'Weapon handling properties (two-handed, reach, etc.)' },
   wield:        { label: 'Wielding', description: 'Weapon wielding mode (one_handed, two_handed)' },
+  wielding:     { label: 'Wielded Weapon', description: 'A weapon of this type is equipped (wielding.<weapon tag>); derived from the actor\'s equipped weapons, read as self.wielding.<weapon tag>' },
   ammo:         { label: 'Ammunition', description: 'Ammunition kinds a weapon spends from an owned stack (arrow, bolt, bullet, shell)' },
   skillGroup:   { label: 'Skill Discipline', description: 'Discipline grouping for skills' },
   technique:    { label: 'Combat Technique Target', description: 'Skill targeted by combat techniques' },
@@ -32,12 +50,13 @@ export const TAG_NAMESPACES = {
   rule:         { label: 'Special Rule Flag', description: 'Engine mechanics and overrides: every tag here carries flags or rows, or a named engine rule reads it' },
   perk:         { label: 'Perk', description: 'A race, class or benefit perk the engine cannot run: a label with its text, no rows or flags; the GM adjudicates it' },
   resource:     { label: 'Resource Type', description: 'Character resource pools (mana, health bars, temporary bars)' },
+  natural:      { label: 'Natural Range', description: 'Critical Fail and Critical Hit ranges of an item\'s own rolls (natural.fail.<n>, natural.hit.<n>)' },
   interrupt:    { label: 'Interrupt Effect', description: 'What an interrupt does to the attack that triggered it' },
   trigger:      { label: 'Condition Trigger', description: 'Triggers on critical hit, fumble, or combat condition' },
   condition:    { label: 'Status Condition / Debuff', description: 'Condition and status effect classification' },
   injury:       { label: 'Injury Severity', description: 'Marks a debuff as an injury and its severity (minor, major, long_term); what Mend Injury removes' },
   heritage:     { label: 'Race Heritage', description: 'Where a race comes from (earth, alien, pet); derived from the race, never stored on an item' },
-  race:         { label: 'Race Marker', description: 'Marks a race item (race.form: a transformation form, not a race a crawler chooses)' },
+  race:         { label: 'Race Marker', description: 'Marks a race item (race.form: a transformation form, not a race a crawler chooses) or a Skill only a race grants (race.perk)' },
   companion:    { label: 'Companion Type', description: 'Companion and asset classification (pet, vehicle, mount)' },
   species:      { label: 'Species (Origin)', description: 'A crawler\'s origin at induction (human, animal); not a race', partyTag: true },
   mob:          { label: 'Mob & Boss Classification', description: 'Mob encounter flags and boss hierarchy', partyTag: true },
@@ -58,6 +77,8 @@ export const TAG_NAMESPACES = {
   self:         { label: 'Self Tag', description: 'A tag on the row owner itself: self.<any registered tag> (self.condition.fatigued)' },
   attacker:     { label: 'Attacker Tag', description: 'A tag on the attacker in a damage or defense condition: attacker.<any registered tag> (attacker.creature.dog)' },
   subject:      { label: 'Other Party Tag', description: 'A tag on the party the owner acts on (target of a check, attack or damage, or the creature a kill trigger killed): subject.<any registered tag> (subject.creature.elf), filled from the targeted token or a roll-dialog toggle' },
+  mark:         { label: 'Mark', description: 'A mark on a crawler\'s record: skull, boss star, Top Ten place (derived)' },
+  faction:      { label: 'Faction', description: 'A group that is not a Race, on a Mob or NPC (descriptive)' },
   sense:        { label: 'Sense', description: 'Senses such as darkvision or water breathing (descriptive or derived)' },
   use:          { label: 'Row Use', description: 'A per-roll toggle that spends a limited roll row (use.<row key>, once per floor); set by the roll dialog, never carried by items' },
   usage:        { label: 'Item Usage', description: 'How an item is used up: reusable, rechargeable or consumable (read by the use gate)' },
@@ -65,6 +86,10 @@ export const TAG_NAMESPACES = {
   crafting:     { label: 'Crafting', description: 'Crafting tables and what a craft is doing: crafting.table.<type> on a table, crafting.attachment.<id> on an attachment, crafting.mode.* in a check\'s context, crafting.coupon.table on a table coupon' },
   vehicle:      { label: 'Vehicle', description: 'Vehicle rules: vehicle.skill.driving / vehicle.skill.chopper on the skills that drive, vehicle.kind.<id> derived on a vehicle, vehicle.upgrade.<id> on gear installed on one, vehicle.check.<id> and vehicle.explosion in a roll\'s context' },
   pet:          { label: 'Pet', description: 'Pet and mount rules: pet.skill.riding on the skill that rides, pet.skill.handling on the skill that tames, rule.extra-pet on a benefit that allows one more pet, pet.check.<kind> in the context of a pet check, pet.attitude.<id> and pet.origin.<id> derived on a pet, pet.role.<id> and pet.ability.<id> on the buffs that give a pet its role and special abilities' },
+  trap:         { label: 'Trap', description: 'Traps and hidden things on the map: trap.kind.<id> (what sort of trap), trap.concealment.<id> (how well it is hidden: also used by hidden doors and caches), trap.magical (Detect Trap needs Rank 5 to find it)' },
+  lock:         { label: 'Lock', description: 'Locks on doors and caches: lock.tier.<id> (how hard to pick) and lock.state.<id> (locked, picked, broken)' },
+  lootbox:      { label: 'Loot Box Kind', description: 'What a loot box is beside its tier; stored on reward rows and boxes, never carried as an item tag' },
+  container:    { label: 'Container', description: 'What an item that holds other items is; any tag in it makes a gear or loot item a container' },
   item:         { label: 'Item State', description: 'The state of an item: item.broken (repairable) or item.destroyed (permanent)' },
   custom:       { label: 'Custom User Tag', description: 'User-created tags' }
 };
@@ -128,8 +153,16 @@ export const ENGINE_SITUATIONS = Object.freeze({
   damageEffect: 'situation.damage_effect',
   specialty: 'situation.specialty',
   intercepting: 'situation.intercepting',
-  singleTarget: 'situation.single_target'
+  singleTarget: 'situation.single_target',
+  evadeMajorFail: 'situation.evade_major_fail',
+  evadeCriticalFail: 'situation.evade_critical_fail'
 });
+
+/**
+ * The Evade-degree situations (core p. 80), cumulative: a Critical Fail carries both, a Major Fail the first, a plain Fail
+ * neither. The engine sets them for the target whose Evade is being judged; no roll dialog offers them.
+ */
+export const EVADE_DEGREE_SITUATIONS = Object.freeze([ENGINE_SITUATIONS.evadeMajorFail, ENGINE_SITUATIONS.evadeCriticalFail]);
 
 /**
  * Context tags a roll made inside a racing or chasing contest carries (3.45, `options.contest`). Engine tags: rows may
@@ -203,6 +236,9 @@ export const FOE_HALF_LEVEL_SITUATION = 'situation.foe_half_level';
 /** The situation an attack's follow-up check carries (`situation.after_kill`): set only by the button that offers the check. */
 export const AFTER_KILL_SITUATION = 'situation.after_kill';
 
+/** The situation a hunger or thirst check carries (`situation.hunger_thirst`): set only by the day card's Check button. */
+export const HUNGER_THIRST_SITUATION = 'situation.hunger_thirst';
+
 /**
  * Health fraction steps (percent). An actor at or below N% of its Hit Points carries `resource.health_<N>`, for every N
  * in the table that it is at or below (cumulative). Rows read it as `subject.resource.health_20` ("the target is at
@@ -229,8 +265,40 @@ export function healthFractionTags(actor) {
   return HEALTH_FRACTION_STEPS.filter(n => fraction <= n / 100).map(healthFractionTag);
 }
 
+/** The prefix of a wielding tag (`wielding.<weapon tag>`, e.g. `wielding.weapon.longsword`): the actor has a weapon of that type equipped. */
+export const WIELDING_TAG_PREFIX = 'wielding.';
+
+/** The wielding tag of one weapon type tag (`weapon.longsword` gives `wielding.weapon.longsword`). */
+export const wieldingTag = (weaponTag) => `${WIELDING_TAG_PREFIX}${weaponTag}`;
+
+/** The marks a crawler or NPC earns, as derived tags (core pp. 18, 87, 282). Every one is read from stored fields, never typed. */
+export const MARK_TAGS = Object.freeze({
+  playerKiller: 'mark.player_killer',
+  championKiller: 'mark.champion_killer',
+  bossSlayer: 'mark.boss_slayer',
+  topTen: 'mark.top_ten'
+});
+
+/** The namespace of mark tags; `identityTags` takes every tag of it from the cached tag set (a worn sigil's `mark.extinction.<group>` too). */
+export const MARK_PREFIX = 'mark.';
+
+/** A mark that names a group (`mark.extinction.<group>`): its suffix is a `creature.*` suffix. */
+export const MARK_EXTINCTION_PREFIX = `${MARK_PREFIX}extinction.`;
+
+/** The prefix of a faction tag (`faction.<id>`): a group that is not a Race, stored on a Mob or NPC. */
+export const FACTION_TAG_PREFIX = 'faction.';
+
 /** The context tags of a ranged weapon attack (ranged gear derives `weaponGroup.ranged`); use as `condition.any`, spread, never share the array. */
 export const RANGED_ANY = Object.freeze(['weaponClass.ranged', 'weaponGroup.ranged']);
+
+/** The Skills core p. 65 names for a social check, by identifier (the derived `id.skill.<id>` tag is built from each). */
+const SOCIAL_SKILL_IDS = Object.freeze(['deception', 'detect-lies', 'intimidate', 'negotiation', 'persuasion']);
+
+/**
+ * The context tags of a social Skill Check (core p. 65): a Skill in the social group, or one of the five named Skills by
+ * its derived identity tag, which also reaches Skills embedded before the group tag existed. Use as `condition.any`, spread, never share the array.
+ */
+export const SOCIAL_CHECK_ANY = Object.freeze(['skillGroup.social', ...SOCIAL_SKILL_IDS.map((id) => identityTag('skill', id))]);
 
 /** Aiming's rows fire on a ranged attack whose roll ticked the Aiming toggle (ranged gear derives `weaponGroup.ranged`). */
 export const AIMING_CONDITION = Object.freeze({ all: ['situation.aiming'], any: [...RANGED_ANY] });
@@ -288,6 +356,18 @@ export function isTargetSensitiveTag(tag) {
   if (splitRoleTag(tag)?.role === 'subject') return true;
   const t = typeof tag === 'string' ? tag.trim() : '';
   return t === ENGINE_SITUATIONS.criticalHit || t === ENGINE_SITUATIONS.amazingSuccess || SIZE_SITUATIONS.includes(t);
+}
+
+/**
+ * A tag a damage row may name to be judged at apply: everything `isTargetSensitiveTag` accepts, plus the two Evade degrees
+ * (the target's Evade comes after the damage roll, so only the apply knows it). A to-hit row keeps `isTargetSensitiveTag`:
+ * the Evade follows the to-hit roll, so a to-hit row naming an Evade degree never matches.
+ * @param {string} tag
+ * @returns {boolean}
+ */
+export function isApplySensitiveTag(tag) {
+  const t = typeof tag === 'string' ? tag.trim() : '';
+  return isTargetSensitiveTag(tag) || EVADE_DEGREE_SITUATIONS.includes(t);
 }
 
 /** The one place a tag on the OTHER PARTY of a check (the targeted creature) is spelled for a row's condition. */
@@ -403,6 +483,8 @@ export const WORSHIP_TAGS = Object.freeze({
   active: 'worship.active', boon: 'worship.boon', smite: 'worship.smite',
   benefit: 'worship.benefit', divine: 'worship.divine', fallen: 'worship.fallen'
 });
+/** The type tag of the trading upgrades: a storefront upgrade stays one while its Open box is unticked. */
+export const TRADE_UPGRADE_TAG = 'upgrade.trade';
 export const WORSHIP_TIER_TAG_PREFIX = 'worship.tier.';
 export const WORSHIPS_TAG_PREFIX = 'worships.';
 export const BLESSED_TAG_PREFIX = 'blessed.';
@@ -462,6 +544,9 @@ export function elementToDamageType(elementTag) {
 /** The tag of a skill that attacks with a wielded weapon (every weapon entry is its own skill). */
 export const WEAPON_SKILL_TAG = 'skillGroup.weapon';
 
+/** The tag a piece of armour carries (`kind.armor`); nothing derives it, a creator or a spec stores it. */
+export const ARMOR_KIND_TAG = 'kind.armor';
+
 /** Default thresholds for the fixed rank-break slots (used when rb.rank is unset) */
 export const RANK_BREAK_THRESHOLDS = Object.freeze({ rank5: 5, rank10: 10, rank15: 15, rank20: 20 });
 
@@ -488,3 +573,33 @@ export const POTION_LOOT_TYPE = 'potion';
 
 /** The tag a potion carries, derived from its loot type. */
 export const POTION_TAG = 'item.potion';
+
+/** The tag of an aura's delivery: a gear item with `aura.hasAura` derives it (a spell or skill stores it). */
+export const AURA_DELIVERY_TAG = 'delivery.aura';
+
+/** The loot type of a trap: a trap carries the derived tag `item.trap` and has a `system.trap` block. */
+export const TRAP_LOOT_TYPE = 'trap';
+
+/** The tag a trap carries, derived from its loot type (a crafted `gear` trap carries it by hand). */
+export const TRAP_TAG = 'item.trap';
+
+/** Trap tags: `trap.kind.<id>` (what sort), `trap.concealment.<id>` (how well hidden) and `trap.magical`. */
+export const TRAP_TAGS = Object.freeze({
+  kindPrefix: 'trap.kind.',
+  concealmentPrefix: 'trap.concealment.',
+  magical: 'trap.magical',
+  /** The skill group whose skills disarm a trap by default (Passives excluded by the disarm query). */
+  disarmSkillGroup: 'skillGroup.trap'
+});
+
+/** Lock tags: `lock.tier.<id>` (how hard to pick) and `lock.state.<id>` (locked, picked, broken). */
+export const LOCK_TAGS = Object.freeze({
+  tierPrefix: 'lock.tier.',
+  statePrefix: 'lock.state.',
+  /** An item that is the proper tools for a lock (core book p. 195). */
+  lockpicks: 'item.lockpicks',
+  /** An item that is a key: it opens the lock whose key id equals the item's identifier. */
+  key: 'item.key',
+  /** The situation ticked when a lock is picked without proper tools. */
+  noLockpicks: 'situation.no_lockpicks'
+});

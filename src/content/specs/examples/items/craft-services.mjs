@@ -44,8 +44,8 @@ export const SPECS = Object.freeze([
       tags: ['school.utility'],
       durationConfig: { type: 'minutes', value: 2 },
       rankBreaks: {
-        rank5: { durationBonus: 1 },
-        rank15: { durationBonus: 1 }
+        rank5: { rank: 5, durationBonus: 1 },
+        rank15: { rank: 15, durationBonus: 1 }
       },
       appliedBuffs: [
         { buff: 'camera-ready', target: 'target.self', maxRank: 9 },

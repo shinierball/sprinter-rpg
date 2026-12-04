@@ -7,7 +7,7 @@
 
 import { findCatalogEntry } from '../content/catalog-lookup.mjs';
 import { offeredEntries, isContentOff } from '../utils/content-source.mjs';
-import { matchesTagQuery } from '../utils/tag/tag-query.mjs';
+import { isNonEmptyTagQuery, matchesTagQuery } from '../utils/tag/tag-query.mjs';
 import { getItemAllTags } from '../documents/active-tags.mjs';
 import { slugifyIdentifier } from '../utils/identifier.mjs';
 import { tagIndex } from '../utils/tag/tag-index.mjs';
@@ -140,7 +140,7 @@ export function getCatalogOptions(applier, choice) {
     }));
   }
   // A choice row carries its own query; a category-only row uses its category's query; else every skill (or spell).
-  const query = choice.filter || CHOICE_CATEGORY_QUERIES[choice.category] || { all: [`kind.${kind}`] };
+  const query = (isNonEmptyTagQuery(choice.filter) ? choice.filter : null) || CHOICE_CATEGORY_QUERIES[choice.category] || { all: [`kind.${kind}`] };
   const toOptions = (list) => options(list.map(m => ({ value: String(m.identifier || m.system?.identifier || ''), label: m.name || '' })));
   let indexed;
   try {

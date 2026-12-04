@@ -20,7 +20,7 @@ import { isDedicatedMount } from '../../utils/pet/pet-lookup.mjs';
 import { confirmRuleBreak, RULE_BREAK_REFUSALS, withRuleBreak } from '../../utils/rule-break.mjs';
 import { combatText } from '../../utils/combat/combat-round-text.mjs';
 import { addAiFavor } from '../../chat/actions/ai-favor-tally.mjs';
-import { findCombatById, isCombatWriter, canWriteCombatant, isMobCombatant } from './combatants.mjs';
+import { findCombatById, isCombatWriter, canWriteCombatant, isMobCombatant, combatantActor } from './combatants.mjs';
 import { pvpActionLines } from './pvp-rounds.mjs';
 import { calledPlaysOf, clearCalledPlays } from './called-plays.mjs';
 import { roundHistoryOf, saveRoundHistory } from './combat-flags.mjs';
@@ -138,7 +138,7 @@ export function countCrawlerSideAllies(combat) {
   let count = 0;
   for (const c of (combat.combatants || [])) {
     if (isMobCombatant(c)) continue;
-    const actor = c.actor || (globalThis.game?.actors?.get ? globalThis.game.actors.get(c.actorId) : null);
+    const actor = combatantActor(c);
     if (!hasRuleFlag(actor, RULE_FLAGS.uncountedAlly)) count++;
   }
   return count;
@@ -182,7 +182,7 @@ export function getCombatantActions(combatantOrId, combat = null, round = null) 
   const activeRound = combatDoc?.round || 1;
   const targetRound = Number(round) || activeRound;
 
-  const actor = c?.actor || (globalThis.game?.actors?.get ? globalThis.game.actors.get(c?.actorId) : null);
+  const actor = combatantActor(c);
   const isMob = isMobCombatant(c);
   const isBoss = Boolean(actor?.isBoss);
   const alliesCount = (combatDoc && typeof combatDoc.getMaxCrawlerAlliesSeen === 'function')
@@ -288,7 +288,7 @@ export async function recordCombatantAction(combat, combatantOrId, actionData = 
   const c = (combat.combatants || []).find(con => con.id === id);
   if (!c) throw new Error(`Combatant ${id} not found in this combat.`);
 
-  const actor = c.actor || (globalThis.game?.actors?.get ? globalThis.game.actors.get(c.actorId) : null);
+  const actor = combatantActor(c);
   const isMob = isMobCombatant(c);
   const isBoss = Boolean(actor?.isBoss);
   const isNormalMob = isMob && !isBoss;
@@ -486,7 +486,7 @@ export async function spendAIFavorBonusAction(combat, combatantOrId, options = {
   const c = (combat.combatants || []).find(con => con.id === id);
   if (!c) throw new Error(`Combatant ${id} not found in this combat.`);
 
-  const actor = c.actor || (globalThis.game?.actors?.get ? globalThis.game.actors.get(c.actorId) : null);
+  const actor = combatantActor(c);
   if (!actor) throw new Error(`Actor for combatant ${c.name} not found.`);
 
   if (isMobCombatant(c)) {
@@ -569,7 +569,7 @@ export async function resetRoundActions(combat) {
   const alliesCount = (typeof combat.getMaxCrawlerAlliesSeen === 'function') ? combat.getMaxCrawlerAlliesSeen() : 2;
   for (const c of (combat.combatants || [])) {
     const isMob = isMobCombatant(c);
-    const actor = c.actor || (globalThis.game?.actors?.get ? globalThis.game.actors.get(c.actorId) : null);
+    const actor = combatantActor(c);
     const isBoss = Boolean(actor?.isBoss);
     const max = defaultActionMax({ actor, isMob, isBoss, isStepZero, alliesCount });
 

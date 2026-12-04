@@ -1,7 +1,8 @@
 {{!-- PAGE 4: EQUIPMENT & INVENTORY --}}
 <section class="tab {{tab.cssClass}}" data-group="primary" data-tab="page4">
 <div class="cog-page-container cog-equipment-inventory-container">
-  
+  {{#if merchantPanel}}{{> "systems/sprinter-rpg/templates/actors/parts/merchant-panel.hbs"}}{{/if}}
+
   {{#if system.attributes.limbs.exceededHands}}
     <div class="cog-hands-warning-banner" role="alert" style="margin-bottom: 8px;">
       <i class="fa-solid fa-triangle-exclamation"></i>
@@ -312,7 +313,20 @@
     </div>
     {{/if}}
 
-    {{> "systems/sprinter-rpg/templates/actors/parts/tables/inventory-table.hbs"}}
+    {{#if inventoryTabs}}
+    <div class="cog-pills-row cog-inventory-tabs" role="tablist" style="padding: 4px 0;">
+      {{#each inventoryTabs as |tab|}}
+        <button type="button" role="tab" class="cog-type-pill{{#if tab.active}} selected{{/if}}" data-action="inventoryTab" data-tab="{{tab.id}}" aria-selected="{{tab.active}}">
+          <i class="{{tab.icon}}"></i> {{tab.label}}{{#if tab.count}} ({{tab.count}}){{/if}}
+        </button>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{#if showHistory}}
+      {{> "systems/sprinter-rpg/templates/actors/parts/tables/item-history-table.hbs"}}
+    {{else}}
+      {{> "systems/sprinter-rpg/templates/actors/parts/tables/inventory-table.hbs"}}
+    {{/if}}
   </div>
 
   {{!-- Junk that used-up consumables leave behind (3.76 B2): collapsed, no Use button --}}

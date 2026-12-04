@@ -9,6 +9,7 @@
 import { SYSTEM_ID } from '../constants.mjs';
 import { withRuleBreak } from './rule-break.mjs';
 import { escapeAttr } from './escape-attr.mjs';
+import { gmWhisper } from './owner-recipients.mjs';
 
 /** World setting: whether players see the GM's Rule Breaks. */
 export const SHOW_GM_RULE_BREAKS_SETTING = 'showGmRuleBreaks';
@@ -61,6 +62,6 @@ export function hideGmRuleBreakBadges(root, message) {
 export function ruleBreakMessageData(data) {
   const stamped = withRuleBreak(data);
   if (!globalThis.game?.user?.isGM || showGmRuleBreaks()) return stamped;
-  const whisper = globalThis.ChatMessage?.getWhisperRecipients?.('GM')?.map(u => u.id) ?? [];
+  const whisper = gmWhisper();
   return whisper.length ? { ...stamped, whisper } : stamped;
 }

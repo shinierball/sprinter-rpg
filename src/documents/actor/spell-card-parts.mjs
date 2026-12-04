@@ -33,10 +33,17 @@ export function targetFilterLabel(filter) {
 function inflictableTags(spell) {
   const holder = spell?.parent;
   if (!holder) return new Set();
-  return new Set([
+  const tags = new Set([
     ...getItemInflictedConditions(holder, spell, { isCrit: false }),
     ...getItemInflictedConditions(holder, spell, { isCrit: true })
   ]);
+  // Any cast option's debuffs too (12.19): the card says which was chosen, this only says the spell may inflict it
+  for (const tier of Object.values(spell.system?.rankBreaks ?? {})) {
+    for (const option of Array.isArray(tier?.castOptions) ? tier.castOptions : []) {
+      for (const ref of getItemInflictedConditions(holder, spell, { castOption: option })) tags.add(ref);
+    }
+  }
+  return tags;
 }
 
 function warn(message) {
@@ -251,7 +258,7 @@ export function spellSkipsCaster(actor, spell, targetActor, isBurstOrArea) {
  */
 export async function applySpellConditions(actor, spell, targets, opts = {}) {
   const sys = spell?.system || {};
-  const conditionTags = opts.conditionTags ?? getItemInflictedConditions(actor, spell, { isCrit: opts.isCrit === true });
+  const conditionTags = opts.conditionTags ?? getItemInflictedConditions(actor, spell, { isCrit: opts.isCrit === true, castOption: opts.resolvedCastOption });
   const isBurstOrArea = Boolean(opts.isBurstOrArea);
   const conditionRounds = opts.conditionRounds ?? 0;
   const applied = [];

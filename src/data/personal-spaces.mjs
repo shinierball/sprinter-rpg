@@ -275,5 +275,16 @@ export const COG_SPACE_UPGRADES = [
     checkModifiers: [{ kind: 'bonus', value: 1 }],
     craftModifiers: [{ kind: 'time', multiplier: 0.75 }],
     description: 'Pegboard, good light and a magnifier on an arm. Crafts at a Workbench take +1 on the crafting check and a quarter less time.'
+  },
+
+  // --- Trade: a house rule (no book has a player shop). A storefront opens on the floor the GM sets; earlier is a Rule Break. ---
+  {
+    id: 'upgrade.trade.storefront',
+    name: 'Storefront',
+    typeTag: 'upgrade.trade',
+    tier: 1,
+    cost: 10000,
+    storefront: { enabled: true },
+    description: 'House rule. A counter, a bell and a sign that says OPEN on both sides. Mark stash items for sale and other crawlers can buy them while you are away; the gold goes to you.'
   }
 ];

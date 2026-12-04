@@ -4,6 +4,8 @@ import { hasOnHitDebuff } from '../../utils/attack/on-hit.mjs';
 import { buildOnHitContext } from './context-on-hit.mjs';
 import { buildAmmunitionContext } from './context-ammunition.mjs';
 import { buildAppliedBuffsContext } from './context-applied-buffs.mjs';
+import { buildPickList, identifierEntries } from './context-pick-list.mjs';
+import { localiseKey } from '../../utils/lang-text.mjs';
 import { buildBaseDamageContext, buildHealingContext, buildRankBreakTagText, buildRankBreakViews } from './context-common.mjs';
 import { buildRankBreakCards } from './context-rank-breaks.mjs';
 import { buildQueryView } from './context-query.mjs';
@@ -19,6 +21,16 @@ export function buildSkillContext(context, item) {
   buildOnHitContext(context);
   buildAmmunitionContext(context);
   buildAppliedBuffsContext(context, item);
+  // The buffs this Skill keeps applied while it is held: the shared multi-pick list over `system.persistentBuffs`
+  context.persistentBuffsPicker = buildPickList({
+    label: localiseKey('COG.Skill.Sheet.KeepsBuffs'),
+    icon: 'fa-hourglass-half',
+    hint: localiseKey('COG.Skill.Sheet.KeepsBuffsHint'),
+    emptyText: localiseKey('COG.Skill.Sheet.KeepsBuffsEmpty'),
+    choose: localiseKey('COG.Skill.Sheet.KeepsBuffsChoose'),
+    placeholder: 'Or an identifier, e.g. regeneration',
+    lists: [{ list: 'persistentBuffs', stored: sys.persistentBuffs, entries: identifierEntries(context.availableBuffs), customLabel: 'Buff' }]
+  });
   buildRankBreakTagText(context, RANK_BREAK_THRESHOLDS);
   buildRankBreakViews(context, RANK_BREAK_THRESHOLDS);
   buildRankBreakCards(context, item);

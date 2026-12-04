@@ -4,7 +4,7 @@
  */
 import { SYSTEM_ID } from '../../constants.mjs';
 import { isActiveGM } from '../../utils/gm-relay.mjs';
-import { dayIndex } from '../../utils/time/timing.mjs';
+import { dayIndex, endedDays } from '../../utils/time/timing.mjs';
 import { readFlag, writeFlag } from '../../utils/flags.mjs';
 import { sweepActors } from './duration-expiry.mjs';
 import { runKeyed } from '../../utils/keyed-queue.mjs';
@@ -74,8 +74,8 @@ export async function captureFloorExit(nextFloor, { currentFloor, timer }) {
  */
 async function rollPopularityDay(now, previous) {
   const today = dayIndex(now);
-  const was = previous === undefined ? today : dayIndex(previous);
-  if (was >= today) return [];
+  const days = endedDays(now, previous);
+  if (!days.length) return [];
   for (const actor of sweepActors()) {
     if (actor.type !== 'crawler') continue;
     const current = Number(actor.system?.details?.popularity) || 0;
@@ -84,7 +84,7 @@ async function rollPopularityDay(now, previous) {
     const prev = hasOld ? { day: old.day, start: old.start, end: current } : null;
     await writeFlag(actor, POPULARITY_DAY_FLAG, { day: today, start: current, prev });
   }
-  return Array.from({ length: today - was }, (_, i) => was + i);
+  return days;
 }
 
 let dayHook = null;

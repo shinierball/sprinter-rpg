@@ -84,13 +84,35 @@ function deepFreeze(value) {
 /** `ctx.children`: every embedded document of a node by document name, as they stand before this migration runs on them. */
 const childSources = (node) => deepFreeze(Object.fromEntries(node.slots.map(([childName]) => [childName, liveChildren(node, childName).map(assemble)])));
 
+/** `ctx.baseActor`: a copy of the stored base actor, frozen (deep), or null when there is none. */
+const frozenCopy = (source) => (isRecord(source) ? deepFreeze(structuredClone(source)) : null);
+
+/**
+ * The `baseActorOf` option for a set of stored Actor sources: a token's base actor as the world stored it, without its
+ * embedded collections, or null when the actor is gone. An empty `sources` (the pending list walks no Actor) gives null for
+ * every token.
+ * @param {object[]} sources the stored Actor sources (embedded collections may be in place; they are left out)
+ * @param {Object<string, Object<string, string>>} embedded the embedded-collection table
+ * @returns {(token: object) => object|null}
+ */
+export function baseActorLookup(sources, embedded = {}) {
+  const dropped = new Set(Object.values(embedded.Actor ?? {}));
+  const byId = new Map();
+  for (const source of sources ?? []) {
+    byId.set(source._id, Object.fromEntries(Object.entries(source).filter(([key]) => !dropped.has(key))));
+  }
+  return (token) => byId.get(token?.actorId) ?? null;
+}
+
 /**
  * Run one migration over a node and its children, parent first. Each function gets a deep copy of the node's own source
  * and a context; `ctx.parent` is the parent's source after this migration has run on it, and `ctx.children` (a lazy,
  * non-enumerable getter, so the context a 7.89 migration sees keeps its shape) holds the node's embedded documents, frozen,
  * by document name: `{ Item: [...], ActiveEffect: [...] }`, each with its own embedded collections in place, as they stand
  * before this migration runs on them (an earlier migration's changes in, its removals out; tombstones and a delta Foundry
- * keeps none of are not documents). A function that returns `MIGRATION_REMOVE` marks an embedded node removed: its children
+ * keeps none of are not documents). A Token or ActorDelta node's context also has `baseActor` (lazy and non-enumerable like
+ * `children`): its base actor's stored source from before any migration ran, frozen, without embedded collections, or null
+ * when the actor is gone or the caller gave no `baseActorOf` (the pending list walks no Actor). A function that returns `MIGRATION_REMOVE` marks an embedded node removed: its children
  * are not run, and no later migration sees it.
  * @returns {boolean} false after recording an error (the caller then drops the whole tree)
  */
@@ -108,6 +130,11 @@ function applyMigration(migration, node, parent, actorType, options, errors) {
     };
     let children;
     Object.defineProperty(ctx, 'children', { get: () => (children ??= childSources(node)) });
+    if (node.documentName === TOKEN || node.documentName === ACTOR_DELTA) {
+      const token = node.documentName === TOKEN ? node.current : parent;
+      let baseActor;
+      Object.defineProperty(ctx, 'baseActor', { get: () => (baseActor !== undefined ? baseActor : (baseActor = frozenCopy(options.baseActorOf?.(token)))) });
+    }
     try {
       const result = fn(structuredClone(node.current), ctx);
       if (result === MIGRATION_REMOVE) {
@@ -142,8 +169,10 @@ function collectChanged(node, invalid, into) {
  * `pendingMigrations(...).list`; each migration sees the previous one's output).
  * @param {{ documentName: string, source: object, invalid?: boolean }} top the stored source, embedded collections in place
  * @param {Array} migrations
- * @param {{ embedded: Object<string, Object<string, string>>, actorTypeOf?: (token: object) => string|null }} options
- *   `actorTypeOf` gives the type of the actor a token points at (null when the base actor is gone)
+ * @param {{ embedded: Object<string, Object<string, string>>, actorTypeOf?: (token: object) => string|null,
+ *   baseActorOf?: (token: object) => object|null }} options
+ *   `actorTypeOf` gives the type of the actor a token points at (null when the base actor is gone); `baseActorOf(token)`
+ *   gives that actor's stored source (see `baseActorLookup`), null when it is gone or none is walked
  * @returns {{ nodes: Array<{ path: Array<{documentName: string, id: string}>, documentName: string, invalid: boolean,
  *   before?: object, after?: object, remove?: true }>, errors: Array<{ path: Array, migrationId: string, error: Error }> }}
  *   `nodes`: only the nodes whose own source changed (`before`, `after`) or that a migration removed (`remove: true`,
@@ -151,11 +180,11 @@ function collectChanged(node, invalid, into) {
  *   top-level document. A throwing migration puts one entry in `errors` and the whole tree is dropped (`nodes` empty).
  *   The input is never mutated.
  */
-export function migrateTree({ documentName, source, invalid = false }, migrations, { embedded = {}, actorTypeOf } = {}) {
+export function migrateTree({ documentName, source, invalid = false }, migrations, { embedded = {}, actorTypeOf, baseActorOf } = {}) {
   const root = buildNode(documentName, structuredClone(source), embedded, []);
   const errors = [];
   for (const migration of migrations) {
-    if (!applyMigration(migration, root, null, null, { actorTypeOf }, errors)) return { nodes: [], errors };
+    if (!applyMigration(migration, root, null, null, { actorTypeOf, baseActorOf }, errors)) return { nodes: [], errors };
   }
   const nodes = [];
   collectChanged(root, Boolean(invalid), nodes);

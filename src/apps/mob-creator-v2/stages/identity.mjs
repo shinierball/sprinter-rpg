@@ -1,14 +1,15 @@
 /** The Identity stage: name, level, design floor, size, boss tier, the three role boxes and the actor's tags. */
-import { buildPickList } from '../../../sheets/item/context-pick-list.mjs';
+import { buildPickList, identifierEntries } from '../../../sheets/item/context-pick-list.mjs';
 import { tagPickerOptions } from '../../../sheets/item/row-host.mjs';
 import { isDerivedActorTag } from '../../../utils/tag/actor-tag-permissions.mjs';
 import { bossTierRegistry } from '../../../data/mob-creation-rules.mjs';
 import { sizeOptions } from '../../../data/sizes.mjs';
-import { TAG_LIST } from './pick-lists.mjs';
-import { OTHER_CREATURE_TYPE, creatureTypeOptions } from '../../../data/mob-creator/draft.mjs';
+import { NATURE_LIST, TAG_LIST } from './pick-lists.mjs';
+import { creatureTypeSelectOptions } from '../../../data/mob-creator/draft.mjs';
 import { tr } from '../words.mjs';
 
 const TAGS = 'COG.MobCreator.Identity.Tags';
+const NATURE = 'COG.MobCreator.Identity.Nature';
 
 /** The registered boss tiers: `[id, definition]`. */
 const tierEntries = () => Object.entries(bossTierRegistry()).filter(([, def]) => def?.boss !== false);
@@ -32,25 +33,24 @@ function tagPicker(draft, rootId) {
   return { ...picker, groups };
 }
 
-/** The creature type select: the registered types, then Other (the type is typed text). */
-function creatureTypeSelect(draft) {
-  const current = draft.creatureTypeTag.toLowerCase();
-  return [
-    ...creatureTypeOptions().map((o) => ({ value: o.id, label: o.label, selected: o.id === current })),
-    { value: OTHER_CREATURE_TYPE, label: tr('COG.MobCreator.CreatureType.Other'), selected: !current }
-  ];
+/** The nature pick list: the afflictions the mob is made with, chosen from the debuff catalogs (no free text: each must be found). */
+function naturePicker(draft, debuffs) {
+  return buildPickList({
+    label: tr(`${NATURE}.Label`), icon: 'fa-paw', hint: tr(`${NATURE}.Hint`), emptyText: tr(`${NATURE}.Empty`), choose: tr(`${NATURE}.Choose`),
+    lists: [{ list: NATURE_LIST, stored: draft.spec.nature, entries: identifierEntries(debuffs) }]
+  });
 }
 
 export const IDENTITY_STAGE = Object.freeze({
   id: 'identity',
   /** @param {import('../../../data/mob-creator/draft.mjs').MobDraft} draft */
-  context(draft, { rootId }) {
+  context(draft, { rootId, debuffs = [] }) {
     const { spec } = draft;
     const tiers = tierEntries();
     return {
       rootId,
       spec,
-      creatureTypeOptions: creatureTypeSelect(draft),
+      creatureTypeOptions: creatureTypeSelectOptions(draft.creatureTypeTag, tr('COG.MobCreator.CreatureType.Other')),
       typedCreatureType: !draft.creatureTypeTag,
       sizeOptions: sizeOptions(spec.size),
       tierOptions: [
@@ -63,7 +63,8 @@ export const IDENTITY_STAGE = Object.freeze({
       ],
       tierHelp: tr('COG.MobCreator.Identity.TierHelp', { tiers: tiers.map(([, def]) => `${def.label} ${def.statsPerLevel}`).join(', ') }),
       isBoss: draft.isBoss,
-      tagPicker: tagPicker(draft, rootId)
+      tagPicker: tagPicker(draft, rootId),
+      naturePicker: naturePicker(draft, debuffs)
     };
   },
   actions: {

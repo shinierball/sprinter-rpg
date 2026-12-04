@@ -10,6 +10,8 @@
 import { itemLine, t, conditionRefName, defineItemSummaryTemplates, str, whole } from './shared.mjs';
 import { formatRankBreak } from '../skill/rank-breaks.mjs';
 import { durationSpec } from '../time/durations.mjs';
+import { TIME_UNITS } from '../time/timing.mjs';
+import { SKILL_SOFT_CAP, highRankActive } from '../skill/rank-limits.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { normalizeTagList } from '../tag/tag-query.mjs';
 import { formatTiming, normalizeTiming } from '../time/timing.mjs';
@@ -19,6 +21,9 @@ const KEY = 'COG.ItemSummary.SpellSkill';
 defineItemSummaryTemplates({
   [`${KEY}.AtRank`]: 'At Rank {rank}: {text}',
   [`${KEY}.FromRank`]: 'From Rank {rank}: {text}',
+  [`${KEY}.AtRankHeld`]: 'At Rank {rank} (from the Sixth Floor): {text}',
+  [`${KEY}.TierTotalDamage`]: '×{n} total damage',
+  [`${KEY}.TierDurationBonus`]: '+{text} Duration',
   [`${KEY}.TierCrit`]: 'Critical Hit: {n}x base dice',
   [`${KEY}.TierBaseDice`]: 'Base dice {mod}',
   [`${KEY}.TierDamageType`]: '{type} damage',
@@ -73,34 +78,59 @@ function tierExtras(tier, ownDamageType = '') {
   return out;
 }
 
+/** Whether a unit counts a length (seconds, rounds, minutes, hours, days), so a bonus to it can name the unit. */
+const isLengthUnit = (unit) => ['time', 'rounds'].includes(TIME_UNITS[unit]?.kind);
+
+/**
+ * Whether a break above the soft cap is kept but not yet active: the owner's Rank reaches it, and the owner is a
+ * crawler below the Sixth Floor.
+ * @param {object|null} owner the actor that owns the item
+ * @param {number} threshold the break's Rank
+ * @param {number} rank the owner's Rank in the item
+ */
+export function rankBreakHeld(owner, threshold, rank) {
+  return Boolean(owner) && threshold > SKILL_SOFT_CAP && Number(rank) >= threshold && !highRankActive(owner);
+}
+
 /**
  * The text of one tier. A reached tier leaves out its damage fields (the damage line has them). Notes are human text
  * and never appear. `legacy` is the old `upgrades` text, shown only when the structured tier yields nothing.
  * @param {object} tier
- * @param {{ reached?: boolean, legacy?: string, ignoresDrShown?: boolean, ownDamageType?: string }} [options] `ownDamageType` is left out of a tier that repeats it; `ignoresDrShown` is true when an
+ * @param {{ reached?: boolean, legacy?: string, ignoresDrShown?: boolean, ownDamageType?: string, durationUnit?: string }} [options] `durationUnit` is the item's duration unit, named in a duration bonus; `ownDamageType` is left out of a tier that repeats it; `ignoresDrShown` is true when an
  *   "Ignores DR" line already carries a reached break's armor piercing (spells); weapons keep it in the break text.
  * @returns {string}
  */
-function rankBreakBody(tier, { reached = false, legacy = '', ignoresDrShown = true, ownDamageType = '' } = {}) {
+function rankBreakBody(tier, { reached = false, legacy = '', ignoresDrShown = true, ownDamageType = '', durationUnit = '' } = {}) {
   if (!isObj(tier)) return reached ? '' : String(legacy || '');
   const shown = reached
     ? { ...tier, damageDice: '', rankDamageDice: 0, baseDiceMultiplier: 1, baseDiceCountMod: '', damageType: '', isArmorPiercing: ignoresDrShown ? false : tier.isArmorPiercing }
     : tier;
-  const text = [formatRankBreak({ ...shown, notes: '' }, undefined, { labelOf: conditionRefName }), ...tierExtras(shown, ownDamageType)].filter(Boolean).join(' | ');
+  const wording = {
+    labelOf: conditionRefName,
+    multiplierText: (n) => L('TierTotalDamage', { n }),
+    // A unit with no length (instant, a rest) has nothing to name, so the bonus reads as a bare count.
+    ...(isLengthUnit(durationUnit) ? { durationText: (n) => L('TierDurationBonus', { text: formatTiming({ value: n, unit: durationUnit }, { use: 'duration' }) }) } : {})
+  };
+  const text = [formatRankBreak({ ...shown, notes: '' }, undefined, wording), ...tierExtras(shown, ownDamageType)].filter(Boolean).join(' | ');
   return text || (reached ? '' : String(legacy || ''));
 }
 
 /** "At Rank N: ..." or, for a reached break, "From Rank N: ...". */
-function rankBreakText(rank, body, reached) {
-  return L(reached ? 'FromRank' : 'AtRank', { rank, text: body });
+function rankBreakText(rank, body, reached, held) {
+  return L(held ? 'AtRankHeld' : reached ? 'FromRank' : 'AtRank', { rank, text: body });
 }
 
 /**
  * One line for a tier, or null when it has nothing to say.
  * @param {string} kind line kind
- * @param {{ rank: number, tier: object, reached?: boolean, legacy?: string, ignoresDrShown?: boolean, ownDamageType?: string, rowPath: string }} spec
+ * @param {{ rank: number, tier: object, reached?: boolean, legacy?: string, ignoresDrShown?: boolean, ownDamageType?: string, durationUnit?: string, held?: boolean, rowPath: string }} spec
+ *   `held` is a break above the soft cap the owner's Rank reaches but the Floor does not yet allow: worded "At Rank N (from the Sixth Floor)", never as reached.
  */
-export function rankBreakLine(kind, { rank, tier, reached = false, legacy = '', ignoresDrShown = true, ownDamageType = '', rowPath }) {
-  const body = rankBreakBody(tier, { reached, legacy, ignoresDrShown, ownDamageType });
-  return body ? { threshold: rank, line: itemLine(kind, rankBreakText(rank, body, reached), rowPath) } : null;
+export function rankBreakLine(kind, { rank, tier, reached = false, legacy = '', ignoresDrShown = true, ownDamageType = '', durationUnit = '', held = false, rowPath }) {
+  if (held) reached = false;
+  let body = rankBreakBody(tier, { reached, legacy, ignoresDrShown, ownDamageType, durationUnit });
+  // A reached break that only adds damage has nothing left once the damage is left out; it is still a break of the
+  // item, so it is listed with its damage.
+  if (!body && reached) body = rankBreakBody(tier, { reached: false, legacy, ignoresDrShown, ownDamageType, durationUnit });
+  return body ? { threshold: rank, line: itemLine(kind, rankBreakText(rank, body, reached, held), rowPath) } : null;
 }

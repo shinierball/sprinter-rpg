@@ -69,18 +69,31 @@ export class COGToolApp extends COGWindowMixin(HandlebarsApplicationMixin(Applic
   }
 
   /**
-   * Open (or focus) the single window for a fixed-id class.
+   * Open the single window on what was asked for: an open instance is moved to the request (`retarget`), or closed and
+   * replaced when it cannot serve it.
    * @param {object} [options] constructor options for a new instance
    * @returns {Promise<COGToolApp>}
    */
   static async open(options = {}) {
     const existing = foundry.applications.instances.get(this.DEFAULT_OPTIONS.id);
     if (existing && existing instanceof this) {
-      await existing.render({ force: true });
-      await existing.focusWindow();
-      return existing;
+      if (existing.retarget(options)) {
+        await existing.render({ force: true });
+        await existing.focusWindow();
+        return existing;
+      }
+      await existing.close();
     }
     return new this(options).render({ force: true });
+  }
+
+  /**
+   * Fit an open window to a new request. A window bound to nothing keeps what it has.
+   * @param {object} [options] the options `open` was given
+   * @returns {boolean} false when the window cannot serve the request and must be replaced
+   */
+  retarget(options = {}) {
+    return true;
   }
 
   /**

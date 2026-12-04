@@ -1,3 +1,4 @@
+import { debuffView } from '../utils/effects/debuff-mask.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { auraSourceUuidOf, sourceAuraOf } from '../utils/area/aura-flags.mjs';
 import { HIDEABLE_HUD_CLASS } from '../utils/effects/hud-visibility.mjs';
@@ -6,7 +7,12 @@ import { isAuraItem } from '../utils/tag/tag-mechanics.mjs';
 import { COGToolApp } from './tool-app.mjs';
 import { durationRounds, durationRemainingLabel, durationConfigText } from '../utils/time/durations.mjs';
 import { getSingleton } from './singleton.mjs';
+import { langText } from '../utils/lang-text.mjs';
+import { deleteOwnedItem } from '../documents/actor/delete-owned-item.mjs';
+import { endBuffActivation } from '../documents/actor/buff-activation.mjs';
+import { activationOf } from '../utils/effects/activation-window.mjs';
 import { activeDispels, isBuffDispelled, removeDispelEntry } from '../utils/effects/dispel.mjs';
+import { auraConfigOf } from '../utils/area/aura-config.mjs';
 /**
  * Sprinter RPG — Pathfinder 2e-Style Active Effects & Auras Panel
  *
@@ -19,6 +25,31 @@ import { activeDispels, isBuffDispelled, removeDispelEntry } from '../utils/effe
  * A frameless ApplicationV2 overlay: open it with `COGEffectsPanel.get().render({ force: true })`.
  * With no active effects it renders an empty, zero-size column.
  */
+
+/** The dismiss button's label per effect kind. */
+const DISMISS_LABELS = Object.freeze({
+  aura: 'COG.EffectsPanel.DismissAura',
+  buff: 'COG.EffectsPanel.EndBuff',
+  debuff: 'COG.EffectsPanel.RemoveDebuff'
+});
+const dismissText = langText({
+  'COG.EffectsPanel.DismissAura': 'Dismiss aura',
+  'COG.EffectsPanel.EndBuff': 'End buff',
+  'COG.EffectsPanel.RemoveDebuff': 'Remove debuff'
+});
+
+/**
+ * End one effect by what it is: an emitted aura is deactivated; a debuff is removed as the sheet's delete removes it; an
+ * activated buff closes its window; any other buff is removed as the sheet's delete removes it.
+ */
+async function dismissByKind(actor, item) {
+  if (item.type === 'debuff') return deleteOwnedItem(actor, item);
+  if (item.type === 'buff') {
+    if (activationOf(item).enabled) return endBuffActivation(actor, item);
+    return deleteOwnedItem(actor, item);
+  }
+  return actor.deactivateAura(item);
+}
 
 export class COGEffectsPanel extends COGToolApp {
   static instance = null;
@@ -104,7 +135,7 @@ export class COGEffectsPanel extends COGToolApp {
         const durationLabel = remainingRounds > 0 ? `${remainingRounds}r` : (sys.durationConfig?.type === 'permanent' || !durationRounds(sys.durationConfig) ? '∞' : `${durationRounds(sys.durationConfig)}r`);
         const fullDurationText = remainingRounds > 0 ? `${remainingRounds} Combat Rounds (${remainingRounds * 10}s remaining)` : 'Permanent / Sustained';
 
-        let detailsText = `${sys.area?.radius || 5}ft radius. Protects allies within burst.`;
+        let detailsText = `${auraConfigOf(item).radius || 5}ft radius. Protects allies within burst.`;
         if (item.uuid && actor.system?.attributes?.hp?.tempBars?.sourceUuid === item.uuid) {
           detailsText += ` Active: +${actor.system.attributes.hp.tempBars.count} Temp Bars (${actor.system.attributes.hp.tempBars.hpPerSlot} HP/bar).`;
         }
@@ -130,6 +161,7 @@ export class COGEffectsPanel extends COGToolApp {
           fullDurationText,
           detailsText,
           canDismiss: true,
+          dismissKind: 'aura',
           sortPriority: 2
         });
       }
@@ -182,12 +214,14 @@ export class COGEffectsPanel extends COGToolApp {
     for (const item of itemsList) {
       if (item.type !== 'debuff') continue;
       const sys = item.system || {};
+      // A debuff the GM hid shows a non-GM viewer only its stand-in, with no timer
+      const view = debuffView(item, globalThis.game?.user);
       effects.push({
         id: item.id || item._id,
         itemId: item.id || item._id,
         actorId: actor.id,
-        name: item.name,
-        img: item.img || 'icons/magic/unholy/strike-body-explode-disintegrate.webp',
+        name: view.masked ? view.name : item.name,
+        img: (view.masked ? view.img : item.img) || 'icons/magic/unholy/strike-body-explode-disintegrate.webp',
         type: 'debuff',
         typeClass: 'is-debuff',
         typeBadge: '[DEBUFF]',
@@ -197,11 +231,12 @@ export class COGEffectsPanel extends COGToolApp {
         isDebuff: true,
         sourceName: 'Hostile',
         remainingRounds: 0,
-        remainingText: durationRemainingLabel(sys.durationConfig, worldTime),
-        durationLabel: sys.duration || 'Combat',
-        fullDurationText: durationConfigText(sys.durationConfig) || sys.duration || 'Until Cleansed',
-        detailsText: htmlSnippet(sys.description) || 'Inflicts penalty or damage.',
+        remainingText: view.masked ? '' : durationRemainingLabel(sys.durationConfig, worldTime),
+        durationLabel: view.masked ? '' : sys.duration || 'Combat',
+        fullDurationText: view.masked ? '' : durationConfigText(sys.durationConfig) || sys.duration || 'Until Cleansed',
+        detailsText: view.masked ? view.description : htmlSnippet(sys.description) || 'Inflicts penalty or damage.',
         canDismiss: Boolean(globalThis.game?.user?.isGM) && !auraSourceUuidOf(item),
+        dismissKind: 'debuff',
         sortPriority: 1
       });
     }
@@ -238,6 +273,7 @@ export class COGEffectsPanel extends COGToolApp {
         detailsText: htmlSnippet(sys.description) || 'Grants enhancement.',
         // An effect received from an aura ends with the aura (its holder dismisses that), not by itself (3.40 m).
         canDismiss: !auraSourceUuidOf(item),
+        dismissKind: 'buff',
         sortPriority: 4
       });
     }
@@ -269,6 +305,8 @@ export class COGEffectsPanel extends COGToolApp {
       });
     }
 
+    for (const eff of effects) if (eff.canDismiss) eff.dismissLabel = dismissText(DISMISS_LABELS[eff.dismissKind]);
+
     // Sort: Debuffs (1) -> Aura Emitters (2) -> Aura Receivers (3) -> Buffs (4)
     effects.sort((a, b) => (a.sortPriority || 99) - (b.sortPriority || 99));
 
@@ -286,11 +324,7 @@ export class COGEffectsPanel extends COGToolApp {
     const item = actor.items?.get(effectId);
     if (!item) return false;
 
-    if (typeof actor.deactivateAura === 'function') {
-      await actor.deactivateAura(item);
-    } else {
-      await item.update({ 'system.active': false });
-    }
+    await dismissByKind(actor, item);
 
     await this.render();
     return true;

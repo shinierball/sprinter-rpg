@@ -8,6 +8,7 @@ import { compendiumIdOf, sourceUuidOf } from '../utils/compendium/link-flags.mjs
 import { getCompendiumEntries } from './catalog-source.mjs';
 import { sourceBadge, isContentOff, offeredEntries } from '../utils/content-source.mjs';
 import { itemIdentifier } from '../utils/identifier.mjs';
+import { debuffView } from '../utils/effects/debuff-mask.mjs';
 
 /**
  * One browser list per kind. `types` are the item types a world or actor document must have to be listed; `catalog`
@@ -81,7 +82,9 @@ const catalogDefs = (cfg) => cfg.catalog.flatMap((kind, index) => offeredEntries
 /** World items of the kind that are not off. */
 const worldItems = (cfg) => [...(globalThis.game?.items ?? [])].filter((item) => cfg.types.includes(item.type) && !isContentOff(item));
 
-const ownedItems = (cfg, actor) => [...(actor?.items ?? [])].filter((item) => cfg.types.includes(item.type));
+/** What the bound actor owns of the kind. A debuff hidden from this viewer is left out: it is neither listed nor marked owned. */
+const ownedItems = (cfg, actor) => [...(actor?.items ?? [])]
+  .filter((item) => cfg.types.includes(item.type) && !(item.type === 'debuff' && debuffView(item, globalThis.game?.user).masked));
 
 const flagId = compendiumIdOf;
 

@@ -3,10 +3,10 @@ import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { getReachedRankBreaks } from '../skill/rank-breaks.mjs';
 import { matchesTagQuery } from './tag-query.mjs';
 import { hasRuleFlag, RULE_FLAGS } from './tag-behaviour.mjs';
-import { VEHICLE_TAGS, OUTCOME_TAGS, POTION_TAG } from '../../data/tag-vocabulary.mjs';
+import { VEHICLE_TAGS, OUTCOME_TAGS, POTION_TAG, AURA_DELIVERY_TAG, identityTag } from '../../data/tag-vocabulary.mjs';
 import { registerSpellCheckReader } from '../skill/spells-advance.mjs';
 
-const AURA_TAGS = Object.freeze(['delivery.aura']);
+const AURA_TAGS = Object.freeze([AURA_DELIVERY_TAG]);
 const FREE_INTERRUPT_TAG = 'action.free_interrupt';
 export const INTERRUPT_TAGS = Object.freeze(['action.interrupt', FREE_INTERRUPT_TAG]);
 /** Mob identity: `mob.unique` marks a named one-of-a-kind boss (`MOB_BOSS_TAG` is in `data/tag-vocabulary.mjs`). */
@@ -35,6 +35,13 @@ export const CHECK_TAGS = Object.freeze({
   vehicle: 'check.vehicle',
   party: 'check.party'
 });
+/** The Skills core p. 271 names for surprising a Mob, by identifier (the derived `id.skill.<id>` tag is built from each). */
+const SURPRISE_SKILL_IDS = Object.freeze(['stealth', 'ambush']);
+/**
+ * The context tags of a Surprise Skill Check (core pp. 267, 271): the `check.surprise` tag (a "related Skill" opts in with
+ * it) or Stealth or Ambush by identifier. Use as `condition.any`, spread, never share the array.
+ */
+export const SURPRISE_CHECK_ANY = Object.freeze([CHECK_TAGS.surprise, ...SURPRISE_SKILL_IDS.map((id) => identityTag('skill', id))]);
 /** The skill kind that is a core action every crawler has (no Ranks). */
 export const CORE_KIND_TAG = 'kind.core';
 export { OUTCOME_TAGS, VEHICLE_TAGS };

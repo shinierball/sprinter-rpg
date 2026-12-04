@@ -90,7 +90,7 @@ export function choiceOptions(values, current, { match } = {}) {
 }
 
 /** Ability keys with their short labels, in sheet order. */
-const STAT_KEYS = Object.freeze(['str', 'dex', 'con', 'int', 'cha']);
+export const STAT_KEYS = Object.freeze(['str', 'dex', 'con', 'int', 'cha']);
 
 /**
  * Exact-match `{ value, label, selected }` options. `entries` are strings or `{ id, label }`; a leading blank option

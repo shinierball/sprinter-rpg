@@ -13,7 +13,7 @@ import { describeHealing } from '../utils/item-describer/blocks-spell-skill.mjs'
 import { getTagDefinition } from '../data/tag-definitions.mjs';
 import { spellRole, spellRoleLabel } from '../utils/tag/tag-mechanics.mjs';
 import { htmlSnippet } from '../utils/ui/html-snippet.mjs';
-import { itemDefinitionContext } from '../utils/item-describer/definition-context.mjs';
+import { itemDefinitionContext, definitionAccess } from '../utils/item-describer/definition-context.mjs';
 import { emptyLine } from '../utils/item-describer/index.mjs';
 import { resolveFullItemData } from '../content/catalog-source.mjs';
 
@@ -208,7 +208,9 @@ export class COGSpellManager extends CatalogBrowserMixin(COGToolApp) {
       spell.definitionOpen = this._openDefinitions.has(spell.id);
       if (!spell.definitionOpen) continue;
       const full = spell.isWorld ? globalThis.game.items.get(spell.id) : await resolveFullItemData(spell, 'spells');
-      spell.definition = await itemDefinitionContext(full ?? spell, { itemId: spell.id, canEdit: false });
+      // A world spell's Notes are for its owner and the GM (the chat card's definition follows the same rule).
+      const showNotes = !spell.isWorld || definitionAccess(full, globalThis.game?.user).showNotes;
+      spell.definition = await itemDefinitionContext(full ?? spell, { itemId: spell.id, canEdit: false, showNotes });
     }
   }
 

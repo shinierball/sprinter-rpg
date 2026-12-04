@@ -4,11 +4,11 @@
     <h2><i class="fa-solid fa-book-skull"></i> ARCHIVED BATTLES & ENCOUNTER HISTORY</h2>
     {{#if selectedCombat}}
       <div class="cog-archive-header-actions">
-        {{#if selectedCombat.isLive}}
+        {{#if selectedCombat.isLive}}{{#if canSaveLive}}
           <button type="button" class="cog-archive-save-live-btn" data-action="saveLive" data-tooltip="Save this active encounter snapshot to permanent archive">
             <i class="fa-solid fa-floppy-disk"></i> Save to Archive
           </button>
-        {{/if}}
+        {{/if}}{{/if}}
         {{#if isGM}}
           {{#if selectedCombat.isArchived}}
             <button type="button" class="cog-archive-delete-btn" data-action="deleteBattle" data-tooltip="Delete this archived encounter">

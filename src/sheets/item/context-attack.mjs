@@ -5,6 +5,7 @@ import { buildOnHitContext } from './context-on-hit.mjs';
 import { normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
 import { buildWeaponContext } from './context-weapon.mjs';
 import { buildBaseDamageContext } from './context-common.mjs';
+import { collectAreaBonus } from '../../utils/area/area-bonus.mjs';
 
 /** Attack-only context: disclosure flags and the Amazing Success trigger editor. */
 export function buildAttackContext(context, item) {
@@ -12,7 +13,7 @@ export function buildAttackContext(context, item) {
   buildWeaponContext(context, item);
   buildBaseDamageContext(context, { ownStatLabel: "Skill's stat" });
   context.hasBaseDamageConfigured = Object.values(normalizeBaseDamage(sys.baseDamage)).some(Boolean);
-  context.attackMechanicsText = describeAttackMechanics(sys, { labelOf: conditionLabel }).text;
+  context.attackMechanicsText = describeAttackMechanics(sys, { labelOf: conditionLabel, extraSplash: collectAreaBonus(item?.actor, item).splashBonus }).text;
   context.hasAttackProfileConfigured = Boolean(context.attackMechanicsText);
   buildAsTriggerContext(context);
   buildOnHitContext(context);

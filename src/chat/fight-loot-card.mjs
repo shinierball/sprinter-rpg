@@ -13,6 +13,7 @@ import { lootBoxTierDef } from '../data/loot-box-tiers.mjs';
 import { metricsOf } from '../documents/combat/combat-flags.mjs';
 import { ruleBreakBadgeHtml } from '../utils/rule-break-visibility.mjs';
 import { makeCardText } from './popularity-checklist-card.mjs';
+import { gmWhisper } from '../utils/owner-recipients.mjs';
 
 /** The flag on the Loot card: `{ combatId, floor, bodies, bosses, crawlers, applied }`. */
 export const FIGHT_LOOT_FLAG = 'fightLoot';
@@ -140,7 +141,7 @@ function renderFightLootCard(state) {
 export async function postFightLootCard(combat) {
   const state = buildFightLootState(combat);
   if (!state || typeof globalThis.ChatMessage?.create !== 'function') return null;
-  const whisper = globalThis.ChatMessage.getWhisperRecipients?.('GM')?.map((u) => u.id);
+  const whisper = gmWhisper();
   return globalThis.ChatMessage.create(withFlags({
     speaker: { alias: fightLootText(`${KEY}.Title`) },
     content: renderFightLootCard(state),

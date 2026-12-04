@@ -1,6 +1,9 @@
 import { tagQueryField } from './tag-fields.mjs';
 import { cooldownField } from './timing-fields.mjs';
 
+/** The `activationField` children Use, End and the closing paths write; the compendium sync never overwrites them. */
+export const ACTIVATION_STATE_KEYS = Object.freeze(['open', 'closesAt', 'combatId', 'usesLeft']);
+
 /**
  * A buff's activation window (D3): while `enabled`, the buff's rows apply only inside a window that Use opens. `cooldown`
  * is a normal cooldown (`{ value: 1, unit: 'day' }` = once per 30-hour day); `window.unit` is one of

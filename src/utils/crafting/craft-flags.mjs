@@ -10,6 +10,9 @@ const CRAFT = 'craft';
 /** The update fragment that stamps an item as made by a crafting run: `item.update(craftedUpdate(record))`. */
 export const craftedUpdate = (record) => ({ [flagPath(CRAFTED)]: record });
 
+/** The provenance of an item a crafting run made: `{ actorUuid, actorName, blueprintUuid, recipeId?, worldTime }` (undefined when it was not crafted). */
+export const craftedOf = (item) => readFlag(item, CRAFTED);
+
 /** `{ dc, tableTier, outcome, margin }` on a crafting check's card (undefined when the card is not one). */
 export const craftGradeOf = (message) => readFlag(message, CRAFT);
 

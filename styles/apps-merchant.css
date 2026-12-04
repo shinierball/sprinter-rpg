@@ -1,0 +1,54 @@
+/* Merchant panel on an NPC's inventory page: one wrapped row of small inline groups, readable at 320 px. */
+.cog-merchant-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 4px 8px;
+  margin-bottom: 8px;
+  border: 1px solid var(--cog-panel-border);
+  border-radius: 3px;
+  font-size: 11px;
+}
+
+.cog-merchant-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.cog-merchant-group input[type="number"] {
+  width: 4ch;
+  min-width: 0;
+  height: 20px;
+  padding: 0 2px;
+  text-align: center;
+}
+
+/* The merchant window: single values are inline chips, rows are one dense line, nothing scrolls sideways at 320 px. */
+.cog-merchant-window { margin-left: auto; height: 22px; padding: 0 8px; font-size: 11px; line-height: 1; }
+.cog-merchant-haggle, .cog-merchant-end-visit { height: 22px; padding: 0 8px; font-size: 11px; line-height: 1; }
+.cog-merchant { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-family: 'Oswald', sans-serif; color: var(--cog-text); }
+.cog-merchant-head, .cog-merchant-tabs, .cog-merchant-visitors { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.cog-merchant-trader { flex: 0 1 auto; min-width: 0; max-width: 100%; height: 22px; }
+.cog-merchant-chip { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; font-size: 11px; line-height: 18px; border: 1px solid var(--cog-divider); border-radius: 9px; white-space: nowrap; }
+.cog-merchant-chip input { width: 3ch; min-width: 0; height: 16px; padding: 0 2px; text-align: center; }
+.cog-merchant-list { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
+.cog-merchant-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto auto 22px; align-items: center; gap: 4px; font-size: 12px; }
+.cog-merchant-row-off { color: var(--cog-text-muted); }
+.cog-merchant-icon { width: 20px; height: 20px; object-fit: cover; }
+.cog-merchant-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cog-merchant-qty { color: var(--cog-text-muted); font-size: 11px; }
+.cog-merchant-price { min-width: 4ch; text-align: right; }
+.cog-merchant-add, .cog-merchant-remove { width: 22px; min-height: 20px; margin: 0; padding: 0; font-size: 12px; line-height: 1; }
+.cog-merchant-deal { display: flex; flex-direction: column; gap: 3px; padding-top: 4px; border-top: 1px solid var(--cog-divider); }
+.cog-merchant-deal-title { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--cog-accent-strong); border: 0; }
+.cog-merchant-line { display: grid; grid-template-columns: minmax(0, 1fr) 3ch auto auto 22px; align-items: center; gap: 4px; font-size: 12px; }
+.cog-merchant-small { width: 3ch; min-width: 0; height: 20px; padding: 0 2px; text-align: center; }
+.cog-merchant-deal-price { width: 5ch; }
+.cog-merchant-total { text-align: right; min-width: 4ch; }
+.cog-merchant-problem { color: var(--cog-accent); }
+.cog-merchant-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; position: sticky; bottom: 0; }
+.cog-merchant-hint { margin: 0; font-size: 11px; color: var(--cog-text-muted); }
+.cog-merchant-visitors .cog-btn { width: auto; min-height: 22px; padding: 0 8px; font-size: 11px; line-height: 1; }

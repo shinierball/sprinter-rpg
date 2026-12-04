@@ -29,6 +29,7 @@ export const SPECS = Object.freeze([
     img: 'icons/svg/pawprint.svg',
     size: 'small',
     creatureType: 'Beast',
+    tags: ['creature.beast'],
     attitude: 'hostile',
     origin: 'earth',
     notes: 'Wandered in through the loading dock during sound check. Has not been told it is on camera and resents the lighting.'
@@ -40,6 +41,7 @@ export const SPECS = Object.freeze([
     img: 'icons/svg/pawprint.svg',
     size: 'petite',
     creatureType: 'Beast',
+    tags: ['creature.beast'],
     attitude: 'friendly',
     origin: 'dungeon',
     attacks: [{ name: 'Shell Bump', stat: 'str', damageDice: '1d6', damageType: 'Bludgeoning' }],
@@ -53,6 +55,7 @@ export const SPECS = Object.freeze([
     img: 'icons/svg/pawprint.svg',
     size: 'petite',
     creatureType: 'Beast',
+    tags: ['creature.beast'],
     attitude: 'bonded',
     origin: 'dungeon',
     items: [worn(8), worn(10), worn(11)],

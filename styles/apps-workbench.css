@@ -1,0 +1,209 @@
+/* The Workbench: the bench's drawing. The bench is dark in both themes; materials come from the fixed tokens in tokens.css. */
+.cog-workbench-app .window-content { padding: 0; }
+
+.cog-wb {
+  display: grid;
+  grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) minmax(220px, 300px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  font-family: 'Oswald', sans-serif;
+}
+
+.cog-wb-bench { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+
+/* Each column scrolls on its own inside the window, so a click far down the bin (about 230 chips) never scrolls the bench away. */
+.cog-wb-bin, .cog-wb-bench, .cog-wb-sentences { overflow-y: auto; }
+
+/* Narrow windows stack the bin, the bench and the sentences, and the window scrolls as a whole again. */
+@media (max-width: 760px) {
+  .cog-wb { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto; }
+  .cog-wb-bin { max-height: 14em; }
+  .cog-wb-bin, .cog-wb-bench, .cog-wb-sentences { overflow-y: visible; }
+  .cog-wb-bin { overflow-y: auto; }
+}
+
+/* The sentences: the describer's lines beside the bench, a row's card under its sentence, blanks beside the text */
+.cog-wb-sentences { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cog-wb-sentence-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.cog-wb-sentence { padding: 3px 4px; border: 1px solid transparent; border-radius: 4px; }
+.cog-wb-sentence-line, .cog-wb-chip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.cog-wb-chip { margin: 3px 0 0 14px; font-size: 12px; color: var(--cog-text-secondary); }
+.cog-wb-sentence-text { flex: 1 1 8em; min-width: 0; text-align: left; font-size: 13px; }
+button.cog-wb-sentence-text { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+button.cog-wb-sentence-text:hover, button.cog-wb-sentence-text:focus-visible { text-decoration: underline; }
+.cog-wb-blank { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--cog-text-secondary); }
+.cog-wb-blank .cog-field-input { width: 6em; }
+.cog-wb-remove { padding: 0 4px; border: 0; background: none; color: var(--cog-text-secondary); cursor: pointer; }
+.cog-wb-remove:hover, .cog-wb-remove:focus-visible { color: var(--cog-accent-fill); }
+.cog-wb-sentence-open { border-color: var(--cog-bench-line); }
+/* Hover linking: the sentence and its marks light together */
+.cog-wb-sentence.cog-wb-linked { border-color: var(--cog-bench-gold); background: var(--cog-bench-line); }
+.cog-wb-mark.cog-wb-linked { filter: drop-shadow(0 0 9px var(--cog-wb-mark)) drop-shadow(0 0 3px var(--cog-bench-ink)); }
+.cog-wb-data-text { max-height: 18em; overflow: auto; margin: 4px 0 0; padding: 6px; font-size: 11px; white-space: pre-wrap; border: 1px solid var(--cog-bench-line); border-radius: 4px; }
+
+/* The parts bin */
+.cog-wb-bin { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cog-wb-search { width: 100%; box-sizing: border-box; position: sticky; top: 0; z-index: 1; }
+.cog-wb-group[hidden], .cog-wb-part[hidden] { display: none; }
+.cog-wb-group-title {
+  margin: 4px 0 2px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cog-text-secondary);
+}
+.cog-wb-parts { display: flex; flex-wrap: wrap; gap: 4px; }
+.cog-wb-search-more { margin: 4px 0 0; font-size: 0.85em; }
+.cog-wb-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid var(--cog-bench-line);
+  border-radius: 12px;
+  background: var(--cog-bench);
+  color: var(--cog-bench-ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.cog-wb-part:hover, .cog-wb-part:focus-visible { border-color: var(--cog-bench-gold); }
+.cog-wb-swatch { width: 9px; height: 9px; border-radius: 50%; background: var(--cog-wb-mark, var(--cog-bench-muted)); }
+.cog-wb-count { min-width: 14px; padding: 0 4px; border-radius: 8px; background: var(--cog-bench-line); text-align: center; font-size: 11px; }
+
+/* A part being dragged: the ghost under the pointer, and the zone it may land on */
+.cog-wb-ghost {
+  position: fixed;
+  z-index: 10000;
+  transform: translate(-50%, -120%);
+  padding: 3px 9px;
+  border: 1px solid var(--cog-bench-gold);
+  border-radius: 12px;
+  background: var(--cog-bench);
+  color: var(--cog-bench-ink);
+  font-size: 12px;
+  pointer-events: none;
+}
+.cog-wb-drop-ready { outline: 2px dashed var(--cog-bench-gold); outline-offset: -4px; }
+
+.cog-wb-status { margin: 0; min-height: 1.4em; font-size: 12px; color: var(--cog-text-secondary); }
+
+.cog-wb-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+
+.cog-wb-name {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: 0.02em;
+  color: var(--cog-text-strong);
+}
+
+.cog-wb-controls { display: flex; flex-direction: column; gap: 6px; }
+
+.cog-wb-footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.cog-wb-footer-end { display: flex; gap: 8px; }
+
+.cog-wb-stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--cog-bench-line);
+  border-radius: 4px;
+  background-color: var(--cog-bench);
+  background-image: radial-gradient(circle at 1px 1px, var(--cog-bench-line) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+.cog-wb-art { display: block; width: 100%; height: auto; }
+
+/* The weapon's materials */
+.cog-wb-steel { fill: var(--cog-material-steel); stroke: var(--cog-material-steel-dark); stroke-width: 1.5; }
+.cog-wb-stonefill { fill: var(--cog-material-stone); stroke: var(--cog-bench-line); stroke-width: 1.5; }
+.cog-wb-wood { fill: var(--cog-material-wood); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
+.cog-wb-woodline { fill: none; stroke: var(--cog-material-wood); stroke-linecap: round; }
+.cog-wb-wrapline { stroke: var(--cog-material-wrap); stroke-width: 2.5; }
+.cog-wb-goldfill { fill: var(--cog-bench-gold); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
+.cog-wb-fuller { stroke: var(--cog-material-steel-dark); stroke-width: 2; stroke-linecap: round; }
+.cog-wb-string { stroke: var(--cog-bench-ink); stroke-width: 1.5; fill: none; }
+.cog-wb-band { stroke: var(--cog-material-rubber); stroke-width: 4; stroke-linecap: round; fill: none; }
+
+/* One colour per damage type (tokens.css); a mark and a bin swatch take it from `--cog-wb-mark`. */
+.cog-wb-c-acid { --cog-wb-mark: var(--cog-damage-acid); }
+.cog-wb-c-bludgeoning { --cog-wb-mark: var(--cog-damage-bludgeoning); }
+.cog-wb-c-electric { --cog-wb-mark: var(--cog-damage-electric); }
+.cog-wb-c-fire { --cog-wb-mark: var(--cog-damage-fire); }
+.cog-wb-c-force { --cog-wb-mark: var(--cog-damage-force); }
+.cog-wb-c-holy { --cog-wb-mark: var(--cog-damage-holy); }
+.cog-wb-c-ice { --cog-wb-mark: var(--cog-damage-ice); }
+.cog-wb-c-necrotic { --cog-wb-mark: var(--cog-damage-necrotic); }
+.cog-wb-c-piercing { --cog-wb-mark: var(--cog-damage-piercing); }
+.cog-wb-c-poison { --cog-wb-mark: var(--cog-damage-poison); }
+.cog-wb-c-psychic { --cog-wb-mark: var(--cog-damage-psychic); }
+.cog-wb-c-slashing { --cog-wb-mark: var(--cog-damage-slashing); }
+.cog-wb-c-sonic { --cog-wb-mark: var(--cog-damage-sonic); }
+.cog-wb-c-brimstone { --cog-wb-mark: var(--cog-damage-brimstone); }
+.cog-wb-c-neutral { --cog-wb-mark: var(--cog-damage-neutral); }
+.cog-wb-c-gold { --cog-wb-mark: var(--cog-bench-gold); }
+
+/* Marks: crude on purpose. Motion is CSS only and stops for people who ask for less. */
+.cog-wb-tint { fill: var(--cog-wb-mark); stroke: none; opacity: 0.35; }
+.cog-wb-mark { filter: drop-shadow(0 0 5px var(--cog-wb-mark)); }
+.cog-wb-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: cog-wb-flick 0.8s ease-in-out infinite alternate; }
+.cog-wb-flame-outer { fill: var(--cog-wb-mark); }
+.cog-wb-flame-core { fill: var(--cog-damage-fire-core); }
+.cog-wb-shard { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 0.8; opacity: 0.92; }
+.cog-wb-drip { fill: var(--cog-wb-mark); animation: cog-wb-drip 1.7s ease-in infinite; }
+.cog-wb-bolt { fill: none; stroke: var(--cog-wb-mark); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cog-wb-mote { fill: var(--cog-wb-mark); opacity: 0.85; }
+.cog-wb-bubble { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 0.8; opacity: 0.85; animation: cog-wb-rise 2s ease-out infinite; }
+.cog-wb-impact { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 1; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 50%; animation: cog-wb-thump 0.9s ease-out infinite; }
+.cog-wb-ring { fill: none; stroke: var(--cog-wb-mark); stroke-width: 2; transform-box: fill-box; transform-origin: 50% 50%; animation: cog-wb-pulse 1.6s ease-out infinite; }
+.cog-wb-rays { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 0.6; stroke-linejoin: round; animation: cog-wb-twinkle 1.4s ease-in-out infinite alternate; }
+.cog-wb-wisp { fill: none; stroke: var(--cog-wb-mark); stroke-width: 3.5; stroke-linecap: round; opacity: 0.85; transform-box: fill-box; transform-origin: 50% 100%; animation: cog-wb-sway 2.2s ease-in-out infinite alternate; }
+.cog-wb-spike { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 0.8; stroke-linejoin: round; }
+.cog-wb-spike-streak { stroke: var(--cog-wb-mark); stroke-width: 1.5; stroke-linecap: round; opacity: 0.6; }
+.cog-wb-eye { fill: var(--cog-bench-ink); stroke: var(--cog-wb-mark); stroke-width: 2; transform-box: fill-box; transform-origin: 50% 50%; animation: cog-wb-blink 2.6s ease-in-out infinite; }
+.cog-wb-pupil { fill: var(--cog-wb-mark); }
+.cog-wb-slash { fill: none; stroke: var(--cog-wb-mark); stroke-width: 3; stroke-linecap: round; }
+.cog-wb-wave { fill: none; stroke: var(--cog-wb-mark); stroke-width: 2.2; stroke-linecap: round; animation: cog-wb-twinkle 0.9s ease-in-out infinite alternate; }
+.cog-wb-ember { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 1; stroke-linejoin: round; animation: cog-wb-twinkle 1.1s ease-in-out infinite alternate; }
+.cog-wb-ember-crack { fill: none; stroke: var(--cog-bench-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.cog-wb-gem { fill: var(--cog-bench-gold); stroke: var(--cog-bench-ink); stroke-width: 1.5; }
+.cog-wb-glint { fill: var(--cog-bench-ink); opacity: 0.8; }
+/* The attack's shape past the tip, the on-hit bursts at it, and the condition tags hanging from the grip. */
+.cog-wb-fan, .cog-wb-blast { fill: var(--cog-wb-mark); fill-opacity: 0.4; stroke: var(--cog-wb-mark); stroke-width: 2; stroke-linejoin: round; }
+.cog-wb-blast-core { fill: var(--cog-wb-mark); fill-opacity: 0.55; }
+.cog-wb-bar { fill: var(--cog-wb-mark); fill-opacity: 0.45; stroke: var(--cog-wb-mark); stroke-width: 2; }
+.cog-wb-burst { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 1; stroke-linejoin: round; }
+.cog-wb-tag { fill: none; stroke: var(--cog-wb-mark); stroke-width: 2; stroke-linejoin: round; }
+.cog-wb-tag-hole { fill: var(--cog-wb-mark); }
+.cog-wb-tag-strike { stroke: var(--cog-wb-mark); stroke-width: 2.5; stroke-linecap: round; }
+
+/* The conditions on a sentence: required ones plain, either-or ones marked, "except" ones struck through. */
+.cog-wb-sentence-note { margin: 2px 0 0; font-size: 12px; color: var(--cog-text-secondary); }
+.cog-wb-conditions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.cog-wb-cond { display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; border: 1px solid var(--cog-bench-line); border-radius: 10px; }
+.cog-wb-cond-flip { padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cog-wb-cond-none .cog-wb-cond-flip { text-decoration: line-through; }
+.cog-wb-cond-any { border-style: dashed; }
+
+@keyframes cog-wb-flick { from { transform: scaleY(0.72) skewX(-7deg); } to { transform: scaleY(1.16) skewX(7deg); } }
+@keyframes cog-wb-drip { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(44px); opacity: 0; } }
+@keyframes cog-wb-rise { 0% { transform: translateY(0); opacity: 0.9; } 100% { transform: translateY(-14px); opacity: 0; } }
+@keyframes cog-wb-thump { from { transform: scale(0.8); } to { transform: scale(1.12); } }
+@keyframes cog-wb-pulse { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(1.15); opacity: 0.2; } }
+@keyframes cog-wb-twinkle { from { opacity: 0.45; } to { opacity: 1; } }
+@keyframes cog-wb-sway { from { transform: skewX(-9deg); } to { transform: skewX(9deg); } }
+@keyframes cog-wb-blink { 0%, 88%, 100% { transform: scaleY(1); } 94% { transform: scaleY(0.15); } }
+@media (prefers-reduced-motion: reduce) {
+  .cog-wb-flame, .cog-wb-drip, .cog-wb-bubble, .cog-wb-impact, .cog-wb-ring, .cog-wb-rays, .cog-wb-wisp, .cog-wb-eye, .cog-wb-wave, .cog-wb-ember { animation: none; }
+  .cog-wb-drip { opacity: 1; }
+}

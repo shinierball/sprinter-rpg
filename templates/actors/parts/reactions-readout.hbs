@@ -1,0 +1,11 @@
+{{!-- GM only: how this mob or NPC reacts to each crawler present. Built by reactionReadout; every value is escaped here. --}}
+<section class="cog-p0-sec cog-reactions" aria-label="{{reactions.title}}">
+<div class="cog-p0-sechead"><span>{{reactions.title}}</span></div>
+{{#each reactions.rows}}
+<div class="cog-reaction-row">
+  <span class="cog-reaction-name">{{name}}</span>
+  {{#if badge}}<span class="cog-reaction-badge" data-tooltip-text="{{badgeTip}}">{{badge}}</span>{{/if}}
+  {{#each chips}}<span class="cog-reaction-chip is-{{tone}}"{{#if tooltip}} data-tooltip-text="{{tooltip}}"{{/if}}>{{text}}</span>{{/each}}
+</div>
+{{/each}}
+</section>

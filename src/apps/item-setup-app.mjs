@@ -8,9 +8,9 @@
  */
 import { COGToolApp } from './tool-app.mjs';
 import { createFromSpec, canCreateItems } from './item-create.mjs';
-import { COGWeaponBuilderApp } from './weapon-builder/weapon-builder-app.mjs';
-import { COGClassCreatorApp } from './class-creator.mjs';
-import { COGRaceCreatorApp } from './race-creator.mjs';
+import { COGItemBuilderApp } from './item-builder/item-builder-app.mjs';
+import { COGWorkbenchApp } from './workbench/workbench-app.mjs';
+import { STUDIO_APPS } from './item-setup/studio-apps.mjs';
 import { fieldView, readField, loadCatalogs, chipSelection } from './item-setup/field-views.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { essentialsFor, setupKinds, visibleFields } from '../data/item-setup/essentials.mjs';
@@ -19,9 +19,6 @@ import { worldSkillResolver } from '../utils/skill/weapon-skill-options.mjs';
 import { toStringList } from '../utils/first-scalar.mjs';
 
 const t = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
-
-/** The studios the modal hands over to, by `essentialsFor(kind).studio`. */
-const STUDIO_APPS = Object.freeze({ race: COGRaceCreatorApp, class: COGClassCreatorApp });
 
 const lower = (v) => String(v ?? '').trim().toLowerCase();
 
@@ -33,7 +30,8 @@ export class COGItemSetupApp extends COGToolApp {
     window: { title: 'COG.ItemSetup.Title', icon: 'fa-solid fa-plus', resizable: true },
     actions: {
       pickKind: COGItemSetupApp.#onPickKind,
-      openWeaponBuilder: COGItemSetupApp.#onOpenWeaponBuilder,
+      openItemBuilder: COGItemSetupApp.#onOpenItemBuilder,
+      openWorkbench: COGItemSetupApp.#onOpenWorkbench,
       back: COGItemSetupApp.#onBack,
       setChoice: COGItemSetupApp.#onSetChoice,
       addListEntry: COGItemSetupApp.#onAddListEntry,
@@ -89,6 +87,15 @@ export class COGItemSetupApp extends COGToolApp {
     if (options.kind && !essentialsFor(options.kind).studio) this.#startKind(options.kind);
   }
 
+  /**
+   * @override A window bound to an actor, a seed, creation options or a callback is not reused by a request for a plain
+   * one (the Items directory's Create): it would embed the item where the first caller asked.
+   */
+  retarget(options = {}) {
+    const bound = this.actor || this.onCreated || Object.keys(this.seed).length || Object.keys(this.createOptions).length;
+    return !bound && !Object.keys(options).length;
+  }
+
   #startKind(kind) {
     this.kind = kind;
     this.answers = essentialsFor(kind).start();
@@ -113,8 +120,9 @@ export class COGItemSetupApp extends COGToolApp {
       context.kinds = setupKinds().map(({ id, icon }) => ({
         id, icon, label: t(`COG.ItemSetup.Kind.${id}.Label`), hint: t(`COG.ItemSetup.Kind.${id}.Hint`)
       }));
-      context.weaponBuilderLabel = t('COG.WeaponBuilder.Entry.Tile.Label');
-      context.weaponBuilderHint = t('COG.WeaponBuilder.Entry.Tile.Hint');
+      context.weaponBuilderLabel = t('COG.ItemBuilder.Entry.Tile.Label');
+      context.weaponBuilderHint = t('COG.ItemBuilder.Entry.Tile.Hint');
+      context.builderIcon = 'fa-sliders';
       context.canBuild = canCreateItems();
       return context;
     }
@@ -128,10 +136,14 @@ export class COGItemSetupApp extends COGToolApp {
       fields: fields.map((field) => fieldView(this.kind, field, this.answers, this.#deps())),
       isWeapon: this.kind === 'weapon'
     });
-    if (context.isWeapon) {
-      context.weaponBuilderLink = t('COG.WeaponBuilder.Entry.Link');
-      context.weaponBuilderLinkHint = t('COG.WeaponBuilder.Entry.LinkHint');
-      context.canBuild = canCreateItems();
+    context.showBuilderLink = true;
+    context.weaponBuilderLink = t('COG.ItemBuilder.Entry.Link');
+    context.weaponBuilderLinkHint = t('COG.ItemBuilder.Entry.LinkHint');
+    context.canBuild = canCreateItems();
+    if (this.kind === 'weapon') {
+      context.showWorkbench = true;
+      context.workbenchLabel = t('COG.Workbench.Open');
+      context.workbenchHint = t('COG.Workbench.OpenHint');
     }
     return context;
   }
@@ -167,15 +179,36 @@ export class COGItemSetupApp extends COGToolApp {
     await this.render();
   }
 
-  /** Hand over to the advanced weapon builder: seeded with this page's answers when a weapon is being set up. */
-  static async #onOpenWeaponBuilder() {
-    let seed = {};
-    if (this.kind === 'weapon') {
-      this.#readForm();
-      seed = this.buildSpec().spec;
+  /**
+   * Hand over to the advanced item builder: from a kind's page it opens on that kind, its seed the window's own seed
+   * with this page's answers laid over it (as Create merges them); from the picker it opens on the builder's picker.
+   * The actor, create options and `onCreated` go with it.
+   */
+  static async #onOpenItemBuilder() {
+    const options = { actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated };
+    if (this.kind !== null) {
+      options.kind = this.kind;
+      options.seed = this.#seedWithAnswers();
+    } else {
+      options.seed = this.seed;
     }
     await this.close();
-    await COGWeaponBuilderApp.open({ seed });
+    await COGItemBuilderApp.open(options);
+  }
+
+  /** The window's seed with this page's answers laid over it (as Create merges them): what a hand-over to another window starts from. */
+  #seedWithAnswers() {
+    this.#readForm();
+    const seed = structuredClone(this.seed);
+    delete seed.type;
+    return foundry.utils.mergeObject(seed, this.buildSpec().spec, { inplace: false });
+  }
+
+  /** Hand over to the Workbench: the weapon page's answers laid over the window's seed become its draft, as for the advanced builder. */
+  static async #onOpenWorkbench() {
+    const options = { actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated, seed: this.#seedWithAnswers() };
+    await this.close();
+    await COGWorkbenchApp.open(options);
   }
 
   static async #onBack() {

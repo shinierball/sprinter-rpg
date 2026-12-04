@@ -101,7 +101,9 @@ export function transformField(fields) {
     forms: new fields.ArrayField(new fields.SchemaField({
       race: new fields.StringField({ initial: '' }),      // catalog _id, identifier, or world item uuid
       label: new fields.StringField({ initial: '' }),     // '' = the race's name
-      tokenImg: new fields.StringField({ initial: '' })   // '' = token image unchanged
+      tokenImg: new fields.StringField({ initial: '' }),  // '' = token image unchanged
+      atHealth: new fields.NumberField({ integer: true, min: 0, max: 100, initial: 0 }), // percent of Health that offers this form to the GM; 0 = never
+      onEnter: new fields.ArrayField(new fields.StringField(), { initial: [] })           // debuff refs landed on each change into this form
     }), { initial: [] }),
     effects: new fields.ArrayField(new fields.StringField(), { initial: [] }),
     cue: new fields.StringField({ initial: '' }),
@@ -147,6 +149,10 @@ export function onHitField(fields) {
       debuffs: debuffList(),
       mode: mode()
     }),
+    // Crit lands on a Critical Hit (through the card's crit-only debuff list, always every entry); lethal lands at the
+    // target's death (a Dying crawler's only when its countdown ends).
+    crit: new fields.SchemaField({ debuffs: debuffList() }),
+    lethal: new fields.SchemaField({ debuffs: debuffList(), mode: mode() }),
     debuffMinRank: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     // Lifesteal (3.13-2): once the hit has taken `minSlotsLost` Health Bar slots from a target (regular plus emptied
     // temporary slots), the attacker heals `heal` slots (+ the reached rank breaks' `onHit.healBonus`). 0 = none.
@@ -215,24 +221,64 @@ export function baseDamageField(fields) {
   });
 }
 
+const AREA_TARGET_CHOICES = ['allies', 'enemies', 'both'];
+
 /**
- * The area an item describes, shared by spell, skill and gear. `shape` is the bare id of a `shape.<id>` tag
+ * The shape of an area, the keys an area attack or a placed area reads. `shape` is the bare id of a `shape.<id>` tag
  * definition that carries an `area` block (burst, blast, cone, line, wall, rect, or a module's); that definition decides
  * the anchor (caster or point), which size fields apply and the cone angle, so there is no origin or angle field.
  * Sizes are feet: `radius` for burst, blast and cone; `lineLength` x `lineWidth` for line, wall and rect; `splash` is
- * the add-on ring beyond the full-damage area. Per-pulse and while-inside effects follow. Rank-break bonuses live in
- * `rankBreaks[*].area`.
- * @param {object} fields foundry.data.fields
+ * the add-on ring beyond the full-damage area.
+ * `lineLengthFormula` is a dice string rolled when the area is placed; when set it
+ * stands in for `lineLength` (`area-line-roll.mjs`).
  */
-export function areaSchemaField(fields) {
-  return new fields.SchemaField({
+function areaShapeFields(fields) {
+  return {
     hasArea: new fields.BooleanField({ initial: false }),
     shape: new fields.StringField({ initial: 'burst' }),
     radius: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     lineLength: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
+    lineLengthFormula: new fields.StringField({ initial: '' }),
     lineWidth: new fields.NumberField({ integer: true, min: 0, initial: 5 }),
     splash: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
-    targetFilter: new fields.StringField({ initial: 'allies', choices: ['allies', 'enemies', 'both'] }),
+    targetFilter: new fields.StringField({ initial: 'allies', choices: AREA_TARGET_CHOICES })
+  };
+}
+
+/**
+ * The area an item describes, shared by spell, skill and attack: its shape and what it does to those inside it.
+ * Rank-break bonuses live in `rankBreaks[*].area`.
+ * @param {object} fields foundry.data.fields
+ */
+export function areaSchemaField(fields) {
+  return new fields.SchemaField({ ...areaShapeFields(fields), ...areaEffectFields(fields) });
+}
+
+/**
+ * A gear item's `area`: only the shape of its attacks and uses, no aura effects (those are `gearAuraField`).
+ * @param {object} fields foundry.data.fields
+ */
+export function areaShapeField(fields) {
+  return new fields.SchemaField(areaShapeFields(fields));
+}
+
+/**
+ * A gear item's aura: the circle `radius` around its wielder, whom it affects, and what it does (the area effect keys).
+ * A `radius` of 0 or less reads as 5 feet.
+ * @param {object} fields foundry.data.fields
+ */
+export function gearAuraField(fields) {
+  return new fields.SchemaField({
+    hasAura: new fields.BooleanField({ initial: false }),
+    radius: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
+    targetFilter: new fields.StringField({ initial: 'allies', choices: AREA_TARGET_CHOICES }),
+    ...areaEffectFields(fields)
+  });
+}
+
+/** What an area or an aura does to those inside it: per-pulse and while-inside effects, through granted buffs. */
+function areaEffectFields(fields) {
+  return {
     hasPeriodicDamage: new fields.BooleanField({ initial: false }),
     periodicDamageFormula: new fields.StringField({ initial: '' }),
     periodicDamageType: new fields.StringField({ initial: '' }),
@@ -250,19 +296,21 @@ export function areaSchemaField(fields) {
     attackBonus: new fields.NumberField({ integer: true, initial: 0 }),
     damageBonus: new fields.NumberField({ integer: true, initial: 0 }),
     grantedBuffs: new fields.ArrayField(new fields.StringField(), { initial: [] })
-  });
+  };
 }
 
 /**
  * The ammunition a weapon takes, shared by skill and gear: `query` selects the owned stacks that count as its ammunition by
  * their tags (`ammo.arrow`, a module's own, ...), `perAttack` is the units one Attack spends. An empty query (the default)
- * takes none. The gear item's own non-empty query wins over the Skill it is rolled with.
+ * takes none. The gear item's own non-empty query wins over the Skill it is rolled with. `magazine` is the shots a weapon
+ * fires before it must be reloaded (Toolkit p. 46); 0 (the default) is no magazine.
  * @param {object} fields foundry.data.fields
  */
 export function ammunitionField(fields) {
   return new fields.SchemaField({
     query: tagQueryField(fields),
-    perAttack: new fields.NumberField({ integer: true, min: 1, initial: 1 })
+    perAttack: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
+    magazine: new fields.NumberField({ integer: true, min: 0, initial: 0 })
   });
 }
 

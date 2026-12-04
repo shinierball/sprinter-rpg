@@ -3,12 +3,15 @@
  * their total, and per-row select options (CONTRIBUTING §5).
  */
 
+import { firstScalar } from '../../utils/first-scalar.mjs';
 import { statOptions, pickOptions } from '../../utils/ui/field-options.mjs';
 import { identifierOptions, pickedBadge } from '../../utils/ui/identifier-options.mjs';
 import { rollsNoDamage } from '../../utils/damage/base-damage.mjs';
 import { outcomeWeight } from '../../utils/loot/outcome-weights.mjs';
+import { outcomeBuffRank } from '../../utils/loot/outcome-buff.mjs';
 import { isScratchLootType, LOOT_TYPE_CHOICES } from '../../models/items/loot-model.mjs';
-import { ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME, RESTORE_RESOURCES, OUTCOME_TARGET_TYPES, OUTCOME_EXECUTION_MODES, outcomeRestore, outcomeRecharge, outcomeTypeOptions } from '../../utils/loot/outcome-defaults.mjs';
+import { ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME, COAT_WEAPON_OUTCOME, POISONED_IDENTIFIER, outcomeCoatBonus, RESTORE_RESOURCES, OUTCOME_TARGET_TYPES, OUTCOME_EXECUTION_MODES, outcomeRestore, outcomeRecharge, outcomeTypeOptions } from '../../utils/loot/outcome-defaults.mjs';
+import { unitOptions } from './context-timing.mjs';
 import { buildQueryView } from './context-query.mjs';
 import { buildBlueprintContext, buildEnchantmentLedgerContext, buildTemplateViews } from './context-blueprint.mjs';
 
@@ -86,12 +89,29 @@ function cureFilterOptions(out, debuffs, damageTypes) {
 }
 
 /**
+ * The length inputs of a Grant Buff row: `duration` is `{ type, value }`; a stored string (a debuff row's text) reads as none.
+ * @param {object} out the outcome row
+ * @param {number} idx
+ */
+function buffLastsView(out, idx) {
+  const stored = out.duration && typeof out.duration === 'object' ? out.duration : {};
+  const type = String(firstScalar(stored.type, '')).trim();
+  return {
+    valueName: `system.outcomes.${idx}.duration.value`,
+    unitName: `system.outcomes.${idx}.duration.type`,
+    value: Number(firstScalar(stored.value, 0)) || '',
+    unitOptions: [{ value: '', label: globalThis.game?.i18n?.localize?.('COG.Loot.Sheet.Outcome.BuffOwnLength') ?? "Buff's own length", selected: !type }, ...unitOptions('duration', type)]
+  };
+}
+
+/**
  * Decorate `context.system.outcomes` rows (a render-only copy) and set the weight totals.
  * @param {object} context
  * @returns {number} total weight
  */
 export function buildOutcomesContext(context) {
   const outcomes = context.system.outcomes;
+  const loc = (k, data) => (data ? globalThis.game?.i18n?.format?.(k, data) : globalThis.game?.i18n?.localize?.(k)) ?? k;
   let totalWeight = 0;
   for (const [idx, out] of (Array.isArray(outcomes) ? outcomes : []).entries()) {
     if (!out) continue;
@@ -110,13 +130,15 @@ export function buildOutcomesContext(context) {
     out.skillOptions = identifierOptions(context.availableSkills, out.skillIdentifier, { fallbackLabel: out.skillName, blankLabel: '(choose a skill)' });
     // The source chip beside each catalog picker (7.7d)
     out.buffBadge = pickedBadge(out.buffOptions);
+    // A Grant Buff row's own Rank and length: a blank Rank and an amount of 0 keep the buff's own
+    if (out.type === 'buff') out.buffLasts = buffLastsView(out, idx);
+    out.buffRank = outcomeBuffRank(out) || '';
     out.debuffBadge = pickedBadge(out.debuffOptions);
     out.spellBadge = pickedBadge(out.spellOptions);
     out.skillBadge = pickedBadge(out.skillOptions);
     // Stat, type and target selects: flags computed here, not in the template.
     out.statOptions = statOptions(out.stat);
     out.typeIs = { [out.type]: true };
-    const loc = (k) => globalThis.game?.i18n?.localize?.(k) ?? k;
     out.typeOptionsLoot = outcomeTypeOptions(out, 'loot', loc);
     out.typeOptionsGear = outcomeTypeOptions(out, 'gear', loc);
     out.typeOptionsEffect = outcomeTypeOptions(out, 'effect', loc);
@@ -143,6 +165,16 @@ export function buildOutcomesContext(context) {
       out.rechargeAmount = recharge.full ? '' : recharge.amount;
       out.rechargeQuery = buildQueryView(recharge.query, `system.outcomes.${idx}.query`);
       out.rechargeTagOptions = context.techniqueTagOptions ?? [];
+    }
+    // A coat_weapon row: the debuff it lands (blank = Poisoned) and the bonus level it adds to that debuff's round damage.
+    out.isCoatWeapon = out.type === COAT_WEAPON_OUTCOME;
+    if (out.isCoatWeapon) {
+      const poisoned = identifierOptions(context.availableDebuffs, POISONED_IDENTIFIER, { fallbackLabel: POISONED_IDENTIFIER })
+        .find((o) => o.value === POISONED_IDENTIFIER)?.label ?? POISONED_IDENTIFIER;
+      out.coatDebuffOptions = identifierOptions(context.availableDebuffs, out.debuffIdentifier, {
+        fallbackLabel: out.name, blankLabel: loc('COG.Outcome.CoatWeapon.DefaultDebuff', { name: poisoned })
+      });
+      out.coatBonusLevel = outcomeCoatBonus(out);
     }
     if (out.type === 'cure_debuff') out.cureFilterOptions = cureFilterOptions(out, context.availableDebuffs, context.damageTypes);
     out.damageTypeOptions = context.damageTypes.map((dt) => ({

@@ -1,5 +1,360 @@
 {
   "COG": {
+    "DebuffTimer": {
+      "Ended": "{debuff} ({source})"
+    },
+    "DebuffEscape": {
+      "Label": { "check": "Escape", "checkBurned": "Put out", "step": "Stand" },
+      "Tooltip": { "check": "Roll the check that ends this", "step": "Take the 10 ft Step to stand" },
+      "PickCheck": "Escape {name} with",
+      "PickFoe": "Held by",
+      "NotHeld": "Not physically held",
+      "StatCheck": "{stat} Stat Check",
+      "SkillCheck": "{skill} Skill Check",
+      "Untrained": "{skill} Skill Check (untrained)",
+      "NoStepTitle": "Cannot Take the Step",
+      "NoStep": "{name} cannot take the 10 ft Step ({sources}). Stand anyway as a Rule Break?",
+      "Ended": "{name} ends {debuff} ({check}: {total} vs {dc})",
+      "Stood": "{name} stands (10 ft Step)"
+    },
+    "TrapSheet": {
+      "Title": "Trap",
+      "FindChip": "Find",
+      "Kind": "Kind",
+      "Concealment": "Hidden",
+      "ConcealmentHint": "Obvious: any check that reaches Success finds it, with the bonus typed here. Something's off: Success finds it. Totally hidden: only an Amazing Success finds it. The book gives these degrees for Detect Trap; they are applied to hidden doors and caches too.",
+      "Magical": "Magic",
+      "MagicalHint": "A magical trap cannot be found by Detect Trap below Rank 5.",
+      "Fill": "Fill from kind",
+      "FillHint": "Give this trap its kind's starting fields (no damage line, the alarm switch, no avoid check). Only fields still at their default change.",
+      "Dc": "Find DC",
+      "DcHint": "The Difficulty to find it. Blank works one out from the maker's Int Mod, else the Unopposed Difficulty for the Floor.",
+      "MakerName": "Maker",
+      "MakerInt": "Int",
+      "MakerIntHint": "The maker's Int Mod. With it, finding the trap is Opposed: 10 + Int Mod + Floor.",
+      "ObviousBonus": "Obvious +",
+      "ObviousBonusHint": "The bonus the GM gives a check to find an obvious trap.",
+      "NoticeHint": "Perception penalties for this spot, each a whole number the GM types, normally 0 or below: light, clutter, window and range.",
+      "NoticeLight": "Light",
+      "NoticeClutter": "Clutter",
+      "NoticeWindow": "Window",
+      "NoticeRange": "Range",
+      "AvoidMode": "Avoid with",
+      "AvoidStat": "Stat",
+      "AvoidDc": "Avoid DC",
+      "AvoidDcHint": "The Difficulty of the victim's avoid check. Blank uses the Stat Check Difficulty for the Floor.",
+      "AvoidQuery": "Skills that may avoid it",
+      "DisarmChecks": "Checks",
+      "DisarmChecksHint": "Successful checks it takes to disarm: one for a simple trap, three or more for a complex one.",
+      "DisarmDc": "Disarm DC",
+      "DisarmDcHint": "The Difficulty of each disarm check. Blank uses the Unopposed Difficulty for the Floor.",
+      "DisarmQuery": "Skills that may disarm it",
+      "DisarmQueryHint": "Skills a crawler can disarm this trap with. Passive skills are excluded unless you remove that tag.",
+      "Dice": "Damage",
+      "DiceHint": "Blank is one d6 per Floor number. 0 is no damage line.",
+      "DamageType": "Damage type",
+      "DamageTypeNone": "None",
+      "Collapse": "Hours lost",
+      "CollapseHint": "Hours this trap takes off the time left before the Floor collapses.",
+      "Alarm": "Alarm",
+      "AlarmHint": "Springing it raises an alarm.",
+      "Effects": "Debuffs landed",
+      "EffectsEmpty": "No debuffs",
+      "EffectsChoose": "Add a debuff...",
+      "EffectsPlaceholder": "Custom debuff id",
+      "OnSuccess": "On a Success",
+      "OnFail": "On a Fail",
+      "OnMajorFail": "On a Major Fail",
+      "OnCriticalFail": "On a Critical Fail",
+      "Trigger": "Springs when",
+      "TriggerEnter": "A token enters",
+      "TriggerLinked": "Its door or cache is used",
+      "Area": "Hits",
+      "AreaTrigger": "The one who sprang it",
+      "AreaRegion": "Everyone in the area",
+      "Rearm": "After springing",
+      "RearmOnce": "Spent",
+      "RearmRearms": "Rearms",
+      "FoundText": "Text when found",
+      "SpringText": "Text when sprung",
+      "Avoid": {
+        "stat": "A Stat Check",
+        "evade": "An Evade",
+        "skill": "A Skill Check",
+        "none": "Nothing (it acts by itself)"
+      }
+    },
+    "Obstacle": {
+      "SettingName": "Obstacle controls for players",
+      "SettingHint": "On: players get the Search button, the Lock prompt and the buttons on obstacle cards. Off: the GM calls every check and presses every button.",
+      "TrapKind": {
+        "dungeon": "Dungeon trap",
+        "crafted": "Crafted trap",
+        "psychological": "Psychological trap",
+        "teleport": "Teleport trap",
+        "snare": "Snare",
+        "alarm": "Alarm",
+        "spawn": "Mob-spawning trap"
+      },
+      "Concealment": {
+        "obvious": "Obvious",
+        "off": "Something's off",
+        "hidden": "Totally hidden",
+        "extension": "The book gives this rule for Detect Trap; it is applied to hidden doors and caches too."
+      },
+      "LockTier": {
+        "crude": "Crude lock",
+        "standard": "Standard lock",
+        "named": "Named lock (opposed)"
+      },
+      "LockState": {
+        "locked": "Locked",
+        "picked": "Picked",
+        "broken": "Broken"
+      },
+      "Check": {
+        "detect-trap": "Look for traps",
+        "perception": "Look around",
+        "investigation": "Study it"
+      },
+      "Card": {
+        "Found": "Found",
+        "Missed": "Not found",
+        "Needed": "Needs {degree}",
+        "Margin": "Margin {margin}",
+        "Light": "Light: {light}"
+      },
+      "Disarm": {
+        "Row": "Disarm",
+        "PickTitle": "Disarm with",
+        "Progress": "Disarm checks: {done} of {needed}.",
+        "Done": "{name} is disarmed.",
+        "NoProgress": "No progress.",
+        "Step": "One check done: {done} of {needed}.",
+        "Minutes": "Takes {minutes} minutes.",
+        "Advance": "Advance time {minutes} min",
+        "Advanced": "The clock ran on {minutes} minutes.",
+        "Stat": "No disarm skill owned: an Int Stat Check, for the GM to accept.",
+        "Crafted": "Deconstruct: GM's call.",
+        "Slipped": "{name} slipped.",
+        "Spring": "Spring on {name}",
+        "Sprung": "Sprung on {name}."
+      },
+      "Trap": {
+        "Click": "Click.",
+        "Sprung": "{name} sprang on {victims}.",
+        "Warning": "{victim}'s HUD flagged it {seconds} second(s) before (often too late to react).",
+        "Teleported": "Teleported.",
+        "Alarm": "Alarm: nearby Mobs are alerted.",
+        "MoreVictims": "{count} more in the area are not listed here.",
+        "Ask": "Ask {victim} to avoid",
+        "Land": "Land on {victim}",
+        "Ignore": "Ignore",
+        "Collapse": "Take {hours} hour(s) off the collapse clock",
+        "AvoidPrompt": "Avoid {name}",
+        "AvoidButton": "Avoid",
+        "Warned": "Warned by {name}",
+        "Ignored": "Ignored: the trap is still armed.",
+        "Landed": "{victim}: {degree} landed.",
+        "Nothing": "{victim}: {degree}, nothing lands.",
+        "AvoidResult": "{victim} rolled {degree} against {name}.",
+        "NoSkill": "No skill matches this trap's avoid check.",
+        "DamageTitle": "{name} hits {victim}",
+        "CollapseDone": "The collapse clock ran down {hours} hour(s)."
+      },
+      "Search": {
+        "NothingFound": "Nothing turns up.",
+        "FoundTrap": "You notice a trap.",
+        "FoundCache": "You notice a hiding place.",
+        "FoundDoor": "You notice a hidden door.",
+        "NameTrap": "Trap",
+        "NameCache": "Hiding place",
+        "NameDoor": "Door",
+        "NameHiddenDoor": "Hidden door",
+        "Earlier": "{name} searched here {minutes} minutes ago.",
+        "EarlierNow": "{name} searched here just now.",
+        "Lowered": "The card changed after it was settled: {from} to {to}. Nothing found stays found.",
+        "Penalty": "{key} {amount}",
+        "PenaltyHalved": "{key} {amount} (halved)",
+        "PenaltyLight": "light",
+        "PenaltyClutter": "clutter",
+        "PenaltyWindow": "short window",
+        "PenaltyRange": "range",
+        "HudDoor": "Your HUD marks a hidden door.",
+        "HudTrap": "Your HUD marks a trap.",
+        "NoticeNote": "{name} is at a hidden spot. Ask for a Perception check?",
+        "NoticeAsk": "Ask for a check",
+        "NoticeLine": "The GM asks you for a Perception check.",
+        "NoticeLook": "Look around",
+        "Window": {
+          "Title": "Search",
+          "What": "Look for",
+          "Where": "Where",
+          "Spot": "This spot",
+          "Area": "The whole area",
+          "SpotTip": "Anything within {feet} ft of the token. A table default, not a rule.",
+          "AreaTip": "Anything within {feet} ft of the token. A table default, not a rule. Detect Trap has Disadvantage when scanning a whole room, until Rank 10.",
+          "Moving": "While moving",
+          "MovingTip": "Detect Trap has Disadvantage while moving, until Rank 10. Nothing records movement out of combat, so tick it yourself.",
+          "Minutes": "{minutes} min",
+          "OneRoller": "One crawler rolls for the party.",
+          "Roll": "Search",
+          "Found": "Found nearby",
+          "NothingFound": "Nothing found yet.",
+          "Hidden": "Hidden",
+          "NoActor": "This token has no actor to search with."
+        }
+      },
+      "Hidden": {
+        "Legend": "Hidden door (Sprinter RPG)",
+        "Concealment": "How well hidden",
+        "Dc": "Difficulty to find",
+        "DcHint": "Empty: Unopposed, 10 + 2 × Floor.",
+        "MakerName": "Maker",
+        "MakerInt": "Maker Int Mod",
+        "MakerHint": "A maker with an Int Mod makes the check Opposed: 10 + Int Mod + Floor.",
+        "CraftRank": "Built at Rank",
+        "CraftHint": "The Fabricate or Engineering Rank of whoever built it. A crawler with Escape Plan at that Rank or more sees it as they pass. Empty: dungeon-built.",
+        "Natural": "Natural passage",
+        "NaturalHint": "Escape Plan never reveals a passage that is entirely natural.",
+        "FoundText": "When found, they read",
+        "ObviousBonus": "Bonus when obvious",
+        "NoticeLight": "Light penalty",
+        "NoticeClutter": "Clutter penalty",
+        "NoticeWindow": "Short-window penalty",
+        "NoticeRange": "Range penalty",
+        "NoticeHint": "Perception penalties are typed here, normally 0 or below. The book halves clutter at Rank 5, a short window at Rank 10 and range at Rank 15."
+      },
+      "Lock": {
+        "Opens": "The lock gives.",
+        "Holds": "The lock holds.",
+        "Breaks": "The lock breaks and the door swings open.",
+        "NotLockedCache": "That is not locked.",
+        "TooFarCache": "{name} is too far from it.",
+        "BreaksCache": "The lock breaks.",
+        "KeyUsedCache": "{name} unlocked it with a key.",
+        "OpenedAnywayCache": "{name} opened the lock as a Rule Break.",
+        "AskGmCache": "{name} opens the lock as a Rule Break. Allow?",
+        "ReachConfirmCache": "{name} is {feet} ft away. Try anyway?",
+        "Takes": "Takes {minutes} minute(s).",
+        "NotLocked": "That door is not locked.",
+        "TooFar": "{name} is too far from the door.",
+        "PickedNote": "{name} picked the lock.",
+        "PickNoise": "The picking is audible to anyone nearby.",
+        "BashNote": "{name} bashed the door.",
+        "BashNoise": "The bashing is loud: anyone nearby hears it.",
+        "OutOfReach": "{name} was out of reach: a Rule Break.",
+        "Rekeyed": "The lock was altered: its key no longer works.",
+        "Time": "Advance time {minutes} min",
+        "TimeDone": "The clock ran on {minutes} minute(s).",
+        "Land": "Land {debuffs} on {name}",
+        "Landed": "{name}: {degree}, {debuffs} landed.",
+        "NothingLands": "{name}: {degree}, nothing lands.",
+        "KeyUsed": "{name} unlocked the door with a key.",
+        "NoKey": "{name} holds no key for this lock.",
+        "OpenedAnyway": "{name} opened the locked door as a Rule Break.",
+        "AskGm": "{name} opens the locked door as a Rule Break. Allow?",
+        "AskTitle": "Open the lock anyway",
+        "Refused": "The GM did not allow it. The door stays locked.",
+        "ReachConfirm": "{name} is {feet} ft from the door. Try anyway?",
+        "ReachTitle": "Out of reach",
+        "NoActor": "No skill rolls the pick: this crawler has no Lockpicking and no stand-in.",
+        "RelayFailed": "The GM could not be reached.",
+        "AnywayTitle": "Open anyway",
+        "AnywayConfirm": "Open the locked door anyway as a Rule Break? The GM is asked first."
+      },
+      "LockFields": {
+        "Legend": "Lock (Sprinter RPG)",
+        "Locked": "Locked",
+        "LockedHint": "Whether it is locked now. A pick, a bash or a key unlocks it.",
+        "Tier": "Kind of lock",
+        "Dc": "Difficulty to pick",
+        "DcHint": "Empty: Unopposed, 10 + 2 × Floor. A more complex lock has a higher number the GM types.",
+        "MakerName": "Maker",
+        "MakerInt": "Maker Int Mod",
+        "MakerHint": "A maker with an Int Mod makes picking Opposed: 10 + Int Mod + Floor.",
+        "KeyId": "Key id",
+        "KeyHint": "A key item opens this lock when its identifier is this id.",
+        "State": "Lock state",
+        "StateHint": "The door's own locked state decides whether it is locked. This only records how it was opened.",
+        "BashFail": "Debuffs when a bash fails badly",
+        "BashFailHint": "Debuff identifiers, comma separated. The GM lands them from the card.",
+        "Trap": "Trap behind the door",
+        "TrapHint": "The uuid of a trap behaviour that springs when the door is bashed or opened unpicked."
+      },
+      "LockPrompt": {
+        "Title": "Locked door",
+        "TitleCache": "Locked",
+        "Pick": "Pick lock",
+        "Bash": "Bash",
+        "Key": "Use key",
+        "Anyway": "Open anyway",
+        "Close": "Leave it",
+        "PickDifficulty": "Pick {dc}",
+        "BashDifficulty": "Bash {dc}",
+        "Time": "{minutes} min",
+        "NoLockpicks": "No lockpicks: Disadvantage",
+        "Far": "{feet} ft away: out of reach",
+        "Alter": "Alter the lock so its key no longer works"
+      },
+      "LockRow": {
+        "Label": "Locked: pick, bash or key"
+      },
+      "Cache": {
+        "AlreadyTitle": "Already opened",
+        "AlreadyConfirm": "Already emptied by {name}. Open again anyway?",
+        "AlreadyEmptiedBy": "someone",
+        "Refused": "The GM could not open it.",
+        "NoBox": "There is nothing in it to open.",
+        "OpenRow": "Open",
+        "Refusal": {
+          "not-found": "Nobody has found it yet.",
+          "locked": "It is locked.",
+          "out-of-reach": "It is out of reach.",
+          "already-opened": "It has already been opened."
+        }
+      },
+      "Overview": {
+        "Title": "Obstacles",
+        "Tool": "Obstacles (GM)",
+        "GmOnly": "Only the GM can open the Obstacles window.",
+        "Empty": "No traps, caches or locked or hidden doors on this scene.",
+        "NoScene": "There is no scene to list.",
+        "Heading": {
+          "trap": "Traps",
+          "cache": "Caches",
+          "door": "Doors"
+        },
+        "Badge": {
+          "armed": "ARMED",
+          "disarmed": "DISARMED",
+          "found": "FOUND",
+          "hidden": "HIDDEN",
+          "locked": "LOCKED",
+          "picked": "PICKED",
+          "broken": "BROKEN",
+          "opened": "OPENED"
+        },
+        "OpenedBy": "Opened by {name}.",
+        "Find": "To find: {line}",
+        "Pick": "To pick the lock: {line}",
+        "Ask": "Ask {name} to search",
+        "Arm": "Arm",
+        "Disarm": "Disarm",
+        "Reveal": "Reveal to everyone",
+        "Hide": "Hide again",
+        "Reset": "Reset: forget who found it, who opened it and who picked it, and lock it again",
+        "Refresh": "Refresh from item: copy the source item's fields again",
+        "Pan": "Pan to it",
+        "NoSource": "The source item is gone, so nothing was copied.",
+        "Refreshed": "{name} copied from its item again.",
+        "NoCrawler": "No crawler token on this scene to ask.",
+        "Asked": "Asked {name} for a Perception check.",
+        "NameTrap": "Trap",
+        "NameCache": "Hiding place",
+        "NameDoor": "Door {n}"
+      }
+    },
     "SheetTables": {
       "SettingName": "Sheet table columns",
       "SettingHint": "Each user's choice of columns for the Spells, Skills and Inventory tables: their own default and one layout per sheet.",
@@ -111,7 +466,6 @@
       "Label": { "stat": "Stat potions taken", "skill": "Skill potions taken" }
     },
     "WeaponBuilder": {
-      "Title": "Advanced Weapon Builder",
       "Step": {
         "basics": { "Label": "Basics", "Hint": "Name, picture, description and tags." },
         "skills": { "Label": "Skills", "Hint": "The Skills the weapon attacks with, in order." },
@@ -137,22 +491,30 @@
         "Untrained": "Untrained: rolled with Disadvantage",
         "NoSkill": "No Skill is listed and no different damage is set, so there is nothing to roll yet.",
         "Bonus": "Bonus damage is added on top and does not grow with Rank:"
-      },
-      "Review": {
-        "Intro": "This is everything the weapon will be made with. Nothing blocks you: anything broken is asked about again when you create.",
-        "Clean": "Nothing is missing."
-      },
-      "Footer": {
-        "Note": "Creates one new weapon",
-        "Back": "Back",
-        "Next": "Next",
-        "Create": "Create weapon"
-      },
+      }
+    },
+    "ItemBuilder": {
+      "Title": "Advanced Item Builder",
       "Entry": {
         "Link": "Open the advanced builder",
-        "LinkHint": "Every weapon field, what it rolls at Rank 0, 5 and 10, and a review. Your answers come with you.",
-        "Tile": { "Label": "Weapon, advanced", "Hint": "A weapon with bonus damage, on-hit effects and a review." },
-        "Directory": "Advanced weapon"
+        "LinkHint": "Every field of this kind on its own pages, and a review. Your answers come with you.",
+        "Tile": { "Label": "Advanced builder", "Hint": "Any kind of item, built page by page with a review before it is made." },
+        "Directory": "Advanced item"
+      },
+      "Nav": { "ChangeKind": "Change kind" },
+      "Review": {
+        "Intro": "This is everything the item will be made with. Nothing blocks you: anything broken is asked about again when you create.",
+        "Clean": "Nothing is missing.",
+        "Worth": "Worth",
+        "WorthGold": "{gold} gold"
+      },
+      "Footer": { "Note": "Creates one new item", "Back": "Back", "Next": "Next", "Create": "Create item" },
+      "Page": {
+        "basics": { "Label": "Basics", "Hint": "Name, picture, description and tags." },
+        "details": { "Label": "Details", "Hint": "Everything this kind of item carries." },
+        "effects": { "Label": "Effects", "Hint": "The rows that change stats, rolls and damage." },
+        "more": { "Label": "More", "Hint": "Techniques, triggers, ammunition, bonuses, grants and the other rows a weapon can carry." },
+        "review": { "Label": "Review", "Hint": "What is missing, then create." }
       }
     },
     "SkillManager": {
@@ -163,6 +525,128 @@
     },
     "ItemManager": {
       "PickAdd": "Pick"
+    },
+    "Workbench": {
+      "Title": "Weapon Workbench",
+      "Drawing": "{name}, drawn from its type, hands, reach and damage",
+      "Open": "Open the Workbench",
+      "OpenHint": "Draw this weapon on a bench. Your answers come with you.",
+      "Back": "Back to the Workbench",
+      "MoreOptions": "More options",
+      "MoreOptionsHint": "Every field of this weapon on its own pages. The weapon comes with you.",
+      "Cancel": "Cancel",
+      "Create": "Create",
+      "Controls": "The weapon's Skill and hands",
+      "Bin": "Parts",
+      "Search": "Search parts",
+      "SearchPlaceholder": "Search parts...",
+      "NoParts": "No part matches.",
+      "SearchOther": "Other tags",
+      "SearchMore": "{count} more match. Type more of the name to narrow them.",
+      "Count": "On the weapon: {count}",
+      "Bench": "Bench",
+      "StageHint": "Drop a part on the weapon, or click it.",
+      "Added": "Added {part}.",
+      "NameLabel": "Name",
+      "NameFallback": "Weapon",
+      "Start": {
+        "Button": "Start from one like it",
+        "Hint": "Pick a weapon to copy as the start of this one. The Weapon Bench set is listed first. Nothing is changed on the weapon you pick.",
+        "Started": "Started from {name}. It has no identifier of its own yet; the new weapon is named below.",
+        "NotWeapon": "That is not a weapon, so it was not used as a start."
+      },
+      "Sentences": {
+        "Title": "Reads as",
+        "Empty": "Nothing yet. Add a part.",
+        "SkillDamage": "Damage: {text} (from its Skill)",
+        "OpenCard": "Open this row's fields",
+        "Remove": "Take this off the weapon",
+        "Removed": "Taken off the weapon.",
+        "ShowData": "Show data",
+        "HideData": "Hide data",
+        "SkillOwn": "The Skill's own",
+        "Blank": {
+          "dice": "Dice",
+          "value": "Bonus",
+          "hands": "Hands",
+          "damageType": "Type",
+          "radius": "Size (ft)",
+          "lineLength": "Length (ft)",
+          "moment": "When",
+          "targetFilter": "Affects"
+        }
+      },
+      "Moment": {
+        "hit": "Any hit",
+        "evadeFail": "Failed Evade",
+        "crit": "Critical Hit"
+      },
+      "Note": {
+        "SecondAmazingSuccess": "A weapon gets one Amazing Success trigger by the rules, so this one is a Rule Break."
+      },
+      "Aura": {
+        "Periodic": "The aura now deals {type} damage to those inside it each pulse.",
+        "PeriodicReplaced": "An aura deals one kind of periodic damage, so {type} replaced {before}.",
+        "Inflicts": "The aura now leaves {name} on those inside it.",
+        "AttackBonus": "The aura now gives allies inside it +{bonus} to attack rolls.",
+        "AttackBonusWidened": "The aura now gives allies inside it +{bonus} to attack rolls. It affected only enemies, so it now affects both.",
+        "NoCondition": "An aura has no condition list. Its Affects blank (allies, enemies, both) is the only limit on whom it reaches."
+      },
+      "Condition": {
+        "Added": "Added {condition} to {row}.",
+        "Flipped": "Changed {condition} on {row}.",
+        "Removed": "Took {condition} off {row}.",
+        "NoTarget": "Add a part that can be limited first (bonus damage or the accuracy gem), then the condition.",
+        "ForeignAny": "That row already has an either-or list the Workbench leaves alone, so this one must hold as well. Edit the list on the row's fields.",
+        "ThisRow": "this row",
+        "FlipHint": "Click to switch between required and except.",
+        "Except": "Not",
+        "Either": "Either"
+      },
+      "Group": {
+        "elements": "Elements",
+        "shape": "Shape",
+        "sockets": "Sockets",
+        "onHit": "On a hit",
+        "conditions": "Conditions",
+        "fields": "Fields"
+      },
+      "Part": {
+        "Element": { "Label": "{type}", "Hint": "Every hit also deals {type} damage." },
+        "OwnDice": { "Label": "Heavier head", "Hint": "The weapon rolls its own dice instead of its Skill's." },
+        "Reach": { "Label": "Reach", "Hint": "A long weapon: it reaches 5 ft farther than it would." },
+        "TwoHanded": { "Label": "Two-handed grip", "Hint": "The weapon takes both hands." },
+        "Aura": { "Label": "Aura", "Hint": "A ring around whoever carries it. Drop an element or a debuff on its sentence to say what it does to those inside." },
+        "Gem": { "Label": "Accuracy gem", "Hint": "A gem set in the weapon adds to the attack roll." },
+        "AttackShape": {
+          "Burst": { "Label": "Burst", "Hint": "Every attack with this weapon bursts out in a circle." },
+          "Cone": { "Label": "Cone", "Hint": "Every attack with this weapon covers a cone." },
+          "Line": { "Label": "Line", "Hint": "Every attack with this weapon covers a line." }
+        },
+        "OnHit": { "Label": "{name}", "Hint": "A hit leaves the target with {name}. Choose when beside its sentence." },
+        "AmazingSuccess": { "Label": "{name} on Amazing Success", "Hint": "An Amazing Success leaves the target with {name}. A weapon has one by the rules." },
+        "Condition": { "Label": "{name}", "Hint": "Limit a part to {name}. Drop it on a sentence, or click it to use the last part you added." }
+      },
+      "NameWord": {
+        "Acid": "Corrosive",
+        "Bludgeoning": "Crushing",
+        "Electric": "Shocking",
+        "Fire": "Flaming",
+        "Force": "Forceful",
+        "Holy": "Holy",
+        "Ice": "Frosted",
+        "Necrotic": "Withering",
+        "Piercing": "Piercing",
+        "Poison": "Venomous",
+        "Psychic": "Mind-Bending",
+        "Slashing": "Slashing",
+        "Sonic": "Resounding",
+        "Brimstone": "Brimstone",
+        "OwnDice": "Heavy",
+        "Reach": "Long",
+        "TwoHanded": "Two-Handed",
+        "Gem": "Jewelled"
+      }
     },
     "ItemSetup": {
       "Title": "Create New Item",
@@ -283,7 +767,7 @@
           },
           "healBars": {
             "Label": "Health Bars restored",
-            "Hint": "A number, or a formula such as 1 + int.",
+            "Hint": "A number, dice or a formula such as 1d4 + int (also rank, or full on its own). A formula that cannot be read shows under What's missing once the spell exists.",
             "Placeholder": "1"
           }
         },
@@ -572,17 +1056,25 @@
       "row": {
         "grant-incomplete": "A grant row is incomplete: {detail}.",
         "incomplete": "A modifier row will not apply: {detail}.",
-        "reference-unresolved": "A {kind} reference \"{ref}\" does not exist in this world."
+        "reference-unresolved": "A {kind} reference \"{ref}\" does not exist in this world.",
+        "reference-by-name": "A {kind} reference is written as the name \"{ref}\", and the game finds it by identifier only. Write \"{identifier}\" instead."
       },
       "appliedBuff": {
         "no-recipients": "The target \"{target}\" does not say who it reaches, so this buff goes to the caster only.",
-        "no-reach": "{target} with no distance reaches everyone on the scene. Add a Within distance to limit it."
+        "no-reach": "{target} with no distance reaches the caster only. Add a Within distance to reach anyone else."
       },
       "grant": {
         "floor-from-rank": "A Rank raise row takes its Rank from the item carrying it, and only a buff has a Rank. On anything else the row does nothing."
       },
       "buff": {
-        "no-rows": "This buff changes nothing: it has no stat grant, defense, damage, attack, check or other effect."
+        "no-rows": "This buff changes nothing: it has no stat grant, defense, damage, attack, check or other effect.",
+        "mana-bars": "Mana each round is written in Bars, which restore Health. Write a number or a dice formula in Mana.",
+        "timer-no-query": "Debuff timer {row}: no tags are named, so it matches no debuff.",
+        "timer-bad-time": "Debuff timer {row}: it needs a time above 0 in seconds, minutes, hours or days; it ends nothing as it is."
+      },
+      "skillItem": {
+        "kept-buff-has-rows": "The kept buff \"{ref}\" has rows besides its heal. A buff a Skill keeps applied only heals and ends debuffs after a time; its other rows are not in force.",
+        "kept-buff-and-hot": "This Skill keeps a buff applied and also heals over time on use, so it heals twice."
       },
       "debuff": {
         "no-condition": "This debuff has no identifier, so it has no condition to apply."
@@ -618,12 +1110,27 @@
         "damage-not-dice": "This Skill's Base Damage is not plain dice (like 1d6), so it rolls no damage.",
         "stat-check": "A Stat Check is not an attack roll; its damage is dealt on a Success."
       },
+      "outcomeRow": {
+        "restore-full-over-rounds": "A full restore cannot be spread over rounds: it restores everything at once. Set an amount to spread it, or clear the rounds."
+      },
+      "box": {
+        "party-band-order": "A row counts for a party of at least {from} but at most {to}, so no party fits it.",
+        "party-band-gap": "Rows for the same prize leave party sizes {sizes} with none of them, so those parties get nothing from it.",
+        "party-band-overlap": "Rows for the same prize both count for party sizes {sizes}, so those parties get both."
+      },
+      "containerItem": {
+        "not-a-box": "A loot box or trap is not a container; the tag is ignored.",
+        "self": "This item is set to be held by itself, so it is not in any container."
+      },
       "consumable": {
         "no-outcome": "Using this does nothing: it has no outcome and casts no spell.",
         "reference-unresolved": "A {kind} reference \"{ref}\" in its outcomes does not exist in this world."
       },
       "wand": {
         "no-charges": "This wand has no charges, so each use spends one from its quantity instead."
+      },
+      "healing": {
+        "formula-unreadable": "The heal formula \"{formula}\" ({where}) cannot be read, so it heals nothing. Words it cannot read: {words}. Use whole numbers, dice such as 1d6, str, dex, con, int, cha, rank (the Rank damage die), or full on its own."
       },
       "tag": {
         "unknown": "The tag \"{tag}\" is not registered, so nothing matches it."
@@ -646,6 +1153,9 @@
       "FailedCheckDamage": "The check failed ({outcome}). Roll damage anyway as a Rule Break?",
       "HighRankBadge": "Acts as 15",
       "HighRankTip": "Rank {rank} is kept, and acts as 15 until the crawler reaches Floor {floor}.",
+      "UseSuffix": "use",
+      "UseTip": "A use a grant gives: the Skill is rolled at the Rank the grant names, and its own cooldown is the grant's. Nothing is added to your Skills",
+      "UseRedirect": "The attack goes to the stand-in this use names. The GM moves it.",
       "TutorialUpgradeBadge": "Upgrades: Floor 3",
       "TutorialUpgradeTip": "Rank {rank} counts for checks; its Rank 10 and 15 Upgrades start on Floor {floor} (Crawlers p. 22).",
       "Sheet": {
@@ -660,6 +1170,10 @@
         "GearRanksHint": "Worked out from equipped gear.",
         "RankUsed": "Rank used",
         "RankUsedHint": "Rank plus Extra Ranks plus Ranks from gear: what rolls use.",
+        "KeepsBuffs": "Keeps applied while held",
+        "KeepsBuffsHint": "Buffs this Skill keeps on whoever holds it, at this Skill's Rank and with no end. Only the heal of a kept buff is in force.",
+        "KeepsBuffsEmpty": "None. Pick a buff below, or type an identifier.",
+        "KeepsBuffsChoose": "+ Add buff...",
         "Stat": "Stat it rolls with",
         "CheckType": "How it is rolled",
         "CheckTypeHint": "Attack: rolls to hit and the target evades. Passive: never rolled, always on.",
@@ -748,6 +1262,8 @@
         "Limitations": "Limitations (text only)",
         "LimitationsHint": "A limit the engine applies is a row (for example a Disadvantage row).",
         "LimitationsPlaceholder": "None",
+        "Quote": "Quote",
+        "QuoteHint": "A line of flavor text, shown in a box at the top of the sheet. It changes no rule.",
         "Description": "Description",
         "Fumble": "Fumble",
         "FumbleConfigured": "[CONDITIONS CONFIGURED]",
@@ -1008,7 +1524,11 @@
         "many": "{count} Move Actions",
         "over": "Over budget"
       },
-      "OverBudget": "{name} has moved {feet} ft this round; {actions} Actions allow {budget} ft (core p. 69). The GM decides."
+      "OverBudget": "{name} has moved {feet} ft this round; {actions} Actions allow {budget} ft (core p. 69). The GM decides.",
+      "OverBudgetCause": "{name} has moved {feet} ft this round; {actions} Actions allow {budget} ft ({cause}; core p. 69). The GM decides.",
+      "NoStep": "{debuffs}: cannot take the Step",
+      "NoMove": "{debuffs}: cannot take Move Actions",
+      "Denied": "{band} \u00b7 {cause}"
     },
     "VehicleCheck": {
       "Difficulty": "Difficulty {dc}",
@@ -1037,6 +1557,7 @@
       "RuleBreak": "Rule Break",
       "AiFavorReroll": "Reroll (1 AI Favor): {have} left",
       "SourceAiFavor": "AI Favor",
+      "SourceRow": "gear",
       "Apply": "Apply to {name}'s check",
       "NotApplied": "This reroll has not reached its check yet. The GM can apply it.",
       "LedgerReason": "Reroll: {check}",
@@ -1046,6 +1567,13 @@
       "NothingToReroll": "There is no roll to reroll with AI Favor.",
       "RuleBreakTitle": "Reroll Rule Break",
       "Anyway": "Reroll anyway as a Rule Break?",
+      "OutcomeEffect": "Side effect: {debuff}",
+      "OutcomeApply": "Apply",
+      "OutcomeApplied": "Applied: {debuff} ({outcome})",
+      "OutcomeAppliedStale": "Applied before the reroll: {debuff} ({outcome})",
+      "OutcomeRefused": "The side effect was not applied ({reason}).",
+      "OutcomeRuleBreakTitle": "Side Effect Rule Break",
+      "OutcomeAnyway": "Apply it anyway as a Rule Break?",
       "Reason": {
         "natural-one": "A Natural 1 cannot be rerolled.",
         "already-rerolled": "This Check was already rerolled with AI Favor.",
@@ -1105,6 +1633,10 @@
       "belowFourthFloor": "Enchanting starts on floor {floor}.",
       "targetMismatch": "{name} is not a target this blueprint accepts.",
       "needsTarget": "This blueprint needs an item to enchant.",
+      "noItemToEnchant": "There was no item to enchant, so nothing was enchanted. The roll and its time stand.",
+      "wasteName": "Valuable Resources, Wasted",
+      "wasteQuote": "You spent an hour and good materials enchanting nothing at all.",
+      "wasteReward": "One Bronze box of trash",
       "ThatItem": "That item",
       "sameProperty": "Already has the same property: {list}.",
       "secondAsTrigger": "An item gets one Amazing Success trigger.",
@@ -1115,11 +1647,41 @@
       "overSkillCap": "That is above bonus {cap}, the most this skill can craft.",
       "clockShort": "This takes {hours} hours and {left} are left on the floor.",
       "noSteps": "This blueprint has no size and no enchantments, so there is nothing to roll for.",
+      "imbuePrice": "An imbued spell's cooldown is shorter than its bonus level pays for. {list}",
+      "imbuePriceLine": "A Rank {rank} spell at bonus level {bonus} has a cooldown of {price} hours, not {hours}.",
+      "skillRankLow": "This blueprint needs more Skill: {list}.",
+      "skillRankLine": "{skill} Rank {need} (has {have})",
+      "TheSkill": "its Skill",
+      "tableTierLow": "This blueprint needs a better table: {list}.",
+      "tableTierLine": "tier {need} ({tables} is tier {have})",
+      "untrainedNeeds": ", and this blueprint needs Rank {need}",
+      "untrainedNeedsRecord": " (needs Rank {need})",
       "recipeLocked": "{list} marks a locked recipe, and nothing here unlocks it.",
+      "recipeUnusable": "{actor} no longer has {gate}.",
+      "recipeUnseen": "{actor} does not have {gate}.",
       "hazard": "This item has 3 or more enchantments: applying another rolls 1d10, and 5 or less breaks it for good.",
       "concoctionAim": "Announce the bonus level you aim for before the roll: it cannot exceed the combined bonus levels of the potions mixed (an Amazing Success or Critical Hit may beat it).",
       "table48": "The result follows Table 48 (core p. 227), and nothing is salvaged.",
       "infusionQuantity": "{quantity} items are more than one potion infuses at Rank {rank} ({items})."
+    },
+    "WeaponCoat": {
+      "Title": "Coat a Weapon",
+      "Question": "Coat {name} anyway as a Rule Break?",
+      "NoPotion": "No poison is being used up for this coat.",
+      "NotEdged": "{name} does not deal Piercing or Slashing damage, which a poison coat needs.",
+      "SecondAs": "{name} already has an Amazing Success trigger, and a weapon gets one.",
+      "PartDose": "A coat takes the whole potion, and {potion} is only partly full.",
+      "CardLine": "{weapon} is coated: AS {debuff} +{bonus} until {until}",
+      "PickLabel": "Weapon to coat",
+      "PickOk": "Coat",
+      "PotionLabel": "Poison to use",
+      "PotionOk": "Use",
+      "BonusTitle": "Poison bonus level",
+      "BonusLabel": "Bonus level",
+      "BonusOk": "Coat",
+      "CoatLabel": "Poison coat",
+      "Button": "Coat with poison",
+      "ButtonHint": "Coat this weapon with a poison potion you hold, or with none as a Rule Break"
     },
     "SlotLimit": {
       "SlotFull": "The {slot} slot takes {limit}; it already holds {names}.",
@@ -1147,6 +1709,8 @@
       "AnEnchantment": "an enchantment"
     },
     "Equip": {
+      "RequirementTitle": "Requirement not met",
+      "RequirementMessage": "{name} needs more than {actor} has: {problem} Equip anyway as a Rule Break?",
       "FitTitle": "Does not fit",
       "FitMessage": "{name} does not fit {actor}: {problem} Equip anyway as a Rule Break?"
     },
@@ -1202,10 +1766,20 @@
       }
     },
     "Outcome": {
+      "Restore": {
+        "OverRounds": "Over rounds",
+        "OverRoundsHint": "Spread the restore over this many rounds (in combat each Clean Up, outside it every 10 seconds): the amount comes back each round. Blank or 0 restores it at once. Not for a full restore.",
+        "AtOnce": "at once"
+      },
       "EnchantTable": {
         "Label": "Roll on table",
         "Hint": "On Use, roll this table and add the rolled row's Amazing Success trigger to the item.",
         "None": "(no table: fixed enchantments only)"
+      },
+      "CoatWeapon": {
+        "Type": "Coat a Weapon",
+        "DefaultDebuff": "{name} (default)",
+        "BonusHint": "Bonus level: added to the debuff's round damage"
       },
       "Recharge": {
         "Type": "Recharge an Item",
@@ -1233,6 +1807,18 @@
       "BonusNothingToRaise": "No number to raise",
       "TableNoBonus": "Table tier +0 (tables give no bonus)",
       "TableScaled": "tier {base} x{mult}",
+      "Salvage": {
+        "RerollTitle": "Reroll the Craft",
+        "RerollAsk": "Roll the crafting check again with Advantage ({minutes} more minutes)? The new roll stands, even if it is worse.",
+        "RerollBlocked": "Salvage cannot be used on an explosive device. Reroll with Advantage anyway as a Rule Break?",
+        "RerollRecorded": "Rerolled a crafting check with Advantage on an explosive device.",
+        "CheckTitle": "Salvage",
+        "CheckAsk": "Roll {skill} ({minutes} minutes) to save more materials? Table 47 keeps {now} of {total}; a Success keeps {after}.",
+        "CheckBlocked": "Salvage cannot be used on an explosive device. Roll {skill} anyway as a Rule Break?",
+        "CheckRecorded": "Rolled a Salvage check on an explosive device.",
+        "CardReroll": "rerolled with Advantage (+{minutes} min): {from} to {to}",
+        "CardCheck": "{skill} check: {outcome} (Difficulty {dc}, {minutes} min)"
+      },
       "Process": {
         "Minutes": "{n} min",
         "Acid": "The crafter takes {dice} Acid damage (or the GM picks another disaster).",
@@ -1245,6 +1831,100 @@
         }
       },
       "WastedScroll": "{name} read {item} with nothing equipped. The dumbass has wasted a valuable scroll. No reward. We do not encourage this behavior."
+    },
+    "RecipeBook": {
+      "Title": "Recipes",
+      "Discipline": "Book discipline",
+      "DisciplineHint": "The crafting table this book's recipes use unless a recipe names its own. Mixed: no table.",
+      "Mixed": "Mixed",
+      "Search": "Search recipes",
+      "DragHint": "Drag onto another recipe book to copy this recipe",
+      "Craft": "Craft this recipe",
+      "More": "More",
+      "Edit": "Edit this recipe",
+      "WindowTitle": "Recipe",
+      "WindowName": "Recipe name",
+      "WindowImage": "Change the picture",
+      "NoWindow": "The recipe window is not available.",
+      "NoCreator": "The recipe creator is not available.",
+      "CopyOut": "Copy out as blueprint",
+      "Delete": "Delete",
+      "Empty": "No recipes yet.",
+      "New": "New recipe",
+      "Unnamed": "Unnamed recipe",
+      "NewName": "New Recipe",
+      "Mode": {
+        "enchant": "[ENCHANT]",
+        "item": "[ITEM]"
+      },
+      "DeleteTitle": "Delete Recipe",
+      "DeleteMessage": "Delete the recipe \"{name}\" from {book}? It cannot be undone.",
+      "RemoveLooseTitle": "Remove the loose blueprint?",
+      "RemoveLooseMessage": "\"{name}\" is now a recipe in {book}. Remove the loose blueprint from {actor}?",
+      "CopiedOut": "\"{name}\" is now a loose blueprint in {where}.",
+      "CopiedOutWorld": "the Items directory",
+      "CopyOutGmOnly": "Only the GM can copy a recipe out of a book that nobody carries.",
+      "CopyOutHiddenTitle": "Copy out a hidden recipe?",
+      "CopyOutHiddenMessage": "\"{name}\" is kept from some players. The loose blueprint is visible to everyone who can see it. Copy it out?",
+      "CopyOutBreakTitle": "Copy out as a Rule Break",
+      "CopyOutBreakMessage": "You no longer have {gate}. Copy it out anyway as a Rule Break?",
+      "Secret": {
+        "Hidden": "Hidden from players",
+        "Gated": "Shown only to a reader with {gate}",
+        "ReadBy": "Read by: {names}",
+        "Locked": "You can read this but not use it: {gate}",
+        "Count": "Recipes: {total}. Hidden from players: {hidden}. Shown only to some readers: {gated}.",
+        "ReaderMenu": "Readers need a Skill..."
+      },
+      "Reader": {
+        "Title": "Who can read this recipe",
+        "Intro": "{name} is shown only to a reader with this Skill. A crawler who has read it keeps seeing it but cannot use it.",
+        "NoSkill": "No Skill needed",
+        "Skill": "Skill",
+        "Rank": "Rank",
+        "Forget": "Forget who has read it ({count})",
+        "Replace": "Replace with a Skill gate",
+        "OtherGate": "This recipe has another kind of gate: {gate}",
+        "Submit": "Save"
+      }
+    },
+    "RecipeCreator": {
+      "Title": "New Recipe",
+      "Add": "Add to book",
+      "AddAndEdit": "Add and edit",
+      "Footer": { "Note": "Adds one recipe to this book" },
+      "DiscardTitle": "Discard this recipe?",
+      "DiscardMessage": "Discard this recipe? Nothing has been added to the book.",
+      "NotEditable": "You cannot add recipes to this book.",
+      "BookGone": "This recipe book no longer exists, so the recipe cannot be added.",
+      "Mode": {
+        "item": { "Label": "Make an item", "Hint": "The recipe makes one kind of item, by its size." },
+        "enchant": { "Label": "Enchant an item", "Hint": "The recipe puts enchantments on an item the crafter already has." }
+      },
+      "Review": { "Intro": "This is the recipe as it will be added. Nothing is written to the book until you add it.", "Plan": "What it takes" },
+      "Readout": {
+        "Junk": "{n} junk",
+        "JunkTip": "Table 43: {size} {n}",
+        "JunkTipExtra": "Table 43: {size} {n}, and {extra} set on the recipe",
+        "Time": "{time} h",
+        "TimeTip": "size × size",
+        "Dc": "DC {n}",
+        "DcTip": "10 + 2 × Floor {floor}",
+        "DcSetTip": "set on the recipe",
+        "NoSize": "Pick a size for a plain item, or add an enchantment",
+        "NeedsTip": "The book lists it under this table",
+        "Step": "Step {n}",
+        "Total": "Total {time}",
+        "Empty": "Nothing to craft yet"
+      },
+      "Page": {
+        "basics": { "Label": "Basics", "Hint": "Name, picture, tags and description." },
+        "makes": { "Label": "Makes", "Hint": "What the recipe does: make an item, or enchant one. An item recipe needs a size; an enchant recipe names what it goes on." },
+        "needs": { "Label": "Needs", "Hint": "The crafting skills and crafting tables a crafter must have." },
+        "materials": { "Label": "Materials", "Hint": "The loot every attempt uses up, and whether a failed attempt gives it back." },
+        "enchantments": { "Label": "Enchantments", "Hint": "Enchantment steps the recipe adds. Optional for an item recipe." },
+        "review": { "Label": "Review", "Hint": "What is missing, then add the recipe." }
+      }
     },
     "CraftSheet": {
       "Badge": {
@@ -1262,11 +1942,14 @@
         "Notice": "{count} enchantments: the next one rolls 1d10, and on 5 or less the item breaks for good.",
         "Remove": "Remove",
         "RemoveHint": "Take this enchantment off, with every row it added",
+        "EndsAt": "Ends {at}",
+        "NotCounted": "Not counted as an enchantment",
         "Method": {
           "craft": "Crafted",
           "outcome": "Used from an item",
           "floor-sim": "Floor simulator",
           "gm": "Added by the GM",
+          "coat": "Poison coat",
           "other": "Other"
         }
       },
@@ -1292,7 +1975,12 @@
         "Junk": "Extra Misc. Junk",
         "Target": "Items it can go on (empty: any gear)",
         "Skills": "Skills that can make it (empty: any)",
-        "Tables": "Tables it needs"
+        "Tables": "Tables it needs",
+        "MinSkillRank": "Skill Rank at least",
+        "MinTableTier": "Table tier at least",
+        "MinNone": "none",
+        "MinSkillRankHint": "Short of it, Craft asks a Rule Break.",
+        "MinTableTierHint": "Every table the step uses must be this tier or better; with several, the lowest counts. With no Tables named, any table of this tier will do. Short of it, Craft asks a Rule Break."
       },
       "Materials": {
         "Title": "MATERIALS",
@@ -1320,7 +2008,12 @@
         "UnknownCategory": "{value} (not registered)",
         "BonusLevel": "Bonus level",
         "Skills": "Skills that can apply it (empty: the blueprint's)",
-        "Tables": "Tables it needs (empty: the blueprint's)"
+        "Tables": "Tables it needs (empty: the blueprint's)",
+        "MinSkillRank": "Skill Rank at least",
+        "MinTableTier": "Table tier at least",
+        "MinNone": "none",
+        "MinSkillRankHint": "When this enchantment names no Skills of its own, the blueprint's minimum applies too; the larger one counts. In a one-roll blueprint it applies to the Skill that rolls the first enchantment.",
+        "MinTableTierHint": "Every table the step uses must be this tier or better; with several, the lowest counts. With no Tables named, any table of this tier will do. Short of it, Craft asks a Rule Break."
       },
       "Outcome": {
         "Type": "Enchant an Item",
@@ -1344,12 +2037,273 @@
         }
       }
     },
+    "ItemPrices": {
+      "Title": "Item Prices",
+      "Hint": "An item's automatic worth is worked out from what it does. These are the numbers the rulebooks do not give. Leave a box blank to use the number shown in it.",
+      "Reset": "Use the defaults",
+      "Save": "Save prices",
+      "UnitGold": "gold",
+      "UnitShare": "share, 0 to 1",
+      "UnitLevels": "bonus levels",
+      "UnitFeet": "feet",
+      "UnitDice": "d6",
+      "Group": {
+        "bases": "Base prices",
+        "levels": "Bonus levels",
+        "moments": "When an effect lands",
+        "weapons": "Weapon bodies",
+        "areas": "Areas"
+      },
+      "Key": {
+        "gearBase": { "Label": "Gear base price", "Hint": "What a piece of gear is worth before its effects are added." },
+        "plainLootBase": { "Label": "Plain loot base price", "Hint": "What an ordinary consumable or trinket is worth before its effects are added." },
+        "craftingMaterialBase": { "Label": "Crafting material price", "Hint": "What one piece of crafting material is worth (Misc. Junk keeps its own junk price)." },
+        "questItem": { "Label": "Quest item price", "Hint": "What a quest item is worth. Leave it at 0 unless your quest items should sell." },
+        "blueprintShare": { "Label": "Blueprint share", "Hint": "The share of what a blueprint makes that the blueprint itself is worth (0 to 1)." },
+        "evadeBonus": { "Label": "Evade bonus level", "Hint": "Bonus levels one point of Evade is worth, as a Skill Rank." },
+        "rollBonus": { "Label": "Roll bonus level", "Hint": "Bonus levels one point added to a roll is worth, as a Skill Rank." },
+        "advantage": { "Label": "Advantage level", "Hint": "Bonus levels a standing Advantage on a roll is worth." },
+        "tempHp": { "Label": "Temporary Health level", "Hint": "Bonus levels one temporary Health Bar is worth." },
+        "healAdd": { "Label": "Healing level", "Hint": "Bonus levels one extra Health Bar of healing is worth." },
+        "pushPer5ft": { "Label": "Push level per 5 ft", "Hint": "Bonus levels each 5 ft of forced movement is worth." },
+        "lastingAreaShare": { "Label": "Lasting area share", "Hint": "How much of an area's worth counts when the area is an attack shape or an aura rather than an explosive. 1 prices it as an explosive, 0 prices it at nothing." },
+        "effectImmunity": { "Label": "Debuff immunity level", "Hint": "Bonus levels immunity to one Debuff is worth." },
+        "momentHit": { "Label": "On-hit debuff share", "Hint": "How many times a debuff's level an On Hit debuff is worth. An Amazing Success debuff is worth its level once." },
+        "momentAmazing": { "Label": "Amazing Success share", "Hint": "How many times a debuff's level a debuff landed by an Amazing Success is worth." },
+        "momentCrit": { "Label": "Critical Hit share", "Hint": "How many times a debuff's level a debuff landed by a Critical Hit (a Natural 20) is worth." },
+        "momentEvadeFail": { "Label": "Failed Evade share", "Hint": "How many times a debuff's level a debuff landed on a failed Evade is worth; each worse degree of failure halves it." },
+        "momentLethal": { "Label": "Death share", "Hint": "How many times a debuff's level a debuff that lands when the target dies is worth." },
+        "conditionShare": { "Label": "Conditional row share", "Hint": "The share of its price a row keeps when it applies only under a condition that is not a roll moment (a roll moment has its own share)." },
+        "rankGatedShare": { "Label": "Rank-gated share", "Hint": "The share of its price an effect keeps when it needs a minimum Rank." },
+        "debuffMinor": { "Label": "Minor debuff level", "Hint": "Bonus levels a Minor debuff is worth at least." },
+        "debuffMajor": { "Label": "Major debuff level", "Hint": "Bonus levels a Major debuff is worth at least." },
+        "groupSkillFactor": { "Label": "Group Skill factor", "Hint": "How many times a single Skill bonus a bonus shared by the group is worth." },
+        "mendMinor": { "Label": "Mend minor Injury level", "Hint": "Bonus levels a potion that mends a minor Injury is worth." },
+        "mendMajor": { "Label": "Mend major Injury level", "Hint": "Bonus levels a potion that mends a major Injury is worth." },
+        "mendAll": { "Label": "Mend every Injury level", "Hint": "Bonus levels a potion that mends every Injury is worth." },
+        "regenPerBar": { "Label": "Regeneration level per Health Bar", "Hint": "Bonus levels each Health Bar healed every round, for as long as the item is carried, is worth." },
+        "statModLevel": { "Label": "Stat Mod level", "Hint": "Bonus levels to count for a number of slots or Health Bars the item sets from a Stat Mod." },
+        "aiFavorPoint": { "Label": "AI Favor level", "Hint": "Bonus levels one point of AI Favor is worth." },
+        "baselineMoveFeet": { "Label": "Baseline Move (feet)", "Hint": "The Move a creature has before the item, in feet. A Move set or multiplied above it is priced as extra Move." },
+        "buildPointLevel": { "Label": "Build Point level", "Hint": "Bonus levels one class-builder Build Point is worth. Everything the class builder's menu prices but the crafting tables do not is worked out from its Build Points." },
+        "baselineDiceLevel": { "Label": "Baseline dice level", "Hint": "Bonus levels the damage dice of a weapon are measured against when its Skill names none (a d6)." },
+        "damageStat": { "Label": "Damage Stat level", "Hint": "Bonus levels adding a Stat to a weapon's damage is worth, where its Skill adds none; the same is taken off when a weapon drops one." },
+        "twoHanded": { "Label": "Two-handed drawback", "Hint": "Bonus levels taken off a weapon that needs both hands." },
+        "twoHandedOneHand": { "Label": "Two-handed with a one-hand option", "Hint": "Bonus levels taken off a two-handed weapon that can be swung in one hand at a Disadvantage." },
+        "reach": { "Label": "Reach level", "Hint": "Bonus levels a weapon's Reach is worth." },
+        "trapFloorDice": { "Label": "Trap dice a Floor", "Hint": "How many d6 of damage a trap item with no dice written deals, as at the Floor it is priced for." }
+      }
+    },
+    "ItemValue": {
+      "Automatic": "Automatic",
+      "SetByHand": "Set by hand",
+      "Auto": "Auto",
+      "AutoTip": "Go back to the automatic worth: the price is worked out from what the item does.",
+      "Partial": "Partial",
+      "PartialStockTip": "Stock whose automatic worth leaves some effects unpriced. Set the price by hand on those items if it matters.",
+      "PartialTip": "Some effects could not be priced, so the automatic worth may be low. Set the price by hand if it matters. Not priced:",
+      "TipAutomatic": "Automatic: {gold} gold, worked out from what the item does.",
+      "TipSet": "Set by hand: {value} gold. Worked out from the item it would be {gold}.",
+      "TipPart": "{label}: {gold}",
+      "TipPartNote": "{label}: {gold} ({note})",
+      "TipLasting": "Lasting effects together (D {d}): {gold}",
+      "TipNotPriced": "Not priced: {list}"
+    },
+    "Merchant": {
+      "Enabled": "Merchant",
+      "EnabledTip": "This NPC sells and buys goods. Its unequipped gear and loot are its stock.",
+      "SellRate": "Sells",
+      "SellRateTip": "Percent of an item's gold value the merchant asks. 100 is the item's gold value; 200 is a traveling merchant's double price.",
+      "BuyRate": "Buys",
+      "BuyRateTip": "Percent of an item's gold value the merchant pays for a crawler's goods. 100 pays the item's gold value.",
+      "Haggling": "Haggles",
+      "HagglingTip": "The merchant will haggle over prices (a crawler's Negotiation check, core p. 195).",
+      "JunkPrice": "Junk",
+      "JunkPriceTip": "Gold a point for Misc. Junk the merchant sells (core p. 99).",
+      "BulkFrom": "Bulk",
+      "BulkFromTip": "Points of Misc. Junk from which a sale may be haggled. 0 means junk is never haggled.",
+      "Endless": "Endless",
+      "EndlessTip": "Buying never lowers this merchant's stacks.",
+      "Stock": "Stock",
+      "StockTip": "What this merchant sells. Unequipped gear and loot count as stock.",
+      "Purse": "Purse",
+      "PurseTip": "The gold this merchant can pay out now: its own gold, refilled up to its restock when a 30-hour day has ended since its last trade.",
+      "TracksPurse": "Purse",
+      "TracksPurseTip": "The merchant pays for what it buys from its own gold and keeps what it is paid. A sale over its purse is a Rule Break the trader may confirm.",
+      "Restock": "Restock",
+      "RestockTip": "Gold the purse refills to at each 30-hour day (never lowered). A suggestion: 1,000 times the current floor squared, {gold} now. 0 means no refill.",
+      "MinPrice": "Min price",
+      "MinPriceTip": "The least gold a unit of this item sells for, whatever the haggling or discount (core p. 195). 0 means no minimum.",
+      "Junk": "Misc. Junk",
+      "Hud": {
+        "Trade": "Trade",
+        "Distance": "{feet} ft away"
+      },
+      "Window": {
+        "Title": "Merchant",
+        "Open": "Window",
+        "OpenTip": "Open the merchant window to trade for a crawler.",
+        "Closed": "This merchant is not open for business.",
+        "NoCrawler": "No crawler to trade with.",
+        "Trader": "Trader",
+        "Discount": "Disc.",
+        "SaleBonus": "Bonus",
+        "Buy": "Buy",
+        "Sell": "Sell",
+        "Add": "Add to the deal",
+        "Deal": "Deal",
+        "Quantity": "Quantity",
+        "DealPrice": "Deal price",
+        "DealPriceTip": "Type the total gold for this line to override the price.",
+        "Remove": "Remove from the deal",
+        "Confirm": "Confirm",
+        "Gold": "{name} holds {gold} gold.",
+        "NoStock": "Nothing for sale.",
+        "NoWares": "Nothing to sell.",
+        "Asks": "Asks {price} (value {value} x {rate}%)",
+        "Offers": "Offers {price} (value {value} x {rate}%)",
+        "Minimum": "Minimum price {min} a unit.",
+        "JunkAsk": "Misc. Junk at {price} gold a point.",
+        "JunkSale": "Misc. Junk sells at 1 gold a point; the price is not negotiable (core p. 99).",
+        "BulkFrom": "Haggling applies from {from} points (bulk).",
+        "Unequip": "Unequip to sell.",
+        "DiscountTip": "A store discount on every buy line, in percent (core p. 145, p. 159).",
+        "SaleBonusTip": "A bonus on the gold from every sale, in percent (core p. 145, p. 159).",
+        "NetPay": "Pays {gold}",
+        "NetGain": "Receives {gold}",
+        "NetEven": "Even",
+        "NetTip": "What the trader pays, less what the merchant pays for their goods.",
+        "MinimumHit": "The price stops at the item's minimum.",
+        "Done": "Deal done.",
+        "Changed": "The prices changed. Check the deal and confirm again.",
+        "Refused": "The deal was refused ({reason}).",
+        "Haggle": "Haggle",
+        "HaggleTip": "Negotiation, Int-Opposed against the merchant: {minutes} minutes (core p. 195).",
+        "HaggleChip": "Haggle {percent}%",
+        "HaggleChipSide": "Haggled {percent}% ({side})",
+        "HaggleSideBuy": "buying",
+        "HaggleSideSell": "selling",
+        "PurseLine": "Purse {gold}",
+        "PurseLineTip": "What this merchant can pay now (restock {restock} a day).",
+        "HaggleChipTip": "{name} haggled at Rank {rank}: {percent}% in the crawler's favour. It holds until the GM ends the visit or that crawler haggles again.",
+        "HaggleParty": "A party member's haggle: Rank 5 shares it with the party (core p. 195).",
+        "PerksChip": "Perks: {discount}% off, +{saleBonus}% on sales",
+        "OwnerBonusChip": "Owner's sale bonus: +{percent}%",
+        "OwnerBonusChipTip": "This shop's owner has a sale bonus, which adds to what you pay here, against your own discount ({discount}% off).",
+        "PerksChipTip": "The trader's own trade perks, added to every quote with the haggle and the GM's percents: {sources}",
+        "EndVisit": "End visit",
+        "EndVisitTip": "End every haggle with this merchant."
+      },
+      "Haggle": {
+        "Title": "Haggle",
+        "Ask": "This haggle breaks a rule. Haggle anyway as a Rule Break?",
+        "noHaggling": "This merchant does not haggle.",
+        "ownParty": "This merchant is in your party; Negotiation does not work on your own party.",
+        "Won": "{percent}% in {name}'s favour.",
+        "Lost": "No deal: the price stands.",
+        "Rank": "{name} has Negotiation Rank {rank}.",
+        "Shares": "Party members trade at this price.",
+        "Earlier": "{name} haggled earlier this visit: {percent}%.",
+        "RuleBreak": "Haggled as a Rule Break.",
+        "Advance": "Advance time {minutes} min",
+        "Advanced": "The clock ran on {minutes} minutes.",
+        "SideAsk": "Which side of the deal are you haggling over? A haggle moves one side and covers one deal.",
+        "SideBuy": "Buying",
+        "SideSell": "Selling",
+        "SideCancel": "Cancel",
+        "SideNote": "Moves {side} lines, for one deal.",
+        "Count": "Haggles",
+        "CountTip": "Haggles held with this merchant this visit.",
+        "EndVisit": "End visit",
+        "EndVisitTip": "End every haggle with this merchant."
+      },
+      "Problem": {
+        "title": "Rule Break",
+        "ask": "This deal breaks a rule. Trade anyway as a Rule Break?",
+        "gold": "Insufficient gold ({held} held, {cost} to pay).",
+        "stock": "More units than the merchant holds.",
+        "floor": "A price under an item's minimum.",
+        "junkPrice": "Junk that is not 1 gold a point.",
+        "stash": "{name}'s stash is full.",
+        "purse": "{name} can pay {purse} gold; this sale owes {owed}."
+      },
+      "Receipt": {
+        "Bought": "Bought",
+        "Sold": "Sold",
+        "Paid": "Paid",
+        "Received": "Received",
+        "Discount": "Your discount: {percent}%",
+        "OwnerBonus": "The owner's sale bonus: +{percent}%"
+      },
+      "Shop": {
+        "Title": "Open for business",
+        "Line": "{name} is open for business.",
+        "Trade": "Trade",
+        "Open": "Open shop",
+        "OpenTip": "Post a chat card with a Trade button, so any player can open the merchant window for one of their crawlers."
+      }
+    },
     "PullOut": {
       "Link": "Pull out a common item",
       "Tooltip": "Spend 1 Misc. Junk to pull out a common item",
       "DialogTitle": "Pull out a common item",
       "NameLabel": "Item name",
       "Confirm": "Pull it out"
+    },
+    "Container": {
+      "Badge": "CONTAINER",
+      "Close": "Close container",
+      "Contents": "Contents",
+      "Count": "{count} items",
+      "CountOne": "1 item",
+      "Cycle": "A container cannot go inside itself or inside something it holds.",
+      "DeleteAll": "Delete it and everything in it",
+      "DeleteBody": "{name} holds {count} item(s). What happens to them?",
+      "DeleteCancel": "Cancel",
+      "DeleteEmpty": "Empty it into the inventory",
+      "DeleteTitle": "Delete container",
+      "Empty": "It holds nothing.",
+      "GroupLabel": "Containers",
+      "InChip": "in {path}",
+      "MoveConfirm": "Move",
+      "MoveLabel": "Move to",
+      "MoveLoose": "Loose in the inventory",
+      "MoveTitle": "Move {name}",
+      "MoveTooltip": "Move to...",
+      "NotAContainer": "That item is not a container.",
+      "OffActor": "A container holds items only in an inventory.",
+      "Open": "Open container",
+      "OpenHeld": "Open this item",
+      "OtherActor": "An item can only go into a container on the same actor.",
+      "TakeOut": "Take out",
+      "TakeOutTip": "Take it out into the loose inventory"
+    },
+    "Deconstruct": {
+      "Button": "Deconstruct",
+      "Cancel": "Cancel",
+      "Tooltip": "Take this item apart with the Salvage Skill: a check that recovers part of its materials",
+      "DialogTitle": "Deconstruct {name}",
+      "Units": "Units to take apart (of {stack})",
+      "Size": "Size of the item",
+      "Preview": "A Success recovers: {list}. It takes {minutes} minutes with {skill}.",
+      "PreviewNothing": "A Success recovers nothing. It takes {minutes} minutes with {skill}.",
+      "ExplosiveTitle": "Explosive Device",
+      "ExplosiveMessage": "Salvage cannot be used on an explosive device. Take it apart anyway as a Rule Break?",
+      "ExplosiveRecorded": "Took apart an explosive device with Salvage.",
+      "UntrainedTitle": "Untrained Skill",
+      "UntrainedMessage": "You do not have {skill}. Roll untrained as a Rule Break?",
+      "UntrainedRecorded": "Rolled Salvage untrained.",
+      "NoSkill": "There is no Salvage Skill to roll.",
+      "NotApplicable": "That cannot be taken apart.",
+      "InStash": "Move it to the crawler first; only items a crawler holds can be taken apart.",
+      "CardTitle": "{actor} takes apart {item}{times}",
+      "CardCheck": "{skill} check: {outcome} (Difficulty {dc}, {minutes} min)",
+      "SourceBlueprint": "Made from the blueprint {name}.",
+      "SourceEnchantment": "From its last enchantment ({name}).",
+      "SourceSize": "Misc. Junk for a {size} item.",
+      "Recovered": "Recovered: {list}.",
+      "Nothing": "Nothing was recovered.",
+      "Material": "Salvaged material"
     },
     "Repair": {
       "StepLabel": "Repair",
@@ -1416,7 +2370,47 @@
       "RemoveRow": "Remove this rank price",
       "ConnectorPrice": "Join connector price",
       "NewTablePrice": "New table price",
+      "StorefrontFloor": "Storefront opens on Floor (house rule)",
+      "StorefrontFloorHint": "From this floor a personal space can buy the Storefront without a Rule Break.",
       "Save": "Save prices"
+    },
+    "Storefront": {
+      "Shop": {
+        "Title": "Storefront (house rule)",
+        "Open": "Open",
+        "Closed": "Closed",
+        "OpenToggleTip": "Tick to open the shop to buyers; untick to close it. The same box as on the upgrade's sheet.",
+        "ClosedHint": "The shop is closed: no one can trade here until you tick Open. Your listings are kept.",
+        "SellsAt": "Sells at {rate}%",
+        "BuysAt": "Buys at {rate}%",
+        "NoBuying": "Does not buy",
+        "HagglingOn": "Haggling on",
+        "HagglingOff": "No haggling",
+        "Edit": "Edit",
+        "ForSale": "For sale",
+        "Price": "Price",
+        "Partial": "Partial",
+        "PartialTip": "Some of this item's effects could not be priced, so its worth is a floor.",
+        "Empty": "Nothing in the stash can be sold. Deposit items from a crawler first.",
+        "PriceHint": "A blank price sells at what the item is worth when it sells, at the shop's sell rate. ??? means your crawler cannot see item values yet (Determine Value Rank 15).",
+        "AlsoHere": "Also trading here (GM):",
+        "AddVisitor": "Add a merchant NPC",
+        "RemoveVisitor": "Take this merchant off the market",
+        "FloorAsk": "House rule: the Storefront opens on Floor {floor}. Buy it anyway as a Rule Break?",
+        "FloorNote": "House rule: opens on Floor {floor}"
+      },
+      "Trade": {
+        "OpenForBusiness": "Open for business",
+        "OpenForBusinessTip": "Post a chat card whose Trade button opens this shop's window for anyone.",
+        "OpenWindow": "Open shop window",
+        "OpenWindowTip": "Open the merchant window on this shop.",
+        "HaggleDisadvantage": "Haggling at another crawler's shop (house rule)",
+        "AsksListed": "Asks {price} (listed price)",
+        "NoBuying": "This shop does not buy.",
+        "AlsoHere": "Also trading here:",
+        "OpenVisitor": "Open this trader's own window.",
+        "PurseTip": "What {name} can pay now: their own gold, never refilled."
+      }
     },
     "CraftApp": {
       "Title": "Crafting",
@@ -1432,10 +2426,18 @@
       "NoSpace": "No personal space (Rule Break)",
       "Blueprint": "Blueprint",
       "NoBlueprint": "No blueprint chosen",
-      "StashBlueprint": "{name} (in the stash)",
+      "OptionBook": "{name} · Book",
+      "OptionStash": "{name} · Stash",
+      "OptionBookStash": "{name} · Book · Stash",
+      "CantUse": "Can't use",
+      "NeedsRank": "Needs Rank {need}",
+      "NeedsTier": "Needs tier {need}",
+      "RecipeHidden": "Hidden",
+      "RecipeUnreadable": "Unreadable",
+      "NoTable": "No table",
+      "SearchRecipes": "Search recipes",
       "NoBlueprintsHint": "There is no blueprint on the crawler or in the stash. Start a draft blueprint to write your own.",
       "PickBlueprint": "Pick a blueprint to see the plan.",
-      "OpenBlueprint": "Open",
       "OpenBlueprintHint": "Open the blueprint's sheet",
       "NewDraft": "New draft blueprint",
       "NewDraftHint": "Freeform crafting: write your own blueprint on its sheet, then craft from it",
@@ -1479,6 +2481,7 @@
       "Craft": "Craft",
       "Refused": "Not crafted.",
       "Succeeded": "Crafted.",
+      "NothingEnchanted": "Rolled, but there was no item to enchant, so nothing was enchanted.",
       "Failed": "The attempt did not finish."
     },
     "TickedSubject": {
@@ -1506,6 +2509,8 @@
         "NameLabel": "Name",
         "NamePlaceholder": "Rimshot",
         "FromRankLabel": "From Rank",
+        "RoundBonusLabel": "+ Round",
+        "RoundBonusHint": "Added to the debuff's damage each round (the poison's bonus level)",
         "DamageRow": "Extra damage row",
         "Add": "Add AS trigger",
         "Remove": "Remove",
@@ -1544,10 +2549,16 @@
       "ChaShort": "CHA"
     },
     "GearSheet": {
+      "AreaTitle": "Area",
+      "AreaHas": "Its attacks and uses cover an area",
+      "AreaConfigure": "[CLICK TO CONFIGURE AREA]",
+      "AreaTargets": "Affects",
       "Basics": {
         "Slot": "Slot",
         "Equipped": "Equipped",
         "IsWeapon": "Is Weapon",
+        "ArmorPiercing": "Armor-Piercing",
+        "ArmorPiercingHint": "On: attacks that use this item's damage ignore the target's Damage Resistance. Weapons set this in their Damage block.",
         "IsWeaponHint": "Off: not a weapon. A crawler can still swing it on the Improvised Weapons Skill.",
         "DamageResist": "Damage Resist (DR)",
         "Quantity": "Quantity",
@@ -1581,6 +2592,8 @@
         "Title": "Ability used from the item",
         "Enable": "Enable Activated Ability / On-Use",
         "CastSpell": "Cast Spell",
+        "SpellRank": "Spell Rank",
+        "SpellRankTip": "The Rank the item's spell is worth in its price. 0 leaves it to the owner's Rank, and the price lists the spell as not priced.",
         "None": "-- None --",
         "ExecutionMode": "Execution Mode",
         "Charges": "Charges (Pool)",
@@ -1598,6 +2611,7 @@
         "Amount": "Amount",
         "MinorInjury": "Minor Injury",
         "MajorInjury": "Major Injury",
+        "WorstInjury": "Worst Injury (a Major, else a Minor)",
         "AllInjuries": "All Injuries",
         "ChooseSpell": "-- Choose Spell --",
         "ChooseBuff": "-- Choose Existing Buff --",
@@ -1700,7 +2714,9 @@
         "Configure": "[CLICK TO CONFIGURE HEALING / CLEANSING]",
         "Heals": "Heals",
         "Bars": "Health Bars restored",
-        "BarsHint": "A number, or a formula such as 1 + con.",
+        "BarsHint": "Whole numbers, dice (1d6), str, dex, con, int, cha (a Stat Mod), rank (the Rank damage die) or full (to the target's maximum, on its own), joined with +. Example: 1d4 + con.",
+        "PerDegree": "Per degree",
+        "PerDegreeHint": "Slots added for each degree of success above a Standard Success.",
         "Who": "Who it heals",
         "Allies": "Allies",
         "Self": "Self Only",
@@ -1717,13 +2733,10 @@
       },
       "RankBreaks": {
         "Title": "What changes at higher Ranks",
+        "DamageMultiplierSource": "Rank {rank} break (x{mult})",
         "Configured": "[RANK BREAKS CONFIGURED]",
         "Configure": "[CLICK TO CONFIGURE MILESTONE BREAKS]",
         "Hint": "Each reached break adds to the ones before it. Write the increment from the previous break, not the new total.",
-        "Parse": "Parse upgrade text into rank breaks",
-        "ParseTitle": "Fill the empty rank-break fields below from the Rank 5/10/15 upgrade text. Review the result, then save.",
-        "Milestone": "Milestone Break",
-        "Rank": "Rank:",
         "DamageDice": "Extra base damage dice",
         "DamageDiceHint": "Added to the Base Damage from this Rank on. Dice of the same size merge (1d8 and 1d8 roll as 2d8).",
         "DamageType": "Damage Type",
@@ -1732,6 +2745,10 @@
         "RankDamageDice": "Extra Rank damage dice",
         "DiceSource": "Rank dice use the Rank of",
         "DiceSourceHint": "The attacking Skill, or this item's own Rank.",
+        "RankDamageTiming": "Rank dice land",
+        "RankDamageTimingHint": "With the hit, or at the end of the round (each damaged target takes them then).",
+        "TimingHit": "With the hit",
+        "TimingRoundEnd": "At the end of the round",
         "Crit": "Critical hit multiplier",
         "CritTitle": "Critical Hit Multiplier (e.g. 2x, 4x, 8x)",
         "CardNote": "Card note (text only)",
@@ -1742,6 +2759,12 @@
         "TempHp": "Health per temporary bar",
         "TempBars": "+ Temp Bars Granted",
         "HealingBars": "+ Healing Bars",
+        "HealFormula": "Heal becomes",
+        "HealFormulaPlaceholder": "same",
+        "HealFormulaHint": "From this Rank the heal formula is this instead of the item's own (dice, a Stat, rank or full); blank keeps the item's formula. The Healing Bars box adds on top.",
+        "RestBenefit": "Rest benefits",
+        "RestBenefitShort": "Short rest",
+        "RestBenefitHint": "After a self heal from this Rank the caster also gets a short rest's benefits (half Mana, the conditions a short rest ends). No time passes.",
         "CleanseDebuff": "Cleanse Debuff",
         "ArmorPiercing": "Armor Piercing",
         "ContestDc": "+ Contest DC Bonus",
@@ -1757,7 +2780,49 @@
         "InterruptDr": "Interrupt DR vs. the Triggering Attack (+N)",
         "InterruptIgnore": "Interrupt ignores debuffs attached to the attack",
         "SkillCheckBonus": "Check bonus (all rolls of this skill, including attacks)",
-        "SpellCheckBonus": "Check bonus (all rolls of this spell, including attacks)"
+        "SpellCheckBonus": "Check bonus (all rolls of this spell, including attacks)",
+        "WeaponDamageType": "-- Weapon damage type --",
+        "WeaponNotesPlaceholder": "e.g. Hits every target in reach, reach doubled...",
+        "WeaponCheckBonus": "Check bonus (all rolls of this weapon)",
+        "NothingSet": "Nothing set yet",
+        "EffectsSet": "Effects set",
+        "RankInput": "Rank",
+        "ShowHide": "Show or hide this break's fields",
+        "Delete": "Delete this break",
+        "DeleteConfirmTitle": "Delete this rank break?",
+        "DeleteConfirm": "This break has effects set. Delete it?",
+        "SixthFloor": "Sixth Floor",
+        "SixthFloorHint": "Comes online on the Sixth Floor.",
+        "AboveTwenty": "Above 20",
+        "AboveTwentyHint": "No Skill reaches this Rank by the book.",
+        "SharedRank": "Shared Rank",
+        "SharedRankHint": "Another break sits at this Rank; both apply.",
+        "NoRank": "No Rank",
+        "NoRankHint": "Never reached until a Rank is set.",
+        "AddRank": "Rank for the new break",
+        "AddButton": "Add",
+        "AddButtonTitle": "Add a break at the Rank typed here",
+        "AddChipTitle": "Add a break at Rank {rank}",
+        "DamageMultiplier": "Total damage multiplier",
+        "DamageMultiplierHint": "Multiplies the item's whole damage from this Rank on. The highest reached one applies; they do not stack."
+      },
+      "CastOptions": {
+        "Title": "Cast options",
+        "Hint": "A choice the caster makes at the cast once this break is reached. Mana blank keeps the spell's own cost.",
+        "Id": "Id",
+        "IdHint": "What a macro names in castOption.",
+        "Label": "Label",
+        "LabelPlaceholder": "composed from the fields",
+        "Mana": "Mana",
+        "ManaHint": "Replaces the spell's Mana cost; blank keeps it.",
+        "Damage": "Damage +/-",
+        "RankDice": "Rank dice",
+        "Instead": "Instead of damage",
+        "Debuffs": "Debuffs",
+        "AddDebuff": "+ Debuff",
+        "RemoveDebuff": "Remove",
+        "Remove": "Remove this option",
+        "Add": "Add a cast option"
       },
       "RankBreakExtras": {
         "BaseDiceMultiplier": "Base Dice Multiplier",
@@ -1824,6 +2889,8 @@
         "Shape": "Shape",
         "Radius": "Base Radius (ft)",
         "Length": "Length (ft)",
+        "LengthFormula": "Rolled length",
+        "LengthFormulaHint": "Dice rolled when the area is placed (for example 2d10+3); it replaces the length above.",
         "Width": "Width (ft)",
         "Splash": "Splash (ft)",
         "Absorb": "Damage type its temporary Health Bars absorb"
@@ -1842,7 +2909,8 @@
       "AbilityTitle": "Aura and area",
       "GearTitle": "Aura",
       "AbilityEmits": "Has an aura or area",
-      "GearEmits": "Has an aura or area",
+      "GearEmits": "Emits an aura",
+      "Radius": "Radius (ft)",
       "AbilityConfigure": "[CLICK TO CONFIGURE AURA OR AREA]",
       "GearConfigure": "[CLICK TO CONFIGURE GEAR AURA]",
       "Hint": "An area around the user or a placed spot that helps allies or harms enemies inside it.",
@@ -1941,7 +3009,9 @@
       "wand": "Wand",
       "scratch": "Lottery ticket",
       "blueprint": "Blueprint",
+      "recipeBook": "Recipe book",
       "box": "Loot box",
+      "trap": "Trap",
       "consumable": "Consumable",
       "potion": "Potion",
       "treasure": "Treasure",
@@ -1991,9 +3061,15 @@
           "AmountMode": "Amount",
           "InjuryMinor": "Minor Injury",
           "InjuryMajor": "Major Injury",
+          "InjuryWorst": "Worst Injury (a Major, else a Minor)",
           "InjuryAll": "All Injuries",
           "ChooseSpell": "Choose a spell",
           "ChooseBuff": "Choose an existing buff",
+          "BuffRank": "At Rank",
+          "BuffRankHint": "The Rank the buff lands at; blank for no Rank. A buff that heals by Rank reads it.",
+          "BuffLasts": "Lasts",
+          "BuffOwnLength": "Buff's own length",
+          "BuffLastsHint": "How long the copy lasts; an amount of 0 keeps the buff's own length.",
           "ChooseDebuff": "Choose an existing debuff",
           "ChooseTable": "Choose a roll table",
           "ChooseType": "Type",
@@ -2011,6 +3087,7 @@
         "Within": "Within (ft)",
         "WithinHintOne": "How far away the creature can be. Blank: this item's own Range.",
         "WithinHintOther": "How far from the caster a recipient can be. Blank: no limit.",
+        "WithinHintReach": "How far from the caster a recipient can be. Blank: the caster only.",
         "FromRank": "From Rank",
         "ToRank": "To Rank",
         "BuffRank": "Buff's Rank",
@@ -2069,6 +3146,11 @@
       "FormsNote": "Row 1 is the change; further rows are alternate forms. The original body needs no row. A form is a race made in the Race Creator.",
       "Race": "Race",
       "RaceChoose": "-- Choose a race --",
+      "AtHealth": "Health %",
+      "AtHealthTip": "When damage takes the carrier to this percent of its Health or less, the GM gets a card offering this form. 0 = never. Nothing changes on its own.",
+      "OnEnter": "On entering",
+      "OnEnterTip": "Debuffs (names or identifiers, comma separated) landed on the carrier each time it changes into this form, each with its own duration.",
+      "OnEnterPlaceholder": "e.g. a short Evade penalty",
       "FormLabel": "Label",
       "FormLabelPlaceholder": "The race's name",
       "TokenImage": "Token image",
@@ -2111,16 +3193,78 @@
       "NotInForceBadge": "[NOT IN FORCE]",
       "NotInForceTooltip": "Not in force while changed; it returns when the change ends."
     },
+    "Hide": {
+      "Hide": "Hide from players",
+      "Show": "Show to players",
+      "Dialog": {
+        "Difficulty": "Difficulty",
+        "DifficultyHint": "Blank: 10 + 2 × the Floor.",
+        "Skill": "Revealed by",
+        "Submit": "Hide"
+      }
+    },
     "Debuff": {
+      "Masked": {
+        "Name": "Unknown debuff",
+        "Description": "An effect you cannot identify is on you.",
+        "Badge": "[UNKNOWN]",
+        "BadgeTooltip": "An effect you cannot identify is on you.",
+        "Faded": "An unknown debuff has faded.",
+        "HiddenBadge": "[HIDDEN]",
+        "HiddenBadgeTooltip": "Hidden from players: they see an unknown debuff.",
+        "Dialog": {
+          "Title": "Hide a debuff from players",
+          "Intro": "{name} keeps working. Players see an unknown debuff until a healer works out what it is."
+        },
+        "RuleBreak": {
+          "Title": "Unknown debuff",
+          "Pause": "This is an unknown debuff your GM placed. Pause it anyway as a Rule Break?",
+          "Remove": "This is an unknown debuff your GM placed. Remove it anyway as a Rule Break?",
+          "Reason": "A player changed a debuff the GM hid.",
+          "Removed": "{user} removed a debuff you hid from {actor}: {debuff} (Rule Break)."
+        },
+        "Refused": "A changed body is visible to everyone, so this debuff cannot be hidden."
+      },
+      "Diagnose": {
+        "AskLabel": "Ask for a diagnosis",
+        "Ask": "{name} feels strange. A healer can try to work out why.",
+        "Button": "Diagnose ({skill})",
+        "Worked": "{healer} works out what is wrong with {bearer}: {debuff}.",
+        "Failed": "{healer} can't tell what is wrong.",
+        "GMTry": "{healer} tried to diagnose {debuff} on {bearer}: {outcome}.",
+        "GMRuleBreak": "{healer} went ahead as a Rule Break (an earlier try since {bearer} last rested, or no such Skill).",
+        "NoHealer": "Select a token, or give your user a character, to diagnose with.",
+        "NoSkillAtAll": "{healer} has no {skill} to roll.",
+        "NoSkill": "{healer} has no {skill}. Roll it untrained anyway as a Rule Break?",
+        "TriedAlready": "{healer} has already tried to work this out since {bearer} last rested. Try again anyway as a Rule Break?",
+        "RuleBreakTitle": "Diagnose a debuff",
+        "Gone": "Nothing is left to diagnose."
+      },
       "Paused": "Paused",
       "PausedTooltip": "A paused debuff does nothing until it is switched back on.",
       "Secret": "Secret (ask the GM to hold it when it lands)",
       "SecretTooltip": "When it lands, the GM is asked whether to hold it out of the player's sight.",
+      "LightGate": {
+        "Label": "Only while in",
+        "Anywhere": "Anywhere",
+        "Hint": "The debuff works only while the bearer stands in this light (the GM's light mark on the token, else the map's lighting). Outside it, the GM's client pauses it, and it resumes when the light returns. When the light cannot be read, its state stays as it was.",
+        "Skipped": "{name}: not in {need}",
+        "Needs": {
+          "bright": "bright light",
+          "lit": "bright or dim light",
+          "dark": "darkness"
+        },
+        "Badge": "[{need}]",
+        "BadgeTooltip": "Works only while the bearer is in {need}.",
+        "PausedBy": "Paused: not in {need}"
+      },
       "Sheet": {
         "Severity": "How bad",
         "SeverityHint": "Minor or Major: shown on the crawler sheet and in the summary. An injury's severity is its injury.* tag, not this.",
         "DamagePerRound": "Damage each round",
         "DamagePerRoundHint": "Dealt to the bearer at the end of each combat round.",
+        "RoundDamageBonus": "+ Round",
+        "RoundDamageBonusHint": "Added to the damage each round (a poison's bonus level).",
         "DamageType": "Damage type",
         "DamageTypeNone": "None",
         "DurationText": "Duration (text)",
@@ -2137,17 +3281,44 @@
         "Buffs": "Buffs it switches off",
         "Skills": "Skills it makes unusable",
         "Hint": "While this debuff is in force, buffs and skills matching these tags are switched off. An empty query suppresses nothing."
+      },
+      "Escape": {
+        "Title": "Escape",
+        "Mode": "How the bearer gets out",
+        "ModeHint": "A check: the debuff row gets a button that rolls it and ends the debuff on a Success. The Step: the button ends it with the 10 ft Step (a bearer who cannot take the Step asks a Rule Break).",
+        "Difficulty": "Check Difficulty",
+        "DifficultyHint": "The book's number the check is rolled against: a Stat Check, Unopposed, or Opposed to the holder's Stat Mod.",
+        "OpposedStat": "Holder's Stat",
+        "UnopposedWhenFree": "Unopposed when nobody holds",
+        "UnopposedWhenFreeHint": "With an Opposed Difficulty, the bearer may name that nobody is physically holding them; the Difficulty is then Unopposed.",
+        "Skill": "Skill Check offered"
+      },
+      "CuredBy": {
+        "Label": "Ends when a debuff on its carrier has these tags",
+        "Hint": "This debuff ends when a debuff matching this query is in force on the same carrier, whichever landed first. An empty query is never cured this way."
       }
     },
     "RaceCreatorForm": {
       "Label": "Transformation form",
       "Hint": "Race pickers leave this race out; an affliction names it. It can still be applied by hand."
     },
+    "CuredBy": {
+      "Ended": "{cause} ends {affliction} on {actor}.",
+      "HeldEnded": "{affliction} (held) ended on {actor}: {cause} landed."
+    },
+    "UsableWhile": {
+      "Label": "Usable while its bearer has these tags",
+      "Hint": "This works only while its bearer carries tags matching this query (for example, a bite that works only in a shark form). Outside it, using it asks for a Rule Break. An empty query never locks it."
+    },
     "TransformCard": {
       "Landed": "{affliction} landed on {actor}.",
       "Death": "{actor} is at 0 Health with {affliction} pending.",
+      "Health": "{actor} is at {percent}% Health or less: change into {form}?",
+      "NewForm": "a new form",
+      "ChangeForm": "Change {actor} into {form}",
       "Change": "Change {actor} now",
-      "NoRace": "Only crawlers change race; the added effects still apply.",
+      "NoRace": "Only a body changes race; the added effects still apply.",
+      "TokenLeftAsSet": "Token size left as set.",
       "Held": "{actor} is held by {affliction}: its cure window is closed.",
       "Revert": "Revert as a Rule Break",
       "HiddenEffect": "A hidden effect",
@@ -2157,6 +3328,8 @@
       "RefusePolicy": "This world does not allow Rule Breaks.",
       "Secret": "{affliction} landed on {actor}. It is held secret.",
       "Reveal": "Reveal to the player",
+      "LandUnknown": "Land unknown",
+      "LandUnknownTip": "It lands and works; the players see an unknown debuff.",
       "Keep": "Keep secret",
       "SecretKept": "{affliction} stays secret on {actor}. Reveal it from the Session Manager Secrets tab.",
       "SecretGone": "That secret is no longer held.",
@@ -2173,6 +3346,26 @@
       "LeftOffFit": "does not fit",
       "LeftOffBroken": "broken",
       "LeftOffRuleBreak": "needs a Rule Break"
+    },
+    "TransformQuick": {
+      "Title": "Transform...",
+      "Button": "Transform...",
+      "ButtonTip": "Change crawlers into a form race now: it lands a one-off affliction and changes each one.",
+      "Targets": "Targets",
+      "NoTargets": "Select tokens on the canvas, or add a crawler a player owns.",
+      "Race": "Form race",
+      "RaceBlank": "Choose a race...",
+      "Curable": "Cure window after the change",
+      "Secret": "Secret",
+      "SecretHint": "Held in the Secrets tab; the crawler is not changed until you fire it there.",
+      "Apply": "Transform",
+      "Cancel": "Cancel",
+      "Done": "Changed {changed}; held {held} secret."
+    },
+    "EffectsPanel": {
+      "DismissAura": "Dismiss aura",
+      "EndBuff": "End buff",
+      "RemoveDebuff": "Remove debuff"
     },
     "Activation": {
       "Used": "{actor} uses {buff} {window}.",
@@ -2212,10 +3405,30 @@
       }
     },
     "Buff": {
+      "Kept": {
+        "Heading": "Kept by Skills",
+        "Chip": "{buff} (Rank {rank})",
+        "Tooltip": "{skill} keeps {buff} applied at Rank {rank} for as long as it is held. Only the buff's heal and its debuff timers are in force."
+      },
       "Sheet": {
         "AuraNote": "Buffs cannot emit an aura. Make the aura a spell or skill and list this buff in its area's Granted Buffs.",
         "HealingPerRound": "Healing each round",
         "HealingPerRoundHint": "Restored to the bearer at the end of each combat round.",
+        "ManaPerRound": "Mana each round",
+        "ManaPerRoundHint": "Mana restored to the bearer each combat round (a number or a dice formula), and every 10 seconds of the clock outside combat. Written in Mana, not in Bars.",
+        "HealingEvery": "Heals every N rounds",
+        "HealingEveryHint": "1 heals every round. 2 heals every other round (every 20 seconds on the world clock outside combat). Needs the Endless Heal test flag.",
+        "HealingFastAtStat": "Every round while Rank is at least",
+        "HealingFastAtStatHint": "While this buff's Rank is at least the bearer's score in the chosen Stat, it heals every round whatever the number above says.",
+        "HealingFastNever": "Never",
+        "DebuffTimers": "Ends debuffs after a time",
+        "DebuffTimersHint": "While this buff is in force, a debuff its tags match ends this long after it landed, on the world clock (a combat round is 10 seconds). Where several rows match, the shortest wins. A row counts once this buff's Rank is at least its From Rank. Needs the Endless Heal test flag.",
+        "DebuffTimerTags": "Debuffs tagged",
+        "DebuffTimerValue": "After",
+        "DebuffTimerUnit": "Unit",
+        "DebuffTimerFromRank": "From Rank",
+        "DebuffTimerAdd": "Add a timer",
+        "DebuffTimerRemove": "Remove this timer",
         "DamageType": "Damage type it is about",
         "DamageTypeAny": "Any",
         "DamageTypeHint": "For a buff whose rows name a damage type; blank for any.",
@@ -2575,7 +3788,19 @@
         "StudioTableType": "Which crafting table it serves",
         "StudioHint": "A studio serves one kind of table and takes no table space.",
         "StudioRows": "Its crafting and check rows apply to a craft that uses a table of this type."
+      },
+      "Storefront": {
+        "Title": "Storefront (house rule)",
+        "Badge": "[STOREFRONT]",
+        "Enabled": "Open for business",
+        "Buys": "Also buys from other crawlers",
+        "Haggling": "Accepts haggling",
+        "Hint": "Items are marked for sale on the space's Shop tab. A blank price sells at the item's worth at the sell rate."
       }
+    },
+    "Damage": {
+      "ImmuneRider": "Immune ({type}): {debuff} not applied",
+      "ImmuneRiderAll": "Immune: {debuff} not applied"
     },
     "Dying": {
       "Badge": "[DYING]",
@@ -2806,9 +4031,16 @@
         "IgnoresDr": "Ignores DR",
         "CritFromRank": "Critical Hit: {n}x base dice from Rank {rank}",
         "Heal": "Heals {bars} ({targets})",
+        "HealFull": "Heals to full ({targets})",
+        "HealRestShort": "Also gets a short rest's benefits",
+        "HealFullOverTime": "Heals to full each round for {rounds} rounds ({targets})",
+        "HealRange": "Heals {bars}: {min} to {max} slots ({targets})",
+        "HealRangeOverTime": "Heals {bars} each round for {rounds} rounds: {min} to {max} slots ({targets})",
+        "HealUnreadable": "Heal formula \"{formula}\" could not be read, so it heals nothing",
         "HealOverTime": "Heals {bars} each round for {rounds} rounds ({targets})",
         "Cleanse": "Cleanses {list}",
         "Delivery": "Delivery: {label}",
+        "AuraRadius": "Aura: {feet} ft",
         "AreaAffects": "Affects {filter}",
         "AreaPeriodic": "Each round: {formula} damage",
         "AreaPeriodicTyped": "Each round: {formula} {type} damage",
@@ -2821,7 +4053,7 @@
         "AreaImmune": "Grants immunity to {list}",
         "AreaAbsorb": "Absorbs {element}",
         "AreaEvade": "{n} to Evade",
-        "AreaAttack": "{n} to attacks",
+        "AreaAttack": "{n} to attacks for allies inside",
         "AreaDamageBonus": "{n} damage",
         "Lifesteal": "Heals the attacker {heal} after the hit takes {min}+ slot(s)",
         "DispelAll": "Dispels the target's Buffs until combat ends",
@@ -2830,6 +4062,7 @@
         "FumbleDebuff": "On a fumble: {debuff}",
         "OptionalEffects": "Damage effects: {list}",
         "AppliedBuff": "Gives {buff} to {target}",
+        "KeepsBuffs": "Keeps applied at this Skill's Rank while held: {list}",
         "AppliedBuffWithin": "Gives {buff} to {target} within {feet} ft",
         "AppliedBuffFrom": "From Rank {rank}: {text}",
         "AppliedBuffUpTo": "Up to Rank {rank}: {text}",
@@ -2863,6 +4096,9 @@
         "AtRank": "At Rank {rank}: {text}",
         "AtRankBand": "At Rank {rank}: {text}",
         "FromRank": "From Rank {rank}: {text}",
+        "AtRankHeld": "At Rank {rank} (from the Sixth Floor): {text}",
+        "TierTotalDamage": "×{n} total damage",
+        "TierDurationBonus": "+{text} Duration",
         "TierCrit": "Critical Hit: {n}x base dice",
         "TierBaseDice": "Base dice {mod}",
         "TierDamageType": "{type} damage",
@@ -2899,6 +4135,8 @@
         "IgnoreDR": "Ignores DR",
         "AsTriggerFromRank": "{text}, from Rank {rank}",
         "PersistentBuffs": "While equipped, grants: {list}",
+        "OutcomeBuffRank": "{text} at Rank {rank}",
+        "OutcomeBuffLasts": "{text} for {duration}",
         "PersistentDebuffs": "While equipped, inflicts: {list}",
         "Heal": "Heals {bars} each round",
         "Cleanse": "Cleanses: {list}",
@@ -2929,15 +4167,18 @@
         "OutcomeHot": "Heals {bars} each round for {rounds} rounds",
         "OutcomeRestoreAll": "Restores all {resource}",
         "OutcomeRestore": "Restores {amount} {resource}",
+        "OutcomeRestoreOverRounds": "Restores {amount} {resource} each round for {rounds} rounds",
         "OutcomeRecharge": "Recharges one of your items by {amount} charges",
         "OutcomeRechargeOne": "Recharges one of your items by 1 charge",
         "OutcomeRechargeFull": "Recharges one of your items fully",
+        "OutcomeCoatWeapon": "Coats a Piercing or Slashing weapon for a day: AS {name} +{bonus}",
         "OutcomeRechargeQuery": "{effect} (matching: {query})",
         "OutcomeBuff": "Grants {name}",
         "OutcomeDebuff": "Inflicts {name}",
         "OutcomeCureAll": "Cures all debuffs",
         "OutcomeCure": "Cures {name}",
         "OutcomeMend": "Mends a {severity} injury",
+        "OutcomeMendWorst": "Mends the worst Injury (a Major, else a Minor)",
         "OutcomeSkillRank": "+{n} Rank in {name}",
         "OutcomeStat": "Permanently {value} {stat}",
         "OutcomeLearn": "Teaches {name} at Rank {rank}",
@@ -2945,7 +4186,10 @@
         "OutcomeDamage": "Deals {damage} {type} damage",
         "OutcomeDamageNoRoll": "Rolls no damage: enter dice as NdM",
         "OutcomeTable": "Rolls on {name}",
-        "OutcomeTableUnnamed": "Rolls on a table"
+        "OutcomeTableUnnamed": "Rolls on a table",
+        "Container": "Container: {kind}",
+        "Holds": "Holds {count} items",
+        "HoldsOne": "Holds 1 item"
       },
       "Crafting": {
         "Enchantment": "Enchantment: {label} ({category}, bonus level {level}){extra}",
@@ -2965,8 +4209,17 @@
         "BlueprintSkills": "Skills: {query}",
         "BlueprintTables": "Tables: {query}",
         "BlueprintMaterials": "Materials: {list}",
+        "BookDiscipline": "Recipe book: {discipline}",
+        "BookMixed": "mixed disciplines",
+        "BookRecipes": "{n} recipes: {names}",
+        "BookRecipe": "1 recipe: {names}",
+        "BookEmpty": "No recipes yet",
         "BlueprintMaterial": "{n} x {name}",
-        "BlueprintStep": "Enchantment step: {label} ({category}, bonus level {level})",
+        "BlueprintStep": "Enchantment step: {label} ({category}, bonus level {level}){needs}",
+        "BlueprintSkillRank": "Needs Skill Rank {rank}+",
+        "BlueprintTableTier": "Needs a tier {tier}+ table",
+        "BlueprintStepRank": ", Skill Rank {rank}+",
+        "BlueprintStepTier": ", tier {tier}+ table",
         "QueryAny": "any of {tags}",
         "QueryNone": "not {tags}",
         "OutcomeEnchant": "Enchants an equipped item: {list}",
@@ -2987,7 +4240,13 @@
       },
       "Effects": {
         "HealPerRound": "Heals {amount} HP each round",
+        "ManaPerRound": "Restores {amount} Mana each round",
+        "HealCadenceEvery": "Heals once every {every} rounds",
+        "HealCadenceFast": "Heals every round while its Rank is at least {stat}",
+        "DebuffTimer": "From Rank {rank}: debuffs tagged {tags} end {after} after they land",
+        "DebuffTimerAlways": "Debuffs tagged {tags} end {after} after they land",
         "Ammunition": "Takes ammunition: {tags}, {n} per Attack",
+        "AmmunitionMagazine": "Reload after every {n} shots",
         "DamageType": "Damage type: {type}",
         "DamagePerRound": "{amount} damage each round",
         "DamagePerRoundTyped": "{amount} {type} damage each round",
@@ -3015,9 +4274,16 @@
         "Secret": "Asks the GM to hide it from players when it lands",
         "Paused": "Paused",
         "Suppresses": "Suppresses {parts}",
+        "UsableWhile": "Only while: {query}",
         "SuppressesBuffs": "buffs: {tags}",
         "SuppressesSkills": "skills: {tags}",
         "EndsWithCombat": "Ends when combat ends",
+        "EndsOnSlotsLost": "Ends when one hit costs {count} or more Health Bar slots",
+        "EscapeStep": "Escape: the bearer takes the 10 ft Step",
+        "EscapeStat": "{stat} Stat Check",
+        "EscapeSkill": "Skill Check ({tags})",
+        "EscapeCheck": "Escape: {checks}, {difficulty}",
+        "EscapeDifficulty": { "stat": "Difficulty 10 + Floor", "unopposed": "Unopposed Difficulty", "opposed": "Difficulty 10 + the holder's Stat Mod + Floor" },
         "InterruptTouch": "Interrupt at touch range of the {origin}",
         "InterruptRange": "Interrupt within {feet} ft of the {origin}",
         "InterruptUnlimited": "Interrupt at any range from the {origin}",
@@ -3060,6 +4326,9 @@
         "CraftingUpgrade": "next tier costs {cost} gold",
         "Studio": "Studio for {type}",
         "StudioAny": "Studio",
+        "Storefront": "Storefront: sells at {sell}%{buys}{haggling} (house rule)",
+        "StorefrontBuys": ", buys at {buy}%",
+        "StorefrontNoHaggling": ", no haggling",
         "DeityRivals": "Rivals: {names}",
         "DeitySignature": "Signature: {parts}",
         "DeitySignatureEffects": "Signature gifts: {names}",
@@ -3119,6 +4388,12 @@
       "RankBonusFloor": "{text}, never below {floor}",
       "RankBonusOwned": "{text}, only if owned",
       "RankCap": "Rank cap {value}: {target}",
+      "SkillUse": "Use {name} at {rank}{stat}",
+      "SkillUseLimited": "{limit}: use {name} at {rank}{stat}",
+      "SkillUseRankFloor": "Rank = Floor Number",
+      "SkillUseRank": "Rank {rank}",
+      "SkillUseNoStat": ", no Stat Mod",
+      "SkillUseStat": ", {stat} Stat Mod",
       "RankRaise": "{target}: Rank {floor}, or {value} if already at {floor} or higher",
       "RankRaiseFromCarrier": "{target}: this item's Rank, or {value} if already at or above it (only a holder who has it)",
       "RankRaiseGiveFromCarrier": "{target}: this item's Rank (a holder with none gains it), or {value} if already at or above it",
@@ -3151,6 +4426,8 @@
       "StatSubstitution": "Use {to} instead of {from} for {scope}",
       "Popularity": "{value} Popularity on {event}",
       "AiFavor": "AI Favor {value}",
+      "ReactionBearer": "Holder: {text}",
+      "ReactionOthers": "Others: {text}",
       "PopularityEventCrit": "a Critical Hit",
       "PopularityEventCritFail": "a Critical Fail",
       "PopularityEventKill": "a kill",
@@ -3161,7 +4438,9 @@
       "MinRank": "if Rank ≥ {value}",
       "UsesPerFloor": "once per floor",
       "Limits": "{text} ({limits})",
-      "Condition": "{text} (when {tags})"
+      "Condition": "{text} (when {tags})",
+      "TargetIs": "the target is {kinds}",
+      "TargetIsNot": "the target is not {kinds}"
     },
     "Advancement": {
       "FloorRowTitle": "Once Per Floor",
@@ -3310,6 +4589,31 @@
       "RuleBreakTitle": "Popularity Limit",
       "RuleBreakMessage": "{label} already gave Popularity this {scope}. Award it again as a Rule Break?"
     },
+    "Notoriety": {
+      "Label": "Notoriety:",
+      "Tooltip": "Notoriety (house rule), set by the GM. It has no automatic effect; a row can require a minimum."
+    },
+    "Reactions": {
+      "Title": "Reactions",
+      "Price": "{percent}% off",
+      "NotorietyBadge": "N {value}",
+      "NotorietyTip": "Notoriety {value}",
+      "From": "From {source}",
+      "DiscountFrom": "From reactions: {labels}",
+      "Targeting": {
+        "enraged": "Enraged",
+        "dissuaded": "Dissuaded"
+      },
+      "Check": {
+        "advantage": "Advantage on social checks",
+        "disadvantage": "Disadvantage on social checks",
+        "Line": "{observer}: {label}",
+        "LineAdvantage": "{label} (Advantage)",
+        "LineDisadvantage": "{label} (Disadvantage)",
+        "IgnoreTitle": "Ignore a reaction",
+        "IgnoreConfirm": "Ignore the Disadvantage from {labels}? This is a Rule Break."
+      }
+    },
     "TopTen": {
       "Label": "Top Ten:",
       "Place": {
@@ -3451,6 +4755,10 @@
       "AlreadyTitle": "Already Found",
       "AlreadyMessage": "{name} already found this session's box. Grant another as a Rule Break?",
       "AlreadyReason": "{name} found a map box twice in one grinding session."
+    },
+    "SplashAdvantage": {
+      "Reason": "In the Splash ({label})",
+      "NotMeasured": "Splash not measured: no area placed for this attack"
     },
     "EvadeAftermath": {
       "ReasonNatural20": "Evade Natural 20 against this mob",
@@ -3654,6 +4962,12 @@
           "Choose": "Add a registered tag...",
           "Placeholder": "Custom tag id",
           "Add": "Add Tag"
+        },
+        "Nature": {
+          "Label": "Nature",
+          "Hint": "Afflictions this mob is made with. Each is embedded waiting to change, so the GM decides when it does.",
+          "Empty": "No nature. Pick an affliction to give this mob one.",
+          "Choose": "Add an affliction..."
         }
       },
       "Stats": {
@@ -3719,6 +5033,17 @@
         "CooldownUnit": "Cooldown unit",
         "AreaShape": "Area shape",
         "NoShape": "None (single target)",
+        "LockLabel": "Usable while it has these tags",
+        "LockHint": "This attack works only while the mob carries tags matching these lists (for example, a bite that works only in a shark form). Outside it, using it asks for a Rule Break.",
+        "LockEmpty": "No restriction. Pick a tag below, or type one.",
+        "LockChoose": "+ Add tag...",
+        "LockPlaceholder": "Or a tag id, e.g. creature.shark",
+        "LockGroupAll": "Has all of",
+        "LockGroupAny": "Has any of",
+        "LockGroupNone": "Has none of",
+        "LockButtonAll": "All",
+        "LockButtonAny": "Any",
+        "LockButtonNone": "None",
         "Radius": "Radius (ft)",
         "Length": "Length (ft)",
         "Width": "Width (ft)",
@@ -3810,10 +5135,26 @@
         "Spells": "Spells",
         "Skills": "Skills",
         "Quick": "Quick defenses",
-        "QuickHint": "A resistance, an immunity or a damage multiplier against one damage type. For anything else, pick or make an ability.",
+        "QuickHint": "A resistance, an immunity or a damage multiplier against one damage type, or a reaction (how this mob regards a party that matches a condition). For anything else, pick or make an ability.",
         "AddMultiplier": "Add damage multiplier",
         "AddResistance": "Add resistance",
         "AddImmunity": "Add immunity",
+        "AddReaction": "Add reaction",
+        "ReactionKind": "Reaction",
+        "ReactionValue": "Value",
+        "ReactionNotoriety": "Minimum Notoriety",
+        "ReactionLabel": "Label",
+        "ReactionWhen": "When the other party has these tags",
+        "ReactionWhenHint": "The tags the crawler or NPC it reacts to must match (for example, a mark such as subject.mark.player_killer). Leave empty to react to anyone.",
+        "ReactionWhenEmpty": "Anyone. Pick a tag below, or type one.",
+        "ReactionChoose": "+ Add tag...",
+        "ReactionPlaceholder": "Or a tag id, e.g. subject.mark.hero",
+        "ReactionGroupAll": "Has all of",
+        "ReactionGroupAny": "Has any of",
+        "ReactionGroupNone": "Has none of",
+        "ReactionButtonAll": "All",
+        "ReactionButtonAny": "Any",
+        "ReactionButtonNone": "None",
         "TraitName": "Name",
         "TraitDamageType": "Damage type",
         "TraitMultiplier": "Multiplier",
@@ -3975,6 +5316,7 @@
     "AddRankBonus": "Add Rank Bonus",
     "RankBonusCost": "What this bonus costs",
     "EarnsExtra": "Earns +{count} Extra BP",
+    "EarnsExtraPooled": "Pooled with other named Skills: 1 Extra BP per 2 points",
       "Unfilled": "Choose a value, or this perk adds no row (fix it on the sheet later)",
       "Param": {
         "creatureTag": "Creature type",
@@ -3992,6 +5334,7 @@
         "to": "With stat",
         "skill": "Skill",
         "damageType": "Damage type",
+        "tradeKind": "Kind of perk",
         "label": "Label"
       },
       "DetrimentCap": "+{extra} ({earned} earned, at most {cap})",
@@ -4003,7 +5346,8 @@
       "CapBreakApply": "Apply",
       "CapBreakOverBudget": "Points spent ({spent}) exceed the effective budget ({budget}).",
       "CapBreakDetriments": "Detriments earn at most {cap} extra BP; this build's {earned} count as {cap}.",
-      "CapBreakPassive": "Passive Skill and Spell ranks ({ranks}) exceed the Class limit of {cap}."
+      "CapBreakPassive": "Passive Skill and Spell ranks ({ranks}) exceed the Class limit of {cap}.",
+      "CapBreakDr": "DR Buffs ({dr}) exceed the limit of +{cap}."
     },
     "AuraPulse": {
       "Title": "Aura Pulses: Round {round}",
@@ -4020,6 +5364,7 @@
       "Condition": "+{condition}",
       "Ended": "{zone} fades",
       "Placed": "Area placed: {name}",
+      "LineLengthRolled": "Line length {formula}: rolled {feet} ft.",
       "PlacedRounds": "Lasts {rounds} round(s); it pulses at each Clean Up.",
       "PlacedUntilDismissed": "Lasts until dismissed; it pulses at each Clean Up.",
       "PlacedMarker": "Marks the area; it clears at the end of the round.",
@@ -4033,7 +5378,52 @@
       "PushNoTarget": "Push the target {feet} ft away from {source}",
       "PullNoTarget": "Pull the target {feet} ft toward {source}",
       "SlideNoTarget": "Slide the target up to {feet} ft",
-      "Immovable": "(cannot be forcibly moved, core p. 95)"
+      "Immovable": "(cannot be forcibly moved, core p. 95)",
+      "Move": "Move",
+      "MoveTip": "Move {target} along the line: no movement is spent, and walls stop it.",
+      "ActionLabel": "Forced movement",
+      "StoppedShort": "Stopped after {feet} ft.",
+      "NoAction": "Forced movement needs the system's movement action, and another module replaced it.",
+      "TipImmovable": "Cannot be forcibly moved (core p. 95): moving it is a Rule Break.",
+      "TipResist": "Reduced by {feet} ft: {labels}.",
+      "TipGate": "A held or shorter Evade asks for a Rule Break ({gate}).",
+      "ResistNote": "({base}, less {resist}: {labels})",
+      "ResistZero": "({base}, less {resist}: {labels}): no movement",
+      "GateMajor": "on an Evade Major Fail or worse",
+      "GateCritical": "on a Natural 1 (Evade)",
+      "Off": "Forced movement is off in this world.",
+      "NoToken": "{target} has no token here to move.",
+      "NoDirection": "No direction: drag {target}, or use a slide.",
+      "NoDistance": "{target} is not moved: the reduction takes all of the distance.",
+      "OpenScene": "Open the scene with {target} to slide it.",
+      "SlideOwner": "Only the GM or {source}'s owner picks where {target} slides.",
+      "NoRoom": "No room before the wall: drag {target}.",
+      "WallTitle": "A wall in the way",
+      "WallMessage": "A wall stops {target} after {feet} ft.",
+      "WallStop": "Stop at the wall",
+      "WallThrough": "Through the wall",
+      "WallCancel": "Cancel",
+      "ThroughWall": "through a wall",
+      "WallsNotTested": "Walls not tested.",
+      "WallsByPlayer": "Walls tested by the player.",
+      "CouldNotMove": "{target} could not be moved.",
+      "AlreadyTitle": "Move again?",
+      "AlreadyMessage": "Already moved {feet} ft. Move again?",
+      "ConfirmTitle": "Forced movement: Rule Break",
+      "ConfirmMessage": "Move {target} {feet} ft as a Rule Break?",
+      "Refused": "Rule Breaks are refused in this world: {target} was not moved.",
+      "Changed": "The situation changed: press Move again.",
+      "BlockEvaded": "{target} evaded the attack.",
+      "BlockGate": "{target}'s Evade was {have}; this move needs {need}.",
+      "BlockGateNone": "This move needs {need}; {target}'s Evade did not fail.",
+      "BlockImmovable": "{target} cannot be forcibly moved (core p. 95).",
+      "DegreeFail": "a Fail",
+      "DegreeMajor": "a Major Fail",
+      "DegreeCritical": "a Natural 1",
+      "NeedFail": "a Fail or worse",
+      "NeedMajor": "a Major Fail or worse",
+      "NeedCritical": "a Natural 1",
+      "Moved": "Moved {feet} ft"
     },
     "CombatStrip": {
       "Title": "Damage Effects",
@@ -4095,12 +5485,27 @@
         "Question": "Play to the Cameras again this session anyway as a Rule Break?"
       }
     },
+    "CastOption": {
+      "Title": "Cast {spell}",
+      "Standard": "Standard cast",
+      "Mana": "{n} Mana",
+      "Damage": "{n} Damage",
+      "RankDie": "+1 Rank Die",
+      "RankDice": "+{n} Rank Dice",
+      "Instead": "{list} instead of damage",
+      "Line": "Cast option: {label}",
+      "NeedsRank": "{label} needs Rank {rank} ({spell} is Rank {current}). Cast anyway as a Rule Break?",
+      "RoundEnd": "At the end of the round: {n} {type}",
+      "RoundEndNow": "At the end of the round: {n} {type} (no round running: dealt now)",
+      "RoundEndCard": "{source}: {n} {type} (round end)"
+    },
     "AiFavor": {
       "BarTitle": "No AI Favor Today",
       "BarMessage": "{name} gets no AI Favor today ({left} left). Award anyway as a Rule Break?"
     },
     "Award": {
       "BoxName": "{tier} Loot Box",
+      "KindBoxName": "{tier} {kind} Box",
       "RepeatTitle": "Already Awarded",
       "RepeatMessage": "{actor} already received {name}. Award it again as a Rule Break?",
       "TemplateMissing": "The box template \"{name}\" was not found or is not a loot box, so a generic {tier} Loot Box was made.",
@@ -4143,6 +5548,8 @@
       "UnknownKind": "A prize of an unknown kind (\"{kind}\") was skipped.",
       "KindFailed": "A \"{kind}\" prize failed: {error}",
       "EmptyReveal": "This box is empty. The GM has been notified.",
+      "PartyCounted": "Counted as a party of {size}",
+      "PartyAlone": "{name} is not tracked in the active session: counted as a party of 1",
       "EmptyWarn": "{box} on {actor} has nothing to give, so it was not opened. Fill it on its sheet.",
       "KeptWarn": "{box} on {actor} is kept sealed until it is filled, so it was not opened.",
       "CardTitle": "Loot Boxes Opened",
@@ -4193,6 +5600,9 @@
       },
       "Title": "Loot Box",
       "Tier": "Box tier",
+      "BoxKind": "Box kind",
+      "Generator": "Item generator (blank: the tier's own)",
+      "TableFormula": "Table formula (blank: the table's own)",
       "Sealed": "Sealed: the contents are revealed on opening.",
       "Contents": "Contents",
       "Drop": "Drop items, spells or roll tables here to fill the box.",
@@ -4236,6 +5646,9 @@
       },
       "TableAsHint": "What each rolled row becomes: its printed words and documents, a skill potion of a custom Skill named for the entry, or a placeholder item named for the entry.",
       "TimesPlaceholder": "Times",
+      "PartyFrom": "Party from",
+      "PartyTo": "to",
+      "PartyHint": "The row counts only for a party of at least / at most this many tracked crawlers in the active session. Blank or 0 = no bound.",
       "TimesHint": "How many times to roll the table: a number or a dice formula such as 1d2. Blank rolls the quantity.",
       "ChooseNowTypeLabel": "Or type a name",
       "ChooseNowTableEntry": "Table entry",
@@ -4265,6 +5678,15 @@
       "StripTitle": "Loot Boxes",
       "BoxQuantity": "× {count}"
     },
+    "InventoryTabs": {
+      "All": "All",
+      "History": "History",
+      "Empty": "No history yet: items are recorded from this release on.",
+      "Item": "Item",
+      "Uses": "Uses",
+      "LastUse": "Last use",
+      "FormerOwners": "Former owners (newest first)"
+    },
     "LootBoxHeld": {
       "NotCrawler": "Only crawlers hold loot boxes, so {name} was given no box.",
       "TemplateUse": "Loot boxes open from a crawler's Loot Boxes strip. This item is a box template.",
@@ -4291,6 +5713,9 @@
       "WaitsHint": "The box is not opened to the tier's default contents. It waits for the GM to fill it, and a player who opens it early spends nothing.",
       "Quantity": "Quantity",
       "Tier": "Tier",
+      "Kind": "Kind",
+      "KindHint": "What sort of box this is beside its tier. A world adds a kind in the Tag Manager (namespace Loot Box Kind). Boxes of different kinds never stack.",
+      "KindNone": "No kind",
       "Template": "Template box",
       "NoTemplate": "Generic box",
       "DropTemplate": "Drop a loot box here to use it as the template.",
@@ -4340,6 +5765,20 @@
         "Badge": "IMPROVISED"
       }
     },
+    "AreaTargeting": {
+      "SettingName": "Area Attack targeting",
+      "SettingHint": "One roll against a chosen foe (book, core p. 83): on a hit, everyone in the area takes the full damage. Each creature's own Evade (house rule): the one roll is compared with every creature in the area. Spells marked 'Judged Against Each Creature' (Web) always use the second.",
+      "Modes": {
+        "book": "One roll against a chosen foe (book)",
+        "each": "Each creature's own Evade (house rule)"
+      },
+      "FoeSelect": {
+        "Label": "Target of the Attack",
+        "Hint": "Area Attack: the roll is made against this target; on a hit everyone in the area takes the damage (core p. 83)."
+      },
+      "RowLine": "Area Attack: judged on {foe}'s roll",
+      "FoeLine": "Target of the Area Attack"
+    },
     "AttackOptions": {
       "Title": "{name}: Attack Options",
       "RollAttack": "Roll Attack",
@@ -4360,6 +5799,7 @@
       "AiFavor": "AI Favor rating {n}",
       "Rank": "R{n}",
       "RuleBreak": "Rule Break",
+      "Overruled": "Overruled: {labels} (set by the GM)",
       "Untrained": "Untrained",
       "AddAnother": "Add another (Rule Break)",
       "VariantNormal": "Normal",
@@ -4393,6 +5833,11 @@
       "ButtonHit": "Hit",
       "ButtonEvade": "Evade",
       "ButtonSlot": "Slot loss",
+      "GroupCrit": "On a Critical Hit",
+      "GroupLethal": "On killing the target",
+      "ButtonCrit": "Crit",
+      "ButtonLethal": "Kill",
+      "ModeLethal": "Kill debuffs",
       "Degree": "Evade-gated debuffs apply when the target",
       "DegreeFail": "Fails Evade",
       "DegreeMajorFail": "Major Fails Evade or worse",
@@ -4432,8 +5877,10 @@
       "Badge": "[RELOAD]",
       "GateTitle": "Weapon Not Reloaded",
       "GateMessage": "{name} is not reloaded (core pp. 181-182: one Action after a Major Fail). Attack anyway as a Rule Break?",
+      "GateMessageMagazine": "{name} is not reloaded (Toolkit p. 46: a reload after every {n} shots). Attack anyway as a Rule Break?",
       "ActionLabel": "Reload {name}",
-      "NotOwner": "You do not own {name}."
+      "NotOwner": "You do not own {name}.",
+      "Magazine": "{left}/{size}"
     },
     "ExtraAttack": {
       "Button": "Extra free Attack (Disadvantage)",
@@ -4451,10 +5898,15 @@
       "PickOk": "Use",
       "PickNote": "({n} left)",
       "Readout": "Ammo {n}",
+      "EndlessLine": "Ammunition: basic (endless)",
+      "EndlessPick": "Basic (endless)",
+      "ReadoutEndless": "Ammo ∞",
+      "ReadoutEndlessSpecial": "Ammo ∞ (+{n} special)",
       "Sheet": {
         "Title": "Ammunition",
         "Hint": "The tags of the ammunition this weapon takes. Each Attack spends the units below from an owned stack whose tags match (core pp. 181-182). Empty takes none.",
-        "PerAttack": "Units per Attack"
+        "PerAttack": "Units per Attack",
+        "Magazine": "Shots per reload (0: none)"
       }
     },
     "AttackSituation": {
@@ -4469,7 +5921,61 @@
       "EnemyInReach": "An enemy is within reach of you",
       "NoLight": "Cannot tell the light here",
       "DimLight": "Target is in dim light",
-      "DarkTarget": "Target is in darkness"
+      "DarkTarget": "Target is in darkness",
+      "DarkTargetGm": "Target in darkness (set by the GM)",
+      "DimLightGm": "Target in dim light (set by the GM)",
+      "AttackerUnseenGm": "You are unseen (set by the GM)",
+      "TargetUnseenGm": "The target is unseen (set by the GM)",
+      "GmSet": "Set by the GM",
+      "GmSetScene": "Set by the GM for the scene",
+      "GmSetOnYou": "Set by the GM on you",
+      "GmOnly": "Only the GM sets attack situations.",
+      "NotSettable": "That attack situation is read from the scene; the GM cannot set it.",
+      "InForce": {
+        "Heading": "In force",
+        "Scene": "Scene: {label}",
+        "Against": "Against you: {label}",
+        "Yours": "Your attacks: {label}",
+        "Target": "Target: {label}"
+      },
+      "Window": {
+        "Title": "Attack Situations",
+        "HudButton": "Attack situations",
+        "Tool": "Attack Situations (GM)",
+        "SceneHeading": "Scene: {name}",
+        "TokensHeading": "Selected tokens ({count})",
+        "InForce": "In force",
+        "NothingInForce": "Nothing is set.",
+        "ClearAll": "Clear all",
+        "Clear": "Clear",
+        "NoScene": "No scene is open.",
+        "NoTokens": "Select tokens to set situations on them.",
+        "AgainstIt": "Attacks against it: {label}",
+        "ItsAttacks": "Its attacks: {label}",
+        "Unseen": "Unseen",
+        "LightHeading": "Light at the target",
+        "Lasts": "Lasts",
+        "Light": {
+          "Map": "From the map",
+          "Bright": "Bright",
+          "Dim": "Dim light",
+          "Dark": "Darkness",
+          "Mixed": "Mixed",
+          "Row": "Light: {band}"
+        },
+        "Until": {
+          "moved": "Until it moves",
+          "round": "This round",
+          "combat": "This combat",
+          "cleared": "Until cleared"
+        },
+        "Tip": {
+          "Scene": "Applies to every attack in this scene.",
+          "Target": "Read on the target of each attack made against the token.",
+          "Attacker": "Read on the attacker, for each attack the token makes.",
+          "Unseen": "The token cannot be seen: its attacks have Advantage and attacks against it have Disadvantage."
+        }
+      }
     },
     "AttackMechanics": {
       "ToHit":"{n}+F to hit",
@@ -4484,6 +5990,8 @@
       "OnEvadeCriticalFail": "On an Evade Critical Fail{rank}: {list}.",
       "OnSlotLoss": "On losing a Health Bar slot{rank}: {list}.",
       "OnSlotLossMany": "On losing {n}+ Health Bar slots{rank}: {list}.",
+      "OnCrit": "On a Critical Hit: {list}.",
+      "OnLethal": "On a kill: {list}.",
       "Save": "{stat} check DC {n}+F.",
       "SaveNoDC": "{stat} check.",
       "SaveOpposed": "Opposed {stat} check.",
@@ -4553,6 +6061,14 @@
       "GMTitle": "Zero Zone",
       "GMPrompt": "{name}: zero zone, enhancements are offline. {verb} it anyway as a Rule Break?"
     },
+    "SmallScreen": {
+      "SettingName": "Small-screen mode",
+      "SettingHint": "Auto turns this on for a player whose browser window is under 600 px on its shorter side, such as a phone: the crawler HUD is hidden. On a slow phone, also turn on Foundry's Disable Game Canvas setting.",
+      "Auto": "Auto (players on a small screen)",
+      "On": "On",
+      "Off": "Off",
+      "NoCharacter": "Small-screen mode: no character is assigned to you. The GM sets one in User Configuration."
+    },
     "Hud": {
       "HideTool": "Hide Crawler HUD",
       "ZeroZoneTool": "Zero Zone (GM)",
@@ -4580,7 +6096,42 @@
       "FallTitle": "{name} falls {feet} ft",
       "FallItem": "Falling",
       "LandProne": "Land prone only",
-      "NoFallDamage": "{name} takes no damage from falling. The GM decides."
+      "NoFallDamage": "{name} takes no damage from falling. The GM decides.",
+      "Confirm": "Apply",
+      "HungerThirst": "Hunger and thirst",
+      "NoCrawler": "Select a crawler first: hunger and thirst happen to crawlers.",
+      "Ate": "Ate",
+      "Drank": "Drank",
+      "Ended": "{name}: {count} ended.",
+      "NoneEnded": "{name}: nothing to end."
+    },
+    "HungerThirst": {
+      "Alias": "Hunger and thirst",
+      "Title": "Hunger and thirst",
+      "SweepTip": "When each 30-hour day ends, a crawler who has not eaten makes a check and, on a fail, loses 3 Health Bar slots and gains a Fatigued that lasts until they eat. A crawler who has not drunk loses 3 slots and gains a Fatigued that lasts until they drink, with no check.",
+      "DialogTip": "These buttons apply the effects directly, as after a failed Survival check on a hard trek. Check rolls the hunger check if you want one.",
+      "DayEnded": "Day {day} ended.",
+      "DaysEnded": "Days {from}-{to} ended.",
+      "Check": "Check",
+      "Hungry": "Hungry",
+      "Thirsty": "Thirsty",
+      "CheckTip": "Survival Skill Check, Unopposed (10 + 2 x Floor)",
+      "HungryTip": "Lose 3 Health Bar slots and gain one Fatigued until the crawler eats",
+      "ThirstyTip": "Lose 3 Health Bar slots and gain one Fatigued until the crawler drinks",
+      "Ate": "Ate",
+      "Drank": "Drank",
+      "AteTip": "End this crawler's Fatigued that lasts until they eat",
+      "DrankTip": "End this crawler's Fatigued that lasts until they drink",
+      "Total": "Total {total}",
+      "Hunger": "Hunger",
+      "Thirst": "Thirst",
+      "GmOnly": "Only the GM can use the hunger and thirst card.",
+      "RuleBreakTitle": "Hunger and Thirst",
+      "ExtraCheck": "{name} has rolled the {days} check(s) this card allows. Roll again as a Rule Break?",
+      "AllApplied": "This card has already applied this for each of its {days} day(s) for {name}. Apply again as a Rule Break?",
+      "NoCheck": "{name} has no hunger check to answer. Apply hunger as a Rule Break?",
+      "Pending": "{name}'s hunger check has no result yet. Apply hunger as a Rule Break?",
+      "Passed": "{name}'s hunger check was a {degree}. Apply hunger as a Rule Break?"
     },
     "TravelPace": {
       "SettingName": "Travel pace",
@@ -4614,6 +6165,27 @@
       "Button": "Set the clock to {hours} hours",
       "Applied": "[APPLIED]",
       "GmOnly": "Only the GM can set the floor clock."
+    },
+    "TradeInterest": {
+      "Title": "Floor change: interest",
+      "Line": "{name}: {percent}% of {gold} gold: {amount}",
+      "Pay": "Pay",
+      "Paid": "[PAID]",
+      "GmOnly": "Only the GM can pay interest."
+    },
+    "ActionHud": {
+      "Incoming": "Incoming ({count})",
+      "EvadeAll": "Evade all ({count})",
+      "Evade": "Evade",
+      "Retry": "Retry Evade",
+      "Covered": "Evade Action spent this round",
+      "OutOfRange": "Out of range",
+      "EvadeAllStopped": "Evaded {done} of {count}; the rest were not rolled.",
+      "NoEvadeOnCard": "This attack's card offers no Evade.",
+      "Declare": "Declare",
+      "DeclareTip": "Declare {name}: hits automatically; targets answer in Step 2",
+      "Spells": "Spells ({count})",
+      "Cast": "Cast"
     },
     "Combat": {
       "RuleBreakTitle": "Rule Break",
@@ -4670,6 +6242,10 @@
       "OtherGm": "{name} is updating this world's data.",
       "Downgrade": "This world was last updated by release {stored}, newer than this release ({current}). Some documents may not load. Install release {stored} or later."
     },
+    "MobSheet": {
+      "EvadeAutoTitle": "Evade Base: automatic {base} (10 + DEX mod {mod}, DEX {score}). Effective DC {dc} on Floor {floor}.",
+      "SurpriseAutoTitle": "Surprise Base: automatic {base} (10 + INT mod {mod}, INT {score}). Effective DC {dc} on Floor {floor}."
+    },
     "MobAttack": {
       "Header": "Mob Attack Declared \u2014 Hits Automatically",
       "SpellHeader": "Mob Spell Declared \u2014 Hits Automatically",
@@ -4709,6 +6285,7 @@
       "TauntName": "Taunt"
     },
     "TargetRows": {
+      "CriticalMiss": "Natural {face}: automatic miss",
       "Pvp": {
         "Evade": "Evade vs {dc}",
         "Button": "Roll Evade vs Attack ({dc})",
@@ -4760,6 +6337,8 @@
       "FormulaStat": "10 + Floor {floor}",
       "FormulaOpposed": "10 + {foe} {stat} {mod} + Floor {floor}",
       "FormulaOpposedNoFoe": "10 + {mod} + Floor {floor}",
+      "FormulaSurprise": "{foe} Surprise {base} + Floor {floor}",
+      "SurpriseStat": "Surprise",
       "ShiftAdvantage": "+ {shift} Advantage",
       "ShiftDisadvantage": "- {shift} Disadvantage",
       "FlatPenalty": "- {flat} Check penalty",
@@ -4792,6 +6371,7 @@
         "Opposing": "Opposing",
         "Other": "Other",
         "OtherValue": "Other value",
+        "Surprise": "Surprise",
         "Ok": "Set"
       }
     },
@@ -4876,6 +6456,7 @@
       "CalledPlayPickOk": "Call it",
       "CalledPlayNotCleared": "Called Play not cleared: no GM connected. It ends with the round.",
       "NoGmStore": "The Called Play was rolled but not stored: no GM connected.",
+      "SplashRow": "In the Splash: Evade with Advantage",
       "LineHelp": "Help ({name}) {formula} = {amount}",
       "HelpFieldset": "Help",
       "HelpLine": "Help from {name}: {formula}, {ranks} in {skill}",
@@ -4921,6 +6502,8 @@
       "Custom": "{unit} (custom)",
       "EndsWithCombat": "Ends with combat",
       "EndsWithCombatHint": "The effect also ends when the combat ends, whichever comes first.",
+      "EndsOnSlotsLost": "Ends after losing slots",
+      "EndsOnSlotsLostHint": "The effect ends when one hit costs its bearer this many Health Bar slots or more (a temporary slot counts). 0 = never.",
       "Unit": {
         "Label": "Unit",
         "seconds": "seconds",
@@ -5085,6 +6668,9 @@
       "Unresolved": "This entry was not found in the provided PDFs, so it has no book text.",
       "Redacted": "Book text for this entry has not been imported yet."
     },
+    "NaturalRange": {
+      "Card": { "fail": "Critical Fail on {from}-{to}", "hit": "Critical Hit on {from}-{to}" }
+    },
     "Rows": {
       "AddRow": "Add to this list:",
       "Array": {
@@ -5154,11 +6740,23 @@
           "AddBar": "Move",
           "ConditionHint": "On a vehicle: applies when the vehicle's tags match (vehicle.kind.<id>). On anyone else: the bearer's own tags."
         },
+        "Trade": {
+          "Title": "Trade perks",
+          "Add": "Add trade perk",
+          "AddBar": "Trade perk",
+          "ConditionHint": "Applies while the bearer's own tags match (self.<tag>)"
+        },
         "Substitution": {
           "Title": "Stat substitutions",
           "Add": "Add stat substitution",
           "AddBar": "Stat substitution",
           "ConditionHint": "Applies when the roll's tags match"
+        },
+        "Reaction": {
+          "Title": "Reactions",
+          "Add": "Add reaction",
+          "AddBar": "Reaction",
+          "ConditionHint": "Applies when the other party has"
         }
       },
       "Field": {
@@ -5186,6 +6784,9 @@
         "minRank": "Min rank",
         "maxRank": "Max rank",
         "usesPer": "Limit",
+        "reactor": "Who reacts",
+        "lapse": "When removed",
+        "notoriety": "Min. Notoriety",
         "limit": "Times per scope (before a Rule Break)",
         "FlatDamage": "Flat",
         "Dr": "DR",
@@ -5211,11 +6812,15 @@
         "AiFavorAmount": "AI Favor rating",
         "DamageTypeAdd": "Damage type",
         "DamageTypeOnly": "Only damage type",
+        "TradePercent": "Percent",
         "CraftMaxBonus": "Highest bonus level",
         "CraftTimeMultiplier": "Time multiplier",
         "CraftBatchMultiplier": "Batch minutes multiplier",
         "CraftMaterialMultiplier": "Materials multiplier",
         "CraftSalvageSteps": "Tiers better",
+        "SalvageMinutes": "Minutes",
+        "SalvageShare": "Share kept on Success",
+        "RerollMinutes": "Extra minutes",
         "ShiftSteps": "Steps",
         "VehicleMoveAdd": "Move (ft)",
         "VehicleMoveMultiplier": "Move multiplier"
@@ -5243,7 +6848,8 @@
           "kill": "a kill",
           "amazing": "an Amazing Success",
           "use": "a use",
-          "levelUp": "a Level gained"
+          "levelUp": "a Level gained",
+          "checkOutcome": "a check's outcome"
         },
         "oncePer": {
           "combat": "Combat",
@@ -5251,6 +6857,13 @@
         },
         "usesPer": {
           "floor": "Once per floor"
+        },
+        "reactor": {
+          "bearer": "The holder reacts",
+          "other": "Others react to the holder"
+        },
+        "lapse": {
+          "hostileFloor": "Hostile for the rest of the Floor"
         },
         "scope": {
           "item": "Only when this item is used",
@@ -5260,6 +6873,9 @@
           "healthBar": "Health Bar",
           "lift": "Lift limit"
         }
+      },
+      "Hint": {
+        "notoriety": "0 = anyone"
       },
       "Blank": {
         "AllDamage": "All damage",
@@ -5361,6 +6977,8 @@
         "Unregistered": "Not a registered tag",
         "RemoveTag": "Remove tag",
         "NoRestriction": "No restriction",
+        "EditChips": "Edit",
+        "DoneChips": "Done",
         "SelectTag": "+ Select Tag...",
         "CustomId": "or custom ID (id.spell.my-spell)",
         "Add": "+ Add",
@@ -5395,6 +7013,7 @@
         "NoTag": "(no tag)",
         "NoCategory": "(no category)",
         "SkillOwnStat": "(the skill's own stat)",
+        "NoStatMod": "No Stat Mod",
         "Field": {
           "kind": "Grants",
           "mode": "How",
@@ -5411,6 +7030,7 @@
           "tag": "Tag",
           "floor": "Floor rank",
           "floorFrom": "Rank N from",
+          "rankFrom": "Rank from",
           "giveIfMissing": "Give it to a holder who has none",
           "onlyIfOwned": "Only if owned"
         },
@@ -5418,13 +7038,18 @@
           "row": "This row's Floor rank",
           "rank": "This buff's Rank (Floor rank is ignored)"
         },
+        "RankFrom": {
+          "row": "This row's Rank",
+          "floor": "The Floor Number"
+        },
         "Kind": {
           "stat": "Stat",
           "skill": "Skill",
           "spell": "Spell",
           "rank_bonus": "Rank bonus",
           "rank_cap": "Rank cap",
-          "rank_raise": "Rank raise"
+          "rank_raise": "Rank raise",
+          "skill_use": "Skill use"
         },
         "Mode": {
           "fixed": "Fixed",
@@ -5440,6 +7065,7 @@
           "spell_choice": "Spell choice",
           "rank_bonus_fixed": "Rank bonus",
           "rank_raise_fixed": "Rank raise",
+          "skill_use_fixed": "Skill use",
           "rank_cap_fixed": "Rank cap",
           "rank_cap_choice": "Rank cap choice"
         },
@@ -5507,10 +7133,10 @@
             "Label": "Add damage",
             "Hint": "Adds dice, a flat amount or a stat to the damage of each matching hit.",
             "OptionLabel": "Damage die",
-            "OptionHint": "A Rank damage die is not doubled on a Critical Hit.",
+            "OptionHint": "Marks a Rank damage die, which counts as a Rank die in the item's budget. A Critical Hit doubles only the base dice, so no extra die is doubled either way.",
             "Option": {
               "standard": "Ordinary damage",
-              "rank": "Rank die (not doubled on a crit)"
+              "rank": "Rank die"
             }
           },
           "multiply": {
@@ -5531,7 +7157,7 @@
           },
           "forcedMove": {
             "Label": "Forced movement",
-            "Hint": "A hit moves its target this many feet: the damage card says how far and which way, and the GM moves the token. Two rows of one way: the farthest counts.",
+            "Hint": "A hit moves its target this many feet: the damage card says how far and which way, and a Move button moves the token. Two rows of one way: the farthest counts.",
             "OptionLabel": "Direction",
             "OptionHint": "Push is away from the attacker, pull is toward them, slide is any way the attacker chooses.",
             "Option": {
@@ -5542,6 +7168,10 @@
           }
         },
         "Defense": {
+          "forcedMoveResist": {
+            "Label": "Forced movement resisted",
+            "Hint": "Cuts how far a push, pull or slide moves the holder by this many feet; a Rank-scaled row cuts one foot per Rank. Two rows: the largest counts."
+          },
           "resistance": {
             "Label": "Resistance",
             "Hint": "Halves the damage of each matching hit, for one damage type or all of it."
@@ -5597,6 +7227,10 @@
           "spellBaseCap": {
             "Label": "Spell base cap",
             "Hint": "A spell hit is cut to its Rank 1 base."
+          },
+          "damageTaken": {
+            "Label": "Damage taken",
+            "Hint": "Each matching hit deals this much more damage to the holder, once per hit."
           },
           "reflect": {
             "Label": "Damage Reflection",
@@ -5657,6 +7291,17 @@
               "any": "Any degree"
             }
           },
+          "areaBonus": {
+            "Label": "Widen an area attack",
+            "Hint": "Adds feet to the size of the owner's area attacks this row's condition matches. A matching attack with no measurable area shows the row as a line on its card. Advantage: a target in the added area Evades with Advantage.",
+            "OptionLabel": "Adds to",
+            "Option": {
+              "splash": "Splash",
+              "radius": "Radius",
+              "lineLength": "Line length",
+              "lineWidth": "Line width"
+            }
+          },
           "waive": {
             "Label": "Waive a roll penalty",
             "Hint": "The roll penalty named by the option does not apply to the rolls this row matches.",
@@ -5664,6 +7309,15 @@
             "Option": {
               "driver": "Driving a vehicle",
               "rider": "Riding a mount"
+            }
+          },
+          "declare": {
+            "Label": "Offer a situation",
+            "Hint": "Offers its condition's situations; adds nothing.",
+            "OptionLabel": "Marks the Skill",
+            "Option": {
+              "always": "Whenever ticked",
+              "amazing": "On an Amazing Success or better"
             }
           }
         },
@@ -5739,6 +7393,7 @@
           "note": { "Label": "Note (GM decides)", "Hint": "A condition the system cannot judge. Shown as GM decides; never unmet." },
           "worship": { "Label": "Worships a deity", "Hint": "The crawler worships a deity: a named one, one of a list, one matching tags, or any. A minimum tier of 2 is Devotee, 3 is Zealot." },
           "noWorship": { "Label": "Cannot worship", "Hint": "The crawler worships no deity." },
+          "hasAction": { "Label": "Has an attack", "Hint": "Has a Skill or Spell at Rank 1 or more, an attack or a weapon whose tags match: needs all, needs one of, cannot have." },
           "patron": { "Label": "Has a patron", "Hint": "Has this patron, a patron item or a god: a named one, one of a list, one matching tags, or any." }
         },
         "BoxContents": {
@@ -5801,6 +7456,20 @@
             "Hint": "A restoring effect the GM decides. Recorded on the item for the GM to finish."
           }
         },
+        "Trade": {
+          "discount": {
+            "Label": "Discount",
+            "Hint": "Percent off every line the trader buys from a merchant. Adds to the haggle and the GM's discount; a price never goes below nothing."
+          },
+          "saleBonus": {
+            "Label": "Sale bonus",
+            "Hint": "Percent on the gold from every line the trader sells to a merchant. Adds to the haggle and the GM's bonus."
+          },
+          "interest": {
+            "Label": "Interest",
+            "Hint": "Percent of the gold held, offered to the GM on a card each time the floor goes up. The GM presses Pay."
+          }
+        },
         "Craft": {
           "maxBonus": {
             "Label": "Highest bonus level",
@@ -5841,6 +7510,14 @@
           "salvage": {
             "Label": "Better salvage on failure",
             "Hint": "A failed step returns more materials: each tier moves Major Failure to Failure to Near Miss. A Critical Failure still breaks the item."
+          },
+          "salvageCheck": {
+            "Label": "Salvage check",
+            "Hint": "After a failed craft, the Skill carrying this row may roll Unopposed: it takes the minutes in the value, and a Success keeps the multiplier's share of each salvageable material (0.5 half, 1 all). Table 47's own result is kept if better."
+          },
+          "craftReroll": {
+            "Label": "Reroll a failed craft",
+            "Hint": "After a crafting Failure or Near Miss, the check may be rolled again with Advantage; the value is the extra minutes. The new roll stands."
           }
         },
         "Vehicle": {
@@ -5863,6 +7540,39 @@
               "burrow": "Burrow",
               "jump": "Jump"
             }
+          }
+        },
+        "Reaction": {
+          "attitude": {
+            "Label": "Attitude",
+            "Hint": "Where the one reacting stands toward the other party, on the patron ladder from Opposed to Enthusiastic. A readout for the GM.",
+            "OptionLabel": "Attitude"
+          },
+          "targeting": {
+            "Label": "Targeting",
+            "Hint": "Whether the one reacting is drawn to the other party or put off by it. A readout for the GM, who picks the target.",
+            "OptionLabel": "Draws or puts off",
+            "Option": {
+              "enraged": "Enraged",
+              "dissuaded": "Dissuaded"
+            }
+          },
+          "check": {
+            "Label": "Social checks",
+            "Hint": "Advantage or Disadvantage on the other party's social Skill Checks against the one reacting. Shown as a ticked line in the roll dialog.",
+            "OptionLabel": "Gives",
+            "Option": {
+              "advantage": "Advantage on social checks",
+              "disadvantage": "Disadvantage on social checks"
+            }
+          },
+          "price": {
+            "Label": "Price",
+            "Hint": "A whole percent off what this merchant sells to the other party."
+          },
+          "note": {
+            "Label": "Note",
+            "Hint": "A line for the GM, named by the row's label."
           }
         }
       },
@@ -5958,6 +7668,272 @@
       "NothingToCopy": "{name} has no enchantments to copy."
     }
   },
+  "BEHAVIOR": {
+    "TYPES": {
+      "trap": {
+        "FIELDS": {
+          "name": {
+            "label": "Name"
+          },
+          "img": {
+            "label": "Image"
+          },
+          "tags": {
+            "label": "Tags"
+          },
+          "sourceUuid": {
+            "label": "Source item"
+          },
+          "springsOnMobs": {
+            "label": "Springs on mobs and NPCs",
+            "hint": "Off: only crawlers, pets, mercenaries and mounts spring it."
+          },
+          "onlyTarget": {
+            "label": "Only this creature",
+            "hint": "The uuid of the one creature that springs it. Empty means anyone."
+          },
+          "placedBy": {
+            "userId": {
+              "label": "Placed by user"
+            },
+            "actorUuid": {
+              "label": "Placed by actor"
+            }
+          },
+          "state": {
+            "armed": {
+              "label": "Armed"
+            },
+            "found": {
+              "label": "Found by"
+            },
+            "disarmed": {
+              "label": "Disarm checks done"
+            },
+            "warned": {
+              "label": "Owed the Warned Advantage"
+            },
+            "sprungAt": {
+              "label": "Last sprung"
+            }
+          },
+          "trap": {
+            "dc": {
+              "label": "Difficulty to find",
+              "hint": "Leave empty to use the maker's Int Mod, else Unopposed (10 + 2 x Floor)."
+            },
+            "maker": {
+              "name": {
+                "label": "Maker"
+              },
+              "intMod": {
+                "label": "Maker's Int Mod",
+                "hint": "Gives an Int-Opposed Difficulty: 10 + Int Mod + Floor."
+              }
+            },
+            "obviousBonus": {
+              "label": "Obvious bonus",
+              "hint": "What the GM gives a check against an obvious trap."
+            },
+            "notice": {
+              "light": {
+                "label": "Light penalty"
+              },
+              "clutter": {
+                "label": "Clutter penalty"
+              },
+              "window": {
+                "label": "Short-window penalty"
+              },
+              "range": {
+                "label": "Range penalty"
+              }
+            },
+            "avoid": {
+              "mode": {
+                "label": "Avoid with"
+              },
+              "stat": {
+                "label": "Avoid stat"
+              },
+              "query": {
+                "label": "Avoid skills"
+              },
+              "dc": {
+                "label": "Avoid Difficulty"
+              }
+            },
+            "disarm": {
+              "query": {
+                "label": "Disarm skills"
+              },
+              "checks": {
+                "label": "Disarm checks",
+                "hint": "Successful checks it takes to disarm."
+              },
+              "dc": {
+                "label": "Disarm Difficulty"
+              }
+            },
+            "effects": {
+              "dice": {
+                "label": "Damage dice",
+                "hint": "Empty is one d6 per Floor number; 0 is no damage."
+              },
+              "damageType": {
+                "label": "Damage type"
+              },
+              "onSuccess": {
+                "label": "On success"
+              },
+              "onFail": {
+                "label": "On fail"
+              },
+              "onMajorFail": {
+                "label": "On major fail"
+              },
+              "onCriticalFail": {
+                "label": "On critical fail"
+              },
+              "collapseHours": {
+                "label": "Hours off the collapse clock"
+              },
+              "alarm": {
+                "label": "Alarm"
+              }
+            },
+            "trigger": {
+              "label": "Springs when"
+            },
+            "area": {
+              "label": "Hits"
+            },
+            "rearm": {
+              "label": "After springing"
+            },
+            "foundText": {
+              "label": "Text when found"
+            },
+            "springText": {
+              "label": "Text when sprung"
+            }
+          }
+        }
+      },
+      "cache": {
+        "FIELDS": {
+          "name": {
+            "label": "Name"
+          },
+          "img": {
+            "label": "Image"
+          },
+          "tags": {
+            "label": "Tags"
+          },
+          "sourceUuid": {
+            "label": "Source item"
+          },
+          "hasBox": {
+            "label": "Holds a box"
+          },
+          "box": {
+            "tier": {
+              "label": "Box tier"
+            },
+            "contents": {
+              "label": "Contents"
+            },
+            "whenEmpty": {
+              "label": "When empty"
+            }
+          },
+          "dc": {
+            "label": "Difficulty to find"
+          },
+          "maker": {
+            "name": {
+              "label": "Maker"
+            },
+            "intMod": {
+              "label": "Maker's Int Mod"
+            }
+          },
+          "obviousBonus": {
+            "label": "Obvious bonus"
+          },
+          "notice": {
+            "light": {
+              "label": "Light penalty"
+            },
+            "clutter": {
+              "label": "Clutter penalty"
+            },
+            "window": {
+              "label": "Short-window penalty"
+            },
+            "range": {
+              "label": "Range penalty"
+            }
+          },
+          "foundText": {
+            "label": "Text when found"
+          },
+          "lock": {
+            "tier": {
+              "label": "Lock tier"
+            },
+            "dc": {
+              "label": "Pick Difficulty"
+            },
+            "maker": {
+              "name": {
+                "label": "Lock maker"
+              },
+              "intMod": {
+                "label": "Lock maker's Int Mod"
+              }
+            },
+            "keyId": {
+              "label": "Key id"
+            },
+            "state": {
+              "label": "Lock state"
+            },
+            "bashFailDebuffs": {
+              "label": "Debuffs when a bash fails badly"
+            },
+            "pickedBy": {
+              "label": "Picked by"
+            },
+            "trapUuid": {
+              "label": "Trap on the lock"
+            }
+          },
+          "locked": {
+            "label": "Locked"
+          },
+          "trapUuid": {
+            "label": "Trap on opening"
+          },
+          "doorUuid": {
+            "label": "Hidden door it marks"
+          },
+          "state": {
+            "found": {
+              "label": "Found by"
+            },
+            "opened": {
+              "label": "Opened"
+            },
+            "openedBy": {
+              "label": "Opened by"
+            }
+          }
+        }
+      }
+    }
+  },
   "TYPES": {
     "Actor": {
       "crawler": "Crawler",
@@ -5970,7 +7946,9 @@
       "mob": "Mob"
     },
     "RegionBehavior": {
-      "zeroZone": "Zero Zone"
+      "zeroZone": "Zero Zone",
+      "trap": "Trap",
+      "cache": "Cache"
     },
     "Item": {
       "skill": "Skill",

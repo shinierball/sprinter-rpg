@@ -18,8 +18,10 @@ import { damageTypesOfRarity } from '../../utils/damage/damage-types.mjs';
 import { getStarterWeaponDefinition, starterPotionPayload, weaponTagsForSkill } from '../../content/creation-loadouts.mjs';
 import { buildPayload } from '../builders/item-payload.mjs';
 import { skillPotionPayload } from '../skill-potion-payload.mjs';
-import { POTION_LOOT_TYPE } from '../tag-vocabulary.mjs';
+import { POTION_LOOT_TYPE, subjectTag, identityTag } from '../tag-vocabulary.mjs';
+import { COGRaceClassApplier } from '../race-class-applier.mjs';
 import { cleanText } from './state.mjs';
+import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { stableId } from '../../utils/stable-id.mjs';
 import { prefillAiFavorRating } from '../../utils/character/ai-favor.mjs';
 import { HAZARD_BREAKS_ON, HAZARD_ENCHANTMENTS, breakItemUpdate, buildEnchantmentWrite, enchantmentCount } from '../../utils/crafting/crafting-engine.mjs';
@@ -28,14 +30,34 @@ export const LOOT_SLOTS = Object.freeze(['weapon', 'armor', 'item', 'consumable'
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-/** Catalog item the tiers reference by `_id` (quantity set at build time). The mana potion comes from the loadout reader. */
-const ANTIDOTE_REF = 'dccitm0000000006';
+/**
+ * The books' items the options below point at by `_id` (12.22): a world that imported the book has them in the catalog, and an
+ * option builds from that copy (the book's own name and text); a world without them builds the option's own spec, the fallback.
+ * Ids by list position: core pp. 183-184 and 216-218 (`17` and `18` the first two explosives, `26`-`38` the loot-list goods
+ * and potions, `48` the race bracelet, `55` and `56` the two scratchers). The mana potion comes from the loadout reader.
+ */
+const BOOK_ITEM = Object.freeze({
+  healing: 'dccitm1000000026', bandages: 'dccitm1000000028', rope: 'dccitm1000000029', canoe: 'dccitm1000000030',
+  bicycle: 'dccitm1000000031', glider: 'dccitm1000000032', torches: 'dccitm1000000033', antidotes: 'dccitm1000000034',
+  goodHealing: 'dccitm1000000036', premiumHealing: 'dccitm1000000038', dynamite: 'dccitm1000000017', goodDynamite: 'dccitm1000000018',
+  remedyTicket: 'dccitm1000000055', orbitTicket: 'dccitm1000000056'
+});
+const ANTIDOTE_REF = BOOK_ITEM.antidotes;
+/** The antidote's one row (Table 11, core p. 97): it treats Poisoned only. The fallback below builds it when the catalog does not resolve the id. */
+const ANTIDOTE_OUTCOME = { name: 'Detox Cleansing', type: 'cure_debuff', debuffTarget: 'poisoned', targetType: 'self', description: 'Removes the Poisoned debuff from the crawler.' };
+
+/** The torches option takes the book's Torches (`BOOK_ITEM.torches`) by reference like the antidote. */
+/** The Torch's light when the catalog does not resolve the id: bright 20 ft, dim out to 40 ft (20 ft beyond the bright), about an hour (core p. 117). */
+const TORCH_LIGHT = Object.freeze({ bright: 20, dim: 40, animation: 'torch', mode: 'carried', duration: { type: 'hours', value: 1 } });
+const TORCH_TAGS = Object.freeze(['kind.loot', 'rule.emits-light']);
+/** The scratchers' cooldown (core p. 218): 30 minutes. */
+const SCRATCHER_COOLDOWN = Object.freeze({ value: 30, unit: 'minutes' });
 
 const heal = (name, bars) => ({ name, type: 'heal', healBars: bars, targetType: 'self' });
 const consumable = (id, label, name, quantity, outcomes, extra = {}) => ({
-  id, label, kind: 'consumable', name, quantity, outcomes, ...extra
+  id, label, kind: 'consumable', name, quantity, outcomes, ...(BOOK_ITEM[id] ? { catalog: BOOK_ITEM[id] } : {}), ...extra
 });
-const mundane = (id, label, name) => ({ id, label, kind: 'item', name, description: `${label}. Narrative only.` });
+const mundane = (id, label, name) => ({ id, label, kind: 'item', name, description: `${label}. Narrative only.`, catalog: BOOK_ITEM[id] });
 
 /** Stat and paired Skill of the Gold accessory (the book's five pairs). */
 const ACCESSORY_PAIRS = Object.freeze([
@@ -58,7 +80,7 @@ const slotTier = (tier, label, spellsAllowed, rest) => ({ tier, label, spellsAll
 function weaponTier(tier, bonuses, withUpgrade) {
   const options = [];
   if (withUpgrade) options.push({ id: 'upgrade', label: 'Upgrade your weapon', kind: 'weaponUpgrade' });
-  options.push({ id: 'new', label: 'A new weapon', kind: 'weaponNew', defaultName: tier === 'bronze' ? 'Amusing Weapon' : 'Prize Weapon', damageDice: tier === 'bronze' ? '1d6' : null });
+  options.push({ id: 'new', label: 'A new weapon', kind: 'weaponNew', defaultName: tier === 'bronze' ? 'Amusing Weapon' : 'Prize Weapon', damageDice: tier === 'bronze' ? '1d6' : null, ...(tier === 'bronze' ? { forceDice: '1d6' } : {}) });
   return slotTier(tier, `${tier} weapon`, true, { bonuses, options, spells: { variants: SPELL_VARIANTS[tier] } });
 }
 
@@ -72,6 +94,13 @@ function armorTier(tier, bonuses) {
 /** The book's tier numbers with original item names. Frozen; copy before editing. */
 /** The Bronze loot weapon's book rating: "AI Favor: 2 when fighting Bosses" (the target is any registered boss tier). */
 const BRONZE_BOSS_RATING = Object.freeze({ label: '', value: 2, condition: { all: ['subject.mob.boss'], any: [], none: [] }, minRank: 0, maxRank: null });
+
+/** A thrown explosive as consumable gear with its area (Question 3020 a): `radius` is the Blast, `splash` the ring beyond it. */
+const explosive = (id, label, name, damage, radius, splash) => ({
+  id, label, kind: 'consumable', name, quantity: 1, catalog: BOOK_ITEM[id], explosive: { damage, damageType: 'Bludgeoning', radius, splash }
+});
+
+const scratcher = (id, label, name, outcomes) => consumable(id, label, name, 1, outcomes, { lootType: 'scratch_ticket', cooldown: { ...SCRATCHER_COOLDOWN } });
 
 export const LOOT_TIERS = Object.freeze({
   weapon: Object.freeze({
@@ -114,19 +143,15 @@ export const LOOT_TIERS = Object.freeze({
       options: [
         consumable('healing', '10 Healing Potions (5 Health Bar slots)', 'Healing Potion', 10, [heal('Healing', 5)], { usedInto: 'empty-bottle', lootType: POTION_LOOT_TYPE }),
         consumable('bandages', '10 Bandages (remove Blood Trail)', 'Bandages', 10, [{ name: 'Bind the wound', type: 'cure_debuff', debuffTarget: 'blood-trail', targetType: 'self' }]),
-        consumable('torches', '10 Torches (20 ft bright, 20 ft dim, about an hour)', 'Torch', 10, [], { notes: 'Bright out to 20 feet, dim for 20 feet beyond that. Burns out in about an hour.' }),
-        consumable('dynamite', '1 stick of basic dynamite', 'Stick of Dynamite', 1, [
-          { name: 'Blast', type: 'damage', damage: '1d6', damageType: 'Bludgeoning', targetType: 'closest_mob' }
-        ], { notes: 'Thrown. 0 ft blast radius plus 5 ft splash.' })
+        consumable('torches', '10 Torches (20 ft bright, 20 ft dim, about an hour)', 'Torch', 10, [], { light: { ...TORCH_LIGHT }, tags: [...TORCH_TAGS], notes: 'Each Use lights one torch. It burns for about an hour, or until you put it out from the token controls.' }),
+        explosive('dynamite', '1 stick of basic dynamite', 'Stick of Dynamite', '1d6', 0, 5)
       ]
     }),
     silver: slotTier('silver', 'silver consumable', false, {
       options: [
-        { id: 'antidotes', label: 'Two Poison Antidotes', kind: 'consumable', catalog: ANTIDOTE_REF, name: 'Antidote Flask', quantity: 2 },
+        { id: 'antidotes', label: 'Two Poison Antidotes', kind: 'consumable', catalog: ANTIDOTE_REF, name: 'Antidote Flask', quantity: 2, outcomes: [ANTIDOTE_OUTCOME], usedInto: 'empty-bottle', lootType: POTION_LOOT_TYPE },
         consumable('goodHealing', 'One Silver Healing Tonic (6 Health Bar slots)', 'Silver Healing Tonic', 1, [heal('Silver healing', 6)], { usedInto: 'empty-bottle', lootType: POTION_LOOT_TYPE }),
-        consumable('goodDynamite', 'One stick of fine dynamite', 'Stick of Fine Dynamite', 1, [
-          { name: 'Blast', type: 'damage', damage: '2d6', damageType: 'Bludgeoning', targetType: 'closest_mob' }
-        ], { notes: 'Thrown. 5 ft blast radius plus 5 ft splash.' })
+        explosive('goodDynamite', 'One stick of fine dynamite', 'Stick of Fine Dynamite', '2d6', 5, 5)
       ]
     }),
     gold: slotTier('gold', 'gold consumable', false, {
@@ -139,14 +164,16 @@ export const LOOT_TIERS = Object.freeze({
     }),
     platinum: slotTier('platinum', 'platinum consumable', false, {
       options: [
-        consumable('remedyTicket', 'A Remedy Scratcher ticket', 'Remedy Scratcher', 1, [
-          { name: 'Bottled calm', weight: 50, type: 'heal', healBars: 5, targetType: 'self' },
-          { name: 'Soothing mist', weight: 50, type: 'cure_debuff', debuffTarget: 'all', targetType: 'self' }
-        ], { lootType: 'scratch_ticket', cooldown: { value: 1, unit: 'scene' } }),
-        consumable('orbitTicket', 'An Orbit Roulette Scratcher ticket', 'Orbit Roulette Scratcher', 1, [
-          { name: 'Mana bloom', weight: 50, type: 'restore_resource', resource: 'mana', mode: 'full', targetType: 'self' },
-          { name: 'Pocket change', weight: 50, type: 'heal', healBars: 3, targetType: 'self' }
-        ], { lootType: 'scratch_ticket', cooldown: { value: 1, unit: 'scene' } })
+        // 1d2 (p. 218): 1 is the Staggered Debuff, 2 a Rank 15 Heal Other on the target; both within 20 feet.
+        scratcher('remedyTicket', 'A Slip or Soothe Scratcher ticket', 'Slip or Soothe Scratcher', [
+          { name: 'Slippery floor', weight: 1, type: 'debuff', debuffIdentifier: 'staggered', targetType: 'target', description: 'One target within 20 feet is covered in slippery lube and gains the Staggered Debuff.' },
+          { name: 'Soothing tonic', weight: 1, type: 'spell', spellIdentifier: 'heal-others', spellRank: 15, targetType: 'target', description: 'One target within 20 feet is affected by a Rank 15 Heal Other.' }
+        ]),
+        // 1d6 (p. 218): on a 1 the user takes 2d12+F Electric damage; on a 2 to 6 the target does.
+        scratcher('orbitTicket', 'A Static Roulette Scratcher ticket', 'Static Roulette Scratcher', [
+          { name: 'Backfire', weight: 1, type: 'damage', damage: '2d12 + @floor', damageType: 'Electric', targetType: 'self', description: 'A loud buzzing noise erupts and the shock finds you: 2d12+F Electric damage to the user.' },
+          { name: 'Shock', weight: 5, type: 'damage', damage: '2d12 + @floor', damageType: 'Electric', targetType: 'target', description: 'A loud buzzing noise erupts and the target takes 2d12+F Electric damage.' }
+        ])
       ]
     })
   })
@@ -155,7 +182,8 @@ export const LOOT_TIERS = Object.freeze({
 /** The active tier set: `CONFIG.COG.lootTiers` when a module or world replaced it, else the system's. */
 export function getLootTiers() {
   const configured = globalThis.CONFIG?.COG?.lootTiers;
-  return isObj(configured) && Object.keys(configured).length ? configured : LOOT_TIERS;
+  if (isObj(configured) && Object.keys(configured).length) return configured;
+  return LOOT_TIERS;
 }
 
 /**
@@ -204,7 +232,24 @@ function lootSpec(option) {
       quantity: option.quantity ?? 1, lootType: option.lootType ?? 'consumable', executionMode: option.lootType === 'scratch_ticket' ? '' : 'all',
       cooldown: option.cooldown ?? { value: 0, unit: '' }, outcomes: structuredClone(option.outcomes ?? []), notes: option.notes ?? '',
       description: option.description ?? option.notes ?? '',
-      ...(option.usedInto ? { usedInto: option.usedInto } : {})
+      ...(option.usedInto ? { usedInto: option.usedInto } : {}),
+      ...(option.light ? { light: structuredClone(option.light) } : {}),
+      ...(option.tags ? { tags: [...option.tags] } : {})
+    }
+  };
+}
+
+/** A thrown explosive: consumable gear that names its area, with one damage row on the closest mob (Question 3020 a). */
+function explosiveSpec(option) {
+  const { damage, damageType, radius, splash } = option.explosive;
+  return {
+    name: option.name,
+    system: {
+      slot: 'accessory', quantity: option.quantity ?? 1, equipped: false, isWeapon: false, hasActivatedAbility: true, executionMode: 'all',
+      tags: ['usage.consumable'],
+      area: { hasArea: true, shape: 'blast', radius, splash, targetFilter: 'enemies' },
+      outcomes: [{ name: 'Blast', type: 'damage', damage, damageType, targetType: 'closest_mob' }],
+      description: `<p>Thrown. ${escapeAttr(damage)} ${escapeAttr(damageType)} damage, ${escapeAttr(radius)} ft Blast radius plus ${escapeAttr(splash)} ft Splash.</p>`
     }
   };
 }
@@ -281,13 +326,22 @@ function compileWeapon(option, tierSpec, choice, state, ctx, out, label, rollHaz
     const name = cleanText(choice.name) || def.name;
     // The weapon's Skill supplies its Base Damage. A starter weapon type (it has a Skill) never takes an override; the option's
     // own dice apply only to a weapon that is no starter type (the unnamed default).
-    const baseDamage = option.damageDice && !def.skillIdentifier ? { baseDamage: { dice: option.damageDice } } : {};
+    let baseDamage = option.damageDice && !def.skillIdentifier ? { baseDamage: { dice: option.damageDice } } : {};
+    // The book's Bronze weapon is d6 (Table 25, p. 116): a type whose own dice are not d6 rolls the d6, after a Rule Break confirm.
+    if (option.forceDice) {
+      baseDamage = { baseDamage: { dice: option.forceDice } };
+      if (def.damageDice && def.damageDice !== option.forceDice) {
+        out.breaks.push({ key: 'offOption', reason: `${label}: a ${def.name} does ${def.damageDice}, and the book's Bronze weapon is ${option.forceDice}` });
+      }
+    }
     const skill = cleanText(choice.skill);
     // The weapon's own Skill is its loadout's; a weapon that is no starter weapon takes the Skill its bonus went to.
     const weaponSkill = cleanText(def.skillIdentifier) || skill;
     const associatedSkills = weaponSkill ? [weaponSkill] : [];
     const tags = weaponTagsForSkill(weaponSkill);
-    const rows = weaponBonusRows(ctx, bonuses, skill, stat, out, label);
+    // The bonus goes to the weapon's own Skill when the player left the select blank.
+    const bonusSkill = skill || weaponSkill;
+    const rows = weaponBonusRows(ctx, bonuses, bonusSkill, stat, out, label);
     const gear = build(out, 'weapon', {
       name, img: def.img,
       system: {
@@ -301,7 +355,7 @@ function compileWeapon(option, tierSpec, choice, state, ctx, out, label, rollHaz
     // weapon's hands a second time and stay equipped when the weapon is stowed.
     out.creates.push(gear);
     out.unequip = weapons.filter(w => w.equipped).map(w => w.id);
-    out.newWeapon = { name, aiFavor: prefillAiFavorRating(bonuses.aiFavorRatings), aiFavorRatings: structuredClone(bonuses.aiFavorRatings ?? []), skillIdentifier: skill, grants: [...rows.statRows, ...rows.grants], damageModifiers: rows.damageModifiers };
+    out.newWeapon = { name, aiFavor: prefillAiFavorRating(bonuses.aiFavorRatings), aiFavorRatings: structuredClone(bonuses.aiFavorRatings ?? []), skillIdentifier: bonusSkill, grants: [...rows.statRows, ...rows.grants], damageModifiers: rows.damageModifiers };
     out.summary = `${name} (new weapon)`;
   }
   if (bonuses.scroll) {
@@ -339,17 +393,49 @@ function compileArmor(option, tierSpec, choice, ctx, out, label) {
   out.summary = `${name} (+${b.dr} DR)`;
 }
 
+/**
+ * The bracelet's race word (the d10 on p. 217; a singular noun too) to the `creature.*` tag Mobs and NPCs carry. The d10's
+ * withheld race is not spelled here: once imported it is an installed race, so it falls through to its identity tag.
+ */
+const BRACELET_RACE_TAGS = Object.freeze({
+  dwarven: 'creature.dwarf', dwarf: 'creature.dwarf', elven: 'creature.elf', elf: 'creature.elf',
+  fairy: 'creature.fairy', orc: 'creature.orc'
+});
+
+/**
+ * The tag an NPC or Mob of the bracelet's race carries: the book's word maps to its `creature.*` tag; any other race
+ * that is installed is the identity tag its race item gives the actor (`id.race.<identifier>`); else ''.
+ */
+function braceletRaceTag(race) {
+  if (Object.hasOwn(BRACELET_RACE_TAGS, race)) return BRACELET_RACE_TAGS[race];
+  const def = COGRaceClassApplier.findRace(race);
+  return def ? identityTag('race', def.system?.identifier ?? race) : '';
+}
+
+/** The bracelet carrying its reaction (core p. 217): its Race is not automatically hostile to the wearer, for the Floor. */
+function compileBraceletReaction(name, choice, out, label) {
+  const race = cleanText(choice.race).toLowerCase();
+  const tag = race ? braceletRaceTag(race) : '';
+  if (!race) out.warnings.push(`${label}: no race was chosen for the bracelet; it was created without a reaction.`);
+  else if (!tag) out.warnings.push(`${label}: the bracelet's race "${race}" is neither one the bracelet table names nor an installed race; it was created without a reaction.`);
+  out.creates.push(build(out, 'gear', {
+    name: race ? `${name} of ${race} kind` : name,
+    system: {
+      slot: 'accessory', quantity: 1, equipped: false,
+      ...(tag ? { reactions: [{ reactor: 'other', kind: 'attitude', option: 'reluctant', lapse: 'hostileFloor', label: 'Not automatically hostile', condition: { all: [subjectTag(tag)], any: [], none: [] } }] } : {})
+    }
+  }, label));
+}
+
 function compileItem(option, tierSpec, choice, ctx, out, label) {
   const name = cleanText(choice.name) || option.name;
-  if (option.kind === 'item') {
+  const fromCatalog = option.kind === 'item' && option.catalog ? catalogCopy(option.catalog, 1) : null;
+  if (fromCatalog) {
+    out.creates.push(build(out, 'loot', fromCatalog, label));
+  } else if (option.kind === 'item') {
     out.creates.push(build(out, 'loot', { name, system: { quantity: 1, lootType: 'consumable', notes: option.description, description: option.description } }, label));
   } else if (option.kind === 'bracelet') {
-    const race = cleanText(choice.race).toLowerCase();
-    if (!race) out.warnings.push(`${label}: no race was chosen for the bracelet; it was created without a race tag.`);
-    out.creates.push(build(out, 'gear', {
-      name: race ? `${name} of ${race} kind` : name,
-      system: { slot: 'accessory', quantity: 1, equipped: false, ...(race ? { tags: [`id.race.${race}`] } : {}) }
-    }, label));
+    compileBraceletReaction(name, choice, out, label);
   } else if (option.kind === 'accessory') {
     out.creates.push(build(out, 'gear', {
       name, system: {
@@ -386,7 +472,8 @@ function compileConsumable(option, state, choice, ctx, out, label) {
   }
   const quantity = option.quantity ?? 1;
   const fromCatalog = option.catalog ? catalogCopy(option.catalog, quantity) : null;
-  if (fromCatalog) out.creates.push(build(out, 'loot', fromCatalog, label));
+  if (fromCatalog) out.creates.push(build(out, option.explosive ? 'gear' : 'loot', fromCatalog, label));
+  else if (option.explosive) out.creates.push(build(out, 'gear', explosiveSpec(option), label));
   else out.creates.push(build(out, 'loot', lootSpec(option), label));
   out.summary = `${out.creates.at(-1).name} x${quantity}`;
 }

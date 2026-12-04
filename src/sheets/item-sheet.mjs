@@ -1,229 +1,123 @@
 /**
  * Sprinter RPG item sheet (ApplicationV2).
  *
- * One PART per area: `header`, one body part chosen by the item's type (`TYPE_PART`), `modifiers`
- * (the generic row editor, when the schema has modifier arrays), `interrupt` and `tags`. Context builders, actions, catalogs and submit transforms live in `src/sheets/item/`.
+ * One PART per area: `header`, one body part chosen by the item's type (`ITEM_TYPE_PART`), `modifiers`
+ * (the generic row editor, when the schema has modifier arrays), `interrupt` and `tags`. Parts, context builders, actions,
+ * drop routing, catalogs and submit transforms live in `src/sheets/item/`.
  */
 import { COGItemSheetV2 } from './base/item-sheet-v2.mjs';
-import { SYSTEM_PATH } from '../constants.mjs';
-import { getAvailableBuffs, getAvailableDebuffs, getAvailableRollTables, getAvailableSpells, getCompendiumSkills } from './item/catalogs.mjs';
-import { buildCommonContext, cloneSystem } from './item/context-common.mjs';
-import { buildRowEditorContext } from './item/context-rows.mjs';
-import { buildSkillContext } from './item/context-skill.mjs';
-import { buildSpellContext } from './item/context-spell.mjs';
-import { buildAttackContext } from './item/context-attack.mjs';
-import { buildGearContext } from './item/context-gear.mjs';
-import { buildAsTriggerContext } from './item/context-as-triggers.mjs';
-import { TIMING_ACTIONS } from './item/actions-timing.mjs';
-import { buildTimingContext } from './item/context-timing.mjs';
-import { buildLootContext } from './item/context-outcomes.mjs';
-import { buildSpaceUpgradeContext } from './item/context-space-upgrade.mjs';
-import { buildClassContext, buildRaceContext } from './item/context-race-class.mjs';
-import { buildDeityContext } from './item/context-deity.mjs';
-import { buildPatronContext } from './item/context-patron.mjs';
-import { DEITY_EFFECT_ACTIONS, dropDeityEffect } from './item/deity-effects.mjs';
-import { buildSummaryContext } from './item/context-summary.mjs';
+import { ITEM_TYPE_PART } from '../data/item-type-parts.mjs';
+import { ITEM_FRAME_PARTS, ITEM_PART_TEMPLATES, MASKED_DEBUFF_PART, itemPartIds } from './item/parts.mjs';
+import { debuffView } from '../utils/effects/debuff-mask.mjs';
+import { ITEM_CONTEXT_BUILDERS, prepareItemContext } from './item/prepare-context.mjs';
+import { ITEM_EDIT_ACTIONS } from './item/actions.mjs';
+import { USE_ACTIONS } from './item/actions-use.mjs';
+import { CONTAINER_ACTIONS } from './item/actions-container.mjs';
+import { dropActorOnItem, dropDocumentOnItem, dropItemOnItem } from './item/drop-routing.mjs';
 import { processItemFormData } from './item/form-data.mjs';
-import { TAG_ACTIONS, addTagFromInput } from './item/actions-tags.mjs';
-import { LIST_ACTIONS } from './item/actions-lists.mjs';
-import { WEAPON_ACTIONS } from './item/actions-weapon.mjs';
-import { FINDING_ACTIONS, buildFindingsContext } from './item/context-findings.mjs';
-import { TRANSFORM_ACTIONS } from './item/actions-transform.mjs';
-import { buildTransformContext } from './item/context-transform.mjs';
-import { buildDebuffSuppressesContext, buildDebuffSeverityContext, buildDebuffRepeatContext } from './item/context-debuff.mjs';
-import { buildActivationContext } from './item/context-activation.mjs';
-import { buildBuffAppliedContext } from './item/context-applied-buffs.mjs';
-import { APPLIED_BUFF_ACTIONS } from './item/actions-applied-buffs.mjs';
-import { ROW_ACTIONS } from './item/actions-rows.mjs';
-import { OUTCOME_ACTIONS } from './item/actions-outcomes.mjs';
-import { SPECIALTY_ACTIONS } from './item/actions-specialty.mjs';
-import { ADVANCEMENT_ACTIONS } from './item/actions-advancement.mjs';
-import { AS_TRIGGER_ACTIONS } from './item/actions-as-triggers.mjs';
-import { BLUEPRINT_ACTIONS, canManageTable } from './item/actions-blueprint.mjs';
-import { isBlueprintLootType, isLootBoxType } from '../models/items/loot-model.mjs';
-import { buildAchievementTierContext, buildLootBoxContext, buildRewardBoxesContext } from './item/context-loot-box.mjs';
-import { itemBoxHost } from './item/box-host.mjs';
-import { LOOT_BOX_ACTIONS, dropBoxItem, dropBoxTable, dropRewardBoxTemplate } from './item/actions-loot-box.mjs';
-import { COPY_BLUEPRINT_ACTIONS } from './item/actions-copy-blueprint.mjs';
-import { POOP_ACTIONS } from './item/actions-poop.mjs';
-import { addGearGrant, GEAR_GRANT_KINDS } from './item/gear-grants.mjs';
-import { itemIdentifier } from '../utils/identifier.mjs';
-import { modifierArrayKeys } from './item/util.mjs';
-import { setItemEquipped, startRepair, takeEquipTurnedOn } from '../documents/item/enchantments.mjs';
-
-// `scrollable` keeps each part's scroll position across a re-render (a pick or any field change), so the form does not jump to the top.
-const part = (name) => ({ template: `${SYSTEM_PATH}/templates/items/parts/${name}.hbs`, scrollable: [''] });
-
-/** Actions that use the item rather than edit it. */
-const USE_ACTIONS = {
-  async rollSpell() {
-    await this.item.roll();
-  },
-  async rollSpellDamage() {
-    await this.item.roll('damage');
-  },
-  async broadcastAchievement() {
-    await this.item.announce();
-  },
-  /** Repair a broken or destroyed gear item held by an actor (3.15 G1). */
-  async repairItem(event) {
-    event?.preventDefault?.();
-    if (!this.isEditable) return;
-    const actor = this.item.parent;
-    if (actor?.documentName === 'Actor') await startRepair(actor, this.item);
-  }
-};
-
-/** The patron sheet's one action: unlink the actor the patron is. */
-const PATRON_ACTIONS = {
-  async clearPatronActor() {
-    if (this.isEditable) await this.item.update({ 'system.actorUuid': '' });
-  }
-};
+import { bindCustomEntryEnter } from './item/custom-entry.mjs';
+import { bindTagEntry } from './item/actions-tags.mjs';
+import { canManageTable } from './item/actions-blueprint.mjs';
+import { dropOnRecipeBook, recipeDragData } from './item/actions-recipe-book.mjs';
+import { isRecipeBookType } from '../models/items/loot-model.mjs';
+import { watchRecipeReader } from '../apps/recipe-app/reader-watch.mjs';
+import { setItemEquipped, takeEquipTurnedOn } from '../documents/item/enchantments.mjs';
+import { noteRecipesSeen } from '../documents/item/recipe-seen.mjs';
 
 export class COGItemSheet extends COGItemSheetV2 {
+  #readerWatch = null;
+
   static DEFAULT_OPTIONS = {
     classes: ['item'],
     position: { width: 580, height: 640 },
-    actions: { ...TAG_ACTIONS, ...LIST_ACTIONS, ...WEAPON_ACTIONS, ...FINDING_ACTIONS, ...ROW_ACTIONS, ...OUTCOME_ACTIONS, ...AS_TRIGGER_ACTIONS, ...APPLIED_BUFF_ACTIONS, ...SPECIALTY_ACTIONS, ...ADVANCEMENT_ACTIONS, ...COPY_BLUEPRINT_ACTIONS, ...POOP_ACTIONS, ...TIMING_ACTIONS, ...USE_ACTIONS, ...BLUEPRINT_ACTIONS, ...LOOT_BOX_ACTIONS, ...TRANSFORM_ACTIONS, ...DEITY_EFFECT_ACTIONS, ...PATRON_ACTIONS }
+    actions: { ...ITEM_EDIT_ACTIONS, ...USE_ACTIONS, ...CONTAINER_ACTIONS }
   };
 
   /** Body part for each item type (the `item.type` enum; sponsor has the traits part). */
-  static TYPE_PART = Object.freeze({
-    skill: 'skill',
-    attack: 'attack',
-    spell: 'spell',
-    gear: 'gear',
-    race: 'race',
-    class: 'class',
-    deity: 'deity',
-    patron: 'patron',
-    sponsor: 'traits',
-    buff: 'buff',
-    debuff: 'debuff',
-    loot: 'loot',
-    achievement: 'achievement',
-    space_upgrade: 'spaceUpgrade'
-  });
+  static TYPE_PART = ITEM_TYPE_PART;
 
   /** Parts every item renders around its body part (`modifiers` only when the item's schema has a modifier row array). */
-  static FRAME_PARTS = Object.freeze({ before: ['header', 'findings', 'summary'], after: ['modifiers', 'interrupt', 'light', 'tags'] });
+  static FRAME_PARTS = ITEM_FRAME_PARTS;
 
-  static PARTS = {
-    header: part('header'),
-    findings: part('findings'),
-    summary: part('summary'),
-    skill: part('skill'),
-    attack: part('attack'),
-    spell: part('spell'),
-    gear: part('gear'),
-    race: part('race'),
-    class: part('class'),
-    deity: part('deity'),
-    patron: part('patron'),
-    traits: part('traits'),
-    buff: part('buff'),
-    debuff: part('debuff'),
-    loot: part('loot'),
-    achievement: part('achievement'),
-    spaceUpgrade: part('space-upgrade'),
-    modifiers: part('modifiers'),
-    interrupt: part('interrupt'),
-    light: part('light'),
-    tags: part('tags')
-  };
+  static PARTS = ITEM_PART_TEMPLATES;
 
   /** Type-specific context, keyed by `item.type`, run after the shared context. */
-  static CONTEXT_BUILDERS = Object.freeze({
-    skill: (context, item) => { buildSkillContext(context, item); buildAsTriggerContext(context); },
-    spell: (context, item) => { buildSpellContext(context, item); buildAsTriggerContext(context); },
-    attack: buildAttackContext,
-    gear: buildGearContext,
-    loot: (context, item) => { buildLootContext(context, item); buildLootBoxContext(context, itemBoxHost(item)); },
-    achievement: (context, item) => { buildRewardBoxesContext(context, item); buildAchievementTierContext(context); },
-    race: buildRaceContext,
-    class: buildClassContext,
-    deity: buildDeityContext,
-    patron: buildPatronContext,
-    buff: (context, item) => { buildActivationContext(context, item); buildBuffAppliedContext(context, item); buildAsTriggerContext(context); },
-    debuff: (context, item) => { buildTransformContext(context, item); buildDebuffSuppressesContext(context, item); buildDebuffSeverityContext(context, item); buildDebuffRepeatContext(context, item); },
-    space_upgrade: buildSpaceUpgradeContext
-  });
+  static CONTEXT_BUILDERS = ITEM_CONTEXT_BUILDERS;
 
   /** The part ids this item renders, in order. */
   get itemParts() {
-    const { before, after } = this.constructor.FRAME_PARTS;
-    const body = this.constructor.TYPE_PART[this.item.type];
-    const hasRows = modifierArrayKeys(this.item).length > 0;
-    return [...before, ...(body ? [body] : []), ...after.filter((id) => id !== 'modifiers' || hasRows)];
+    return itemPartIds(this.item, globalThis.game?.user);
+  }
+
+  /** What this viewer is shown of a debuff the GM hid (`masked: true`), else the item's own values. */
+  get #debuffView() {
+    return this.item?.type === 'debuff' ? debuffView(this.item, globalThis.game?.user) : null;
+  }
+
+  /** @override A debuff hidden from this viewer is titled with its stand-in name. */
+  get title() {
+    const view = this.#debuffView;
+    return view?.masked ? view.name : super.title;
   }
 
   /** @override Render only the frame parts and the body part for this item's type. */
   _configureRenderOptions(options) {
     super._configureRenderOptions(options);
     const allowed = this.itemParts;
-    const requested = Array.isArray(options.parts) ? options.parts : allowed;
+    // When the debuff has just been hidden or shown, the part set changes: draw every part of the new set
+    const masked = allowed[0] === MASKED_DEBUFF_PART;
+    const flipped = this._maskedWhenRendered !== undefined && this._maskedWhenRendered !== masked;
+    this._maskedWhenRendered = masked;
+    const requested = !flipped && Array.isArray(options.parts) ? options.parts : allowed;
     options.parts = allowed.filter((id) => requested.includes(id));
   }
 
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    const item = this.item;
-    // Builders normalise and decorate the system data; they work on a copy so nothing leaks into the document.
-    context.system = cloneSystem(item.system);
-    // The header names the type in words (`TYPES.Item.<type>`), never the raw type id; a module's own type falls back to its id.
-    const typeKey = `TYPES.Item.${item.type}`;
-    const typeWords = globalThis.game?.i18n?.localize?.(typeKey);
-    context.typeLabel = typeWords && typeWords !== typeKey ? typeWords : item.type;
-    const [skills, buffs, debuffs, spells, tables] = await Promise.all([
-      getCompendiumSkills(), getAvailableBuffs(), getAvailableDebuffs(), getAvailableSpells(), getAvailableRollTables()
-    ]);
-    buildCommonContext(context, item, { skills, buffs, debuffs, spells, tables });
-    // An `enchant_item` outcome may roll any table, so its picker also lists the table packs.
-    if ((Array.isArray(item.system?.outcomes) ? item.system.outcomes : []).some((o) => o?.type === 'enchant_item')) {
-      context.availableEnchantTables = await getAvailableRollTables({ packs: true });
-    }
-    // A loot box's table pickers list the world's tables and the table packs; only the GM sees the rows.
-    if (item.type === 'loot' && isLootBoxType(item.system?.lootType) && globalThis.game?.user?.isGM) {
-      context.availableBoxTables = await getAvailableRollTables({ packs: true });
-    }
-    buildRowEditorContext(context, item, { preview: this._rowPreview });
-    context.requirementsOpen = Boolean(this._requirementsOpen);
-    this.constructor.CONTEXT_BUILDERS[item.type]?.(context, item);
-    // Descriptions are rich text: the editor helper takes the enriched HTML.
-    if (typeof item.system?.description === 'string') {
-      const TE = foundry.applications.ux.TextEditor.implementation;
-      context.descriptionHtml = await TE.enrichHTML(item.system?.description ?? '', { relativeTo: item, secrets: item.isOwner });
-    }
-    buildTimingContext(context, item);
-    buildFindingsContext(context, item);
-    await buildSummaryContext(context, item);
-    return context;
+    const view = this.#debuffView;
+    if (view?.masked) return { ...context, maskedView: view };
+    return prepareItemContext(context, this.item, { rowPreview: this._rowPreview, requirementsOpen: this._requirementsOpen, rankBreaksOpen: this._rankBreaksOpen });
   }
 
   /** @override A space's occupant cannot edit its table, but can still buy a tier or apply a coupon with their own crawler. */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    this.#watchReader(context?.recipeBook?.watchReader === true);
+    noteRecipesSeen(this.item, context?.recipeBook?.recordSeen, globalThis.game?.user?.character);
+    // A part left over from before the debuff was hidden (or shown) is not part of this view any more
+    const shown = new Set(this.itemParts);
+    for (const el of this.element?.querySelectorAll?.('[data-application-part]') ?? []) {
+      if (!shown.has(el.dataset.applicationPart)) el.remove();
+    }
     if (this.isEditable || !canManageTable(this.item)) return;
     for (const action of ['buyTableTier', 'applyTableCoupon']) {
       for (const button of this.element?.querySelectorAll?.(`[data-action="${action}"]`) ?? []) button.disabled = false;
     }
   }
 
-  /** @override Pressing Enter in the new-tag input adds the tag. */
-  async _attachPartListeners(partId, htmlElement, options) {
-    await super._attachPartListeners(partId, htmlElement, options);
-    if (partId !== 'tags') return;
-    htmlElement.querySelector('[data-tag-entry] input')?.addEventListener('keydown', (event) => this._onTagInputKeydown(event));
+  /** A recipe book with a Skill-gated recipe redraws when its reader's Skills change; any other render stops the watch. */
+  #watchReader(wanted) {
+    if (!wanted) { this.#stopReaderWatch(); return; }
+    this.#readerWatch ??= watchRecipeReader({ reader: () => globalThis.game?.user?.character ?? null, onChange: () => this.render() });
   }
 
-  /** Enter in the new-tag input adds its text as a tag instead of submitting the form. */
-  async _onTagInputKeydown(event) {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    if (!this.isEditable) return;
-    await addTagFromInput(this.item, event.currentTarget ?? event.target);
+  #stopReaderWatch() {
+    this.#readerWatch?.();
+    this.#readerWatch = null;
+  }
+
+  /** @override */
+  async _onClose(options) {
+    this.#stopReaderWatch();
+    return super._onClose?.(options);
+  }
+
+  /** @override Pressing Enter in the new-tag input adds the tag, and in a typed-entry box presses its "+ Add". */
+  async _attachPartListeners(partId, htmlElement, options) {
+    await super._attachPartListeners(partId, htmlElement, options);
+    bindCustomEntryEnter(htmlElement);
+    if (partId === 'tags') bindTagEntry(htmlElement, () => this.item, () => this.isEditable);
   }
 
   /** @override Row tables, comma lists and rank breaks are normalised; players cannot set `system.value`. */
@@ -242,47 +136,36 @@ export class COGItemSheet extends COGItemSheetV2 {
     return result;
   }
 
-  /**
-   * @override Dropping a skill or spell on gear adds a skill/spell bonus row (`grants`, by identifier): a new skill
-   * row is +1, a new spell row grants the spell at Rank 1, and dropping one the gear already names adds +1 to it.
-   */
+  /** @override A recipe row dragged by its picture carries `{ sprinterRecipe: { bookUuid, recipeId } }`; any other drag is the base's. */
+  async _onDragStart(event) {
+    const data = recipeDragData(this.item, event);
+    if (!data) return super._onDragStart(event);
+    event.dataTransfer.setData('text/plain', JSON.stringify(data));
+    return undefined;
+  }
+
+  /** @override A recipe or a loose blueprint dropped on a recipe book is copied in; every other drop takes the usual routing. */
+  async _onDrop(event) {
+    if (this.item.type === 'loot' && isRecipeBookType(this.item.system?.lootType)) {
+      const handled = await dropOnRecipeBook(this.item, event, { editable: this.isEditable });
+      if (handled !== undefined) return handled;
+    }
+    return super._onDrop(event);
+  }
+
+  /** @override An Item dropped on this item (gear bonus rows, loot box rows, reward boxes, deity gifts, blueprint output). */
   async _onDropItem(event, item) {
-    if (this.isEditable && this.item?.type === 'loot' && isLootBoxType(this.item.system?.lootType)) return dropBoxItem(itemBoxHost(this.item, { editable: this.isEditable }), item);
-    if (this.isEditable && this.item?.type === 'achievement') return dropRewardBoxTemplate(this.item, item);
-    if (this.isEditable && this.item?.type === 'deity') return dropDeityEffect(this.item, item, event?.target?.closest?.('[data-deity-drop]')?.dataset?.deityDrop);
-    if (this.isEditable && this.item?.type === 'loot' && isBlueprintLootType(this.item.system?.lootType)) return this.#dropBlueprintOutput(item);
-    if (!this.isEditable || this.item?.type !== 'gear' || !GEAR_GRANT_KINDS.includes(item?.type)) return null;
-    const identifier = itemIdentifier(item);
-    if (!identifier) return null;
-    const label = String(item.name ?? '').trim();
-    const { rows, row } = addGearGrant(this.item.system?.grants, { kind: item.type, identifier, label }, { value: 1 });
-    if (!row) return null;
-    await this.item.update({ 'system.grants': rows });
-    globalThis.ui?.notifications?.info(`Added "${label || identifier}" ${item.type} bonus to ${this.item.name}.`);
-    return rows;
+    return dropItemOnItem(this.item, item, { editable: this.isEditable, zone: event?.target?.closest?.('[data-deity-drop]')?.dataset?.deityDrop });
   }
 
   /** @override An Actor dropped on a patron item is the person the patron is (`system.actorUuid`). */
   async _onDropActor(event, actor) {
-    if (!this.isEditable || this.item?.type !== 'patron' || !actor?.uuid) return null;
-    await this.item.update({ 'system.actorUuid': actor.uuid });
-    return actor;
+    return dropActorOnItem(this.item, actor, { editable: this.isEditable });
   }
 
-  /** @override A RollTable dropped on a loot box becomes a `table` row (7.3d); everything else keeps the base routing. */
+  /** @override A RollTable dropped on a loot box becomes a `table` row; everything else keeps the base routing. */
   async _onDropDocument(event, doc) {
-    if (doc?.documentName === 'RollTable') {
-      if (this.isEditable && this.item?.type === 'loot' && isLootBoxType(this.item.system?.lootType)) return dropBoxTable(itemBoxHost(this.item, { editable: this.isEditable }), doc);
-      return null;
-    }
-    return super._onDropDocument(event, doc);
-  }
-
-  /** Dropping an item on a blueprint names it as the item the blueprint makes (item mode). */
-  async #dropBlueprintOutput(item) {
-    if (!item?.name) return null;
-    const output = { uuid: String(item.uuid ?? ''), identifier: itemIdentifier(item), name: String(item.name) };
-    await this.item.update({ 'system.blueprint.output': output, 'system.blueprint.mode': 'item' });
-    return output;
+    const handled = await dropDocumentOnItem(this.item, doc, { editable: this.isEditable });
+    return handled === undefined ? super._onDropDocument(event, doc) : handled;
   }
 }

@@ -1,0 +1,17 @@
+{{!-- Page 0, vehicle: who is aboard. A tap opens the occupant's sheet; taking the wheel and disembarking stay on the Crew tab. --}}
+<section class="cog-p0-sec cog-p0-crew">
+  <div class="cog-p0-sechead"><span>Crew</span><small>{{pageZero.crew.label}}</small></div>
+  <div class="cog-p0-sec">
+    {{#each pageZero.crew.rows as |row|}}
+      <button type="button" class="cog-p0-crewrow" data-action="openCompanion" data-companion-uuid="{{row.uuid}}">
+        <img class="cog-bg-icon-box" src="{{row.img}}" alt="" width="32" height="32" />
+        <span class="cog-p0-nm">{{row.name}}</span>
+        <span class="cog-p0-dt">{{row.roleLabel}}</span>
+        {{#if row.isPilot}}<span class="cog-badge cog-badge-info cog-bg-info-fill cog-text-on-fill">[DRIVER]</span>{{/if}}
+        {{#if row.ruleBreak}}<span class="cog-badge cog-badge-rule-break">[RULE BREAK]</span>{{/if}}
+      </button>
+    {{else}}
+      <div class="cog-text-muted">Nobody aboard.</div>
+    {{/each}}
+  </div>
+</section>

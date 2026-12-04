@@ -9,6 +9,7 @@ import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { grantLootBoxes } from '../../documents/actor/achievement-award.mjs';
 import { MAP_FINDS_FLAG, grindMapFindText, mapFindOf, updateMapFindCard } from '../../documents/actor/grind-map-find.mjs';
 import { applyCardEffect, registerChatApplier } from '../chat-relay.mjs';
+import { runKeyed } from '../../utils/keyed-queue.mjs';
 
 const ACTION = 'crawlerGrindMapFind';
 
@@ -22,17 +23,24 @@ function parseMapFind(button) {
 }
 
 /** Grant the box the actor's own maps find and record the offer as taken. The tier is read from the actor, not the button. */
-async function grantFind(target, params, { message } = {}) {
-  const find = mapFindOf(target);
-  if (find) {
-    await grantLootBoxes(target, [{ tier: find.boxTier, quantity: 1 }], { sourceName: find.itemName || params.itemName });
-  }
-  const state = readFlag(message, MAP_FINDS_FLAG);
-  if (message && state?.offers) {
-    const applied = { ...(state.applied ?? {}), [params.actorId]: { ruleBreak: Boolean(state.applied?.[params.actorId]) } };
-    await updateMapFindCard(message, state.offers, applied);
-  }
-  return { targetUuid: target.uuid, targetName: target.name };
+async function grantFind(target, params, ctx = {}) {
+  const { message } = ctx;
+  // one grant at a time per offer, the state read inside: of two presses in flight the second finds the first's record
+  return runKeyed(`map-find:${message?.id ?? ''}:${params.actorId}`, async () => {
+    const taken = Boolean(readFlag(message, MAP_FINDS_FLAG)?.applied?.[params.actorId]);
+    // a taken offer is granted again only when the clicker was asked and confirmed (the choice); never on a bare request
+    if (taken && ctx.choice?.confirmed !== true) return { targetUuid: target.uuid, targetName: target.name, error: 'already-applied' };
+    const find = mapFindOf(target);
+    if (find) {
+      await grantLootBoxes(target, [{ tier: find.boxTier, quantity: 1 }], { sourceName: find.itemName || params.itemName });
+    }
+    const state = readFlag(message, MAP_FINDS_FLAG);
+    if (message && state?.offers) {
+      const applied = { ...(state.applied ?? {}), [params.actorId]: { ruleBreak: Boolean(state.applied?.[params.actorId]) } };
+      await updateMapFindCard(message, state.offers, applied);
+    }
+    return { targetUuid: target.uuid, targetName: target.name };
+  });
 }
 
 registerChatApplier(ACTION, {
@@ -40,7 +48,8 @@ registerChatApplier(ACTION, {
   apply: grantFind,
   // a player's click goes to the GM, who writes the box and the card
   canApplyLocally: () => Boolean(globalThis.game?.user?.isGM),
-  targetPolicy: 'button'
+  targetPolicy: 'button',
+  sanitizeChoice: (raw) => (raw && typeof raw === 'object' && raw.confirmed === true ? { confirmed: true } : null)
 });
 
 /** @param {Event} event @param {HTMLElement} button @param {ChatMessage} message */
@@ -58,6 +67,8 @@ export async function handleGrindMapFind(event, button, message) {
       reason: grindMapFindText('COG.GrindMapFind.AlreadyReason', { name: target.name })
     });
     if (!res.confirmed) return;
+    await applyCardEffect(ACTION, { message, button, params, targets: [target], choice: { confirmed: true } });
+    return;
   }
   await applyCardEffect(ACTION, { message, button, params, targets: [target] });
 }

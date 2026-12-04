@@ -6,7 +6,7 @@
         <div style="min-width: 0;">
           <div class="cog-text-strong" style="font-size: 13px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{item.name}}</div>
           <div class="cog-text-secondary" style="font-size: 10px; text-transform: uppercase;">
-            {{item.type}}{{#if item.system.quantity}} &bull; Qty: {{item.system.quantity}}{{/if}}
+            {{item.type}}{{#if item.system.quantity}} &bull; Qty: {{item.system.quantity}}{{/if}}{{#if (lookup @root.heldCounts item.id)}} &bull; {{lookup @root.heldCounts item.id}} inside{{/if}}
           </div>
         </div>
       </div>

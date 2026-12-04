@@ -48,5 +48,8 @@
     <label class="cog-checkbox-label"><input type="checkbox" data-change-action="setField" data-path="isMinion" data-type="bool" {{#if spec.isMinion}}checked{{/if}} /> <span>{{localize 'COG.MobCreator.Identity.Minion'}}</span></label>
   </div>
   {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=tagPicker}}
+  {{#if naturePicker}}
+  {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=naturePicker}}
+  {{/if}}
   {{/if}}
 </section>

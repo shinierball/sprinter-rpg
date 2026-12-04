@@ -1,0 +1,18 @@
+{{!-- Page 0, mob and NPC: the spell list (no hot bar). Controls are data-actions only. --}}
+<section class="cog-p0-sec cog-p0-hot cog-p0-spells" aria-label="Spells">
+<div class="cog-p0-sechead"><span>{{pageZero.spells.title}}</span></div>
+<div class="cog-p0-sec">
+  {{#each pageZero.spells.rows as |spell|}}
+  <div class="cog-p0-row" data-item-id="{{spell.id}}">
+    <div class="cog-p0-nm" data-tooltip-text="{{spell.detail}}">{{spell.name}}</div>
+    <button type="button" class="cog-p0-hit" data-action="rollSpell"><span>{{../pageZero.spells.castLabel}}</span></button>
+    {{#if spell.isAttack}}
+    <button type="button" class="cog-p0-hit" data-action="rollSpellAttack" data-tooltip-text="{{spell.attackTip}}"><span>{{spell.attackLabel}}</span></button>
+    {{/if}}
+    {{#if spell.hasDamage}}
+    <button type="button" class="cog-p0-dmg" data-action="rollSpellDamage" data-tooltip-text="{{spell.damageTip}}"><span>Damage</span></button>
+    {{/if}}
+  </div>
+  {{/each}}
+</div>
+</section>

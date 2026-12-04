@@ -1,0 +1,23 @@
+{{!-- The blueprint part's run row: mode (hidden when blueprint.modeTiles is set), quantity, batchable and one roll. Included by blueprint.hbs. --}}
+<div class="cog-field-row">
+  {{#unless blueprint.modeTiles}}
+  <div class="cog-field-group flex-1">
+    <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.Mode.Label"}}</span>
+    <select class="cog-field-input" name="system.blueprint.mode">
+      {{#each blueprint.modeOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+    </select>
+  </div>
+  {{/unless}}
+  <div class="cog-field-group flex-1">
+    <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.Quantity"}}</span>
+    <input class="cog-field-input" type="number" min="1" step="1" name="system.blueprint.quantity" value="{{system.blueprint.quantity}}" />
+  </div>
+  <label class="cog-field-group" data-tooltip="{{localize 'COG.CraftSheet.Blueprint.BatchableHint'}}">
+    <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.Batchable"}}</span>
+    <input type="checkbox" name="system.blueprint.batchable" {{#if system.blueprint.batchable}}checked{{/if}} />
+  </label>
+  <label class="cog-field-group" data-tooltip="{{localize 'COG.CraftSheet.Blueprint.OneRollHint'}}">
+    <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.OneRoll"}}</span>
+    <input type="checkbox" name="system.blueprint.oneRoll" {{#if system.blueprint.oneRoll}}checked{{/if}} />
+  </label>
+</div>

@@ -9,9 +9,9 @@ import { WEAPON_ACTIONS } from './actions-weapon.mjs';
 const SEVERITY_ORDER = Object.freeze({ broken: 0, warning: 1, note: 2 });
 
 /** The findings for an item's current data, read against this world's catalogs. */
-function liveFindings(item) {
+function liveFindings(item, resolve = worldSkillResolver()) {
   const data = typeof item.toObject === 'function' ? item.toObject() : { type: item.type, name: item.name, system: item.system };
-  return checkItem(data, { resolve: worldSkillResolver() });
+  return checkItem(data, { resolve });
 }
 
 /**
@@ -43,6 +43,19 @@ const FIX_OPS = Object.freeze({
     return added.length ? { 'system.tags': [...tags, ...added] } : null;
   }
 });
+
+/**
+ * The update the ready fix of a finding would write ("Add the suggested tags" for `weaponItem.no-type`), for a window that applies
+ * it without the button (the Workbench, when the first Skill is added). Null when the item has no such finding or the fix changes nothing.
+ * @param {object} item an item or draft host
+ * @param {string} code the finding's code
+ * @param {Function} [resolve] the Skill resolver the check reads (the world's by default)
+ * @returns {object|null}
+ */
+export function fixUpdateFor(item, code, resolve) {
+  const found = liveFindings(item, resolve).find((f) => f.code === code && f.fix);
+  return found ? (FIX_OPS[found.fix.op]?.(item, found.fix) ?? null) : null;
+}
 
 /**
  * Apply the fix of the live finding with this code and path (the check is re-run, so a stale button does nothing).

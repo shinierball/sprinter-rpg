@@ -11,7 +11,9 @@ import { buildBaseDamageContext } from './context-common.mjs';
 import { isWeaponFlagShown } from '../../utils/gear/wield-mode.mjs';
 import { gearSlotOptions } from '../../utils/gear/gear-slots.mjs';
 import { buildPickList, identifierEntries } from './context-pick-list.mjs';
+import { isAuraSwitchedOn } from '../../utils/area/aura-config.mjs';
 import { buildWeaponContext } from './context-weapon.mjs';
+import { buildRequirementRowsContext } from './context-requirements.mjs';
 
 /** Gear row arrays whose rows a cooldown can gate (a once-per-scene modifier). */
 const COOLDOWN_ROW_FIELDS = Object.freeze([
@@ -65,9 +67,12 @@ export function buildGearContext(context, item) {
   buildAmmunitionContext(context);
   buildEnchantmentLedgerContext(context, context.item);
 
+  // What a wielder needs to equip it: the requirements accordion races and classes use, with no prerequisites text.
+  buildRequirementRowsContext(context, sys.requirements, { item, open: context.requirementsOpen, prerequisitesName: null });
   context.hasGearGrantsConfigured = context.gearGrantRows.length > 0;
   context.hasBaseDamageConfigured = Object.values(normalizeBaseDamage(sys.baseDamage)).some(Boolean);
-  context.hasAuraConfigured = Boolean(sys.area?.hasArea);
+  context.hasAuraConfigured = isAuraSwitchedOn({ type: 'gear', system: sys });
+  context.hasAreaConfigured = Boolean(sys.area?.hasArea);
   context.hasActivatedAbilityConfigured = Boolean(sys.hasActivatedAbility || sys.outcomes?.length > 0);
   if (context.isWeaponChecked) buildWeaponContext(context, item);
 }

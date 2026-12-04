@@ -10,6 +10,7 @@ import { buildRollContext, resolveSituations } from './roll-context.mjs';
 import { evaluateRows } from './damage-modifiers.mjs';
 import { applyRowKind, getRowKind, kindOf } from '../row-kinds.mjs';
 import { getItemRank } from '../skill/rank-breaks.mjs';
+import { rowSourceLabel } from '../effects/row-source-label.mjs';
 
 const ARRAY_KEY = 'checkModifiers';
 
@@ -39,7 +40,7 @@ export function resolveAssistFormula(actor, skill, { situations = [], base: base
   for (const { source, row, scale } of evaluateRows(actor, ARRAY_KEY, context)) {
     const def = getRowKind(ARRAY_KEY, kindOf(ARRAY_KEY, row));
     if (!def?.apply?.assist) continue;
-    applyRowKind(ARRAY_KEY, def, 'assist', acc, row, { actor, source, scale, context, label: row.label || source.name || 'Assist modifier' });
+    applyRowKind(ARRAY_KEY, def, 'assist', acc, row, { actor, source, scale, context, label: rowSourceLabel(row, source) || 'Assist modifier' });
   }
   const lines = [];
   let formula = base;

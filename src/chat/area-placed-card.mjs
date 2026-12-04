@@ -9,10 +9,10 @@ import { escapeAttr } from '../utils/escape-attr.mjs';
 
 /**
  * @param {{ name: string, flags: object }[]} regions the created regions (core first)
- * @param {{ item?: Item, scene?: Scene }} p
+ * @param {{ item?: Item, scene?: Scene, lengthRoll?: { formula: string, feet: number }|null }} p `lengthRoll` is a rolled line length, told on the card
  * @returns {string|null} the card HTML, or null when no placed group is among the regions
  */
-export function buildAreaPlacedCard(regions, { item, scene } = {}) {
+export function buildAreaPlacedCard(regions, { item, scene, lengthRoll = null } = {}) {
   const core = regions.find(r => areaFlagsOf(r)?.role === 'core') ?? regions[0];
   const area = areaFlagsOf(core);
   if (!area?.groupId) return null;
@@ -24,14 +24,15 @@ export function buildAreaPlacedCard(regions, { item, scene } = {}) {
     <header class="cog-card-header"><h3><i class="fa-solid fa-bullseye"></i> ${escapeAttr(combatText('COG.ZonePulse.Placed', { name: core.name }))}</h3></header>
     <div class="cog-card-body">
       <div class="cog-text-muted">${escapeAttr(line)}</div>
+      ${lengthRoll ? `<div class="cog-text-muted cog-area-length-roll">${escapeAttr(combatText('COG.ZonePulse.LineLengthRolled', { formula: lengthRoll.formula, feet: lengthRoll.feet }))}</div>` : ''}
       <button type="button" class="cog-btn cog-dismiss-aura-btn" data-action="crawlerDismissArea" data-group-id="${escapeAttr(area.groupId)}" data-scene-uuid="${escapeAttr(scene?.uuid ?? core.parent?.uuid ?? '')}" data-actor-uuid="${escapeAttr(item?.parent?.uuid ?? area.casterUuid ?? '')}">${escapeAttr(combatText('COG.ZonePulse.Dismiss'))}</button>
     </div>
   </div>`;
 }
 
 /** Post the card for freshly created regions. @returns {Promise<ChatMessage|null>} */
-export async function postAreaPlacedCard(regions, { item, scene } = {}) {
-  const content = buildAreaPlacedCard(regions, { item, scene });
+export async function postAreaPlacedCard(regions, { item, scene, lengthRoll = null } = {}) {
+  const content = buildAreaPlacedCard(regions, { item, scene, lengthRoll });
   if (!content || typeof globalThis.ChatMessage?.create !== 'function') return null;
   const speaker = globalThis.ChatMessage.getSpeaker?.({ actor: item?.parent }) ?? { alias: item?.parent?.name ?? '' };
   return globalThis.ChatMessage.create({ content, speaker });

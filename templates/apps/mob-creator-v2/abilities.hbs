@@ -55,6 +55,39 @@
       <input type="text" id="{{@root.rootId}}-trait-{{index}}-name" class="cog-mobv2-card-name" data-change-action="setTraitField" data-path="name" value="{{name}}" aria-label="{{localize 'COG.MobCreator.Abilities.TraitName'}}" />
       <button type="button" class="cog-btn" data-action="removeTrait" title="{{localize 'COG.MobCreator.Abilities.Remove'}}"><i class="fa-solid fa-trash"></i></button>
     </header>
+    {{#if isReaction}}
+    <div class="cog-mobv2-grid">
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-trait-{{index}}-kind">{{localize 'COG.MobCreator.Abilities.ReactionKind'}}</label>
+        <select id="{{@root.rootId}}-trait-{{index}}-kind" data-change-action="setTraitField" data-path="kind">
+          {{#each kindOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      {{#if hasOption}}
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-trait-{{index}}-option">{{optionLabel}}</label>
+        <select id="{{@root.rootId}}-trait-{{index}}-option" data-change-action="setTraitField" data-path="option">
+          {{#each optionOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      {{/if}}
+      {{#if hasValue}}
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-trait-{{index}}-value">{{localize 'COG.MobCreator.Abilities.ReactionValue'}}</label>
+        <input type="number" step="1" id="{{@root.rootId}}-trait-{{index}}-value" data-change-action="setTraitField" data-path="value" value="{{value}}" />
+      </div>
+      {{/if}}
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-trait-{{index}}-notoriety">{{localize 'COG.MobCreator.Abilities.ReactionNotoriety'}}</label>
+        <input type="number" min="0" step="1" id="{{@root.rootId}}-trait-{{index}}-notoriety" data-change-action="setTraitField" data-path="notoriety" value="{{notoriety}}" />
+      </div>
+    </div>
+    <div class="cog-form-group">
+      <label for="{{@root.rootId}}-trait-{{index}}-label">{{localize 'COG.MobCreator.Abilities.ReactionLabel'}}</label>
+      <input type="text" id="{{@root.rootId}}-trait-{{index}}-label" data-change-action="setTraitField" data-path="label" value="{{label}}" />
+    </div>
+    {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=condition}}
+    {{else}}
     <div class="cog-mobv2-grid">
       <div class="cog-form-group">
         <label for="{{@root.rootId}}-trait-{{index}}-dtype">{{localize 'COG.MobCreator.Abilities.TraitDamageType'}}</label>
@@ -69,6 +102,7 @@
       </div>
       {{/if}}
     </div>
+    {{/if}}
   </article>
   {{/each}}
   <p class="cog-rule-hint"><i class="fa-solid fa-hand"></i> {{localize 'COG.MobCreator.Abilities.DropHint'}}</p>

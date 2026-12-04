@@ -47,9 +47,9 @@ export const EXAMPLE_SPELL_SPECS = Object.freeze([
       tags: ['shape.line', 'rule.no-redirect'],
       area: { hasArea: true, shape: 'line', lineLength: 30, lineWidth: 5, targetFilter: 'enemies' },
       rankBreaks: {
-        rank5: { damageDice: '1d6', damageType: 'Fire', toHitBonus: 1, rangeBonus: 10 },
-        rank10: { damageDice: '1d6', damageType: 'Fire', baseDiceCountMod: '+1', critMultiplier: 3, debuff: 'stage-fright', debuffOn: 'crit', isArmorPiercing: true },
-        rank15: { baseDiceMultiplier: 2, rankDamageDice: 1, rankDiceSource: 'self', area: { lineLengthBonus: 10, lineWidthBonus: 5 } }
+        rank5: { rank: 5, damageDice: '1d6', damageType: 'Fire', toHitBonus: 1, rangeBonus: 10 },
+        rank10: { rank: 10, damageDice: '1d6', damageType: 'Fire', baseDiceCountMod: '+1', critMultiplier: 3, debuff: 'stage-fright', debuffOn: 'crit', isArmorPiercing: true },
+        rank15: { rank: 15, baseDiceMultiplier: 2, rankDamageDice: 1, rankDiceSource: 'self', area: { lineLengthBonus: 10, lineWidthBonus: 5 } }
       }
     }
   },
@@ -68,7 +68,7 @@ export const EXAMPLE_SPELL_SPECS = Object.freeze([
       description: '<p>Temporary Health Bars, generously provided by a sponsor who would like a word: a number of slots equal to your Constitution modifier, 2 Health each.</p>',
       tags: ['resource.hp_bars', 'school.utility'],
       tempBars: { hasTempBars: true, slotsFormula: 'con', hpPerSlot: 2 },
-      rankBreaks: { rank5: { tempBars: { hpPerSlot: 1, barsGranted: 1 } } }
+      rankBreaks: { rank5: { rank: 5, tempBars: { hpPerSlot: 1, barsGranted: 1 } } }
     }
   },
   {
@@ -89,7 +89,7 @@ export const EXAMPLE_SPELL_SPECS = Object.freeze([
       area: { hasArea: true, shape: 'blast', radius: 15, targetFilter: 'both', inflictedDebuffs: ['condition.blinded'] },
       contest: { hasContest: true, contestType: 'dc', targetStat: 'con', customDC: 12, onFailDebuff: 'stage-fright' },
       durationConfig: { type: 'minutes', value: 1 },
-      rankBreaks: { rank5: { contest: { dcBonus: 2, onFailDebuff: 'wardrobe-malfunction' } } }
+      rankBreaks: { rank5: { rank: 5, contest: { dcBonus: 2, onFailDebuff: 'wardrobe-malfunction' } } }
     }
   },
   {
@@ -109,7 +109,7 @@ export const EXAMPLE_SPELL_SPECS = Object.freeze([
       delivery: 'placed',
       area: { hasArea: true, shape: 'wall', lineLength: 20, lineWidth: 1, targetFilter: 'both' },
       durationConfig: { type: 'rounds', value: 3 },
-      rankBreaks: { rank5: { durationBonus: 2, area: { lineLengthBonus: 10 } } }
+      rankBreaks: { rank5: { rank: 5, durationBonus: 2, area: { lineLengthBonus: 10 } } }
     }
   },
   {
@@ -129,7 +129,7 @@ export const EXAMPLE_SPELL_SPECS = Object.freeze([
       tags: ['delivery.placed'],
       delivery: 'placed',
       area: { hasArea: true, shape: 'blast', radius: 5, splash: 5, targetFilter: 'enemies' },
-      rankBreaks: { rank10: { area: { splashBonus: 5 } } }
+      rankBreaks: { rank10: { rank: 10, area: { splashBonus: 5 } } }
     }
   },
   {
@@ -167,8 +167,8 @@ export const EXAMPLE_SPELL_SPECS = Object.freeze([
       tags: ['action.interrupt', 'trigger.on_attack', 'trigger.on_damage', 'interrupt.intercept_hit'],
       interrupt: { range: 30, rangeFrom: 'attacker' },
       rankBreaks: {
-        rank5: { tags: ['action.free_interrupt'] },
-        rank10: { interrupt: { rangeBonus: 10 } }
+        rank5: { rank: 5, tags: ['action.free_interrupt'] },
+        rank10: { rank: 10, interrupt: { rangeBonus: 10 } }
       }
     }
   },
@@ -204,8 +204,8 @@ export const EXAMPLE_SPELL_SPECS = Object.freeze([
       description: '<p>A spotlight stays where you put it, and it makes you hit harder: your unarmed attacks add a Spotlight die (Fire) that grows with the spell, 1d4 at Ranks 1-4, 1d6 at Ranks 5-9, 1d8 from Rank 10. The die is not doubled on a Critical Hit. It is also a light source: a 10 ft bright, 20 ft dim light. At Rank 5 it follows you and can be moved 20 ft from you; at Rank 10 you can double its radius.</p>',
       light: { bright: 10, dim: 20, color: '#ffe9a8', animation: 'pulse', mode: 'free' },
       rankBreaks: {
-        rank5: { light: { mode: 'carried', leash: 20, brightBonus: 5, dimBonus: 10 } },
-        rank10: { light: { mode: 'free', canDouble: true } }
+        rank5: { rank: 5, light: { mode: 'carried', leash: 20, brightBonus: 5, dimBonus: 10 } },
+        rank10: { rank: 10, light: { mode: 'free', canDouble: true } }
       },
       damageModifiers: [
         { label: 'Spotlight die', mode: 'add', dice: '1d4', damageType: 'Fire', option: 'rank', scope: 'owner', minRank: 1, maxRank: 4, condition: q(['weaponClass.unarmed']) },

@@ -7,6 +7,7 @@
  */
 import { grantedByOf } from '../../utils/character/race-class-flags.mjs';
 import { transformState, withPendingStamp, withoutEngineFlags, hasTransformBlock } from '../../utils/character/overlay-state.mjs';
+import { withoutLightSync } from '../../utils/effects/light-gate-state.mjs';
 import { holdSecret } from '../pending-secrets.mjs';
 import { postCue } from './transform-cues.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
@@ -30,7 +31,7 @@ const landingOf = (options) => {
 };
 
 /** The actor an item is being created on (a token's synthetic actor for an unlinked token), or null. */
-function carrierOf(item) {
+export function carrierOf(item) {
   const parent = item?.parent ?? null;
   if (!parent) return null;
   if (parent.documentName === 'ActorDelta') return parent.syntheticActor ?? null;
@@ -76,6 +77,16 @@ export async function landingPreCreate(item, options, user) {
     item.updateSource({ flags: stripped.data.flags }, { recursive: false });
     if (stripped.data.system !== source.system) {
       item.updateSource(item.type === 'buff' ? { 'system.active': true } : { 'system.paused': false });
+    }
+  }
+
+  // A copy never arrives marked, or paused, by a light it is not standing in; the GM's sync judges the new carrier.
+  if (item.type === 'debuff') {
+    const copy = { type: item.type, flags: item.flags, system: item.system };
+    const unmarked = withoutLightSync(copy);
+    if (unmarked !== copy) {
+      item.updateSource({ flags: unmarked.flags }, { recursive: false });
+      if (unmarked.system !== copy.system) item.updateSource({ 'system.paused': false });
     }
   }
 

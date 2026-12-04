@@ -7,6 +7,7 @@
 
 import { saveArchivedCombat } from './combat/archive.mjs';
 import { COGSessionEngine } from './session/session-engine.mjs';
+import { hitIsKill } from './session/ledger-record.mjs';
 import { awardAchievement } from './actor/achievement-award.mjs';
 import { isDying, untickDying } from './actor/dying.mjs';
 import { metricsOf, saveMetrics, clearMetrics } from './combat/combat-flags.mjs';
@@ -154,9 +155,10 @@ export class COGCombatMetrics {
    * @param {string} [params.attackType='Melee']
    * @param {string|null} [params.applicationId] damage application id (for undo)
    * @param {string|null} [params.targetUuid]
+   * @param {boolean} [params.lethal] this hit took the target's last Health; decides the kill count here and in the session ledger
    * @returns {Promise<object>}
    */
-  static async recordActualDamage({ combat = null, attackerActor, targetActor = null, rawDamage = 0, dr = 0, actualDamage = 0, attackName = 'Attack', attackType = 'Melee', applicationId = null, targetUuid = null } = {}) {
+  static async recordActualDamage({ combat = null, attackerActor, targetActor = null, rawDamage = 0, dr = 0, actualDamage = 0, attackName = 'Attack', attackType = 'Melee', applicationId = null, targetUuid = null, lethal } = {}) {
     if (!attackerActor) return { logged: false, reason: 'no-attacker' };
 
     const c = this.combatForActors(combat, [attackerActor, targetActor]);
@@ -180,8 +182,7 @@ export class COGCombatMetrics {
       if (targetEntry) {
         targetEntry.damageTaken = (targetEntry.damageTaken || 0) + netDamage;
       }
-      const targetHp = Number(targetActor.system?.attributes?.hp?.value);
-      if (Number.isFinite(targetHp) && targetHp <= 0) {
+      if (hitIsKill(targetActor, lethal)) {
         entry.kills = (entry.kills || 0) + 1;
         killed = true;
       }
@@ -220,7 +221,8 @@ export class COGCombatMetrics {
         actualDamage: netDamage,
         attackName,
         type: attackType,
-        applicationId: isApplicationId(applicationId) ? applicationId : null
+        applicationId: isApplicationId(applicationId) ? applicationId : null,
+        lethal
       });
     } catch (_) {}
 

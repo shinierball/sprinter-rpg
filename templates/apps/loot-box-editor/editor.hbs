@@ -20,6 +20,12 @@
           {{#each entry.tierOptions as |o|}}<option value="{{o.key}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
         </select>
       </label>
+      <label class="cog-field-group">
+        <span class="cog-field-label" data-tooltip="{{localize 'COG.RewardBoxes.KindHint'}}">{{localize "COG.LootBoxSheet.BoxKind"}}</span>
+        <select class="cog-field-input" data-change-action="editLootBoxField" data-field="kind">
+          {{#each entry.kindOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </label>
       <label class="cog-field-group" style="width: 72px;">
         <span class="cog-field-label">{{localize "COG.LootBoxSheet.Quantity"}}</span>
         <input class="cog-field-input" type="number" min="1" step="1" data-change-action="editLootBoxField" data-field="quantity" value="{{entry.quantity}}" />

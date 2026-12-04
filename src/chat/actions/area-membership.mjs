@@ -6,7 +6,8 @@
  * moved in after placement counts). The area is placed on the caster and dragged afterwards, hence apply time.
  */
 import { resolveAreaGeometry } from '../../utils/area/area-geometry.mjs';
-import { areaFlagsOf, findAreaRegions, tokensInRegion } from '../../utils/area/region-shapes.mjs';
+import { collectAreaBonus } from '../../utils/area/area-bonus.mjs';
+import { areaFlagsOf, areaRegionsForMessages, tokensInRegion } from '../../utils/area/region-shapes.mjs';
 import { auraRank } from '../../documents/actor/aura-effects.mjs';
 
 /**
@@ -17,14 +18,12 @@ import { auraRank } from '../../documents/actor/aura-effects.mjs';
  */
 export function tokensInLinkedArea({ messageIds = [] } = {}) {
   const scene = globalThis.canvas?.scene;
-  const ids = new Set(messageIds.filter(id => typeof id === 'string' && id));
-  if (!scene || !ids.size) return [];
-  const regions = findAreaRegions(scene).filter(r => ids.has(areaFlagsOf(r)?.messageId));
+  const regions = areaRegionsForMessages(scene, messageIds);
   const inside = new Map();
   for (const region of regions) {
     const flags = areaFlagsOf(region);
     const item = flags.sourceItemUuid ? globalThis.fromUuidSync?.(flags.sourceItemUuid) : null;
-    const geometry = item ? resolveAreaGeometry(item, { rank: auraRank(item.parent, item) }) : null;
+    const geometry = item ? resolveAreaGeometry(item, { rank: auraRank(item.parent, item), extra: collectAreaBonus(item.parent, item) }) : null;
     const skipCaster = geometry?.anchor === 'caster' && geometry.targetFilter !== 'allies';
     for (const doc of tokensInRegion(region)) {
       if (skipCaster && flags.casterUuid && doc.actor?.uuid === flags.casterUuid) continue;

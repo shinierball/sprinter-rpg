@@ -5,6 +5,10 @@
       <span class="cog-field-label">{{localize "COG.AbilitySheet.RankBreakExtras.BaseDiceMultiplier"}}</span>
       <input class="cog-field-input" type="number" min="1" name="system.rankBreaks.{{key}}.baseDiceMultiplier" value="{{view.baseDiceMultiplier}}" style="font-size: 11px;" />
     </div>
+    <div class="cog-field-group" style="flex: 1;">
+      <span class="cog-field-label" data-tooltip-text="{{localize "COG.AbilitySheet.RankBreaks.DamageMultiplierHint"}}">{{localize "COG.AbilitySheet.RankBreaks.DamageMultiplier"}}</span>
+      <input class="cog-field-input" type="number" min="1" name="system.rankBreaks.{{key}}.damageMultiplier" value="{{view.damageMultiplier}}" style="font-size: 11px;" />
+    </div>
     {{#if withBaseDiceCountMod}}
     <div class="cog-field-group" style="flex: 1;">
       <span class="cog-field-label">{{localize "COG.AbilitySheet.RankBreakExtras.BaseDiceCountMod"}}</span>
@@ -20,8 +24,55 @@
       </select>
     </div>
   </div>
+  {{#if view.showCastOptions}}
+  <div class="cog-rank-break-cast-options cog-rank-break-wide" data-cast-options="{{key}}" style="margin-top: 4px;">
+    <span class="cog-field-label" data-tooltip-text="{{localize "COG.AbilitySheet.CastOptions.Hint"}}">{{localize "COG.AbilitySheet.CastOptions.Title"}}</span>
+    {{#each view.castOptionRows as |row|}}
+    <div class="cog-field-row" data-cast-option-row="{{row.index}}" style="margin-bottom: 4px; gap: 6px; flex-wrap: wrap; align-items: flex-end;">
+      <div class="cog-field-group" style="flex: 1;">
+        <span class="cog-field-label" data-tooltip-text="{{localize "COG.AbilitySheet.CastOptions.IdHint"}}">{{localize "COG.AbilitySheet.CastOptions.Id"}}</span>
+        <input class="cog-field-input" type="text" value="{{row.id}}" data-change-action="setCastOption" data-rank-break="{{../key}}" data-index="{{row.index}}" data-field="id" style="font-size: 11px;" />
+      </div>
+      <div class="cog-field-group" style="flex: 2;">
+        <span class="cog-field-label">{{localize "COG.AbilitySheet.CastOptions.Label"}}</span>
+        <input class="cog-field-input" type="text" value="{{row.label}}" placeholder="{{localize "COG.AbilitySheet.CastOptions.LabelPlaceholder"}}" data-change-action="setCastOption" data-rank-break="{{../key}}" data-index="{{row.index}}" data-field="label" style="font-size: 11px;" />
+      </div>
+      <div class="cog-field-group" style="flex: 1;">
+        <span class="cog-field-label" data-tooltip-text="{{localize "COG.AbilitySheet.CastOptions.ManaHint"}}">{{localize "COG.AbilitySheet.CastOptions.Mana"}}</span>
+        <input class="cog-field-input" type="number" min="0" value="{{row.manaCost}}" placeholder="=" data-change-action="setCastOption" data-rank-break="{{../key}}" data-index="{{row.index}}" data-field="manaCost" style="font-size: 11px;" />
+      </div>
+      <div class="cog-field-group" style="flex: 1;">
+        <span class="cog-field-label">{{localize "COG.AbilitySheet.CastOptions.Damage"}}</span>
+        <input class="cog-field-input" type="number" value="{{row.damageBonus}}" data-change-action="setCastOption" data-rank-break="{{../key}}" data-index="{{row.index}}" data-field="damageBonus" style="font-size: 11px;" />
+      </div>
+      <div class="cog-field-group" style="flex: 1;">
+        <span class="cog-field-label">{{localize "COG.AbilitySheet.CastOptions.RankDice"}}</span>
+        <input class="cog-field-input" type="number" min="0" value="{{row.rankDamageDice}}" data-change-action="setCastOption" data-rank-break="{{../key}}" data-index="{{row.index}}" data-field="rankDamageDice" style="font-size: 11px;" />
+      </div>
+      <label style="display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: bold; cursor: pointer;">
+        <input type="checkbox" {{#if row.replacesDamage}}checked{{/if}} data-change-action="setCastOption" data-rank-break="{{../key}}" data-index="{{row.index}}" data-field="replacesDamage" />
+        <span>{{localize "COG.AbilitySheet.CastOptions.Instead"}}</span>
+      </label>
+      <div class="cog-field-group" style="flex: 2;">
+        <span class="cog-field-label">{{localize "COG.AbilitySheet.CastOptions.Debuffs"}}</span>
+        <div class="cog-pill-list">
+          {{#each row.debuffPills as |pill|}}
+          <span class="cog-pill">{{pill.label}} <a data-action="removeCastOptionDebuff" data-rank-break="{{../../key}}" data-index="{{row.index}}" data-value="{{pill.ref}}" title="{{localize "COG.AbilitySheet.CastOptions.RemoveDebuff"}}"><i class="fa-solid fa-xmark"></i></a></span>
+          {{/each}}
+        </div>
+        <select class="cog-field-input" data-change-action="addCastOptionDebuff" data-rank-break="{{../key}}" data-index="{{row.index}}" style="font-size: 11px;">
+          <option value="">{{localize "COG.AbilitySheet.CastOptions.AddDebuff"}}</option>
+          {{#each row.debuffOptions as |deb|}}<option value="{{deb.value}}">{{deb.label}}</option>{{/each}}
+        </select>
+      </div>
+      <a class="cog-icon-btn" data-action="removeCastOption" data-rank-break="{{../key}}" data-index="{{row.index}}" title="{{localize "COG.AbilitySheet.CastOptions.Remove"}}"><i class="fa-solid fa-trash"></i></a>
+    </div>
+    {{/each}}
+    <button type="button" class="cog-btn" data-action="addCastOption" data-rank-break="{{key}}" style="font-size: 11px;"><i class="fa-solid fa-plus"></i> {{localize "COG.AbilitySheet.CastOptions.Add"}}</button>
+  </div>
+  {{/if}}
   {{#each view.timingOverrides as |override|}}
-  <div class="cog-rank-break-timing" data-timing-override="{{override.field}}" style="margin-bottom: 4px;">
+  <div class="cog-rank-break-timing cog-rank-break-wide" data-timing-override="{{override.field}}" style="margin-bottom: 4px;">
     <label style="display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: bold; cursor: pointer;" title="{{localize "COG.Timing.OverrideHint"}}">
       <input type="checkbox" data-action="toggleRankBreakTiming" data-rank-key="{{override.rankKey}}" data-field="{{override.field}}" {{#if override.hasOverride}}checked{{/if}} />
       <span>{{override.label}}</span>

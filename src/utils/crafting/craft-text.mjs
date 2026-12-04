@@ -4,6 +4,7 @@
  * loaded (Node tests), and a test keeps it equal to the catalogue.
  */
 import { langText } from '../lang-text.mjs';
+import { MINUTES_PER_HOUR } from '../time/day-clock.mjs';
 export const CRAFT_TEXT = Object.freeze({
   'COG.CraftWarn.notInSpace': 'Crafting with a table needs a personal space you are in.',
   'COG.CraftWarn.noTable': 'No crafting table for: {types}.',
@@ -11,6 +12,10 @@ export const CRAFT_TEXT = Object.freeze({
   'COG.CraftWarn.belowFourthFloor': 'Enchanting starts on floor {floor}.',
   'COG.CraftWarn.targetMismatch': '{name} is not a target this blueprint accepts.',
   'COG.CraftWarn.needsTarget': 'This blueprint needs an item to enchant.',
+  'COG.CraftWarn.noItemToEnchant': 'There was no item to enchant, so nothing was enchanted. The roll and its time stand.',
+  'COG.CraftWarn.wasteName': 'Valuable Resources, Wasted',
+  'COG.CraftWarn.wasteQuote': 'You spent an hour and good materials enchanting nothing at all.',
+  'COG.CraftWarn.wasteReward': 'One Bronze box of trash',
   'COG.CraftWarn.ThatItem': 'That item',
   'COG.CraftWarn.sameProperty': 'Already has the same property: {list}.',
   'COG.CraftWarn.secondAsTrigger': 'An item gets one Amazing Success trigger.',
@@ -20,7 +25,18 @@ export const CRAFT_TEXT = Object.freeze({
   'COG.CraftWarn.notBatchable': 'This blueprint does not make batches.',
   'COG.CraftWarn.overSkillCap': 'That is above bonus {cap}, the most this skill can craft.',
   'COG.CraftWarn.clockShort': 'This takes {hours} hours and {left} are left on the floor.',
+  'COG.CraftWarn.imbuePrice': 'An imbued spell\'s cooldown is shorter than its bonus level pays for. {list}',
+  'COG.CraftWarn.imbuePriceLine': 'A Rank {rank} spell at bonus level {bonus} has a cooldown of {price} hours, not {hours}.',
+  'COG.CraftWarn.skillRankLow': 'This blueprint needs more Skill: {list}.',
+  'COG.CraftWarn.skillRankLine': '{skill} Rank {need} (has {have})',
+  'COG.CraftWarn.TheSkill': 'its Skill',
+  'COG.CraftWarn.tableTierLow': 'This blueprint needs a better table: {list}.',
+  'COG.CraftWarn.tableTierLine': 'tier {need} ({tables} is tier {have})',
+  'COG.CraftWarn.untrainedNeeds': ', and this blueprint needs Rank {need}',
+  'COG.CraftWarn.untrainedNeedsRecord': ' (needs Rank {need})',
   'COG.CraftWarn.recipeLocked': '{list} marks a locked recipe, and nothing here unlocks it.',
+  'COG.CraftWarn.recipeUnusable': '{actor} no longer has {gate}.',
+  'COG.CraftWarn.recipeUnseen': '{actor} does not have {gate}.',
   'COG.CraftWarn.noSteps': 'This blueprint has no size and no enchantments, so there is nothing to roll for.',
   'COG.CraftWarn.hazard': 'This item has 3 or more enchantments: applying another rolls 1d10, and 5 or less breaks it for good.',
   'COG.CraftWarn.concoctionAim': 'Announce the bonus level you aim for before the roll: it cannot exceed the combined bonus levels of the potions mixed (an Amazing Success or Critical Hit may beat it).',
@@ -30,6 +46,16 @@ export const CRAFT_TEXT = Object.freeze({
   'COG.Craft.BonusNothingToRaise': 'No number to raise',
   'COG.Craft.TableNoBonus': 'Table tier +0 (tables give no bonus)',
   'COG.Craft.TableScaled': 'tier {base} x{mult}',
+  'COG.Craft.Salvage.RerollTitle': 'Reroll the Craft',
+  'COG.Craft.Salvage.RerollAsk': 'Roll the crafting check again with Advantage ({minutes} more minutes)? The new roll stands, even if it is worse.',
+  'COG.Craft.Salvage.RerollBlocked': 'Salvage cannot be used on an explosive device. Reroll with Advantage anyway as a Rule Break?',
+  'COG.Craft.Salvage.RerollRecorded': 'Rerolled a crafting check with Advantage on an explosive device.',
+  'COG.Craft.Salvage.CheckTitle': 'Salvage',
+  'COG.Craft.Salvage.CheckAsk': 'Roll {skill} ({minutes} minutes) to save more materials? Table 47 keeps {now} of {total}; a Success keeps {after}.',
+  'COG.Craft.Salvage.CheckBlocked': 'Salvage cannot be used on an explosive device. Roll {skill} anyway as a Rule Break?',
+  'COG.Craft.Salvage.CheckRecorded': 'Rolled a Salvage check on an explosive device.',
+  'COG.Craft.Salvage.CardReroll': 'rerolled with Advantage (+{minutes} min): {from} to {to}',
+  'COG.Craft.Salvage.CardCheck': '{skill} check: {outcome} (Difficulty {dc}, {minutes} min)',
   'COG.Craft.Process.Minutes': '{n} min',
   'COG.Craft.Process.Acid': 'The crafter takes {dice} Acid damage (or the GM picks another disaster).',
   'COG.Craft.Process.Row.criticalHit': 'Table 48: Critical Hit',
@@ -66,6 +92,31 @@ export const CRAFT_TEXT = Object.freeze({
   'COG.MagicItem.GeneratorLabel': 'Magic item generator',
   'COG.MagicItem.EnchantedPrefix': 'Enchanted',
   'COG.MagicItem.Base.held': 'Unremarkable Weapon',
+  'COG.Deconstruct.Button': 'Deconstruct',
+  'COG.Deconstruct.Cancel': 'Cancel',
+  'COG.Deconstruct.Tooltip': 'Take this item apart with the Salvage Skill: a check that recovers part of its materials',
+  'COG.Deconstruct.DialogTitle': 'Deconstruct {name}',
+  'COG.Deconstruct.Units': 'Units to take apart (of {stack})',
+  'COG.Deconstruct.Size': 'Size of the item',
+  'COG.Deconstruct.Preview': 'A Success recovers: {list}. It takes {minutes} minutes with {skill}.',
+  'COG.Deconstruct.PreviewNothing': 'A Success recovers nothing. It takes {minutes} minutes with {skill}.',
+  'COG.Deconstruct.ExplosiveTitle': 'Explosive Device',
+  'COG.Deconstruct.ExplosiveMessage': 'Salvage cannot be used on an explosive device. Take it apart anyway as a Rule Break?',
+  'COG.Deconstruct.ExplosiveRecorded': 'Took apart an explosive device with Salvage.',
+  'COG.Deconstruct.UntrainedTitle': 'Untrained Skill',
+  'COG.Deconstruct.UntrainedMessage': 'You do not have {skill}. Roll untrained as a Rule Break?',
+  'COG.Deconstruct.UntrainedRecorded': 'Rolled Salvage untrained.',
+  'COG.Deconstruct.NoSkill': 'There is no Salvage Skill to roll.',
+  'COG.Deconstruct.NotApplicable': 'That cannot be taken apart.',
+  'COG.Deconstruct.InStash': 'Move it to the crawler first; only items a crawler holds can be taken apart.',
+  'COG.Deconstruct.CardTitle': '{actor} takes apart {item}{times}',
+  'COG.Deconstruct.CardCheck': '{skill} check: {outcome} (Difficulty {dc}, {minutes} min)',
+  'COG.Deconstruct.SourceBlueprint': 'Made from the blueprint {name}.',
+  'COG.Deconstruct.SourceEnchantment': 'From its last enchantment ({name}).',
+  'COG.Deconstruct.SourceSize': 'Misc. Junk for a {size} item.',
+  'COG.Deconstruct.Recovered': 'Recovered: {list}.',
+  'COG.Deconstruct.Nothing': 'Nothing was recovered.',
+  'COG.Deconstruct.Material': 'Salvaged material',
   'COG.MagicItem.Base.worn': 'Unremarkable Garment',
   'COG.MagicItem.Base.accessory': 'Unremarkable Trinket',
   'COG.MagicItem.Base.unknown': 'Unremarkable Object',
@@ -90,3 +141,8 @@ export const CRAFT_TEXT = Object.freeze({
 
 /** A craft string, formatted; works without a loaded i18n catalogue. */
 export const craftText = langText(CRAFT_TEXT);
+
+/** A step's time as the crafter reads it: whole minutes for a concoction or infusion (core p. 227), else the hours as a bare number. */
+export function craftTimeText(hours, minutes) {
+  return minutes ? craftText('COG.Craft.Process.Minutes', { n: Math.round(hours * MINUTES_PER_HOUR) }) : String(hours);
+}

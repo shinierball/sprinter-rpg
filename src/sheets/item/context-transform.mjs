@@ -26,7 +26,7 @@ function registryOptions(registry, selected, blankLabel) {
  * The races a form can name, as `{ label, options: [{ value, label }] }` groups: transformation forms first, then the
  * other catalog races, then the world's race items. The value is the race's identifier.
  */
-function formRaceGroups() {
+export function formRaceGroups() {
   const forms = [];
   const races = [];
   const world = [];
@@ -79,6 +79,8 @@ export function buildTransformContext(context, item) {
       index,
       label: text(form?.label),
       tokenImg: text(form?.tokenImg),
+      atHealth: Math.max(0, Math.trunc(Number(form?.atHealth)) || 0),
+      onEnter: (Array.isArray(form?.onEnter) ? form.onEnter : []).filter((ref) => typeof ref === 'string').join(', '),
       raceGroups: raceOptionsFor(groups, text(form?.race).trim())
     })),
     hasForms: rows.length > 0,

@@ -5,6 +5,7 @@
  * last slot (rulebook p. 87: only the killing blow earns the skull, and only if the victim is let die).
  */
 import { bossTierFromTags } from '../../data/mob-creation-rules.mjs';
+import { topTenOf } from '../../data/rules/top-ten.mjs';
 import { buildKillContext, killContextRecordOf } from '../../utils/roll/roll-context.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { findDamageUndoRecord, markDamageUndoLethal } from '../../utils/damage/damage-undo.mjs';
@@ -52,7 +53,8 @@ export async function creditKill(targetActor, attackerActor, { isLethal, appId, 
             crawlerNumber: targetActor.system?.details?.crawlerNumber || '',
             floor: targetActor.system?.details?.floor || '',
             applicationId: appId,
-            victimUuid: targetActor.uuid ?? ''
+            victimUuid: targetActor.uuid ?? '',
+            victimTopTen: topTenOf(targetActor)
           });
           killTrophy = 'crawler';
         }

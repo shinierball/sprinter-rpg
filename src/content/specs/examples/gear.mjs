@@ -138,10 +138,8 @@ export const EXAMPLE_GEAR_SPECS = Object.freeze([
       quantity: 1,
       value: 150,
       hasActivatedAbility: false,
-      tags: ['delivery.aura'],
-      area: {
-        hasArea: true,
-        shape: 'burst',
+      aura: {
+        hasAura: true,
         radius: 10,
         targetFilter: 'allies',
         evadeBonus: 1,

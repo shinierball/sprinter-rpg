@@ -1,17 +1,25 @@
 {{!-- PAGE 0: THE PLAY SHEET. No typed fields: no `name` attribute anywhere here, every control is a data-action. --}}
 <section class="tab {{tab.cssClass}}" data-group="primary" data-tab="page0">
-<div class="cog-p0">
+<div class="cog-p0{{#if pageZero.typeClass}} {{pageZero.typeClass}}{{/if}}">
 <div class="cog-p0-grid">
+  {{#if pageZero.show.identity}}
   <header class="cog-p0-id">
     <img class="cog-p0-portrait cog-bg-icon-box" src="{{pageZero.identity.img}}" alt="" />
     <div class="cog-p0-who">
       <div class="cog-p0-name">{{pageZero.identity.name}}</div>
       <div class="cog-p0-sub">{{pageZero.identity.sub}}</div>
+      {{#if pageZero.identity.link}}
+      <button type="button" class="cog-p0-link" data-action="{{pageZero.identity.link.action}}"{{#if pageZero.identity.link.employerId}} data-employer-id="{{pageZero.identity.link.employerId}}"{{/if}}>{{pageZero.identity.link.label}}</button>
+      {{/if}}
+      {{#if pageZero.move}}
       <div class="cog-p0-move">Move <b>{{pageZero.move.value}}</b> ft{{#if pageZero.move.now}} (now <b title="{{pageZero.move.nowTitle}}">{{pageZero.move.now}}</b>){{/if}} &middot; Step <b>{{pageZero.move.step}}</b> ft</div>
+      {{/if}}
     </div>
-    <button type="button" class="cog-p0-full" data-action="tab" data-group="primary" data-tab="page1">Full sheet &rsaquo;</button>
+    <button type="button" class="cog-p0-full" data-action="tab" data-group="primary" data-tab="{{#if pageZero.identity.fullTab}}{{pageZero.identity.fullTab}}{{else}}page1{{/if}}">Full sheet &rsaquo;</button>
   </header>
+  {{/if}}
 
+  {{#if pageZero.show.health}}
   <section class="cog-p0-hp">
     <div class="cog-p0-hprow"><span class="cog-p0-lbl">Health &middot; tap a bar to set</span><span class="cog-p0-num">{{pageZero.health.value}} <small>/ {{pageZero.health.max}}</small></span></div>
     <div class="cog-p0-meter" role="group" aria-label="Health bars" style="--p0-bars: {{pageZero.health.bars.length}}; --p0-cols: {{pageZero.health.cols}};">
@@ -25,46 +33,104 @@
         </div>
       </div>
     {{/if}}
+    {{#if pageZero.show.mana}}
     {{#if pageZero.mana.show}}
       <div class="cog-p0-manarow"><span class="cog-p0-lbl">Mana</span><div class="cog-p0-mana"><i style="width: {{pageZero.mana.percent}}%;"></i></div><span>{{pageZero.mana.value}} / {{pageZero.mana.max}}</span></div>
     {{/if}}
+    {{/if}}
   </section>
+  {{/if}}
 
+  {{#if pageZero.show.round}}
+    {{> "systems/sprinter-rpg/templates/actors/parts/page0/round.hbs"}}
+  {{/if}}
+  {{#if pageZero.show.mount}}
+    {{> "systems/sprinter-rpg/templates/actors/parts/page0/mount.hbs"}}
+  {{/if}}
+
+  {{#if pageZero.show.stats}}
   <section class="cog-p0-stats" aria-label="Stats">
     {{#each pageZero.stats as |stat|}}
       <button type="button" class="cog-p0-tile {{stat.cssKey}}" data-action="rollStat" data-stat="{{stat.key}}"><span class="cog-p0-lbl">{{stat.label}}</span><b>{{stat.mod}}</b></button>
     {{/each}}
+    {{#if pageZero.show.mobDifficulties}}
+      {{> "systems/sprinter-rpg/templates/actors/parts/page0/mob-difficulties.hbs"}}
+    {{/if}}
+    {{#if pageZero.show.evade}}
     <button type="button" class="cog-p0-tile is-evade is-wide" data-action="rollEvade"><span class="cog-p0-lbl">Evade</span><b>{{pageZero.evade.total}}</b></button>
+    {{/if}}
+    {{#if pageZero.show.dr}}
     <div class="cog-p0-tile is-dr is-wide" data-tooltip-text="{{pageZero.dr.label}}"><span class="cog-p0-lbl">DR</span><b>{{pageZero.dr.total}}</b></div>
+    {{/if}}
+    {{#if pageZero.show.favor}}
     <button type="button" class="cog-p0-tile is-favor is-wide" data-action="pageZeroFavorReroll"><span class="cog-p0-lbl">AI Favor</span><b>{{pageZero.favor.count}}</b></button>
+    {{/if}}
   </section>
+  {{/if}}
 
+  {{#if pageZero.show.drive}}
+  {{> "systems/sprinter-rpg/templates/actors/parts/page0/drive.hbs"}}
+  {{/if}}
+
+  {{#if pageZero.show.vehicleDifficulties}}
+  {{> "systems/sprinter-rpg/templates/actors/parts/page0/vehicle-difficulties.hbs"}}
+  {{/if}}
+
+  {{#if pageZero.show.crew}}
+  {{> "systems/sprinter-rpg/templates/actors/parts/page0/crew.hbs"}}
+  {{/if}}
+
+  {{#if pageZero.show.incoming}}
+    {{> "systems/sprinter-rpg/templates/actors/parts/page0/incoming.hbs"}}
+  {{/if}}
+
+  {{#if pageZero.show.declared}}
+    {{> "systems/sprinter-rpg/templates/actors/parts/page0/declared.hbs"}}
+  {{/if}}
+
+  {{#if pageZero.show.reactions}}
+    {{> "systems/sprinter-rpg/templates/actors/parts/reactions-readout.hbs" reactions=pageZero.reactions}}
+  {{/if}}
+
+  {{#if pageZero.show.attacks}}
   <section class="cog-p0-sec cog-p0-atk">
     <div class="cog-p0-sechead"><span>Attacks</span><small>readied only</small></div>
     <div class="cog-p0-sec">
       {{#each pageZero.attacks as |attack|}}
         <div class="cog-p0-row" data-item-id="{{attack.id}}">
           <div class="cog-p0-nm">{{attack.name}}</div>
+          {{#if attack.declares}}
+          <button type="button" class="cog-p0-hit" data-action="rollAttackHit" data-tooltip-text="{{attack.declareTip}}"><span>{{attack.declareLabel}}</span><b>{{attack.damage}}</b></button>
+          {{else}}
           <button type="button" class="cog-p0-hit" data-action="rollAttackHit"><span>To hit</span><b>{{attack.toHit}}</b></button>
           <button type="button" class="cog-p0-dmg" data-action="rollAttackDamage"><span>Damage</span><b>{{attack.damage}}</b></button>
+          {{/if}}
         </div>
       {{/each}}
     </div>
   </section>
+  {{/if}}
 
+  {{#if pageZero.show.hotbar}}
   <section class="cog-p0-sec cog-p0-hot">
     <div class="cog-p0-sechead"><span>Hot bar</span><small>{{pageZero.hotbar.label}}</small></div>
     <div class="cog-p0-slots">
       {{#each pageZero.hotbar.slots as |slot|}}
         {{#if slot.action}}
-          <button type="button" class="cog-p0-slot {{slot.cssClass}}" data-action="{{slot.action}}" data-item-id="{{slot.itemId}}" data-slot="{{slot.key}}"><span class="cog-p0-nm">{{slot.name}}</span><span class="cog-p0-dt">{{slot.detail}}</span></button>
+          <button type="button" class="cog-p0-slot {{slot.cssClass}}" data-action="{{slot.action}}" data-item-id="{{slot.itemId}}" data-slot="{{slot.key}}"><span class="cog-p0-nm">{{slot.name}}</span><span class="cog-p0-dt"{{#if slot.detail}} data-tooltip-text="{{slot.name}}: {{slot.detail}}"{{/if}}>{{slot.detail}}</span></button>
         {{else}}
-          <div class="cog-p0-slot {{slot.cssClass}}"><span class="cog-p0-nm">{{slot.name}}</span><span class="cog-p0-dt">{{slot.detail}}</span></div>
+          <div class="cog-p0-slot {{slot.cssClass}}"><span class="cog-p0-nm">{{slot.name}}</span><span class="cog-p0-dt"{{#if slot.detail}} data-tooltip-text="{{slot.name}}: {{slot.detail}}"{{/if}}>{{slot.detail}}</span></div>
         {{/if}}
       {{/each}}
     </div>
   </section>
+  {{/if}}
 
+  {{#if pageZero.show.spells}}
+    {{> "systems/sprinter-rpg/templates/actors/parts/page0/spells.hbs"}}
+  {{/if}}
+
+  {{#if pageZero.show.last}}
   <div class="cog-p0-last" aria-live="polite">
     {{#if pageZero.last.has}}
       <span>Last roll: {{pageZero.last.name}} <b>{{pageZero.last.total}}</b></span>
@@ -72,6 +138,7 @@
       <span>Your last roll shows here.</span>
     {{/if}}
   </div>
+  {{/if}}
 </div>
 </div>
 </section>

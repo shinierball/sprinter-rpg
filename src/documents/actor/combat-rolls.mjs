@@ -2,8 +2,10 @@
  * Combat: roll advantage state and attack/damage roll execution.
  */
 
+import { declaresAttacks } from '../../utils/combat/declared-attacks.mjs';
 import { COGSessionEngine } from '../session/session-engine.mjs';
 import { isAreaAttack } from '../../utils/area/area-attack.mjs';
+import { areaFoeChoices, areaRangeTargets } from '../../utils/area/area-targeting.mjs';
 import { collectRollAdvantage } from '../../utils/roll/damage-modifiers.mjs';
 import { gateDriverHands, foreignItemAttr } from '../../utils/vehicle/vehicle-combat.mjs';
 import { gateMountedOnly } from '../../utils/pet/pet-combat.mjs';
@@ -11,7 +13,8 @@ import { collectAttackToHit, rollTargetToHitDice } from '../../utils/attack/per-
 import { floorRuleBreakCard } from '../../utils/floor/floor-rule-break.mjs';
 import { buildRollContext, extendContext, resolveRowAdvantage, rollContextDataAttr } from '../../utils/roll/roll-context.mjs';
 import { pendingCalledPlaysFor, rollCalledPlays, consumeCalledPlays } from './call-play.mjs';
-import { extractD20Result } from '../session/roll-outcomes.mjs';
+import { extractD20Result, isCriticalHitFace, isFumbleRoll } from '../session/roll-outcomes.mjs';
+import { collectNaturalRange, naturalRangeTag } from '../../utils/roll/natural-range.mjs';
 import { rollAttackDamage } from './combat-damage.mjs';
 import { techniqueInPlayTags, isTechniqueApplicable, findDamageEffectSkill, getAiFavorRating } from './actor-techniques.mjs';
 import { ENGINE_SITUATIONS } from '../../data/tag-vocabulary.mjs';
@@ -22,13 +25,16 @@ import { retryReasonFor } from './retry-gate.mjs';
 import { getSceneEpoch } from './dungeon-time.mjs';
 import { gateActionBlock, actionBlockApplies, ACTION_BLOCK_CLEAR } from './action-block.mjs';
 import { gateZeroZone, zeroZoneApplies, ZERO_ZONE_CLEAR } from './zero-zone-gate.mjs';
-import { isAttackSkill } from '../../utils/tag/tag-mechanics.mjs';
+import { isAttackSkill, offersAreaTemplate } from '../../utils/tag/tag-mechanics.mjs';
+import { areaSystemAt } from '../../utils/area/area-geometry.mjs';
+import { getItemAllTags } from '../active-tags.mjs';
+import { auraRank } from './aura-effects.mjs';
 import { gateAttackRange, allOutOfRange, inRangeRows } from '../../utils/attack/attack-range.mjs';
 import { isOneHandedPenalty as hasOneHandedPenalty, isNaturalWeapon } from '../../utils/gear/wielding.mjs';
 import { newRollId } from '../../utils/roll/check-difficulty.mjs';
 import { getCurrentFloor } from './actor-environment.mjs';
 import { cameraParts, cameraDisadvantages, resolveCameraChoice, consumeArmedCamera } from '../../utils/roll/cameras.mjs';
-import { isAmazingOutcome } from '../../utils/roll/amazing-success.mjs';
+import { isAmazingOutcome, attackMarkDegree } from '../../utils/roll/amazing-success.mjs';
 import { buildCheckRecord, combatRefFor, rollerTokenIdOf, CHECK_RECORD_FLAG } from '../../utils/roll/check-assists.mjs';
 import { checkRerollStamp } from './check-reroll-stamp.mjs';
 import { formatDamageFormula } from '../../utils/damage/damage-parts.mjs';
@@ -48,6 +54,7 @@ import { resolveWeaponSkills } from './weapon-skills.mjs';
 import { weaponSystemFor } from '../../utils/skill/weapon-skill-options.mjs';
 import { spendActivationUses } from './buff-activation.mjs';
 import { readAttackFacts } from '../../utils/attack/attack-facts.mjs';
+import { areaTemplateButtonHtml } from './use-card-parts.mjs';
 import { attackTargetEntries, getAttackDifficultyState, incomingAdvantageOf, resolveAttackTargets, evadeButtonHtml } from './attack-targets.mjs';
 import { getSkillDamageData } from './combat-skill-damage.mjs';
 import { renderAttackContestBlock } from './contest-blocks.mjs';
@@ -55,10 +62,12 @@ import { withFlags } from '../../utils/flags.mjs';
 import { fireUseTriggers } from './event-triggers.mjs';
 import { evadeAdvantageReason, evadeAdvantageLine, evadeLineUnticked } from './evade-aftermath.mjs';
 import { postRollWithExtras } from '../../utils/roll/extra-rolls.mjs';
-import { gateWeaponReload, needsReloadAfter, reloadLineHtml, markReload } from '../item/weapon-reload.mjs';
-import { gateAmmunition, ammunitionLineHtml } from '../item/ammunition.mjs';
+import { gateWeaponReload, needsReloadAfter, reloadLineHtml, markReload, magazineOf, magazineEmptiedBy, addMagazineShots } from '../item/weapon-reload.mjs';
+import { gateAmmunition, ammunitionLineHtml, riderSource, ammunitionUnitsOf } from '../item/ammunition.mjs';
 import { scatterRider } from './attack-scatter.mjs';
 import { extraAttackRider } from './extra-attack.mjs';
+import { isRuleBreak } from '../../utils/rule-break.mjs';
+import { recordItemUse } from '../item/item-history-record.mjs';
 
 /**
  * Evaluate Advantage and Disadvantage state for a given roll.
@@ -91,6 +100,10 @@ export function getRollAdvantageState(actor, context = {}) {
   }
   if (options.disadvantage === true) {
     disadvantages.push('Disadvantage (Manual Selection)');
+  }
+  // 1b. Reasons the caller owes the roller Advantage for ("Warned by Max": a detected trap's party, p. 189)
+  if (Array.isArray(options.extraAdvantages)) {
+    advantages.push(...options.extraAdvantages.filter(r => typeof r === 'string' && r.trim()));
   }
 
   // 2. Untrained penalty
@@ -141,6 +154,20 @@ export function getRollAdvantageState(actor, context = {}) {
 
   // 6. Net the reasons (book p. 60): more Advantage -> 2d20kh, more Disadvantage -> 2d20kl, equal -> 1d20.
   return resolveRowAdvantage({ advantages, disadvantages });
+}
+
+/**
+ * The Place Area button of an area attack's card: the placed Regions carry this card's id, so an
+ * Evade on the card can find the area it stands in. '' when the item offers no area.
+ * @param {Actor} actor
+ * @param {Item} attackItem
+ * @returns {string}
+ */
+function attackPlaceAreaHtml(actor, attackItem) {
+  const rank = auraRank(actor, attackItem);
+  const tags = attackItem.allTags || getItemAllTags(attackItem);
+  if (!offersAreaTemplate(areaSystemAt(attackItem, rank), tags)) return '';
+  return areaTemplateButtonHtml(actor, attackItem, { rank, idKind: 'skill', wrapperStyle: 'margin-top: 6px;' });
 }
 
 /**
@@ -225,8 +252,8 @@ async function rollMobAttackAutoHit(actor, attackItem, options = {}, picked = nu
   const controlsHtml = mobDeclarationControlsHtml({ isArea, targetCount: targetResults.length, inCombat: Boolean(activeCombatFor(actor)) });
 
   const optionsLineHtml = await attackOptionsLineHtml(attackChoicesFlag);
-  const contestHtml = attackItem.type === 'attack' && !allOutOfRange(targetResults) ? renderAttackContestBlock(actor, attackItem, inRangeRows(targetResults), evadeDC, { shift: diff.shift + diff.flat, label: diff.label }) : '';
-  const content = [autoHitBannerHtml, optionsLineHtml, targetResultsHtml, dmgBtnHtml, evadeBtnHtml, contestHtml, interruptPromptsHtml, controlsHtml].filter(Boolean).join('');
+  const contestHtml = attackItem.type === 'attack' && !allOutOfRange(targetResults) ? await renderAttackContestBlock(actor, attackItem, inRangeRows(targetResults), evadeDC, { shift: diff.shift + diff.flat, label: diff.label }) : '';
+  const content = [autoHitBannerHtml, optionsLineHtml, targetResultsHtml, dmgBtnHtml, evadeBtnHtml, attackPlaceAreaHtml(actor, attackItem), contestHtml, interruptPromptsHtml, controlsHtml].filter(Boolean).join('');
   const flavorText = `<strong>${escapeAttr(actor.name)}</strong>: ${cardItemNameHtml(attackItem)} (Auto-Hit vs Target Evade DC ${escapeAttr(evadeDC)})${effectTag}`;
 
   COGSessionEngine.recordRoll({
@@ -272,6 +299,14 @@ async function rollMobAttackAutoHit(actor, attackItem, options = {}, picked = nu
  * @param {object} [options={}]
  */
 export async function rollAttack(actor, attackItem, type = 'hit', options = {}) {
+  const result = await rollAttackRoll(actor, attackItem, type, options);
+  if (result && type === 'hit' && attackItem.type === 'gear') {
+    await recordItemUse(attackItem, { kind: 'attack', actor, ruleBreak: isRuleBreak(result) });
+  }
+  return result;
+}
+
+async function rollAttackRoll(actor, attackItem, type, options) {
   if (attackItem.type === 'spell') {
     if (type === 'damage') {
       return actor.rollSpellDamage(attackItem, options);
@@ -302,7 +337,7 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
   // A window the previous use spent closes now, before this attack reads its Rank and rows (the count itself waits for the gates below).
   await spendActivationUses(actor, [], { settleOnly: true });
 
-  const isMob = actor.type === 'mob';
+  const isMob = declaresAttacks(actor);
   const sys = attackItem.system || {};
   let toHitStat;
   let rank = 0;
@@ -355,8 +390,11 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
   });
 
   // One model of what this attack may add; the choices come from a macro, the last pick or the pop-up (3.22, D3).
-  const facts = readAttackFacts(actor, attackItem, baseContext, attackTargetEntries(actor, options), { attackerToken: options.attackerToken });
-  const model = buildAttackOptions(actor, attackItem, baseContext, { mode: 'hit', calledPlays: calledEntries, advantageFor: isMob ? null : (s) => advantageWith(s), options, skillOptions: weaponResolve?.options ?? [], defaultSkill: weaponResolve?.option?.identifier ?? '', facts, extraSituations: [evadeAdvantageLine(actor, baseContext.other)].filter(Boolean) });
+  const allEntries = attackTargetEntries(actor, options);
+  const itemIsArea = isAreaAttack(attackItem, options);
+  const areaFoes = areaFoeChoices(actor, attackItem, allEntries, { isArea: itemIsArea, ref: options.areaFoe });
+  const facts = readAttackFacts(actor, attackItem, baseContext, allEntries, { attackerToken: options.attackerToken });
+  const model = buildAttackOptions(actor, attackItem, baseContext, { mode: 'hit', areaFoes, calledPlays: calledEntries, advantageFor: isMob ? null : (s) => advantageWith(s), options, skillOptions: weaponResolve?.options ?? [], defaultSkill: weaponResolve?.option?.identifier ?? '', facts, extraSituations: [evadeAdvantageLine(actor, baseContext.other)].filter(Boolean) });
   const resolved = await resolveAttackChoices(actor, attackItem, model, options, { context: baseContext });
   if (!resolved) return null; // the pop-up was cancelled: nothing is rolled, written or marked
   // The attacker may pick another of the weapon's Skills (7.51): Rank, Stat, rank breaks, marks and the damage path read that Skill from here on.
@@ -372,6 +410,7 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
   // The Skill the card names and the damage roll from it reads (carried on the card, never picked again).
   const usedSkill = weaponResolve?.option?.identifier ?? '';
   const choices = { ...resolved.choices, skill: usedSkill };
+  const areaFoe = choices.areaFoe || options.areaFoe || '';
   evadeUnticked = evadeLineUnticked(model, choices, options);
 
   // Every choice that breaks a rule is listed in one confirmation (never a block, CONTRIBUTING rule 2).
@@ -390,7 +429,7 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
   const damageOptions = choicesToDamageOptions(choices, actor);
   const extraTechs = [...(Array.isArray(options.techniques) ? options.techniques : []), ...damageOptions.techniques]
     .filter(t => isTechniqueApplicable(actor, t, attackItem, { chosen: usedSkill }));
-  const currentOptions = { ...options, damageEffect: chosenEffect, techniques: extraTechs, ...(usedSkill ? { weaponSkill: usedSkill } : {}) };
+  const currentOptions = { ...options, areaFoe, damageEffect: chosenEffect, techniques: extraTechs, ...(usedSkill ? { weaponSkill: usedSkill } : {}) };
 
   // The roll's situations: ticked ones, the maneuvers ticked, the Called Plays used.
   const toggles = await settleChoiceToggles(actor, baseContext, choices, options, { isAttack: true, calledPlays: calledEntries });
@@ -411,7 +450,7 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
     if (gate?.proceed) effectGates.push(gate);
   }
   // Range (3.48-8): a target beyond the item's range fails unless the attacker confirms a Rule Break. Cancelled before anything is spent.
-  const rangeGate = await gateAttackRange(actor, attackItem, attackTargetEntries(actor, options), { options });
+  const rangeGate = await gateAttackRange(actor, attackItem, areaRangeTargets(actor, attackItem, allEntries, { isArea: itemIsArea, ref: areaFoe }), { options, targetCount: allEntries.length });
   if (!rangeGate.proceed) return null;
   // 3.44e: a two-handed attack by the driver of a one-handed kind asks a Rule Break (never a block).
   const handsGate = isMob ? { proceed: true, flags: {} } : await gateDriverHands(actor, attackItem, { options });
@@ -420,10 +459,10 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
   const mountedGate = isMob ? { proceed: true, flags: {} } : await gateMountedOnly(actor, attackItem, { options });
   if (!mountedGate.proceed) return null;
   // A weapon still waiting for its reload after a Major Fail asks a Rule Break (core pp. 181-182; never a block).
-  const reloadGate = isMob ? { proceed: true, flags: {} } : await gateWeaponReload(actor, attackItem, { options });
+  const reloadGate = isMob ? { proceed: true, flags: {} } : await gateWeaponReload(actor, attackItem, hitSkill, { options });
   if (!reloadGate.proceed) return null;
   // A weapon that takes ammunition asks which stack (several match) or a Rule Break (none left); the unit is spent after the card posts.
-  const ammunitionGate = isMob ? { proceed: true, flags: {}, spent: null, commit: async () => {} } : await gateAmmunition(actor, attackItem, hitSkill, { options });
+  const ammunitionGate = isMob ? { proceed: true, flags: {}, spent: null, rider: null, commit: async () => {} } : await gateAmmunition(actor, attackItem, hitSkill, { options });
   if (!ammunitionGate.proceed) return null;
   await commitPick(actor, attackItem, resolved);
   await attackGate?.commit();
@@ -450,12 +489,6 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
     // A weapon attack is a check made with the matched skill, so a passive weapon-group skill is still marked.
     for (const s of attackMarkSkills) await actor.markSkillUsed(s, { reason: 'attack', allowPassive: true });
   }
-  // D8 (Q217 (a)): a ticked maneuver (Aiming) marks the skill that carries it, in addition to the mark above.
-  for (const maneuver of model.maneuvers.filter(m => situations.includes(m.tag))) {
-    const carrierId = maneuver.carrierId;
-    const carrier = carrierId ? actor.items.get(carrierId) : null;
-    if (carrier?.type === 'skill') await actor.markSkillUsed(carrier, { reason: 'maneuver', allowPassive: true });
-  }
 
   const statMod = actor.system.abilities?.[toHitStat]?.mod ?? 0;
 
@@ -464,14 +497,20 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
 
   const camera = cameraParts(actor, choices.cameras, getCurrentFloor());
   const advState = advantageWith(situations, situationContext, camera.choice);
-  const rollContext = extendContext(situationContext, {
+  const rider = ammunitionGate.rider ? riderSource(ammunitionGate.flags.ammunition) : null;
+  const extended = extendContext(situationContext, {
     disadvantaged: advState.mode === 'disadvantage',
     tags: [...techniqueInPlayTags(chosenEffect, activeTechs), ...(effectActive ? [ENGINE_SITUATIONS.damageEffect] : [])]
   });
+  // The ammunition spent joins the roll's row sources (riders, 10.17a).
+  const rollContext = rider ? { ...extended, extraSources: [...(extended.extraSources ?? []), rider] } : extended;
+  // The Critical Fail / Critical Hit range of this attack, collected once before the d20 and frozen on the card
+  const naturals = collectNaturalRange(actor, rollContext);
 
   // AI Favor rating (3.25d): judged against the roll's context, so a targeted Boss counts. A label, never an award.
   const favorBonus = getAiFavorRating(actor, attackItem, { context: rollContext, damageEffect: chosenEffect, skill: hitSkill ?? undefined }).value;
   if (favorBonus > 0) effectTag += ` [AI Favor rating ${escapeAttr(favorBonus)}]`;
+  effectTag += naturalRangeTag(naturals);
   // A weapon with several Skills: the card names the one this attack used.
   if ((weaponResolve?.options.length ?? 0) > 1 && hitSkill) effectTag += ` [${escapeAttr(attackText('COG.Attack.Skill.Used', { name: hitSkill.name }))}]`;
   if (weaponResolve?.improvised && hitSkill) effectTag += ` [${escapeAttr(attackText('COG.Attack.Improvised.Card', { name: hitSkill.name }))}]`;
@@ -502,7 +541,7 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
   }
 
   // Check for Fumble on Natural 1
-  const isFumble = roll.dice?.[0]?.results ? roll.dice[0].results.some(r => r.result === 1 && (r.active ?? true)) : (roll.terms?.[0]?.results ? roll.terms[0].results.some(r => r.result === 1 && (r.active ?? true)) : roll.total === 1);
+  const isFumble = isFumbleRoll(roll, naturals);
   const matchedSkill = attackItem.type === 'skill' ? resolveWeaponSkills(actor, attackItem).matchingSkill : hitSkill;
   const fumbleDebuff = matchedSkill?.system?.fumbleDebuff || weaponSystemFor(attackItem)?.fumbleDebuff || '';
   let fumbleTag = '';
@@ -530,7 +569,7 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
     isUntrained: Boolean(untrainedSkillId),
     rollId
   }).catch(() => {});
-  actor.awardPopularityForRoll(roll, { context: rollContext, options: currentOptions }).catch(() => {});
+  actor.awardPopularityForRoll(roll, { context: rollContext, options: currentOptions, naturals }).catch(() => {});
 
   let dmgBtnHtml = '';
   let dmgFormula = '';
@@ -558,10 +597,14 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
     toHitRows: await rollTargetToHitDice(targetRows, rollContext, targetEntries.map(e => e.actor)),
     toHitContext: rollContext,
     isArea: attackIsArea,
-    outOfRange: rangeGate.outOfRange
+    areaFoe,
+    outOfRange: rangeGate.outOfRange,
+    naturals
   });
   // An Amazing Success on the first target pays an `amazing` Popularity row, once per roll
   actor.awardPopularityForOutcome(targetResults[0]?.outcomeId, { context: rollContext, options: currentOptions }).catch(() => {});
+  // A ticked maneuver marks its carrier Skill once the degree is known; one that waits for an Amazing Success reads it here
+  await actor.markTickedManeuvers(model.maneuvers, situations, { outcomeId: attackMarkDegree(targetResults, extractD20Result(roll), naturals) });
 
   const attackChoicesFlag = choicesFlag(choices, model, { ruleBreak: choiceRuleBreak.ruleBreak, reasons });
   const resolveVariant = replacingVariant(choices, model);
@@ -570,7 +613,7 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
     let effectBtnTag = '';
     if (favorBonus > 0) effectBtnTag += ` [AI Favor rating ${escapeAttr(favorBonus)}]`;
     // A natural 20 (the kept die) marks the damage roll as a crit; the context rides on the button.
-    const cardContext = extendContext(rollContext, { isCrit: extractD20Result(roll) === 20, isAmazing: isAmazingOutcome(targetResults[0]?.outcomeId) });
+    const cardContext = extendContext(rollContext, { isCrit: isCriticalHitFace(extractD20Result(roll), naturals), isAmazing: isAmazingOutcome(targetResults[0]?.outcomeId) });
     dmgBtnHtml = `
       <div style="margin-top: 6px;">
         <button type="button" class="cog-attack-roll-btn roll-attack-dmg-from-card roll-skill-dmg-from-card cog-bg-accent-fill cog-text-on-fill" data-action="crawlerRollItemDamage" data-actor-uuid="${escapeAttr(actor.uuid)}" data-item-id="${escapeAttr(attackItem.id)}" data-skill-id="${escapeAttr(attackItem.id)}" data-item-type="${escapeAttr(attackItem.type || 'attack')}"${foreignItemAttr(actor, attackItem)}${rollContextDataAttr(cardContext)} style="width: 100%; padding: 4px 8px; font-size: 11px; cursor: pointer; border: 1px solid var(--cog-accent-strong-fill); border-radius: 3px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: bold; font-family: var(--font-primary, 'Oswald', sans-serif);">
@@ -584,20 +627,22 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
 
   const rollHtml = typeof roll.render === 'function' ? trustedHtml(await roll.render()) : '';
   const optionsLineHtml = await attackOptionsLineHtml(attackChoicesFlag);
-  const contestHtml = attackItem.type === 'attack' && !allOutOfRange(targetResults) ? renderAttackContestBlock(actor, attackItem, inRangeRows(targetResults), roll.total) : '';
+  const contestHtml = attackItem.type === 'attack' && !allOutOfRange(targetResults) ? await renderAttackContestBlock(actor, attackItem, inRangeRows(targetResults), roll.total) : '';
   // The riders of the first target's degree: where a Throw lands, the weapon that needs a reload, the free extra Attack.
   const riderTags = [...rollContext.tags];
   const riderSkill = hitSkill ?? (attackItem.type === 'skill' ? attackItem : null);
   const scatter = await scatterRider({ tags: riderTags, skill: riderSkill, row: targetResults[0] });
-  const needsReload = needsReloadAfter({ tags: riderTags, row: targetResults[0] });
+  // A magazine (Toolkit p. 46): the shot that fills it leaves the same reload mark as a Major Fail (the card carries the one Reload line).
+  const magazineUnits = !isMob && magazineOf(attackItem, hitSkill) > 0 ? ammunitionUnitsOf(attackItem, hitSkill) : 0;
+  const needsReload = needsReloadAfter({ tags: riderTags, row: targetResults[0] }) || (magazineUnits > 0 && magazineEmptiedBy(attackItem, hitSkill, magazineUnits));
   const extraAttackHtml = extraAttackRider({ actor, item: attackItem, skill: hitSkill, extraAttack: options.extraAttack });
-  const content = [rollHtml, floorRuleBreak.html, optionsLineHtml, fumbleTag, targetResultsHtml, scatter?.html, needsReload ? reloadLineHtml(actor, attackItem) : '', ammunitionGate.spent ? ammunitionLineHtml(ammunitionGate.spent) : '', dmgBtnHtml, evadeBtnHtml, extraAttackHtml, contestHtml, interruptPromptsHtml].filter(Boolean).join('');
+  const content = [rollHtml, floorRuleBreak.html, optionsLineHtml, fumbleTag, targetResultsHtml, scatter?.html, needsReload ? reloadLineHtml(actor, attackItem) : '', ammunitionGate.spent ? ammunitionLineHtml(ammunitionGate.spent) : '', dmgBtnHtml, evadeBtnHtml, attackPlaceAreaHtml(actor, attackItem), extraAttackHtml, contestHtml, interruptPromptsHtml].filter(Boolean).join('');
 
   // The Called Plays this roll uses are judged on the unassisted result against the first target (D6.2).
   const { assists } = rollCalledPlays({
     entries: calledEntries,
     chosenIds: calledPlayIds,
-    unassisted: { total: roll.total, d20: extractD20Result(roll), firstTarget: targetResults[0] ? { dc: targetResults[0].targetDC, bonus: targetResults[0].toHitBonus ?? 0 } : null },
+    unassisted: { total: roll.total, d20: extractD20Result(roll), firstTarget: targetResults[0] ? { dc: targetResults[0].targetDC, bonus: targetResults[0].toHitBonus ?? 0 } : null, naturals },
     hasDamage: Boolean(dmgFormula)
   });
   const rerollStamp = checkRerollStamp(rollContext, attackItem);
@@ -634,7 +679,8 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
       assists,
       rollId,
       stat: toHitStat,
-      floor: currentFloor
+      floor: currentFloor,
+      naturals
     }),
     currentFloor,
     attackChoices: attackChoicesFlag,
@@ -649,14 +695,17 @@ export async function rollAttack(actor, attackItem, type = 'hit', options = {}) 
       diff: tr.diff,
       toHitBonus: tr.toHitBonus ?? 0,
       outcome: tr.outcome,
+      ...(tr.areaFoe ? { areaFoe: true } : {}),
+      ...(tr.areaJudged ? { areaJudged: true } : {}),
       ...(tr.pvp ? { pvp: true } : {})
     }))
   }));
   if (needsReload) await markReload(attackItem, message.id);
+  if (magazineUnits > 0) await addMagazineShots(attackItem, magazineUnits);
   await ammunitionGate.commit();
   await consumeCalledPlays(actor, message, assists);
   await consumeArmedCamera(actor);
-  await fireUseTriggers(actor, attackItem, { context: rollContext, roll, options });
+  await fireUseTriggers(actor, attackItem, { context: rollContext, roll, options, naturals });
   return message;
 }
 

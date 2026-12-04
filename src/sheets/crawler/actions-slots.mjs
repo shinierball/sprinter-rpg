@@ -14,11 +14,11 @@ const BUFF_SLOTS = Array.from({ length: EXTERNAL_BUFF_SLOT_COUNT }, (_, i) => `b
 const hotlistSlot = (target) => (HOTLIST_SLOTS.includes(target.dataset.slot) ? target.dataset.slot : null);
 const buffSlot = (target) => (BUFF_SLOTS.includes(target.dataset.slot) ? target.dataset.slot : null);
 
-/** The hotlist button's item: owned, or a gear-granted spell. */
+/** The hotlist button's item: owned, a gear-granted spell, or a use a grant row gives (`granted-use-<identifier>`). */
 function hotlistItem(sheet, target) {
   const id = target.dataset.itemId;
   if (!id) return null;
-  return sheet.actor.items.get(id) || sheet._grantedSpells?.get(id) || null;
+  return sheet.actor.items.get(id) || sheet._grantedSpells?.get(id) || sheet._grantedSkills?.get(id) || null;
 }
 
 /** A hotlist spell: owned, gear-granted, or the owned/granted copy (same identifier) of a compendium spell id. */
@@ -61,7 +61,7 @@ export const slotActions = {
   async hotlistCastSpell(event, target) {
     if (!this.isEditable) return;
     const spell = hotlistSpell(this, target);
-    if (spell) return this.actor.rollSpell(spell);
+    if (spell) return this.actor.rollSpell(spell, skipOptions(event));
   },
 
   async hotlistSpellDamage(event, target) {

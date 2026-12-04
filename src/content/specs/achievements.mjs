@@ -21,14 +21,14 @@ export const COG_ACHIEVEMENTS = [
         {
           "tier": "bronze",
           "quantity": 1,
+          "kind": "lootbox.dccbxk1100000001",
           "uuid": "",
           "identifier": "",
-          "name": ""
+          "name": "",
+          "whenEmpty": ""
         }
       ],
       "rewardContents": "",
-      "favor": 1,
-      "xp": 100,
       "description": ""
     },
     "flags": {
@@ -60,14 +60,14 @@ export const COG_ACHIEVEMENTS = [
         {
           "tier": "silver",
           "quantity": 1,
+          "kind": "lootbox.dccbxk1100000002",
           "uuid": "",
           "identifier": "",
-          "name": ""
+          "name": "",
+          "whenEmpty": ""
         }
       ],
       "rewardContents": "",
-      "favor": 2,
-      "xp": 250,
       "description": ""
     },
     "flags": {
@@ -99,14 +99,14 @@ export const COG_ACHIEVEMENTS = [
         {
           "tier": "silver",
           "quantity": 1,
+          "kind": "lootbox.dccbxk1100000003",
           "uuid": "",
           "identifier": "",
-          "name": ""
+          "name": "",
+          "whenEmpty": ""
         }
       ],
       "rewardContents": "",
-      "favor": 2,
-      "xp": 500,
       "description": ""
     },
     "flags": {
@@ -123,183 +123,35 @@ export const COG_ACHIEVEMENTS = [
     }
   },
   {
-    "_id": "dccach0000000004",
-    "name": "Floor Combat MVP",
+    "_id": "dccach1000000001",
+    "name": "",
     "type": "achievement",
-    "img": "icons/svg/combat.svg",
+    "img": "icons/svg/aura.svg",
     "system": {
-      "identifier": "dccach0000000004",
-      "tier": "gold",
-      "category": "Combat",
-      "floor": "Current Floor",
-      "quote": "Highest total damage output in the encounter. You carried the party on your sweaty shoulders.",
-      "reward": "Combat MVP Recognition & +3 AI Favor",
-      "rewardContents": "Party adulation and guaranteed sponsor interest.",
-      "favor": 3,
-      "xp": 300,
-      "description": "Achieve the highest total damage output in an encounter."
-    }
-  },
-  {
-    "_id": "dccach0000000005",
-    "name": "First Blood of the Desolation",
-    "type": "achievement",
-    "img": "icons/svg/sword.svg",
-    "system": {
-      "identifier": "dccach0000000005",
-      "tier": "bronze",
-      "category": "Combat",
-      "floor": "1st Floor",
-      "quote": "You took down your first real dungeon abomination. Don't get cocky; that was just the appetizer.",
-      "reward": "Bronze Loot Box & +1 AI Favor",
-      "rewardBoxes": [
-        {
-          "tier": "bronze",
-          "quantity": 1,
-          "uuid": "",
-          "identifier": "",
-          "name": ""
+      "identifier": "dccach1000000001"
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true
         }
-      ],
-      "rewardContents": "Basic crawler starter kit or consumable potion.",
-      "favor": 1,
-      "xp": 150,
-      "description": "Defeat your first dungeon monster."
+      }
     }
   },
   {
-    "_id": "dccach0000000006",
-    "name": "Boss Annihilator",
-    "type": "achievement",
-    "img": "icons/svg/skull.svg",
-    "system": {
-      "identifier": "dccach0000000006",
-      "tier": "celestial",
-      "category": "Combat",
-      "floor": "Current Floor",
-      "quote": "Floor-shaking performance. You earned this, crawler. Now try not to blow yourself up with it.",
-      "reward": "1x Celestial Boss Loot Box",
-      "rewardBoxes": [
-        {
-          "tier": "celestial",
-          "quantity": 1,
-          "uuid": "",
-          "identifier": "",
-          "name": ""
-        }
-      ],
-      "rewardContents": "A high-tier enchanted weapon, boss relic, or unique class catalyst.",
-      "favor": 5,
-      "xp": 1000,
-      "description": "Deliver the killing blow to an official Dungeon Floor Boss."
-    }
-  },
-  {
-    "_id": "dccach0000000007",
-    "name": "Fashion Disaster Survivor",
-    "type": "achievement",
-    "img": "icons/svg/mystery-man.svg",
-    "system": {
-      "identifier": "dccach0000000007",
-      "tier": "bronze",
-      "category": "Special",
-      "floor": "1st Floor",
-      "quote": "You entered combat wearing mismatched armor, no pants, and a towel. The viewing audience is thoroughly appalled yet strangely captivated.",
-      "reward": "Bronze Box",
-      "rewardBoxes": [
-        {
-          "tier": "bronze",
-          "quantity": 1,
-          "uuid": "",
-          "identifier": "",
-          "name": ""
-        }
-      ],
-      "rewardContents": "A pair of commemorative underpants or an absurd novelty cape.",
-      "favor": 1,
-      "xp": 50,
-      "description": "Engage in combat while missing one or more major clothing slots."
-    }
-  },
-  {
-    "_id": "dccach0000000008",
-    "name": "Improvised Demolitions Expert",
+    "_id": "dccach1000000002",
+    "name": "",
     "type": "achievement",
     "img": "icons/svg/explosion.svg",
     "system": {
-      "identifier": "dccach0000000008",
-      "tier": "platinum",
-      "category": "Special",
-      "floor": "Current Floor",
-      "quote": "You solved a tactical dilemma by detonating something you definitely weren't supposed to touch. We respect the hustle.",
-      "reward": "Platinum Loot Box & +3 AI Favor",
-      "rewardBoxes": [
-        {
-          "tier": "platinum",
-          "quantity": 1,
-          "uuid": "",
-          "identifier": "",
-          "name": ""
+      "identifier": "dccach1000000002"
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true
         }
-      ],
-      "rewardContents": "Experimental explosive munitions or high-tier alchemical reagents.",
-      "favor": 3,
-      "xp": 400,
-      "description": "Kill two or more enemies simultaneously using environmental hazards or improvised explosives."
-    }
-  },
-  {
-    "_id": "dccach0000000009",
-    "name": "Sponsor's Little Darling",
-    "type": "achievement",
-    "img": "icons/svg/angel.svg",
-    "system": {
-      "identifier": "dccach0000000009",
-      "tier": "gold",
-      "category": "Social",
-      "floor": "Current Floor",
-      "quote": "A corporate sponsor noticed you! They still expect you to die terribly, but they gave you something shiny anyway.",
-      "reward": "Gold Sponsor Gift Box & +2 AI Favor",
-      "rewardBoxes": [
-        {
-          "tier": "gold",
-          "quantity": 1,
-          "uuid": "",
-          "identifier": "",
-          "name": ""
-        }
-      ],
-      "rewardContents": "A corporate sponsor branded item or potent consumable crate.",
-      "favor": 2,
-      "xp": 300,
-      "description": "Sign your first corporate sponsorship contract or receive a direct sponsor crate."
-    }
-  },
-  {
-    "_id": "dccach0000000010",
-    "name": "Goblin Defenestration Specialist",
-    "type": "achievement",
-    "img": "icons/svg/falling.svg",
-    "system": {
-      "identifier": "dccach0000000010",
-      "tier": "silver",
-      "category": "Combat",
-      "floor": "Current Floor",
-      "quote": "There is no tactical problem in this dungeon that cannot be solved by throwing a goblin through a window, off a parapet, or into a meat grinder.",
-      "reward": "Silver Box",
-      "rewardBoxes": [
-        {
-          "tier": "silver",
-          "quantity": 1,
-          "uuid": "",
-          "identifier": "",
-          "name": ""
-        }
-      ],
-      "rewardContents": "Reinforced spiked gauntlets or a ring of brute momentum.",
-      "favor": 2,
-      "xp": 200,
-      "description": "Defeat an enemy by throwing them off a precipice, into a hazard, or through a window."
+      }
     }
   }
 ];

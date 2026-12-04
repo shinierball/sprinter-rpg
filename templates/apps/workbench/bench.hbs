@@ -1,0 +1,106 @@
+{{!-- The Workbench: the parts bin, and the bench with the draft's weapon, drawn from numbers by the shape its type tags pick (src/data/workbench/) with a mark for every part found on it. Each layer is a drawing primitive (numbers and class names, printed escaped). The only named controls are the weapon's name and the Hands select (1-to-1 schema inputs); the bin, the Skill part and the footer are data-actions. --}}
+<section class="cog-wb" data-shape="{{bench.shapeId}}">
+  <aside class="cog-wb-bin" aria-label="{{localize 'COG.Workbench.Bin'}}">
+    <input type="search" class="cog-field-input cog-wb-search" data-input-action="searchParts" value="{{query}}" placeholder="{{localize 'COG.Workbench.SearchPlaceholder'}}" aria-label="{{localize 'COG.Workbench.Search'}}">
+    {{#each bin}}
+    <section class="cog-wb-group" data-group="{{id}}" {{#if hidden}}hidden{{/if}}>
+      <h4 class="cog-wb-group-title">{{label}}</h4>
+      <div class="cog-wb-parts">
+        {{#each parts}}
+        <button type="button" class="cog-wb-part" data-action="addPart" data-part-id="{{id}}"{{#if condition}} data-condition="true"{{/if}} data-search="{{search}}" data-tooltip-text="{{hint}}" {{#if hidden}}hidden{{/if}}>
+          <span class="cog-wb-swatch cog-wb-c-{{colour}}"></span>
+          <span class="cog-wb-part-label">{{label}}</span>
+          {{#if count}}<span class="cog-wb-count">{{count}}</span>{{/if}}
+        </button>
+        {{/each}}
+      </div>
+    </section>
+    {{/each}}
+    <section class="cog-wb-group cog-wb-search-results" data-search-chips aria-live="polite" hidden></section>
+  </aside>
+  <div class="cog-wb-bench">
+    <header class="cog-wb-head">
+      <input type="text" class="cog-field-input cog-wb-name" name="name" value="{{typedName}}" placeholder="{{suggestedName}}" aria-label="{{localize 'COG.Workbench.NameLabel'}}">
+    </header>
+    <div class="cog-wb-controls" aria-label="{{localize 'COG.Workbench.Controls'}}">
+      {{#each controlPartials}}{{> (lookup this "path") @root}}{{/each}}
+      <button type="button" class="cog-btn cog-wb-start" data-action="startFrom" data-tooltip-text="{{localize 'COG.Workbench.Start.Hint'}}"><i class="fa-solid fa-copy"></i> {{localize "COG.Workbench.Start.Button"}}</button>
+    </div>
+    <div class="cog-wb-stage" data-drop="bench">
+      <svg class="cog-wb-art" viewBox="{{bench.viewBox}}" role="img" aria-label="{{bench.label}}">
+        {{#each bench.layers}}
+          {{#if (eq el "rect")}}<rect class="cog-wb-{{cls}}" x="{{x}}" y="{{y}}" width="{{width}}" height="{{height}}" rx="{{rx}}"/>
+          {{else if (eq el "circle")}}<circle class="cog-wb-{{cls}}" cx="{{cx}}" cy="{{cy}}" r="{{r}}"/>
+          {{else if (eq el "line")}}<line class="cog-wb-{{cls}}" x1="{{x1}}" y1="{{y1}}" x2="{{x2}}" y2="{{y2}}"{{#if strokeWidth}} stroke-width="{{strokeWidth}}"{{/if}}/>
+          {{else}}<path class="cog-wb-{{cls}}" d="{{d}}"{{#if strokeWidth}} stroke-width="{{strokeWidth}}"{{/if}}/>
+          {{/if}}
+        {{/each}}
+        {{#each bench.marks}}
+          <g class="cog-wb-mark cog-wb-c-{{colour}}" data-path="{{path}}">
+            {{#if tint}}<path class="cog-wb-tint" d="{{tint}}"/>{{/if}}
+            {{#each items}}
+              <g transform="{{transform}}">
+                {{> (lookup .. "partial")}}
+              </g>
+            {{/each}}
+          </g>
+        {{/each}}
+      </svg>
+    </div>
+    <p class="cog-wb-status" role="status">{{#if status}}{{status}}{{else}}{{localize 'COG.Workbench.StageHint'}}{{/if}}</p>
+  </div>
+  <aside class="cog-wb-sentences" aria-label="{{localize 'COG.Workbench.Sentences.Title'}}">
+    <h4 class="cog-wb-group-title">{{localize "COG.Workbench.Sentences.Title"}}</h4>
+    {{#if itemValue.tooltip}}{{> "systems/sprinter-rpg/templates/items/parts/worth-readout.hbs" where="workbench"}}{{/if}}
+    {{#if sentences.length}}
+    <ul class="cog-wb-sentence-list">
+      {{#each sentences as |s|}}
+      <li class="cog-wb-sentence{{#if s.open}} cog-wb-sentence-open{{/if}}" data-sentence="{{s.id}}" data-link-paths="{{s.linkPathsText}}"{{#if s.takesConditions}} data-drop="clause" data-row-path="{{s.path}}"{{else if s.dropPart}} data-drop="part" data-drop-part="{{s.dropPart}}"{{/if}}>
+        <div class="cog-wb-sentence-line">
+          <span class="cog-badge cog-feature-badge cog-feature-badge-{{s.kind}}">[{{s.badge}}]</span>
+          {{#if s.isRow}}<button type="button" class="cog-wb-sentence-text cog-wb-sentence-open-card" data-action="openRow" data-path="{{s.path}}" aria-expanded="{{#if s.open}}true{{else}}false{{/if}}" data-tooltip-text="{{localize 'COG.Workbench.Sentences.OpenCard'}}">{{s.text}}</button>
+          {{else}}<span class="cog-wb-sentence-text">{{s.text}}</span>{{/if}}
+          {{#each s.blanks as |b|}}{{> "systems/sprinter-rpg/templates/items/parts/workbench-blank.hbs" b=b}}{{/each}}
+          {{#if s.isRow}}<button type="button" class="cog-wb-remove" data-action="removeRow" data-row-table="{{s.table}}" data-index="{{s.index}}" aria-label="{{localize 'COG.Workbench.Sentences.Remove'}}" data-tooltip-text="{{localize 'COG.Workbench.Sentences.Remove'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+        </div>
+        {{#if s.note}}<p class="cog-wb-sentence-note">{{s.note}}</p>{{/if}}
+        {{#if s.conditions.length}}
+        <div class="cog-wb-conditions">
+          {{#each s.conditions as |c|}}
+          <span class="cog-wb-cond{{#if c.negated}} cog-wb-cond-none{{/if}}{{#if c.either}} cog-wb-cond-any{{/if}}">
+            <button type="button" class="cog-wb-cond-flip" data-action="flipCondition" data-row-path="{{c.rowPath}}" data-tag="{{c.tag}}" data-tooltip-text="{{localize 'COG.Workbench.Condition.FlipHint'}}">{{#if c.negated}}{{localize "COG.Workbench.Condition.Except"}} {{else if c.either}}{{localize "COG.Workbench.Condition.Either"}} {{/if}}{{c.label}}</button>
+            <button type="button" class="cog-wb-remove" data-action="removeCondition" data-row-path="{{c.rowPath}}" data-bucket="{{c.bucket}}" data-tag="{{c.tag}}" aria-label="{{localize 'COG.Workbench.Sentences.Remove'}}" data-tooltip-text="{{localize 'COG.Workbench.Sentences.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+          </span>
+          {{/each}}
+        </div>
+        {{/if}}
+        {{#each s.chips as |chip|}}
+        <div class="cog-wb-chip" data-part-chip="{{chip.partId}}">
+          <span class="cog-wb-chip-label">{{chip.label}}</span>
+          {{#each chip.blanks as |b|}}{{> "systems/sprinter-rpg/templates/items/parts/workbench-blank.hbs" b=b}}{{/each}}
+          {{#if chip.canRemove}}<button type="button" class="cog-wb-remove" data-action="removePart" data-part-id="{{chip.partId}}" data-path="{{chip.path}}" aria-label="{{localize 'COG.Workbench.Sentences.Remove'}}" data-tooltip-text="{{localize 'COG.Workbench.Sentences.Remove'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+        </div>
+        {{/each}}
+        {{#if s.card}}{{> "systems/sprinter-rpg/templates/items/parts/modifier-row.hbs" row=s.card.row conditionHintKey=s.card.conditionHintKey tagOptions=../cardTagOptions}}{{/if}}
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}
+    <p class="cog-feature-empty">{{localize "COG.Workbench.Sentences.Empty"}}</p>
+    {{/if}}
+    {{> "systems/sprinter-rpg/templates/items/parts/findings.hbs"}}
+    {{#if isGM}}
+    <div class="cog-wb-data">
+      <button type="button" class="cog-btn" data-action="toggleData" aria-pressed="{{#if showData}}true{{else}}false{{/if}}"><i class="fa-solid fa-code"></i> {{#if showData}}{{localize "COG.Workbench.Sentences.HideData"}}{{else}}{{localize "COG.Workbench.Sentences.ShowData"}}{{/if}}</button>
+      {{#if showData}}<pre class="cog-wb-data-text" data-draft-data>{{dataText}}</pre>{{/if}}
+    </div>
+    {{/if}}
+  </aside>
+  <footer class="cog-wb-footer">
+    <button type="button" class="cog-btn" data-action="moreOptions" data-tooltip-text="{{localize 'COG.Workbench.MoreOptionsHint'}}"><i class="fa-solid fa-sliders"></i> {{localize "COG.Workbench.MoreOptions"}}</button>
+    <span class="cog-wb-footer-end">
+      <button type="button" class="cog-btn" data-action="cancel">{{localize "COG.Workbench.Cancel"}}</button>
+      <button type="button" class="cog-btn cog-bg-success-fill cog-text-on-fill" data-action="create"><i class="fa-solid fa-check"></i> {{localize "COG.Workbench.Create"}}</button>
+    </span>
+  </footer>
+</section>

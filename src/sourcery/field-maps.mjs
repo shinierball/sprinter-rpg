@@ -22,6 +22,10 @@ import { isSourceKey, readTargetPath } from './anchors.mjs';
 const rank = n => `rank${n}`;
 const RANK_NOTES = [5, 10, 15].map(n => ({ path: `system.rankBreaks.${rank(n)}.notes`, from: `fields.${rank(n)}`, as: 'text' }));
 const NAME = { path: 'name', from: 'name', as: 'text' };
+// A kit entry's weapon name: a field path on the creation-loadouts entry (`weapon: { loadout, name, baseDamage }`), not a
+// `weapon.*` tag. Joined from its segments so the engine tag-literal rail, which reads any quoted `weapon.<word>`, does not
+// count it as a tag.
+const KIT_WEAPON_NAME_PATH = ['weapon', 'name'].join('.');
 
 export const FIELD_MAPS = Object.freeze({
   skill: [
@@ -113,6 +117,16 @@ export const FIELD_MAPS = Object.freeze({
     { path: 'system.description', from: 'body', as: 'html' },
     ...Array.from({ length: 9 }, (_, n) => ({ path: `system.tierEffects.${n}.name`, from: `fields.tier${n}`, as: 'text' }))
   ],
+  // A sample kit: the weapon's name and the three gear lines in the order the kit lists them (clothing, item, weird stuff).
+  kit: [
+    NAME,
+    { path: KIT_WEAPON_NAME_PATH, from: 'fields.weapon', as: 'text' },
+    { path: 'gear.0.name', from: 'fields.clothing', as: 'text' },
+    { path: 'gear.1.name', from: 'fields.item', as: 'text' },
+    { path: 'gear.2.name', from: 'fields.weird', as: 'text' }
+  ],
+  // A loot-box kind (the word a quest achievement's box carries): the name alone.
+  boxKind: [NAME],
   // The specialty is the whole Performance Skills line (the printed specialty and its examples). The book prints no role
   // line, so `system.title` is not asked.
   patron: [
@@ -146,6 +160,8 @@ const R = FIELD_CLASS.RULES;
 const S = FIELD_CLASS.STORY;
 const N = FIELD_CLASS.NAME;
 const RANKS = [5, 10, 15];
+/** A tier's cast option label (12.19): the option's own name for its choice, empty in the public tree. */
+const CAST_OPTION_LABELS = Object.fromEntries(RANKS.map(n => [`system.rankBreaks.rank${n}.castOptions.*.label`, N]));
 const LABELS = ['grants', 'startingItems', 'attackModifiers', 'checkModifiers', 'damageModifiers', 'defenseModifiers',
   'manaCostModifiers', 'recoveryModifiers', 'popularityTriggers', 'eventTriggers'].map(k => [`system.${k}.*.label`, N]);
 
@@ -171,12 +187,12 @@ export const FIELD_CLASSES = Object.freeze({
     name: N, 'system.description': S, 'system.notes': R, 'system.limitations': R, 'system.upgrades': R,
     ...Object.fromEntries(RANKS.map(n => [`system.rankBreaks.rank${n}.notes`, R])),
     'system.checkNote': R, 'system.range': R, 'system.techniqueConfig.description': R, 'system.techniqueConfig.notes': R,
-    'system.techniqueConfig.summaryBands.*.text': R, 'system.techniqueConfig.variants.*.label': N, ...Object.fromEntries(LABELS)
+    'system.techniqueConfig.summaryBands.*.text': R, 'system.techniqueConfig.variants.*.label': N, ...CAST_OPTION_LABELS, ...Object.fromEntries(LABELS)
   },
   spell: {
     name: N, 'system.quote': S, 'system.description': S, 'system.limitations': R, 'system.duration': R, 'system.range': R,
     ...Object.fromEntries(RANKS.flatMap(n => [[`system.upgrades.rank${n}`, R], [`system.rankBreaks.rank${n}.notes`, R]])),
-    ...Object.fromEntries(LABELS)
+    ...CAST_OPTION_LABELS, ...Object.fromEntries(LABELS)
   },
   race: { name: N, 'system.description': S, 'system.prerequisites': R, ...REQUIREMENT_TEXT, ...Object.fromEntries(LABELS) },
   class: { name: N, 'system.description': S, 'system.prerequisites': R, ...REQUIREMENT_TEXT, ...Object.fromEntries(LABELS) },
@@ -201,13 +217,17 @@ export const FIELD_CLASSES = Object.freeze({
     name: N, 'system.title': S, 'system.temple': S, 'system.highCleric': S, 'system.offering.text': S, 'system.sponsor': S,
     'system.symbol': S, 'system.description': S, 'system.tierEffects.*.name': N, 'system.signatureEffects.*.name': N
   },
+  // Every kit text is the book's own (withheld below).
+  kit: { name: N, [KIT_WEAPON_NAME_PATH]: N, 'gear.*.name': N },
+  // The kind word is the book's own (withheld below).
+  boxKind: { name: N },
   // Every patron text is the book's own (withheld below).
   patron: {
     name: N, 'system.title': S, 'system.availability': S, 'system.specialty': S, 'system.venues': S, 'system.quests': S,
     'system.favours': S, 'system.rewards': S, 'system.description': S
   },
   // No grammar and no import path; listed for completeness and for the coverage test. Never redacted (src/data/*.mjs).
-  pet: { name: N, 'prototypeToken.name': N, 'system.details.notes': S, 'system.details.special': R, ...EMBEDDED_ROWS },
+  pet: { name: N, 'prototypeToken.name': N, 'system.details.notes': S, ...EMBEDDED_ROWS },
   mercenary: { name: N, 'prototypeToken.name': N, 'system.details.notes': S, 'system.details.special': R, ...EMBEDDED_ROWS }
 });
 

@@ -4,6 +4,9 @@
  */
 import { restoreFromPoop, canRestorePoop } from '../../content/theme-restore.mjs';
 
+/** The one action that uses the poop rather than edits it. */
+export const POOP_USE_ACTIONS = Object.freeze(['restorePoop']);
+
 export const POOP_ACTIONS = {
   async restorePoop() {
     const poop = this.item;

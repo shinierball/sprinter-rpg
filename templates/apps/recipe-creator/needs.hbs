@@ -1,0 +1,8 @@
+{{!-- The recipe creator's Needs page: the skills and tables queries of the sheet's blueprint part. One root. --}}
+<section class="cog-wb-page cog-rc-page" data-page="needs">
+  <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.RecipeCreator.Page.needs.Hint"}}</p>
+  <div class="cog-rc-chips" data-readout="needs">
+    {{#each readout.needs as |chip|}}<span class="cog-badge cog-rc-chip" data-tooltip-text="{{chip.tooltip}}">{{chip.label}}</span>{{/each}}
+  </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/blueprint-needs.hbs"}}
+</section>

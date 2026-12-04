@@ -1,6 +1,6 @@
 import { SYSTEM_ID } from '../constants.mjs';
 import { COG_TAGS } from './tag-catalog.mjs';
-import { DEITY_TAG_FAMILIES, splitRoleTag } from './tag-vocabulary.mjs';
+import { DEITY_TAG_FAMILIES, FACTION_TAG_PREFIX, MARK_EXTINCTION_PREFIX, splitRoleTag } from './tag-vocabulary.mjs';
 import { firstScalar } from '../utils/first-scalar.mjs';
 
 /** World setting: the tags the GM added. */
@@ -187,6 +187,31 @@ export function getTagDefinition(tagId) {
       descriptive: false,
       category: family.namespace,
       description: `${family.label} the deity with identifier ${slug}`
+    };
+  }
+
+  // 4c. A group mark (`mark.extinction.<group>`, its suffix a `creature.*` suffix) and a faction (`faction.<id>`): open families, so never registered one by one.
+  if (normalizedId.startsWith(MARK_EXTINCTION_PREFIX) && normalizedId.length > MARK_EXTINCTION_PREFIX.length) {
+    const slug = normalizedId.slice(MARK_EXTINCTION_PREFIX.length);
+    const group = getTagDefinition(`creature.${slug}`);
+    return {
+      id: normalizedId,
+      label: `Extinction: ${group?.label ?? slugLabel('mark', slug)}`,
+      namespace: 'mark',
+      descriptive: true,
+      category: 'mark',
+      description: 'A sigil recording a group\'s extinction. The book gives it no effect.'
+    };
+  }
+  if (normalizedId.startsWith(FACTION_TAG_PREFIX) && normalizedId.length > FACTION_TAG_PREFIX.length) {
+    const slug = normalizedId.slice(FACTION_TAG_PREFIX.length);
+    return {
+      id: normalizedId,
+      label: slugLabel('faction', slug),
+      namespace: 'faction',
+      descriptive: true,
+      category: 'faction',
+      description: 'A group that is not a Race, such as an empire. Descriptive.'
     };
   }
 

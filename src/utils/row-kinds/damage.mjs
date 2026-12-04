@@ -1,6 +1,8 @@
 /** Core kinds of `damageModifiers` (discriminator `mode`), registered at import. */
-import { registerCoreKind, damagePartOf, multiplyInto, suppressInto } from './registry.mjs';
+import { registerCoreKind, damagePartOf, multiplyInto, suppressInto, appraisal, pricedAs } from './registry.mjs';
+import { diceBonusLevel, tierLevel, RANK_DAMAGE_DIE_LEVEL } from '../../data/rules/value-rules.mjs';
 import { signed, typeSuffix } from './summary-text.mjs';
+import { rowSourceLabel } from '../effects/row-source-label.mjs';
 
 // --- damageModifiers (discriminator `mode`) ---------------------------------
 
@@ -9,7 +11,7 @@ registerCoreKind('damageModifiers', {
   label: 'COG.Rows.Kind.Damage.add.Label',
   hint: 'COG.Rows.Kind.Damage.add.Hint',
   fields: ['value', 'dice', 'stat', 'damageType', 'option'],
-  // `rank` marks the row as a Rank damage die: Table 37 does not double it on a Critical Hit.
+  // `rank` marks the row as a Rank damage die: it appraises as Table 46's Rank die level. A Critical Hit doubles only the base dice, so no row is doubled either way.
   option: { label: 'COG.Rows.Kind.Damage.add.OptionLabel', hint: 'COG.Rows.Kind.Damage.add.OptionHint', choices: ['standard', 'rank'], default: 'standard', labels: { standard: 'COG.Rows.Kind.Damage.add.Option.standard', rank: 'COG.Rows.Kind.Damage.add.Option.rank' } },
   scaled: { value: 'whole' },
   snapshot: [],
@@ -22,9 +24,14 @@ registerCoreKind('damageModifiers', {
     // The standby part rolled at roll time already carries the row.
     target() {}
   },
+  // +N damage is bonus level N and a die is its d6s (core p. 224, p. 226); the Rank damage die is Table 46's level 6.
+  appraise(row) {
+    if (row.option === 'rank') return appraisal(RANK_DAMAGE_DIE_LEVEL, 'other');
+    return appraisal((Number(row.value) || 0) + diceBonusLevel(row.dice), 'other');
+  },
   summarize(row) {
     const amount = [row.dice, row.value ? signed(Number(row.value)) : '', row.stat ? row.stat.toUpperCase() : ''].filter(Boolean).join(' ');
-    return `${amount || '+0'}${typeSuffix(row)} Dmg${row.option === 'rank' ? ' (Rank die, not doubled on a Critical Hit)' : ''}`;
+    return `${amount || '+0'}${typeSuffix(row)} Dmg${row.option === 'rank' ? ' (Rank die)' : ''}`;
   },
   describeTarget(row, { standby }) {
     const note = row.scaleNote ? ` (${row.scaleNote})` : '';
@@ -40,6 +47,8 @@ registerCoreKind('damageModifiers', {
   label: 'COG.Rows.Kind.Damage.multiply.Label',
   hint: 'COG.Rows.Kind.Damage.multiply.Hint',
   fields: ['multiplier', 'damageType'],
+  // An always-on x2 on damage is an epic benefit; a row that applies only under a condition is scaled by the row's share.
+  appraise(row, ctx) { return pricedAs((Number(row.multiplier) - 1) * tierLevel('epic', ctx.prices), 'other'); },
   scaled: { multiplier: 'factor' },
   snapshot: ['multiplier'],
   apply: {
@@ -47,7 +56,7 @@ registerCoreKind('damageModifiers', {
       const mult = Number(row.multiplier);
       if (!Number.isFinite(mult)) return false;
       multiplyInto(acc.multipliers, row.damageType, mult);
-      acc.multiplierSources.push(`${row.label || ctx.source?.name || 'Modifier'} (x${mult}${ctx.scale ? `, ${ctx.scale.note}` : ''})`);
+      acc.multiplierSources.push(`${rowSourceLabel(row, ctx.source) || 'Modifier'} (x${mult}${ctx.scale ? `, ${ctx.scale.note}` : ''})`);
     },
     target(acc, row) {
       multiplyInto(acc.multipliers, row.damageType, row.multiplier);
@@ -66,6 +75,8 @@ registerCoreKind('damageModifiers', {
   label: 'COG.Rows.Kind.Damage.suppress_stat.Label',
   hint: 'COG.Rows.Kind.Damage.suppress_stat.Hint',
   fields: ['damageType'],
+  // Losing the stat mod on damage is the mirror of adding it to a weapon that has none.
+  appraise(row, ctx) { return pricedAs(-ctx.prices.damageStat, 'other'); },
   snapshot: [],
   apply: {
     damage(acc, row) { suppressInto(acc, row); },
@@ -87,11 +98,13 @@ registerCoreKind('damageModifiers', {
   label: 'COG.Rows.Kind.Damage.retype.Label',
   hint: 'COG.Rows.Kind.Damage.retype.Hint',
   fields: ['damageType'],
+  // A fixed change to an uncommon damage type is a minor benefit (core p. 159); to a common type it is nothing.
+  appraise(row, ctx) { return pricedAs(ctx.damageTypeRarity(row.damageType) === 'uncommon' ? tierLevel('minor', ctx.prices) : 0, 'other'); },
   apply: {
     damage(acc, row, ctx) {
       const type = typeof row.damageType === 'string' ? row.damageType.trim() : '';
       if (!type) return false;
-      acc.retype = { type, label: ctx.label || ctx.source?.name || 'Modifier' };
+      acc.retype = { type, label: rowSourceLabel(ctx, ctx.source) || 'Modifier' };
     }
   },
   summarize(row) { return `All Dmg becomes ${row.damageType || '(no type)'}`; }
@@ -109,8 +122,9 @@ registerCoreKind('damageModifiers', {
       const slots = Number(row.value) || 0;
       if (!slots) return false;
       acc.slots += slots;
-      acc.sources.push(ctx.label || ctx.source?.name || 'Modifier');
+      acc.sources.push(rowSourceLabel(ctx, ctx.source) || 'Modifier');
     }
   },
+  appraise(row, ctx) { return appraisal((Number(row.value) || 0) * ctx.prices.healAdd, 'other'); },
   summarize(row) { return `${signed(Number(row.value) || 0)} slot(s) on a heal`; }
 });

@@ -2,6 +2,7 @@
  * Combat: the Evade roll.
  */
 
+import { sanitizeObstacleCheckRef } from '../../utils/obstacle/obstacle-check-ref.mjs';
 import { COGSessionEngine } from '../session/session-engine.mjs';
 import { newRollId } from '../../utils/roll/check-difficulty.mjs';
 import { getCurrentFloor } from './actor-environment.mjs';
@@ -15,6 +16,7 @@ import { buildRollContext, extendContext, resolveRollToggles, resolveRowAdvantag
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 import { mobAttackText } from '../../utils/combat/declared-attacks.mjs';
 import { aboardState, isEvadeNearMiss, isHeadOn, occupantEvadeLine } from '../../utils/vehicle/vehicle-combat.mjs';
+import { markDodgeForEvade } from './actor-advancement.mjs';
 import { withFlags } from '../../utils/flags.mjs';
 import { gateActionBlock, actionBlockApplies } from './action-block.mjs';
 
@@ -34,6 +36,9 @@ const vehicleText = (key, fallback) => {
  * @param {string|null} [options.attackMessageId] - The attack message this Evade answers (links it to the damage card's apply)
  * @param {boolean} [options.appliedBefore=false] - Damage from that attack was already applied to this crawler
  * @param {boolean} [options.ruleBreak=false] - A confirmed Rule Break (a second Evade against the same attack)
+ * @param {object} [options.obstacle] - The obstacle reference of an Evade rolled against a trap: p. 80's Floor bonus and double damage do not apply to it
+ * @param {string[]} [options.extraAdvantages] - Reasons the roller has Advantage ("Warned by Max")
+ * @param {boolean} [options.gmRequired=false] - A Check the GM called for: it spends no Action (p. 85)
  * @param {boolean} [options.freeEvade=false] - The first Evade against a disadvantaged mob attack: it spends no Action (E6.10)
  */
 export async function rollEvade(actor, options = {}) {
@@ -65,7 +70,7 @@ export async function rollEvade(actor, options = {}) {
   // Playing to the Cameras (E6.10): one extra Disadvantage reason, recorded on the card.
   const camera = cameraParts(actor, toggles.cameras, getCurrentFloor());
   const found = collectRollAdvantage(actor, rollContext);
-  const rowAdv = resolveRowAdvantage({ advantages: found.advantages, disadvantages: [...found.disadvantages, ...camera.disadvantages] });
+  const rowAdv = resolveRowAdvantage({ advantages: [...found.advantages, ...(Array.isArray(options.extraAdvantages) ? options.extraAdvantages : [])], disadvantages: [...found.disadvantages, ...camera.disadvantages] });
   // 3.44e: a moving vehicle adds its Evade Buff to someone aboard (0 head-on).
   const movingLine = occupantEvadeLine(actor, { headOn: isHeadOn(rollContext) });
   const total = dexMod + items + buffs + rowMods.flatBonus + (movingLine?.amount ?? 0);
@@ -91,7 +96,7 @@ export async function rollEvade(actor, options = {}) {
     isUntrained: false,
     rollId,
     // The Evade Action is spent once a round (9.17): a free or already covered Evade is no new Action.
-    spendsAction: options.freeEvade !== true && options.evadeActionSpent !== true
+    spendsAction: options.freeEvade !== true && options.evadeActionSpent !== true && options.gmRequired !== true
   }).catch(() => {});
   actor.awardPopularityForRoll(roll, { context: rollContext, options }).catch(() => {});
 
@@ -117,7 +122,7 @@ export async function rollEvade(actor, options = {}) {
 
   if (targetDC !== null) {
     const d20Face = roll?.dice?.[0]?.total ?? roll?.terms?.[0]?.results?.[0]?.result ?? null;
-    const verdict = classifyEvade({ total: roll.total, dc: targetDC, d20: d20Face, isArea, areaOutcome, floor: floorNumber });
+    const verdict = classifyEvade({ total: roll.total, dc: targetDC, d20: d20Face, isArea, areaOutcome, floor: floorNumber, attackExtras: !sanitizeObstacleCheckRef(options.obstacle) });
     ({ isEvaded, evadeOutcome, damageMultiplier, floorBonus, double } = verdict);
     const { bannerText, bannerBg, bannerBorder } = verdict;
     const attackerLabel = options.attackerName ? ` vs ${options.attackerName}` : '';
@@ -136,6 +141,12 @@ export async function rollEvade(actor, options = {}) {
     if (nearMissVehicle) {
       resultHtml += `<button type="button" class="cog-vehicle-near-miss-btn" data-action="crawlerHitVehicle" data-vehicle-uuid="${escapeAttr(nearMissVehicle.uuid)}" style="margin-top: 4px; cursor: pointer;"><i class="fa-solid fa-car-burst"></i> ${escapeAttr(vehicleText('COG.Vehicle.NearMiss.Button', 'Hits the vehicle'))}</button>`;
     }
+  }
+
+  if (typeof options.splashNote === 'string' && options.splashNote && resultHtml) {
+    resultHtml += `
+      <div class="cog-evade-splash-note" style="margin-top: 4px; font-size: 11px; opacity: 0.8;">${escapeAttr(options.splashNote)}</div>
+    `;
   }
 
   if (options.appliedBefore === true && resultHtml) {
@@ -180,11 +191,13 @@ export async function rollEvade(actor, options = {}) {
       tags: [CHECK_TAGS.evade],
       dc: targetDC,
       evade: { isArea, areaOutcome, floor: floorNumber },
+      obstacle: options.obstacle,
       rollId,
       stat: 'dex',
       floor: floorNumber
     })
   }));
   await consumeArmedCamera(actor);
+  await markDodgeForEvade(actor);
   return message;
 }

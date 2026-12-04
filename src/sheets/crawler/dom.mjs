@@ -15,11 +15,11 @@ export function rowItem(sheet, target) {
 
 /**
  * The value of a form control as its `type` dictates: checkbox -> boolean, number -> Number,
- * anything else -> string.
+ * anything else -> string. A blank number box is `null` (unset), never 0.
  */
 export function controlValue(control) {
   const type = (control.getAttribute?.('type') ?? control.type ?? '').toLowerCase();
   if (type === 'checkbox') return Boolean(control.checked ?? control.hasAttribute?.('checked'));
-  if (type === 'number') return Number(control.value);
+  if (type === 'number') return String(control.value ?? '').trim() === '' ? null : Number(control.value);
   return control.value;
 }

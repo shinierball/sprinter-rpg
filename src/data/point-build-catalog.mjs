@@ -11,8 +11,11 @@
  * `params` (`rowParams` lists them, `rowDefaults` gives defaults); a row whose parameter is not chosen yet is left
  * out. `buildPointBuyPayload` applies them with the same function the perk conversion uses, so a builder-made
  * race and a converted rulebook race carry identical rows. Entries without `rows` are narration the GM adjudicates.
+ * `ledgerPaid: true`: the point ledger already pays this (stat penalties, skill penalties, a Small size), so the picker
+ * does not offer it as a second toggle (`pickerEntries`).
  */
 
+import { TRADE_PERK_PERCENT } from './rules/merchant-rules.mjs';
 import { MELEE_ATTACK_ANY } from './rules/melee-attack.mjs';
 
 export const COG_POINT_BUILD_BENEFITS = [
@@ -130,9 +133,12 @@ export const COG_POINT_BUILD_BENEFITS = [
     tier: 'minor',
     cost: 1,
     category: 'Economy',
-    description: 'A money perk: cheaper shop prices, more coin from each sale, or added bank interest. Each of the three is worth +1 and is taken separately.',
+    description: 'A money perk: cheaper shop prices, more coin from each sale, or added bank interest. Each of the three is worth +1 and is taken separately. The size follows the pick: 25 percent off purchases, 15 percent on sales, or 10 percent interest.',
+    rowParams: ['tradeKind'],
+    rowDerived: { tradeValue: { from: 'tradeKind', values: TRADE_PERK_PERCENT } },
     rows: [
-      { path: 'system.tags', row: 'perk.store_discount' }
+      { path: 'system.tags', row: 'perk.store_discount' },
+      { path: 'system.tradeModifiers', row: { kind: '$tradeKind', value: '$tradeValue' } }
     ]
   },
   {
@@ -173,6 +179,14 @@ export const COG_POINT_BUILD_BENEFITS = [
     drBonus: 3,
     category: 'Defense',
     description: 'Adds +3 to your Damage Reduction for good, for 6 BP. No build can buy more DR than this.'
+  },
+  {
+    id: 'mod_skills_plus_one_temporary',
+    name: '+1 to All Skills for an Hour or Less',
+    tier: 'moderate',
+    cost: 2,
+    category: 'Progression',
+    description: 'For a stretch of an hour or less, every Skill you have counts one Rank higher.'
   },
   {
     id: 'mod_kill_heal_bar',
@@ -475,6 +489,7 @@ export const COG_POINT_BUILD_BENEFITS = [
     name: 'Small Size Category (Size 2 or less)',
     tier: 'major',
     cost: 3,
+    ledgerPaid: true,
     category: 'Utility',
     description: 'Your size is 2 (Small) or smaller, so you slip through tight gaps and are harder to pin down.'
   },
@@ -728,6 +743,22 @@ export const COG_POINT_BUILD_BENEFITS = [
     cost: 6,
     category: 'Movement',
     description: 'You fly freely and for as long as you like, with no limit on time, height or distance.'
+  },
+  {
+    id: 'epic_wide_advantage_skills',
+    name: 'Advantage on All Skills in Broad Circumstances',
+    tier: 'epic',
+    cost: 6,
+    category: 'Progression',
+    description: 'Every Skill roll you make has Advantage in a broad set of circumstances you and the GM agree on.'
+  },
+  {
+    id: 'epic_flexible_stat_skill_change',
+    name: 'Powerful, Flexible Change to Stats or Skills',
+    tier: 'epic',
+    cost: 6,
+    category: 'Progression',
+    description: 'One ability that can significantly reshape your Stats or Skills, such as taking on another Race\'s Stat or Skill bonuses. You and the GM write what it does.'
   }
 ];
 
@@ -737,6 +768,7 @@ export const COG_POINT_BUILD_DETRIMENTS = [
   // ==========================================
   {
     id: 'det_minor_stat_penalties',
+    ledgerPaid: true,
     name: 'Stat Penalties (-2 Stats)',
     tier: 'minor',
     extraPoints: 1,
@@ -744,6 +776,7 @@ export const COG_POINT_BUILD_DETRIMENTS = [
   },
   {
     id: 'det_minor_skill_penalties',
+    ledgerPaid: true,
     name: 'Skill Penalties (-2 Skills)',
     tier: 'minor',
     extraPoints: 1,

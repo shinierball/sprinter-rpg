@@ -10,6 +10,8 @@ import { confirmRuleBreak } from '../../utils/rule-break.mjs';
 import { ADVANCEMENT_ROUTES } from '../../utils/skill/advancement-routes.mjs';
 import { confirmRouteGain } from '../actor/advancement-gates.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { awardSessionXP } from './session-xp-award.mjs';
+import { enqueueSessionWrite } from './session-queue.mjs';
 
 /** The catalog skill with this identifier, or undefined. */
 const canonicalSkill = (ident) => (CONFIG?.COG?.skills || []).find(s => itemIdentifier(s) === ident);
@@ -122,13 +124,21 @@ export const sessionProgressionMixin = {
     }
 
     // The session's window: count it and erase every untrained entry of this crawler (they cannot be saved).
-    if (record) {
-      record.untrainedTrained = (Number(record.untrainedTrained) || 0) + 1;
-      record.untrainedAttempted = {};
-      record.untrainedNames = {};
-      this._recomputeSessionSummaries(session);
-      await this.saveAllSessions(sessions);
-    }
+    // The prompts and the Rank gain are done: the sessions are read again inside the queue, so a roll or hit recorded
+    // while they were open is kept.
+    await enqueueSessionWrite(async () => {
+      const fresh = this.getAllSessions();
+      const freshSession = fresh.find(s => s.id === session?.id);
+      const freshRecord = freshSession?.crawlers?.[actor.id];
+      if (!freshRecord) return;
+      freshRecord.untrainedTrained = (Number(freshRecord.untrainedTrained) || 0) + 1;
+      freshRecord.untrainedAttempted = {};
+      freshRecord.untrainedNames = {};
+      // the erase is stamped, so a ledger recompute does not bring the erased attempts back
+      freshRecord.untrainedClearedAt = Date.now();
+      this._recomputeSessionSummaries(freshSession);
+      await this.saveAllSessions(fresh);
+    });
     return res;
   },
 
@@ -176,63 +186,13 @@ export const sessionProgressionMixin = {
   },
 
   /**
-   * Distribute session XP across all participating crawlers
+   * Pay a GM-typed amount of XP to each tracked crawler through `awardExperience`, once per session (a second award asks
+   * a Rule Break). See `session-xp-award.mjs`.
    * @param {string} sessionId
-   * @param {object} options
+   * @param {{ amount?: number, ruleBreak?: boolean, interactive?: boolean }} [options]
    */
-  async distributeSessionXP(sessionId, { customPool = null, bonusXP = 0 } = {}) {
-    const sessions = this.getAllSessions();
-    const session = sessions.find(s => s.id === sessionId);
-    if (!session) return { distributed: 0, crawlers: [] };
-
-    // Only distribute XP to crawlers currently tracked in this session
-    const crawlerRecords = Object.values(session.crawlers || {}).filter(c => this.isCrawlerTracked(session, c.actorId));
-    if (!crawlerRecords.length) return { distributed: 0, crawlers: [] };
-
-    // Calculate baseline encounter pool or explicit
-    let basePool = Number(customPool);
-    if (!Number.isFinite(basePool) || basePool <= 0) {
-      // Calculate pool from mobs defeated, total damage, and quests
-      const dmgPool = Math.round((session.summary.totalDamageDealt || 0) * 1.5);
-      const questPool = (session.quests.filter(q => q.status === 'completed').length) * 500;
-      const killPool = (session.summary.totalKills || 0) * 200;
-      basePool = Math.max(500, dmgPool + questPool + killPool);
-    }
-    basePool += Math.max(0, Number(bonusXP) || 0);
-
-    // Compute distribution based on damage dealt, damage taken, skills, and kills
-    let totalScore = 0;
-    const scoredCrawlers = crawlerRecords.map(c => {
-      const dealt = c.damageDealt || 0;
-      const taken = c.damageTaken || 0;
-      const skills = Object.values(c.skillsUsed || {}).reduce((a, b) => a + b, 0);
-      const untrained = Object.values(c.untrainedAttempted || {}).reduce((a, b) => a + b, 0);
-      const score = (dealt * 1.0) + (taken * 0.8) + (skills * 15) + (untrained * 25) + ((c.kills || 0) * 50) + 100;
-      totalScore += score;
-      return { ...c, score };
-    });
-
-    const results = [];
-    for (const sc of scoredCrawlers) {
-      const share = totalScore > 0 ? sc.score / totalScore : 1 / scoredCrawlers.length;
-      const awardedXP = Math.round(basePool * share);
-
-      const actor = this._getActor(sc.actorId);
-      if (actor) {
-        const currentXP = Number(actor.system?.details?.xp?.value) || 0;
-        const newXP = currentXP + awardedXP;
-        await actor.update({ 'system.details.xp.value': newXP });
-      }
-
-      results.push({
-        actorId: sc.actorId,
-        actorName: sc.name,
-        awardedXP,
-        sharePct: Math.round(share * 100)
-      });
-    }
-
-    return { totalPool: basePool, crawlers: results };
+  async awardSessionXP(sessionId, options = {}) {
+    return awardSessionXP(this, sessionId, options);
   },
 
   /**

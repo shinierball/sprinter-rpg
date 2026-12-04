@@ -36,3 +36,37 @@ export function ensureCompendiumId(data, id) {
 export function syncedLinkPatch(target, id, sourceUuid) {
   return { [COMPENDIUM_ID]: id, [SOURCE_UUID]: sourceUuidOf(target) || sourceUuid };
 }
+
+/**
+ * `uuid` with its pack changed when it is `Compendium.<scope>.<pack>.Item.<id>` of a moved document: `<scope>.<pack>` is one of
+ * `from` and `<id>` is a key of `ids`. Any other value (not a string, an Actor uuid, a longer or shorter uuid, another id) is
+ * returned as it is.
+ * @param {*} uuid
+ * @param {{ from: string[], to: string, ids: string[] }} move `from` and `to` are `<scope>.<pack>`
+ * @returns {*}
+ */
+export function movedPackUuid(uuid, { from, to, ids }) {
+  if (typeof uuid !== 'string') return uuid;
+  const parts = uuid.split('.');
+  if (parts.length !== 5 || parts[0] !== 'Compendium' || parts[3] !== 'Item') return uuid;
+  if (!from.includes(`${parts[1]}.${parts[2]}`) || !ids.includes(parts[4])) return uuid;
+  return `Compendium.${to}.Item.${parts[4]}`;
+}
+
+/**
+ * A stored Item source whose three copies of a compendium link (`_stats.compendiumSource`, `flags.core.sourceId` and the
+ * `sourceUuid` link flag) are each passed through `mapUuid`. Present keys only; the source itself when none changes.
+ * @param {object} source
+ * @param {(uuid: *) => *} mapUuid
+ * @returns {object}
+ */
+export function withMovedLinks(source, mapUuid) {
+  let out = source;
+  const linked = sourceUuidOf(out);
+  if (mapUuid(linked) !== linked) out = withFlags(out, compendiumLinkPatch({ sourceUuid: mapUuid(linked) }));
+  const coreSource = out.flags?.core?.sourceId;
+  if (mapUuid(coreSource) !== coreSource) out = { ...out, flags: { ...out.flags, core: { ...out.flags.core, sourceId: mapUuid(coreSource) } } };
+  const stored = out._stats?.compendiumSource;
+  if (mapUuid(stored) !== stored) out = { ...out, _stats: { ...out._stats, compendiumSource: mapUuid(stored) } };
+  return out;
+}

@@ -1429,42 +1429,147 @@
 }
 
 /* =======================================================
-   ADVANCED WEAPON BUILDER (7.57): the pages are the gear sheet's weapon partials over an in-memory draft
+   ADVANCED ITEM BUILDER PAGES: the pages are the gear sheet's weapon partials over an in-memory draft
    ======================================================= */
-.cog-weapon-builder-app .window-content {
+.cog-draft-pages .window-content {
   overflow-y: auto;
   background: var(--cog-window-bg);
+  /* No padding: a sticky nav or footer sits at the padding edge of its scroll container, and body content shows in a padded gap. The pages pad themselves. */
+  padding: 0;
 }
 
-.cog-weapon-builder-app .cog-wb-page {
+/* The nav and footer stay in view; only the page body scrolls between them. */
+.cog-draft-pages .cog-ib-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+
+.cog-draft-pages .cog-ib-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+
+.cog-draft-pages .cog-wb-page {
   padding: 8px 14px;
 }
 
-.cog-weapon-builder-app .cog-wb-page[hidden] {
+.cog-draft-pages [data-application-part][hidden] {
   display: none;
 }
 
-.cog-weapon-builder-app .cog-wb-skill-rows {
+.cog-draft-pages .cog-wb-skill-rows {
   display: flex;
   flex-direction: column;
   gap: 2px;
   margin-top: 6px;
 }
 
-.cog-weapon-builder-app .cog-wb-readout-table {
+.cog-draft-pages .cog-wb-readout-table {
   width: 100%;
   border-collapse: collapse;
 }
 
-.cog-weapon-builder-app .cog-wb-readout-table th {
+.cog-draft-pages .cog-wb-readout-table th {
   text-align: left;
   width: 18%;
   padding: 3px 6px;
 }
 
-.cog-weapon-builder-app .cog-wb-readout-table td {
+.cog-draft-pages .cog-wb-readout-table td {
   padding: 3px 6px;
   border-top: 1px solid var(--cog-divider);
+}
+
+.cog-kind-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 8px;
+}
+
+.cog-item-setup-window .cog-kind-tiles {
+  grid-template-columns: 1fr 1fr;
+}
+
+.cog-kind-tile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+
+.cog-item-builder-app .cog-ib-picker {
+  padding: 8px 14px;
+}
+
+.cog-draft-pages .cog-ib-kind-chip,
+.cog-draft-pages .cog-ib-count {
+  white-space: nowrap;
+}
+
+.cog-draft-pages .cog-ib-nav {
+  flex-wrap: nowrap;
+  align-items: center;
+  /* One row at any width: the steps scroll sideways; the kind chip and the n / 7 count stay pinned at the ends. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.cog-draft-pages .cog-ib-nav .tab-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.cog-draft-pages .cog-ib-nav .cog-ib-kind-chip,
+.cog-draft-pages .cog-ib-nav .cog-ib-count {
+  position: sticky;
+  flex: 0 0 auto;
+  z-index: 1;
+  padding: 0 10px;
+  background: var(--cog-window-bg);
+}
+
+.cog-draft-pages .cog-ib-nav .cog-ib-kind-chip {
+  left: 0;
+}
+
+.cog-draft-pages .cog-ib-nav .cog-ib-count {
+  right: 0;
+  margin-left: auto;
+}
+
+/* The window reflows on its own width: Foundry clamps it to the viewport, so a phone gets the screen's width. */
+.cog-draft-pages .window-content {
+  container: cog-ib / inline-size;
+}
+
+.cog-draft-pages .cog-ib-footer {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.cog-draft-pages .cog-ib-footer .footer-right {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+/* Below 480px the step tabs show their icons only (the hint is the tooltip) and the footer note hides. */
+@container cog-ib (max-width: 480px) {
+  .cog-draft-pages .cog-ib-step-label,
+  .cog-draft-pages .cog-ib-note {
+    display: none;
+  }
+}
+
+/* Below 400px the footer buttons show their icons only (aria-label keeps the words). */
+@container cog-ib (max-width: 400px) {
+  .cog-draft-pages .cog-ib-btn-label {
+    display: none;
+  }
 }
 
 .cog-item-setup-builder-link {

@@ -179,7 +179,7 @@ function autoLoot(draft, step, spec, rng) {
     if (!options.length) continue;
     const optionId = given?.option ?? given?.choice?.option;
     const option = options.find(o => o.id === optionId) ?? pickFrom(rng, options);
-    const choice = { ...autoLootChoice(draft, card, option, rng), ...(isObj(given?.choice) ? given.choice : {}) };
+    const choice = { ...autoLootChoice(draft, card, option, rng, given?.choice), ...(isObj(given?.choice) ? given.choice : {}) };
     const same = given?.take === 'loot' && given.option === option.id && Object.keys(choice).every(k => given.choice?.[k] === choice[k]);
     if (same) continue;
     spec.slots[card.slot] = { ...(given ?? {}), take: 'loot', option: option.id, ...(Object.keys(choice).length ? { choice } : {}) };
@@ -189,7 +189,7 @@ function autoLoot(draft, step, spec, rng) {
 }
 
 /** The inputs a loot option needs (the keys `compileLootPick` reads from `choice`), answered at random. */
-function autoLootChoice(draft, card, option, rng) {
+function autoLootChoice(draft, card, option, rng, givenChoice) {
   const pick = (list) => pickFrom(rng, list);
   const bonuses = draft.context?.lootTiers?.[card.slot]?.[card.tier]?.bonuses ?? {};
   const weapons = draft.snapshot?.weapons ?? [];
@@ -202,7 +202,9 @@ function autoLootChoice(draft, card, option, rng) {
     choice.weaponId = ownWeapon.id;
     if (weaponSkill(ownWeapon)) choice.skill = weaponSkill(ownWeapon);
   } else if (option?.kind === 'weaponNew') {
-    const weapon = pick(loadoutOptions('weapon'));
+    // A weapon the player chose keeps its own Skill; only an open weapon is picked at random
+    const givenWeapon = hasValue(givenChoice?.weapon) ? String(givenChoice.weapon) : '';
+    const weapon = givenWeapon ? { id: givenWeapon } : pick(loadoutOptions('weapon'));
     if (weapon) choice.weapon = weapon.id;
     const skill = getStarterWeaponDefinition(weapon?.id).skillIdentifier || weaponSkill(ownWeapon);
     if (skill) choice.skill = skill;

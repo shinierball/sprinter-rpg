@@ -25,19 +25,21 @@ A **descriptive** tag carries no rows or flags and the system applies nothing fo
 | `action` | Ability function | `action.attack`, `action.heal`, `action.passive`, `action.interrupt` |
 | `element` | Damage types and schools | `element.fire`, `element.acid`, `element.bludgeoning`, `element.force` |
 | `archetype` | Class archetypes | `archetype.mage`, `archetype.fighter`, `archetype.rogue`, `archetype.cleric` |
-| `favored` | Spell favored archetype | `favored.mage`, `favored.fighter`, `favored.cleric`, `favored.druid` |
+| `favored` | Spell favored archetype | `favored.mage`, `favored.bard`, `favored.cleric`, `favored.druid` |
 | `weapon` | Weapon type (typed on a weapon and its Skill) | `weapon.longsword`, `weapon.dagger`, `weapon.bow`, `weapon.rapier` |
 | `weaponGroup` | Optional weapon group (typed, never derived) | `weaponGroup.edge`, `weaponGroup.bashing`, `weaponGroup.reach` |
 | `weaponClass` | Category | `weaponClass.melee`, `weaponClass.ranged`, `weaponClass.unarmed` |
 | `weaponProp` | Handling properties | `weaponProp.reach`, `weaponProp.thrown` |
-| `skillGroup` | Skill disciplines | `skillGroup.combat`, `skillGroup.magic`, `skillGroup.survival`, `skillGroup.crafting` |
-| `technique` | Combat technique target | `technique.unarmed`, `technique.pugilism`, `technique.wrestling` |
+| `skillGroup` | Skill disciplines | `skillGroup.combat`, `skillGroup.knowledge`, `skillGroup.survival`, `skillGroup.crafting` |
+| `technique` | Combat technique target | `technique.pugilism`, `technique.wrestling`, `technique.headbutt` |
 | `rule` | Special mechanics the engine enforces: the tag carries rows or flags, or a named engine rule reads it | `rule.no-damage-effects`, `rule.no-redirect`, `rule.requires-weapon`, `rule.aiming-offset` |
-| `perk` | Descriptive perks the engine cannot run: a label with its text, no rows or flags; the GM adjudicates it | `perk.coin_interest`, `perk.no_fall_damage`, `perk.cog.four_arms` |
+| `perk` | Descriptive perks the engine cannot run: a label with its text, no rows or flags; the GM adjudicates it | `perk.coin_interest`, `perk.no_fall_damage`, `perk.cog.fire_breath` |
 | `creature` | What a creature is, on a race, mob, pet or buff; a row can test it on the roller or the target | `creature.beast`, `creature.dog`, `creature.elf`, `creature.undead` |
 | `situation` | Why a roll is easier or harder: stock reasons, engine facts and GM-made situations | `situation.cover`, `situation.darkness`, `situation.higher_ground` |
 | `id` | Unique item identity | `id.skill.pugilism`, `id.spell.fireball`, `id.class.dcccls0000000032` |
 | `custom` | User/Homebrew tags | `custom.quantum-flux`, `custom.infernal-brand` |
+
+The table lists the namespaces a content author meets first. The registry holds more: `delivery`, `shape`, `duration`, `target`, `contest`, `trigger`, `interrupt`, `condition`, `injury`, `usage`, `school`, `resource`, `stat`, `check`, `outcome`, `wield`, `ammo`, `mob`, `mark`, `heritage`, `material`, `crafting`, `trap`, `lock`, `vehicle`, `pet`, `space`, `upgrade`, `role`, `species`, `worship`, `access`, `sense` and others. The Tag Manager lists every registered one.
 
 ---
 
@@ -52,7 +54,7 @@ A module that shipped content with an old id needs to move to the new one. Gates
 
 ## 2b. Creature types
 
-A `creature.*` tag says what something is. Races, mobs, pets, and buffs that change what a creature is, carry them. The ids: `animal`, `dog`, `beast`, `feline`, `elf`, `fairy`, `dwarf`, `rat_kin`, `troll`, `undead`, `elemental`, `humanoid`, `ooze`, plus the sex tags (`creature.male`, `creature.female`, `creature.nonbinary`, `creature.sex_other`). A row tests one through the role prefix: `subject.creature.elf` is the target of a check, `attacker.creature.dog` is whoever hits the row's owner. A token's creature tags come from its race or mob, so a row that tests `subject.creature.elf` applies against an elf with no hand tick. `creature.animal` also gates animal skills: a crawler whose race lacks it cannot use `skillGroup.animal` skills. The example set Creature Feature shows the tags on mobs.
+A `creature.*` tag says what something is. Races, mobs, pets, and buffs that change what a creature is, carry them. The ids: `animal`, `dog`, `beast`, `feline`, `elf`, `fairy`, `dwarf`, `rat_kin`, `troll`, `undead`, `elemental`, `humanoid`, `orc`, `avian`, `goblin`, `reptile`, `ooze`, plus the sex tags (`creature.male`, `creature.female`, `creature.nonbinary`, `creature.sex_other`). A row tests one through the role prefix: `subject.creature.elf` is the target of a check, `attacker.creature.dog` is whoever hits the row's owner. A token's creature tags come from its race or mob, so a row that tests `subject.creature.elf` applies against an elf with no hand tick. `creature.animal` also gates animal skills: a crawler whose race lacks it cannot use `skillGroup.animal` skills. The example set Creature Feature shows the tags on mobs.
 
 ## 2c. Stock situation tags
 
@@ -93,56 +95,60 @@ The `expandTagReferences(tags)` helper maps referencing tags to their counterpar
 
 The system initializes a global `TagIndex` singleton accessible via `game.cog.tags` and `game.sprinterRpg.tags`.
 
-- **In-Memory Set Indexing**: Maps tag IDs to item document IDs for instantaneous lookups.
-- **Filtering by Source and Type**: `game.cog.tags.find('element.fire', { type: 'spell', source: 'world' })`.
-- **Live Mutation Tracking**: Reactively updates the index via Foundry lifecycle hooks (`createItem`, `updateItem`, `deleteItem`).
+- **In-Memory Set Indexing**: Maps tag IDs to item UUIDs for instantaneous lookups.
+- **Filtering by Source and Type**: `game.cog.tags.find('element.fire', { type: 'spell', source: 'world' })`. `source` is `'all'` (default), `'world'` or `'pack'`; `type` (or `types`) takes an item type or a list; `packs` limits it to named packs; `documents: true` resolves full documents (a promise).
+- **Live Mutation Tracking**: Reactively updates the index via Foundry lifecycle hooks (`createItem`, `updateItem`, `deleteItem`) for world items; an item embedded in an actor is not indexed.
 
 ---
 
 ## 5. Structured Grants (`src/data/race-class-applier.mjs`)
 
-Classes and Races define structured `system.grants` arrays:
+Classes and Races define structured `system.grants` arrays. A row's `kind` is one of `stat`, `skill`, `spell`, `rank_bonus`, `rank_cap`, `rank_raise` or `skill_use`; `mode` is `fixed` (default), `choice` or `pool`:
 
 ```json
 [
-  { "kind": "stat", "stats": { "str": -2, "dex": -2, "int": 5, "cha": 5 } },
-  { "kind": "skill", "name": "Lore", "rank": 2, "ref": "id.skill.lore" },
-  { "kind": "choice", "count": 1, "query": { "all": ["kind.spell", "element.fire"] }, "rank": 3 },
-  { "kind": "skillModifier", "stat": "dex", "delta": -3, "floor": 1 }
+  { "kind": "stat", "stat": "str", "value": -2 },
+  { "kind": "stat", "stat": "cha", "value": 5 },
+  { "kind": "skill", "identifier": "lore", "rank": 2 },
+  { "kind": "spell", "mode": "choice", "count": 1, "query": { "all": ["kind.spell", "element.fire"] }, "rank": 3 }
 ]
 ```
+
+A skill or spell row names its document by `uuid` or `identifier`, or, in `choice` mode, by a `query` (or `options`, or a `category`). A `stat` row names one of `str`, `dex`, `con`, `int`, `cha`. `src/models/items/grant-validation.mjs` lists what each kind needs.
 
 ---
 
 ## 6. Favored Spell Mechanics
 
 When an actor casts a spell (`actor.rollSpell(item)`):
-1. Evaluates `favored.*` tags against the caster's archetype tags (`actor.getArchetypeTags()`).
-2. If the caster has a class and does not match any of the spell's favored archetypes, a **+1 MP penalty** is applied.
-3. Classless crawlers (Levels 1–2) and pets are explicitly exempted from the penalty by the rules.
+1. Reads the spell's `favored.*` tags and the caster's archetype tags (`actor.getArchetypeTags()`: the `archetype.*` tags of its embedded class item and of its race item while that race is in force).
+2. If the spell has `favored.*` tags, the caster has archetype tags, and none of them match, a **+1 MP penalty** is added to the Mana cost (the cast card shows "+1 non-favored").
+3. A caster with no archetype tag (a crawler with no class yet, a pet) pays no penalty, and neither does a spell with no `favored.*` tag.
 
 ---
 
 ## 7. Tag Manager UI (`COGTagManager`)
 
-GMs and players can open the Tag Manager from the Items Directory sidebar via the **Tag Taxonomy** button or in code via `window.cog.openTagManager()`.
+Anyone can open the Tag Manager (window title "Tag Manager & Taxonomy") from the Items Directory sidebar via the **Tag Taxonomy** button, or in code via `window.cog.openTagManager()`. Only a GM can save or delete world custom tags and change what a tag carries.
 
 Features:
-- Filter tags across the built-in namespaces (`kind`, `action`, `element`, `archetype`, etc.).
-- Search tags by keyword or description.
-- View live usage counts across world and compendium items.
-- Register and delete custom world tags persisted in world settings (`sprinter-rpg.customTags`).
+- Filter tags by namespace tab (`kind`, `action`, `element`, `archetype`, etc.).
+- Search tags by tag id or label.
+- View live usage counts across world and compendium items (the Usage Count column).
+- Register (the **Register Tag** button) and delete custom world tags persisted in world settings (`sprinter-rpg.customTags`).
+- See which tags carry rows or flags the engine reads (a `[RULE]` badge), open them with **Rules**, and override them for this world; **Reset to default** removes the override.
+- Open the Tag System guide journal with the **Tag Guide** button.
 
 ---
 
 ## 8. Item Sheet Binding & Weapon Attack Synthesis
 
 ### Item Sheet Tag Manager Binding
-When opening `COGTagManager` from an item sheet (via the Tag Manager button in the Item Header or Tag Editor tab):
-- The manager binds to `options.item`, displaying a Target Item banner.
+When opening `COGTagManager` from an item sheet (the **Tag Manager** button in the sheet's Tags section):
+- The manager binds to `options.item`, displaying a "Managing Tags for" banner with the item's name.
 - An interactive `Apply` checkbox column indicates tags currently assigned to `item.system.tags`.
 - Checking or unchecking immediately updates the item document's tags via `item.update({'system.tags': [...]})`.
-- The custom tag creation form includes an "Apply to item" option to immediately assign newly registered custom tags to the item.
+- The custom tag creation form includes an "Apply to <item name>" checkbox to immediately assign newly registered custom tags to the item.
 
 ### Weapon Attack Synthesis & Associated Skills
 - A weapon Skill carries a `weapon.*` type tag (or `rule.requires-weapon`). `getSynthesizedAttacks()` never lists such a Skill as a standalone attack: it attacks only through an equipped weapon that uses it. Standalone attacks are for Skills with a no-hands tag (`weaponClass.unarmed`, `weaponClass.natural`) or no weapon type.
@@ -155,7 +161,7 @@ When opening `COGTagManager` from an item sheet (via the Tag Manager button in t
 
 ## 9. Mechanic Tags (aura, interrupt, free interrupt, trigger)
 
-Aura, interrupt, free-interrupt and reactive-trigger behavior is decided only from an item's tag set (`item.allTags`). Item names, `notes`, `description` and the free-text `checkType` are never read for these decisions. The predicates live in `src/utils/tag/tag-mechanics.mjs` (`isAuraItem`, `isInterruptItem`, `isFreeInterruptItem`, `getInterruptTrigger`, `getFreeInterruptRankBreak`).
+Aura, interrupt, free-interrupt and reactive-trigger behavior is decided only from an item's tag set (`item.allTags`). Item names, `notes`, `description` and the free-text `checkType` are never read for these decisions. The predicates live in `src/utils/tag/tag-mechanics.mjs` (`isAuraItem`, `isInterruptItem`, `isFreeInterruptItem`, `getInterruptTriggers`, `getFreeInterruptRankBreak`).
 
 | Mechanic | Tag(s) | Meaning |
 |---|---|---|
@@ -189,7 +195,7 @@ Built-in interrupts are tag data in `src/data/core-interrupts.mjs` (currently Ev
 
 ### Rank-gated tags
 
-Skills and spells (and, through their free-form `rankBreaks`, attacks and gear) accept `system.rankBreaks.rankN.tags`. When the item's rank reaches a break (`rankBreaks.rankN.rank`, or 5/10/15/20 for the fixed slots), every tag in that break joins the item's derived tags. This is how "at Rank 10 this becomes a free interrupt" is expressed. Edit them on the item sheet under "Tags Gained at This Rank". Unknown tag ids are allowed.
+Skills and spells (and, through their free-form `rankBreaks`, attacks and gear) accept `system.rankBreaks.rankN.tags`. When the item's rank reaches a break (`rankBreaks.rankN.rank`, or 5/10/15/20 for the fixed slots), every tag in that break joins the item's derived tags. This is how "at Rank 10 this becomes a free interrupt" is expressed. Edit them on the item sheet in the rank break's "Tags from this Rank" field. Unknown tag ids are allowed.
 
 Because the derivation depends on rank, a compendium entry (rank 0/1) does not show rank-gated tags in the Tag Index.
 

@@ -8,6 +8,7 @@ import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { REPEAT_RULINGS } from './condition-repeat.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { langText } from '../../utils/lang-text.mjs';
+import { debuffView } from '../../utils/effects/debuff-mask.mjs';
 
 /** Relay action: ask a GM what a further injury does. Payload: ids and plain text only. */
 const REPEAT_RULING_RELAY = 'conditionRepeatRuling';
@@ -58,7 +59,8 @@ registerRelayAction(REPEAT_RULING_RELAY, {
     const actor = resolveActorByUuid(payload?.actorUuid);
     const existing = actor ? actor.items.get(payload?.existingId) : null;
     if (!actor || !existing) return null;
-    return askOnThisClient(actor.name, existing.name, String(payload?.incomingName ?? ''));
+    // The name is what this client's user is shown: a debuff hidden from them is named by its stand-in
+    return askOnThisClient(actor.name, debuffView(existing, globalThis.game?.user).name, String(payload?.incomingName ?? ''));
   }
 });
 

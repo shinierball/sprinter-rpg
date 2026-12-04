@@ -7,7 +7,7 @@ import { getRuleBreakMode, RULE_BREAK_MODES } from '../../utils/rule-break.mjs';
 import { canWriteTarget } from '../chat-relay.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { afflictionStage, heldByCure } from '../../utils/character/transform-rules.mjs';
-import { changeVictim, revertTransformation, changeNow } from '../../documents/actor/transformations.mjs';
+import { changeVictim, switchForm, revertTransformation, changeNow } from '../../documents/actor/transformations.mjs';
 import { reveal, listPending } from '../../documents/pending-secrets.mjs';
 import { transformText } from '../../utils/character/transform-text.mjs';
 
@@ -37,6 +37,22 @@ export async function handleChangeVictim(event, button) {
     return false;
   }
   return changeVictim(actor, affliction);
+}
+
+/**
+ * "Change form" from a Health card: the GM or an owner moves a changed affliction to the form row the button names.
+ * @param {Event} event
+ * @param {HTMLElement} button
+ */
+export async function handleSwitchForm(event, button) {
+  const found = resolve(button);
+  if (!found) return false;
+  const { actor, affliction } = found;
+  if (afflictionStage(affliction) !== 'changed') {
+    warn(transformText('COG.TransformCard.NotPending', { actor: actor.name, affliction: affliction.name }));
+    return false;
+  }
+  return switchForm(actor, affliction, Number(button.dataset?.formIndex));
 }
 
 /**
@@ -70,6 +86,17 @@ export async function handleRevertTransformation(event, button) {
 export async function handleRevealSecret(event, button) {
   if (!globalThis.game?.user?.isGM) { warn(transformText('COG.TransformCard.GMOnly')); return false; }
   return Boolean(await reveal(button.dataset?.secretId));
+}
+
+/**
+ * "Land unknown" on the GM's secret card: create the held debuff on its carrier working but hidden from players (they
+ * see an unknown debuff). GM only, like Reveal.
+ * @param {Event} event
+ * @param {HTMLElement} button
+ */
+export async function handleLandUnknownSecret(event, button) {
+  if (!globalThis.game?.user?.isGM) { warn(transformText('COG.TransformCard.GMOnly')); return false; }
+  return Boolean(await reveal(button.dataset?.secretId, { masked: true }));
 }
 
 /**

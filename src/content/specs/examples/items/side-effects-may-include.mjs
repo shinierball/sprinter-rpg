@@ -3,7 +3,7 @@
  * Unreleased set "Side Effects May Include": a sponsor's supplement, an understudy, a confetti cannon and two segments the
  * network would rather you did not try at home. `exampleId('se', 'i', 1..)`: 1 a buff whose Strength flat counts before its
  * percent; 2 a skill that lends a buff; 3 that buff, which reads its Rank from the one who lent it; 4 a Stat Check
- * skill whose damage lands on a Success; 5 a debuff; 6 a skill that gives that debuff to its user when it is used. Later documents of the set add the other mechanics. All text is original.
+ * skill whose damage lands on a Success; 5 a debuff; 6 a skill that gives that debuff to its user when it is used; 7 a skill whose outcome offers that debuff. Later documents of the set add the other mechanics. All text is original.
  */
 import { exampleId } from '../ids.mjs';
 
@@ -96,6 +96,21 @@ export const SPECS = Object.freeze([
       description: '<p>A Dex check, once around the arena at a pace the audience enjoys. Whatever the result, you gain the Winded on Air debuff afterwards. It is mandatory. The cameras have already started rolling.</p>',
       tags: ['skillGroup.utility'],
       eventTriggers: [{ label: 'Victory Lap', event: 'use', kind: 'debuff', debuff: 'winded-on-air' }]
+    }
+  },
+  {
+    type: 'skill',
+    _id: exampleId('se', 'i', 7),
+    name: 'Live Taste Test',
+    img: 'icons/svg/poison.svg',
+    system: {
+      identifier: 'live-taste-test',
+      stat: 'con',
+      rank: 1,
+      checkType: 'skill',
+      description: '<p>A Con check, eating what is put in front of you on camera. On a Major Fail or worse the check card offers you the Winded on Air debuff; click Apply to take it. The chef would like to remind viewers that the dish is technically edible.</p>',
+      tags: ['skillGroup.utility'],
+      eventTriggers: [{ label: 'Live Taste Test', event: 'checkOutcome', kind: 'debuff', debuff: 'winded-on-air', condition: { any: ['outcome.major_failure', 'outcome.critical_failure'] } }]
     }
   }
 ]);

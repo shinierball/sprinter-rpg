@@ -143,9 +143,11 @@ export class COGGrindApp extends COGToolApp {
    * @returns {Actor[]}
    */
   _getAllCrawlers() {
+    // A player runs the hub for the crawlers they own; a GM for the whole party.
+    const ownedOnly = globalThis.game?.user?.isGM === false;
     if (globalThis.game?.actors) {
       const list = Array.from(globalThis.game.actors.values());
-      const crawlers = list.filter(a => a.type === 'crawler');
+      const crawlers = list.filter(a => a.type === 'crawler' && (!ownedOnly || a.isOwner));
       if (crawlers.length > 0) return crawlers;
     }
     return this.actor ? [this.actor] : [];
@@ -494,7 +496,9 @@ export class COGGrindApp extends COGToolApp {
       hasBurroughMap: this.mapType === 'borough' || this.mapType === 'burrough',
       floor: this.floorNumber,
       rollComplication: this.rollComplication,
-      lowestLevelBonusIds: [...this._lowestLevelBonusIds()]
+      lowestLevelBonusIds: [...this._lowestLevelBonusIds()],
+      // The floor clock request names every crawler in the session; the GM's relay checks a player owns all of them.
+      clockActors: participants
     };
 
     const result = await COGActor.executePartyGrindSession(participants, options);

@@ -1,0 +1,54 @@
+{{!-- Merchant panel on an NPC's inventory page: one wrapped row of small inputs; each group's rule is in its tooltip. --}}
+<div class="cog-merchant-panel" data-section="merchant">
+  <label class="cog-merchant-group" data-tooltip-text="{{localize 'COG.Merchant.EnabledTip'}}">
+    <input type="checkbox" name="system.merchant.enabled" {{#if system.merchant.enabled}}checked{{/if}} />
+    <span>{{localize 'COG.Merchant.Enabled'}}</span>
+  </label>
+  <label class="cog-merchant-group" data-tooltip-text="{{localize 'COG.Merchant.SellRateTip'}}">
+    <span>{{localize 'COG.Merchant.SellRate'}}</span>
+    <input class="cog-field-input" type="number" name="system.merchant.sellRate" value="{{system.merchant.sellRate}}" min="0" step="1" />%
+  </label>
+  <label class="cog-merchant-group" data-tooltip-text="{{localize 'COG.Merchant.BuyRateTip'}}">
+    <span>{{localize 'COG.Merchant.BuyRate'}}</span>
+    <input class="cog-field-input" type="number" name="system.merchant.buyRate" value="{{system.merchant.buyRate}}" min="0" step="1" />%
+  </label>
+  <label class="cog-merchant-group" data-tooltip-text="{{localize 'COG.Merchant.HagglingTip'}}">
+    <input type="checkbox" name="system.merchant.acceptsHaggling" {{#if system.merchant.acceptsHaggling}}checked{{/if}} />
+    <span>{{localize 'COG.Merchant.Haggling'}}</span>
+  </label>
+  <label class="cog-merchant-group" data-tooltip-text="{{localize 'COG.Merchant.JunkPriceTip'}}">
+    <span>{{localize 'COG.Merchant.JunkPrice'}}</span>
+    <input class="cog-field-input" type="number" name="system.merchant.junkPrice" value="{{system.merchant.junkPrice}}" min="0" step="1" />g
+  </label>
+  <label class="cog-merchant-group" data-tooltip-text="{{localize 'COG.Merchant.BulkFromTip'}}">
+    <span>{{localize 'COG.Merchant.BulkFrom'}}</span>
+    <input class="cog-field-input" type="number" name="system.merchant.bulkFrom" value="{{system.merchant.bulkFrom}}" min="0" step="1" />
+  </label>
+  <label class="cog-merchant-group" data-tooltip-text="{{localize 'COG.Merchant.EndlessTip'}}">
+    <input type="checkbox" name="system.merchant.endlessStock" {{#if system.merchant.endlessStock}}checked{{/if}} />
+    <span>{{localize 'COG.Merchant.Endless'}}</span>
+  </label>
+  {{#if merchantPanel.purse}}
+    <span class="cog-badge cog-merchant-purse" data-tooltip-text="{{localize 'COG.Merchant.PurseTip'}}">{{localize 'COG.Merchant.Purse'}} {{merchantPanel.purse.gold}}</span>
+    <label class="cog-merchant-group" data-tooltip-text="{{localize 'COG.Merchant.TracksPurseTip'}}">
+      <input type="checkbox" name="system.merchant.tracksPurse" {{#if merchantPanel.purse.tracked}}checked{{/if}} />
+      <span>{{localize 'COG.Merchant.TracksPurse'}}</span>
+    </label>
+    <label class="cog-merchant-group" data-tooltip-text="{{localize 'COG.Merchant.RestockTip' gold=merchantPanel.purse.suggestion}}">
+      <span>{{localize 'COG.Merchant.Restock'}}</span>
+      <input class="cog-field-input" type="number" name="system.merchant.restock" value="{{merchantPanel.purse.restock}}" placeholder="{{merchantPanel.purse.suggestion}}" min="0" step="1" />g
+    </label>
+  {{/if}}
+  {{#if merchantPanel.showStock}}
+    <span class="cog-badge cog-merchant-stock" data-tooltip-text="{{localize 'COG.Merchant.StockTip'}}">{{localize 'COG.Merchant.Stock'}} {{merchantPanel.stockCount}}</span>
+  {{/if}}
+  {{#if merchantPanel.partialCount}}
+    <span class="cog-badge cog-merchant-partial" data-tooltip-text="{{localize 'COG.ItemValue.PartialStockTip'}}">{{localize 'COG.ItemValue.Partial'}} {{merchantPanel.partialCount}}</span>
+  {{/if}}
+  {{#if merchantPanel.showWindow}}
+    <span class="cog-badge cog-merchant-haggles" data-tooltip-text="{{localize 'COG.Merchant.Haggle.CountTip'}}">{{localize 'COG.Merchant.Haggle.Count'}} {{merchantPanel.haggleCount}}</span>
+    {{#if merchantPanel.haggleCount}}<button type="button" class="cog-btn cog-btn-secondary cog-merchant-end-visit" data-action="endMerchantVisit" data-tooltip-text="{{localize 'COG.Merchant.Haggle.EndVisitTip'}}">{{localize 'COG.Merchant.Haggle.EndVisit'}}</button>{{/if}}
+    <button type="button" class="cog-btn cog-btn-secondary cog-merchant-window" data-action="openMerchantWindow" data-tooltip-text="{{localize 'COG.Merchant.Window.OpenTip'}}">{{localize 'COG.Merchant.Window.Open'}}</button>
+    <button type="button" class="cog-btn cog-btn-secondary cog-merchant-open-shop" data-action="openMerchantShop" data-tooltip-text="{{localize 'COG.Merchant.Shop.OpenTip'}}">{{localize 'COG.Merchant.Shop.Open'}}</button>
+  {{/if}}
+</div>

@@ -4,8 +4,8 @@
 
   {{!-- BOSS STARS & CRAWLER SKULLS (PUBLIC NOTORIETY & INFAMY) --}}
   <div class="cog-trophy-manager-card">
-    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--cog-accent); padding-bottom: 6px; margin-bottom: 8px;">
-      <div style="display: flex; align-items: center; gap: 8px;">
+    <div style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--cog-accent); padding-bottom: 6px; margin-bottom: 8px;">
+      <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
         <i class="fa-solid fa-star cog-text-gold" style="font-size: 16px;"></i>
         <span class="cog-text-strong" style="font-family: 'Oswald', sans-serif; font-size: 14px; letter-spacing: 1px; text-transform: uppercase;">
           Public Notoriety: Boss Stars &amp; Crawler Skulls
@@ -13,6 +13,7 @@
         {{#if trophyBadges.hasBadges}}
           <span style="margin-left: 6px;">{{{trophyBadges.html}}}</span>
         {{/if}}
+        {{#each markChips}}<span class="cog-mark-chip" data-tooltip-text="{{tooltip}}">{{label}}</span>{{/each}}
       </div>
       <div style="display: flex; gap: 6px;">
         <button class="cog-dark cog-bg-header-fill cog-text-gold" type="button" data-action="recordBossKill" style="border: 1px solid var(--cog-warning); border-radius: 3px; padding: 3px 8px; font-family: 'Oswald', sans-serif; font-size: 11px; font-weight: bold; cursor: pointer;">

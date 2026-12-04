@@ -6,6 +6,8 @@
 import { rollContextDataAttr } from '../../utils/roll/roll-context.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 import { cardItemNameHtml } from '../../utils/card/item-name.mjs';
+import { INTERCEPT_MODE_TAGS, getTagsOf } from '../../utils/tag/tag-mechanics.mjs';
+import { langText } from '../../utils/lang-text.mjs';
 import { checkTypeLabel } from '../../data/rules/check-types.mjs';
 import { auraActiveBlockHtml, damageSourcesPreviewHtml } from './use-card-parts.mjs';
 
@@ -98,6 +100,21 @@ export function skillCheckFlavor(actor, skill, { advState, statName: stat, break
   return `${who} (${statName}: 1d20 + ${sum} = ${total})`;
 }
 
+const useCardText = langText({ 'COG.Skill.UseRedirect': 'The attack goes to the stand-in this use names. The GM moves it.' });
+
+/**
+ * The line a use a grant row gives (`skill_use`) adds when its Skill redirects an attack (`interrupt.redirect_attack`):
+ * the attack goes to the stand-in, which the GM moves. '' for any other roll.
+ * @param {Item} skill the rolled skill or stand-in
+ * @returns {string}
+ */
+export function skillUseNoteHtml(skill) {
+  if (skill?.isSkillUse !== true) return '';
+  const tags = getTagsOf(skill);
+  if (!INTERCEPT_MODE_TAGS.some(({ tag, mode }) => mode === 'redirect' && tags.has(tag))) return '';
+  return `<div class="cog-text-muted" style="font-size: 11px; margin-top: 4px;"><em>${escapeAttr(useCardText('COG.Skill.UseRedirect'))}</em></div>`;
+}
+
 /**
  * The "Roll Attack Damage" button with its damage-source preview.
  * @param {Actor} actor
@@ -121,33 +138,55 @@ export function skillDamageButtonHtml(actor, skill, { dmgData, parts, cardContex
 }
 
 /**
+ * The Apply Healing button's label: the slots it heals, or that the check failed (a Fail heals only as a Rule Break).
+ * @param {number} bars Health Bar slots the click heals
+ * @param {{ failed?: boolean }} [opts]
+ * @returns {string}
+ */
+export function applyHealingLabel(bars, { failed = false } = {}) {
+  if (failed) return 'Apply Healing (check failed: Rule Break)';
+  return `Apply Healing (+${bars} Health Bar${bars > 1 ? 's' : ''})`;
+}
+
+/** The first line of a rolled Skill heal block: what the Apply button will do once the check is graded. */
+function rolledHealHeadline(heal) {
+  if (!heal.readable) return `Heal formula "${heal.formulaText}" could not be read`;
+  if (heal.isHoT) return `Applied HoT: +${heal.barsToHeal} Bars/Round for ${heal.hotRounds} Rounds`;
+  const base = heal.full ? 'Heals to full Health' : `Heals +${heal.barsToHeal} Health Bar Slots (${heal.barsToHeal * heal.hpPerBar} HP)`;
+  return heal.checkGated ? `${base} once the check succeeds${heal.perDegree > 0 ? `, +${heal.perDegree} per higher degree` : ''}` : base;
+}
+
+/**
  * The heal block of a healing skill.
  * @param {Actor} actor
  * @param {Item} skill
  * @param {{ barsToHeal: number, hpPerBar: number, debuffsToCleanse: string[], isSelfTarget: boolean, isHoT: boolean,
- *   hotRounds: number, actualHealed: number, cleansedDebuffs: string[] }} heal the result of `applySkillHealing`
+ *   hotRounds: number, actualHealed: number, cleansedDebuffs: string[], full: boolean, readable: boolean, formulaText: string,
+ *   perDegree: number, checkGated: boolean }} heal the result of `applySkillHealing`
  * @returns {string}
  */
 export function skillHealBlockHtml(actor, skill, heal) {
   const sys = skill.system || {};
-  const { barsToHeal, hpPerBar, debuffsToCleanse, isSelfTarget, isHoT, hotRounds, actualHealed, cleansedDebuffs } = heal;
+  const { barsToHeal, debuffsToCleanse, isHoT, hotRounds, cleansedDebuffs } = heal;
+  const headline = rolledHealHeadline(heal);
+  const applyAttrs = `${heal.full ? ' data-full="true"' : ''}${heal.perDegree > 0 ? ` data-per-degree="${escapeAttr(heal.perDegree)}"` : ''}${heal.checkGated ? ' data-check-gated="true"' : ''}`;
   return `
         <div class="cog-heal-effect cog-bg-success-tint cog-text-success" style="margin: 8px 0; padding: 8px 10px; border: 1px solid var(--cog-success); border-radius: 4px; font-size: 12px;">
           <div style="display: flex; align-items: center; gap: 8px;">
             <i class="fa-solid fa-heart-pulse cog-text-success" style="font-size: 20px;"></i>
             <div style="flex: 1;">
               <div style="font-weight: bold; font-size: 13px;">
-                ${isSelfTarget ? (isHoT ? `Applied HoT: +${escapeAttr(barsToHeal)} Bars/Round for ${escapeAttr(hotRounds)} Rounds` : (actualHealed > 0 ? `Healed +${escapeAttr(actualHealed)} HP` : 'Already at Full Health')) : `Restores +${escapeAttr(barsToHeal)} Health Bar Slots (${escapeAttr(barsToHeal * hpPerBar)} HP)`}
-                <span class="cog-text-success" style="font-weight: normal; font-size: 11px;">(${escapeAttr(barsToHeal)} Bar${barsToHeal > 1 ? 's' : ''} • Target: ${escapeAttr(sys.healing?.targetFilter || 'allies')})</span>
+                ${escapeAttr(headline)}
+                ${heal.full || !heal.readable ? '' : `<span class="cog-text-success" style="font-weight: normal; font-size: 11px;">(${heal.formulaText ? `${escapeAttr(heal.formulaText)}: ` : ''}${escapeAttr(barsToHeal)} Bar${barsToHeal > 1 ? 's' : ''} • Target: ${escapeAttr(sys.healing?.targetFilter || 'allies')})</span>`}
               </div>
               ${cleansedDebuffs.length ? `<div class="cog-text-success" style="font-size: 11px; margin-top: 2px;"><i class="fa-solid fa-sparkles"></i> Cleansed: <strong>[${cleansedDebuffs.map(escapeAttr).join(', ')}]</strong></div>` : ''}
               ${debuffsToCleanse.length && !cleansedDebuffs.length ? `<div class="cog-text-success" style="font-size: 11px; margin-top: 2px;"><i class="fa-solid fa-sparkles"></i> Cures: <strong>[${debuffsToCleanse.map(escapeAttr).join(', ')}]</strong></div>` : ''}
             </div>
           </div>
           <div class="cog-healing-actions" style="margin-top: 8px; display: flex; flex-direction: column; gap: 4px;">
-            ${!isHoT ? `
-              <button type="button" class="cog-apply-healing-btn cog-bg-success-fill cog-text-on-fill" data-action="crawlerApplyHealing" data-bars="${escapeAttr(barsToHeal)}" data-target-uuid="${escapeAttr(actor.uuid)}" style="width: 100%; border: 1px solid var(--cog-success-fill); border-radius: 3px; padding: 4px; font-size: 11px; cursor: pointer; font-weight: bold; font-family: var(--font-primary, sans-serif);">
-                <i class="fa-solid fa-heart-pulse"></i> Apply Healing (+${escapeAttr(barsToHeal)} Health Bar${barsToHeal > 1 ? 's' : ''})
+            ${!heal.readable ? '' : !isHoT ? `
+              <button type="button" class="cog-apply-healing-btn cog-bg-success-fill cog-text-on-fill" data-action="crawlerApplyHealing" data-bars="${escapeAttr(barsToHeal)}"${applyAttrs} data-target-uuid="${escapeAttr(actor.uuid)}" style="width: 100%; border: 1px solid var(--cog-success-fill); border-radius: 3px; padding: 4px; font-size: 11px; cursor: pointer; font-weight: bold; font-family: var(--font-primary, sans-serif);">
+                <i class="fa-solid fa-heart-pulse"></i> ${heal.full ? 'Apply Healing (to full)' : escapeAttr(applyHealingLabel(barsToHeal))}
               </button>
             ` : `
               <button type="button" class="cog-apply-hot-btn cog-bg-info-fill cog-text-on-fill" data-action="crawlerApplyHoT" data-bars="${escapeAttr(barsToHeal)}" data-rounds="${escapeAttr(hotRounds)}" data-name="${escapeAttr(skill.name)}" data-target-uuid="${escapeAttr(actor.uuid)}" style="width: 100%; border: 1px solid var(--cog-info-fill); border-radius: 3px; padding: 4px; font-size: 11px; cursor: pointer; font-weight: bold; font-family: var(--font-primary, sans-serif);">

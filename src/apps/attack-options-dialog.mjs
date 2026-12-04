@@ -10,6 +10,7 @@
 import { SYSTEM_PATH } from '../constants.mjs';
 import { trustedHtml } from '../utils/escape-attr.mjs';
 import { dialogAnswer } from '../utils/ui/dialog-answer.mjs';
+import { areaText } from '../utils/area/area-targeting.mjs';
 import { attackText } from '../utils/attack/attack-text.mjs';
 import { cameraText } from '../utils/roll/cameras.mjs';
 import { calledPlayLabel, isChecked } from '../utils/roll/roll-context.mjs';
@@ -66,6 +67,8 @@ export function buildDialogContext(model, prefilled) {
   // The weapon's Skills in list order; the remembered (else the default) one is selected. Shown from two up.
   const skillPick = choices.skill || model.defaultSkill || '';
   const skills = (model.skills ?? []).map(s => ({ identifier: s.identifier, label: s.label, selected: s.identifier === skillPick }));
+  // Area Attack judged on one foe (core p. 83): the targets, the default one selected. Never remembered between attacks.
+  const areaFoes = (model.areaFoes ?? []).map(f => ({ ref: f.ref, name: f.name, selected: f.ref === model.areaFoeDefault }));
   // Playing to the Cameras (E6.10): None plus each audience; the pre-filled (armed) one is checked.
   const cameraPick = typeof choices.cameras === 'string' ? choices.cameras : '';
   const cameras = [
@@ -76,6 +79,8 @@ export function buildDialogContext(model, prefilled) {
     showSkills: skills.length > 1,
     defaultSkill: String(model.defaultSkill ?? ''),
     skills,
+    showAreaFoes: areaFoes.length > 1,
+    areaFoes,
     showCameras: (model.cameras ?? []).length > 0,
     camerasOpen: Boolean(cameraPick),
     cameras,
@@ -102,6 +107,7 @@ export function buildDialogContext(model, prefilled) {
       none: t('None'), noneDesc: t('NoneDesc'), aiFavor: t('AiFavor', { n: model.aiFavorIfNone }),
       untrained: t('Untrained'), addAnother: t('AddAnother'), variantNormal: t('VariantNormal'), used: t('Used'),
       skill: attackText('COG.Attack.Skill.Label'), skillHint: attackText('COG.Attack.Skill.Hint'), skillChanged: attackText('COG.Attack.Skill.Changed'),
+      areaFoe: areaText('COG.AreaTargeting.FoeSelect.Label'), areaFoeHint: areaText('COG.AreaTargeting.FoeSelect.Hint'),
       skipHint: t('SkipHint'), suggested: attackText('COG.AttackSituation.Suggested'), cameras: cameraText('COG.Cameras.Title'), camerasHint: cameraText('COG.Cameras.Hint')
     }
   };
@@ -128,7 +134,8 @@ export function readDialogChoices(form, model) {
     calledPlays: tickedValues(form, 'calledPlay').filter(id => pending.has(id)),
     markTarget: tickedValues(form, 'markTarget')[0] === 'attack' ? 'attack' : 'effect',
     cameras: (model.cameras ?? []).length > 0 ? (tickedValues(form, 'cameras')[0] ?? '') : null,
-    skill: readSkillChoice(form, model)
+    skill: readSkillChoice(form, model),
+    areaFoe: readAreaFoe(form, model)
   };
 }
 
@@ -138,6 +145,12 @@ function readSkillChoice(form, model) {
   const select = form?.querySelector?.('select[name="skill"]');
   const value = String(select?.value ?? '').trim();
   return !value || value === model.defaultSkill ? '' : value;
+}
+
+/** The Target of the Attack select's value ('' when the window lists none). */
+function readAreaFoe(form, model) {
+  if ((model.areaFoes ?? []).length < 2) return '';
+  return String(form?.querySelector?.('select[name="areaFoe"]')?.value ?? '').trim();
 }
 
 /**

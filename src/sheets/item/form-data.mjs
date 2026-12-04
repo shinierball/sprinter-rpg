@@ -9,7 +9,6 @@
  * - Players cannot write GM-only fields (the gold value of gear and loot).
  */
 import { enchantmentTemplateId } from '../../utils/loot/outcome-defaults.mjs';
-import { RANK_BREAK_THRESHOLDS } from '../../data/tag-vocabulary.mjs';
 import { normalizeOutcome } from '../../models/items/base-item-model.mjs';
 import { isWeaponFlagShown } from '../../utils/gear/wield-mode.mjs';
 import { objectRowArrayKeys, schemaFieldAt, storedTransform, toArray } from './util.mjs';
@@ -28,7 +27,7 @@ const STRING_LIST_PATHS = [
  * `system` fields only a GM may change, by item type. A buff's `value` is its multiplier, not gold,
  * so it stays player-editable.
  */
-export const GM_ONLY_FIELDS = Object.freeze({ gear: ['value'], loot: ['value'] });
+export const GM_ONLY_FIELDS = Object.freeze({ gear: ['value', 'valueSet', 'minPrice'], loot: ['value', 'valueSet', 'minPrice'] });
 
 /** Row arrays with their own merge (`mergeIndexedRows`). */
 const INDEXED_ROW_PATHS = ['grants', 'rankLimits'];
@@ -47,6 +46,9 @@ function mergeRows(stored, submitted) {
   });
 }
 
+/** The blueprint's and a template's minimums: a blank input stores 0 (no minimum). */
+const REQUIREMENT_KEYS = ['minSkillRank', 'minTableTier'];
+
 /**
  * Submitted enchantment templates (a blueprint's, or an `enchant_item` outcome's) laid over the stored ones by index. A
  * template's tag queries, Amazing Success triggers and any row key without an input are kept; its material lines and each
@@ -60,6 +62,7 @@ function mergeTemplates(stored, submitted) {
     if (!tpl || typeof tpl !== 'object') return prior;
     const { materials, rows, ...scalars } = tpl;
     const out = foundry.utils.mergeObject(prior, scalars, { inplace: false });
+    for (const key of REQUIREMENT_KEYS) if (scalars[key] !== undefined) out[key] = wholeFrom0(scalars[key]);
     if (materials !== undefined) out.materials = mergeRows(prior.materials, materials);
     if (rows && typeof rows === 'object') {
       out.rows = { ...(prior.rows ?? {}) };
@@ -81,6 +84,7 @@ function mergeTemplates(stored, submitted) {
 function mergeBlueprint(stored, submitted) {
   const out = { ...submitted };
   if (out.dc !== undefined) out.dc = blankToNull(out.dc);
+  for (const key of REQUIREMENT_KEYS) if (out[key] !== undefined) out[key] = wholeFrom0(out[key]);
   if (out.materials !== undefined) out.materials = mergeRows(stored?.materials, out.materials);
   if (out.enchantments !== undefined) out.enchantments = mergeTemplates(stored?.enchantments, out.enchantments);
   return out;
@@ -163,10 +167,18 @@ function cleanTransform(stored, submitted) {
   if (!stored || typeof stored !== 'object' || !submitted || typeof submitted !== 'object') return undefined;
   const out = { ...submitted };
   if (out.forms !== undefined) {
-    out.forms = mergeRows(stored.forms, out.forms).map((row) => Object.fromEntries(
+    out.forms = mergeRows(stored.forms, out.forms).map((row) => cleanFormRow(Object.fromEntries(
       Object.entries(row ?? {}).map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value])
-    ));
+    )));
   }
+  return out;
+}
+
+/** A form row's Health percent as a whole number from 0 to 100, and its on-enter refs as a list (the input is a comma list). */
+function cleanFormRow(row) {
+  const out = { ...row };
+  if (out.atHealth !== undefined) out.atHealth = Math.min(100, Math.max(0, Math.trunc(Number(out.atHealth)) || 0));
+  if (typeof out.onEnter === 'string') out.onEnter = out.onEnter.split(',').map((ref) => ref.trim()).filter(Boolean);
   return out;
 }
 
@@ -201,10 +213,10 @@ function cleanAppliedBuffs(rows) {
 
 /** Rank-break tier fields holding a nullable timing override. */
 const RANK_BREAK_TIMINGS = ['cooldown', 'duration'];
-const RANK_BREAK_STRINGS = ['damageDice', 'baseDiceCountMod', 'buffsResistances', 'debuff', 'notes', 'damageType', 'debuffOn'];
-const RANK_BREAK_INTEGERS = ['rankDamageDice', 'rank', 'critMultiplier', 'baseDiceMultiplier', 'toHitBonus', 'checkBonus', 'rangeBonus', 'durationBonus'];
+const RANK_BREAK_STRINGS = ['damageDice', 'baseDiceCountMod', 'buffsResistances', 'debuff', 'notes', 'damageType', 'debuffOn', 'rankDamageTiming'];
+const RANK_BREAK_INTEGERS = ['rankDamageDice', 'rank', 'critMultiplier', 'baseDiceMultiplier', 'toHitBonus', 'checkBonus', 'rangeBonus', 'durationBonus', 'damageMultiplier'];
 const RANK_BREAK_NESTED_INTEGERS = [['healing', 'barsBonus'], ['area', 'radiusBonus'], ['area', 'lineLengthBonus'], ['area', 'lineWidthBonus'], ['area', 'splashBonus'], ['tempBars', 'hpPerSlot'], ['contest', 'dcBonus'], ['interrupt', 'rangeBonus'], ['interrupt', 'drBonus'], ['onHit', 'healBonus']];
-const RANK_BREAK_NESTED_STRINGS = [['healing', 'cleanseDebuff'], ['contest', 'onFailDebuff']];
+const RANK_BREAK_NESTED_STRINGS = [['healing', 'barsFormula'], ['healing', 'cleanseDebuff'], ['healing', 'restBenefit'], ['contest', 'onFailDebuff']];
 
 /** Read a dotted path inside a plain object. */
 function getPath(obj, path) {
@@ -240,7 +252,9 @@ function cleanRankBreak(raw, stored = {}) {
   }
   if (out.critMultiplier !== undefined) out.critMultiplier = Math.max(1, out.critMultiplier);
   if (out.baseDiceMultiplier !== undefined) out.baseDiceMultiplier = Math.max(1, out.baseDiceMultiplier);
+  if (out.damageMultiplier !== undefined) out.damageMultiplier = Math.max(1, out.damageMultiplier);
   if (out.debuffOn !== undefined && out.debuffOn !== 'crit') out.debuffOn = 'hit';
+  if (out.rankDamageTiming !== undefined && out.rankDamageTiming !== 'roundEnd') out.rankDamageTiming = 'hit';
   if (out.rank !== undefined && out.rank < 1) delete out.rank;
   if (out.isArmorPiercing !== undefined) out.isArmorPiercing = Boolean(out.isArmorPiercing);
   for (const [group, key] of RANK_BREAK_NESTED_INTEGERS) {
@@ -250,6 +264,12 @@ function cleanRankBreak(raw, stored = {}) {
     if (out[group]?.[key] !== undefined) out[group] = { ...out[group], [key]: String(out[group][key] ?? '').trim() };
   }
   return out;
+}
+
+/** The item's stored rank-break map (its source, not prepared data). */
+function storedRankBreaks(item) {
+  const map = item._source?.system?.rankBreaks ?? item.system?._source?.rankBreaks ?? item.system?.rankBreaks;
+  return map && typeof map === 'object' ? map : {};
 }
 
 /** `system.upgrades` summary of a spell's rank break (still read as the formatRankBreak fallback). */
@@ -280,6 +300,17 @@ function settleWeaponFlag(item, sys) {
 }
 
 /**
+ * The gold value input is blank while the worth is automatic: a blank or non-number stores 0 with
+ * `valueSet` off, a typed number (0 included) stores it with `valueSet` on, so a save never turns the suggestion into a price.
+ */
+function settleGoldValue(sys) {
+  if (sys.value === undefined) return;
+  const typed = blankToNull(sys.value);
+  sys.value = typed === null ? 0 : Math.max(0, Math.trunc(typed));
+  sys.valueSet = typed !== null;
+}
+
+/**
  * Normalise an item sheet submission in place.
  * @param {COGItem} item the edited item (stored values fill gaps; never mutated)
  * @param {object} data expanded form data (`{ name, system: {...} }`), mutated and returned
@@ -292,6 +323,7 @@ export function processItemFormData(item, data, { isGM } = {}) {
 
   if (item.type === 'gear') settleWeaponFlag(item, sys);
   if (!isGM) for (const field of GM_ONLY_FIELDS[item.type] ?? []) delete sys[field];
+  if (isGM && (item.type === 'gear' || item.type === 'loot')) settleGoldValue(sys);
 
   for (const path of STRING_LIST_PATHS) {
     const value = getPath(sys, path);
@@ -325,6 +357,8 @@ export function processItemFormData(item, data, { isGM } = {}) {
   }
   // A blank number input means "unset" for a nullable number: an attack's hit difficulty then falls back to the mob's Evade.
   if (sys.hitDifficulty !== undefined) sys.hitDifficulty = blankToNull(sys.hitDifficulty);
+  // A Skill heal's slots per degree is a whole number from 0; a blank input is 0.
+  if (sys.healing?.perDegree !== undefined) sys.healing.perDegree = wholeFrom0(sys.healing.perDegree);
   if (sys.cooldown && typeof sys.cooldown === 'object') sys.cooldown = cleanTiming(sys.cooldown);
   if (sys.durationConfig && typeof sys.durationConfig === 'object') sys.durationConfig = cleanTiming(sys.durationConfig);
   // A charges timeline is a timing too; a blank Amount means the timeline refills to the most (null).
@@ -341,17 +375,21 @@ export function processItemFormData(item, data, { isGM } = {}) {
   }
 
   if (sys.rankBreaks && typeof sys.rankBreaks === 'object') {
+    // A break exists only once Add stored it, so a submitted key the item does not store is dropped.
     for (const key of Object.keys(sys.rankBreaks)) {
-      if (Object.hasOwn(RANK_BREAK_THRESHOLDS, key)) sys.rankBreaks[key] = cleanRankBreak(sys.rankBreaks[key] ?? {}, item.system?.rankBreaks?.[key]);
-      else delete sys.rankBreaks[key];
+      if (!Object.hasOwn(storedRankBreaks(item), key)) { delete sys.rankBreaks[key]; continue; }
+      sys.rankBreaks[key] = cleanRankBreak(sys.rankBreaks[key] ?? {}, item.system?.rankBreaks?.[key]);
     }
     if (item.type === 'spell' && sys.upgrades === undefined) {
+      // A break is stored under an id its Add control made; the summary of a Rank is that of the break at the Rank.
       const stored = item.system?.rankBreaks ?? {};
       const existing = item.system?.upgrades ?? {};
+      const atRank = (rank) => {
+        const id = Object.keys({ ...stored, ...sys.rankBreaks }).find((key) => Number({ ...stored[key], ...sys.rankBreaks[key] }.rank) === rank);
+        return id === undefined ? {} : { ...stored[id], ...sys.rankBreaks[id] };
+      };
       sys.upgrades = {};
-      for (const key of ['rank5', 'rank10', 'rank15', 'rank20']) {
-        sys.upgrades[key] = upgradeSummary({ ...stored[key], ...sys.rankBreaks[key] }, existing[key]);
-      }
+      for (const rank of [5, 10, 15, 20]) sys.upgrades[`rank${rank}`] = upgradeSummary(atRank(rank), existing[`rank${rank}`]);
     }
   }
 

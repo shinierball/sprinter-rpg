@@ -24,6 +24,12 @@
         </label>
       </div>
     {{/if}}
+    {{#if timing.endsOnSlotsLost}}
+      <div class="cog-field-group small" data-tooltip-text="{{localize "COG.Timing.EndsOnSlotsLostHint"}}">
+        <span class="cog-field-label">{{localize "COG.Timing.EndsOnSlotsLost"}}</span>
+        <input class="cog-field-input" type="number" min="0" step="1" name="{{timing.endsOnSlotsLost.name}}" value="{{timing.endsOnSlotsLost.value}}" style="font-size: 11px;" />
+      </div>
+    {{/if}}
   </div>
   {{#if timing.scale}}{{> "systems/sprinter-rpg/templates/items/parts/row-scale-editor.hbs" scale=timing.scale tagOptions=timing.tagOptions}}{{/if}}
   <div class="cog-modifier-hint cog-text-secondary" style="font-size: 10px;">{{timing.readout}}</div>

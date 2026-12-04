@@ -7,6 +7,15 @@
     {{#each hints}}<p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{this}}</p>{{/each}}
   </header>
 
+  {{#if showAreaFoes}}
+  <fieldset class="cog-attack-options-section cog-attack-area-foe">
+    <legend>{{text.areaFoe}}</legend>
+    <select name="areaFoe" class="cog-field-input">
+      {{#each areaFoes}}<option value="{{ref}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+    </select>
+    <small class="cog-situation-source">{{text.areaFoeHint}}</small>
+  </fieldset>
+  {{/if}}
   {{#if showSkills}}
   <fieldset class="cog-attack-options-section cog-attack-skill">
     <legend>{{text.skill}}</legend>

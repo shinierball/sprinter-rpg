@@ -25,11 +25,11 @@ const REHEARSAL_ROOM = (() => {
 })();
 
 const stats = (str, dex, con, int, cha) => ({
-  str: { value: str, mod: Math.floor(str / 3) + 1 },
-  dex: { value: dex, mod: Math.floor(dex / 3) + 1 },
-  con: { value: con, mod: Math.floor(con / 3) + 1 },
-  int: { value: int, mod: Math.floor(int / 3) + 1 },
-  cha: { value: cha, mod: Math.floor(cha / 3) + 1 }
+  str: { value: str },
+  dex: { value: dex },
+  con: { value: con },
+  int: { value: int },
+  cha: { value: cha }
 });
 
 /** The actors build:packs writes to the examples-actors pack. */
@@ -139,14 +139,15 @@ export const EXAMPLE_ACTOR_SPECS = Object.freeze([
     img: 'icons/svg/pawprint.svg',
     size: 'large',
     creatureType: 'Beast',
+    tags: ['creature.beast'],
     attitude: 'bonded',
     origin: 'earth',
     isMount: true,
     ownerId: A['contestant-zero'],
     riderId: A['contestant-zero'],
-    // The Stampede Clause: a Move-and-attack against prone foes, one d6 for each point of size (Large is 5). Change the dice when a size is bought.
-    attacks: [{ name: 'Stampede Clause', stat: 'str', damageDice: '5d6', damageType: 'Bludgeoning' }],
-    notes: 'A dedicated mount, rented by the hour and billed by the minute. Large, Move 30 ft, one Action a round. Its Stampede Clause: move and trample a prone foe, 5d6 (one d6 per point of size; change the dice when a size is bought). Unflappable, and it knows exactly what it is worth.'
+    // The Stampede Clause: a Move-and-attack against prone foes. Trample rolls one d6 for each point of the mount's size now (Large is 5), so buying a size changes the dice.
+    trample: { _id: 'dccexa0600i00001' },
+    notes: 'A dedicated mount, rented by the hour and billed by the minute. Large, Move 30 ft, one Action a round. Its Trample, the Stampede Clause: move and trample a prone foe, 5d6 (one d6 per point of size, so the dice follow its size). Unflappable, and it knows exactly what it is worth.'
   },
   {
     type: 'mount_vehicle',

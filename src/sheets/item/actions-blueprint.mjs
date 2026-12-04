@@ -96,6 +96,9 @@ function reportTableRefusal(result, payer) {
   if (result?.reason && reasons[result.reason]) warn(reasons[result.reason], { name: payer?.name ?? '' });
 }
 
+/** The actions that use a crafting table rather than edit it. */
+export const BLUEPRINT_USE_ACTIONS = Object.freeze(['openCraftingApp', 'buyTableTier', 'applyTableCoupon']);
+
 export const BLUEPRINT_ACTIONS = {
   ...wrap(ROW_ACTIONS, ['addRow', 'deleteRow', 'moveRow', 'duplicateRow', 'clearRowField']),
   ...wrap(PICK_LIST_ACTIONS, ['addPick', 'addCustomPick', 'removePick']),

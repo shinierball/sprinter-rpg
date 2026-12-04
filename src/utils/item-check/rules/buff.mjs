@@ -1,24 +1,43 @@
 /**
  * src/utils/item-check/rules/buff.mjs
  * A buff that changes nothing: no stat grant, defense, damage, attack or check row, and none of the other things a buff
- * can do (a Skill, Spell or Rank grant row, healing, limbs, senses, light, popularity, stat substitutions, mana or recovery rows).
+ * can do (a Skill, Spell or Rank grant row, healing, limbs, senses, light, popularity, stat substitutions, mana or recovery rows,
+ * reactions, Amazing Success triggers, or a registered tag: an active buff's tags join its holder's tag set, where the engine's
+ * queries and rule flags read them).
  */
 import { registerItemRule, finding } from '../registry.mjs';
 import { rowFindings } from '../rows.mjs';
 import { classifyBuff } from '../../effects/buff-classify.mjs';
-import { liveRows } from '../read.mjs';
+import { liveRows, itemTagIds } from '../read.mjs';
+import { hasSenseOverride, collectSenses } from '../../character/senses.mjs';
+import { debuffTimersOf } from '../../effects/debuff-timers.mjs';
+import { BARS_EXPRESSION } from '../../damage/resource-restore.mjs';
+import { isNonEmptyTagQuery } from '../../tag/tag-query.mjs';
 
-const OTHER_ROW_ARRAYS = ['vehicleModifiers', 'manaCostModifiers', 'recoveryModifiers', 'statSubstitutions', 'popularityTriggers', 'eventTriggers', 'senses', 'craftModifiers'];
+const OTHER_ROW_ARRAYS = ['vehicleModifiers', 'manaCostModifiers', 'recoveryModifiers', 'statSubstitutions', 'popularityTriggers', 'eventTriggers', 'reactions', 'asTriggers'];
+
+/**
+ * Whether a buff has any effect besides its per-round heal: a row `classifyBuff` reads, or one of the other things above.
+ * @param {object} item a buff definition @param {{ tags: { get: Function } }} ctx
+ */
+export function hasEffectBesidesHeal(item, ctx) {
+  const kinds = classifyBuff(item.system);
+  return !(kinds.length === 1 && kinds[0] === 'other') || hasOtherEffect({ ...item, system: { ...item.system, healingPerRound: '' } }, ctx);
+}
 
 /** Whether a buff does anything besides the rows `classifyBuff` reads. */
-function hasOtherEffect(item) {
+function hasOtherEffect(item, ctx) {
   const sys = item.system ?? {};
   const limbs = sys.limbModifiers ?? {};
   return liveRows(item, 'grants').some((g) => g.kind !== undefined && g.kind !== 'stat')
     || OTHER_ROW_ARRAYS.some((key) => liveRows(item, key).length > 0)
     || Boolean(String(sys.healingPerRound ?? '').trim())
+    || Boolean(String(sys.manaPerRound ?? '').trim())
     || ['arms', 'legs', 'hands'].some((limb) => Number(limbs[limb]) !== 0 && limbs[limb] !== undefined)
-    || Boolean(sys.light?.bright > 0 || sys.light?.dim > 0);
+    || Boolean(sys.light?.bright > 0 || sys.light?.dim > 0)
+    // `senses` is one object, read as the engine reads it
+    || hasSenseOverride(collectSenses(null, [item]))
+    || itemTagIds(item).some((id) => Boolean(ctx.tags.get(id)));
 }
 
 /** A Rank raise row that reads the Rank of its carrier does nothing on an item that is not a buff (a buff alone has a Rank). */
@@ -31,7 +50,21 @@ registerItemRule('*', (item) => {
 registerItemRule('buff', (item, ctx) => {
   const out = [];
   const kinds = classifyBuff(item.system);
-  if (kinds.length === 1 && kinds[0] === 'other' && !hasOtherEffect(item)) out.push(finding('buff.no-rows', 'warning', 'system.grants'));
+  // A debuff timer is an effect of the buff in force (it needs no row `classifyBuff` reads); a Skill that keeps the buff applied reads it too
+  if (kinds.length === 1 && kinds[0] === 'other' && !hasOtherEffect(item, ctx) && !debuffTimersOf(item).length) out.push(finding('buff.no-rows', 'warning', 'system.grants'));
+  out.push(...debuffTimerFindings(item));
+  if (BARS_EXPRESSION.test(String(item.system?.manaPerRound ?? '').trim())) out.push(finding('buff.mana-bars', 'warning', 'system.manaPerRound'));
   out.push(...rowFindings(item, ctx));
   return out;
 });
+
+/** A timer row that matches no debuff (no tags) or has no usable time (not a clock unit, or no time) ends nothing. */
+function debuffTimerFindings(item) {
+  const out = [];
+  liveRows(item, 'debuffTimers').forEach((row, i) => {
+    const data = { row: i + 1 };
+    if (!isNonEmptyTagQuery(row.condition)) out.push(finding('buff.timer-no-query', 'warning', `system.debuffTimers[${i}].condition`, data));
+    else if (!debuffTimersOf({ system: { debuffTimers: [row] } }).length) out.push(finding('buff.timer-bad-time', 'warning', `system.debuffTimers[${i}].after`, data));
+  });
+  return out;
+}

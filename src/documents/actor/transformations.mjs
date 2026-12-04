@@ -18,7 +18,7 @@ import { confirmRuleBreak, withRuleBreak } from '../../utils/rule-break.mjs';
 import { transformText } from '../../utils/character/transform-text.mjs';
 import { carrySourceStamp, landItems } from '../../utils/content-source.mjs';
 import {
-  isAffliction, afflictionStage, transformState, formAt, formEntries, overlayOf as overlayOfItems, transformationOfItem, heldByCure, cureWindowOpen
+  isAffliction, afflictionStage, transformState, formAt, formEntries, takesRaceForm, overlayOf as overlayOfItems, transformationOfItem, heldByCure, cureWindowOpen
 } from '../../utils/character/transform-rules.mjs';
 import {
   formOriginOf, grantedRankOf, writeTransformState, clearTransformState, withTransformationOf, withFormStamp, formStampUpdate, clearFormStamp
@@ -28,11 +28,12 @@ import { engineCreateOptions } from './debuff-landing.mjs';
 import { reveal } from '../pending-secrets.mjs';
 import { syncTokenVision } from './actor-vision.mjs';
 import { refitBody, fitLines } from './transform-fit.mjs';
-import { followBodySize } from './token-size.mjs';
+import { followBodySize, tokensLeftAsSet } from './token-size.mjs';
 import { isEffectItem } from '../../utils/document-types.mjs';
 import { ruleBreakBadgeHtml } from '../../utils/rule-break-visibility.mjs';
 import { isMigrationWrite } from '../migrations/world-migration.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { isMaskedDebuff, unmaskDebuff } from '../../utils/effects/debuff-mask.mjs';
 import { pauseOriginalTraits, unpauseTraits, holdsAffliction } from './transformation-traits.mjs';
 
 const PERMANENT = GRANTED_EFFECT_STATE.buff.durationConfig;
@@ -212,9 +213,20 @@ async function confirmSecondOverlay(actor, other, target, options) {
   return gate.confirmed;
 }
 
+/** Land the debuffs a form row names, each with its own duration, on every change into that row (the card is already posted). */
+async function landOnEnter(actor, affliction, formIndex) {
+  for (const ref of formAt(affliction, formIndex)?.onEnter ?? []) {
+    try {
+      await actor.applyCondition(ref, { source: affliction.name });
+    } catch (err) {
+      console.warn(`Sprinter RPG | Could not land "${ref}" on entering a form:`, err);
+    }
+  }
+}
+
 /**
  * Fire a pending affliction: lay the first form over the victim and add the affliction's effects.
- * Idempotent (a changed affliction does nothing). Only crawlers change race; anyone else gets the effects only.
+ * Idempotent (a changed affliction does nothing). A crawler changes race, and so does any actor with a body. Anyone else gets the effects only.
  * @param {Actor} actor
  * @param {Item} affliction an embedded affliction of `actor`
  * @param {{ confirm?: boolean, ruleBreak?: boolean, interactive?: boolean, choices?: object }} [options]
@@ -225,7 +237,7 @@ export async function changeVictim(actor, affliction, options = {}) {
   if (!actor || !isAffliction(affliction)) return false;
   if (afflictionStage(affliction) === 'changed') return false;
   const forms = formEntries(affliction);
-  const raceChange = forms.length > 0 && actor.type === 'crawler';
+  const raceChange = forms.length > 0 && (actor.type === 'crawler' || takesRaceForm(actor));
 
   return whileTransforming(actor, async () => {
     // 1-2. Confirm; a second overlay needs a Rule Break and reverts the first
@@ -254,7 +266,9 @@ export async function changeVictim(actor, affliction, options = {}) {
       await pauseOriginalTraits(actor, affliction);
     }
 
-    // 6. Added effects
+    // 6. Added effects. The change is public and the body changes for everyone to see, so a hidden affliction is shown
+    // again first: everything the change writes or posts from here names it
+    if (isMaskedDebuff(affliction)) await unmaskDebuff(affliction);
     const effects = await addEffects(actor, affliction);
 
     // 7. State
@@ -273,6 +287,7 @@ export async function changeVictim(actor, affliction, options = {}) {
       createdIds,
       effectIds: effects.ids,
       deathCards: previous.deathCards ?? [],
+      ...(previous.healthCards ? { healthCards: previous.healthCards } : {}),
       ...(windowClosed ? { windowNoticed: true } : {})
     });
     await permanentUpdate(affliction);
@@ -281,11 +296,13 @@ export async function changeVictim(actor, affliction, options = {}) {
     // 8. Card
     const who = actor.name;
     const lines = [prepared ? `${who} changed into ${formLabel(affliction, 0, prepared.def)}.` : `${who} is changed by ${affliction.name}.`];
-    if (forms.length && !raceChange) lines.push('Only crawlers change race; the added effects still apply.');
+    if (forms.length && !raceChange) lines.push('Only a body changes race; the added effects still apply.');
     for (const note of effects.skipped) lines.push(`Not added: ${note}.`);
     lines.push(...fitLines(await refitBody(actor, { affliction })));
+    if (prepared && actor.type !== 'crawler' && tokensLeftAsSet(actor)) lines.push(transformText('COG.TransformCard.TokenLeftAsSet'));
     if (windowClosed) lines.push(transformText('COG.TransformCard.WindowClosed', { actor: who, affliction: affliction.name }));
     await postCard(actor, lines, { ruleBreak: Boolean(options.ruleBreak) || Boolean(other && idOf(other) !== idOf(affliction)) });
+    if (prepared) await landOnEnter(actor, affliction, 0);
     return true;
   });
 }
@@ -362,7 +379,7 @@ export async function switchForm(actor, affliction, formIndex, options = {}) {
   const next = Number(formIndex);
   const state = transformState(affliction);
   if (!Number.isInteger(next) || next < -1 || next >= formEntries(affliction).length || next === state.formIndex) return false;
-  if (actor.type !== 'crawler') return false;
+  if (actor.type !== 'crawler' && !takesRaceForm(actor)) return false;
 
   return whileTransforming(actor, async () => {
     // From the original body into a form while another affliction has its form over the victim is D11's second overlay
@@ -391,8 +408,10 @@ export async function switchForm(actor, affliction, formIndex, options = {}) {
     actor.prepareData?.();
     const lines = [prepared ? `${actor.name} changed into ${formLabel(affliction, next, prepared.def)}.` : `${actor.name} returned to their own body.`];
     lines.push(...fitLines(await refitBody(actor, { affliction })));
+    if (prepared && actor.type !== 'crawler' && tokensLeftAsSet(actor)) lines.push(transformText('COG.TransformCard.TokenLeftAsSet'));
     await postCard(actor, lines,
       { ruleBreak: Boolean(options.ruleBreak) || Boolean(other && idOf(other) !== idOf(affliction)) });
+    if (prepared) await landOnEnter(actor, affliction, next);
     return true;
   });
 }

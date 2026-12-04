@@ -52,6 +52,13 @@ export function optionsChips(flag) {
   for (const tag of list(flag.situations).map(text).filter(Boolean)) {
     chips.push({ kind: 'situation', cls: 'cog-badge-situation', icon: '', text: text(labels[tag]) || tagTail(tag), title: '' });
   }
+  const overruled = list(flag.overruled).map(text).filter(Boolean);
+  if (overruled.length) {
+    chips.push({
+      kind: 'overruled', cls: 'cog-badge-situation', icon: '', title: '',
+      text: attackText('COG.AttackOptions.Overruled', { labels: overruled.map(tag => text(labels[tag]) || tagTail(tag)).join(', ') })
+    });
+  }
   if (flag.ruleBreak === true) {
     chips.push({
       kind: 'ruleBreak', ruleBreak: true, cls: 'cog-badge-rule-break', icon: 'fa-solid fa-triangle-exclamation', text: attackText('COG.AttackOptions.RuleBreak'),

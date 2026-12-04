@@ -8,7 +8,8 @@
  */
 import { firstScalar } from '../first-scalar.mjs';
 import { FORM_RACE_TAG } from '../../data/tag-vocabulary.mjs';
-import { transformState, transformationOfItem, overlayOf, raceInForce, hasTransformBlock } from './overlay-state.mjs';
+import { bodyLimbsOf } from '../gear/body-fit.mjs';
+import { transformState, transformationOfItem, overlayOf, raceInForce, hasTransformBlock, hasTransformationOwner } from './overlay-state.mjs';
 
 // The pause and overlay predicates live in leaf modules (tags.mjs reads them); they are part of this module's API
 export { transformState, transformationOfItem, overlayOf, raceInForce };
@@ -65,6 +66,16 @@ export function registerCureWindow(def) {
   return true;
 }
 
+/**
+ * Whether an actor changes race under an affliction: any actor with a body (a vehicle, marker or personal space has
+ * none, so it gets only the affliction's added effects).
+ * @param {object|null|undefined} actor
+ * @returns {boolean}
+ */
+export function takesRaceForm(actor) {
+  return bodyLimbsOf(actor) !== null;
+}
+
 for (const def of [
   { id: 'apply', label: 'When it lands', hint: 'A card with a Change button right after it lands.' },
   { id: 'death', label: 'At 0 Health', hint: 'A GM-only card with a Change button when damage takes the victim to 0 Health.' },
@@ -102,12 +113,22 @@ const asList = (raw) => {
   return [];
 };
 
+/** A list of references: an array or a comma list, trimmed, blanks dropped, duplicates dropped. */
+function refList(raw) {
+  const out = [];
+  for (const entry of typeof raw === 'string' ? raw.split(',') : asList(raw)) {
+    const id = text(entry);
+    if (id && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
 /**
  * A stored `transform` block as clean data (CONTRIBUTING §4): `cue`, `curable` and each form's `race` take the first
  * entry of an array or comma list; form rows with no race are dropped; `effects` are trimmed and deduplicated (a comma
  * list is a list of identifiers). Null or a non-object is not an affliction.
  * @param {*} raw
- * @returns {{ forms: Array<{race: string, label: string, tokenImg: string}>, effects: string[], cue: string, curable: string }|null}
+ * @returns {{ forms: Array<{race: string, label: string, tokenImg: string, atHealth: number, onEnter: string[]}>, effects: string[], cue: string, curable: string }|null}
  */
 export function normalizeTransform(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -118,16 +139,12 @@ export function normalizeTransform(raw) {
     forms.push({
       race,
       label: typeof row.label === 'string' ? row.label.trim() : '',
-      tokenImg: typeof row.tokenImg === 'string' ? row.tokenImg.trim() : ''
+      tokenImg: typeof row.tokenImg === 'string' ? row.tokenImg.trim() : '',
+      atHealth: Math.min(100, Math.max(0, Math.trunc(Number(firstScalar(row.atHealth, 0))) || 0)),
+      onEnter: refList(row.onEnter)
     });
   }
-  const rawEffects = typeof raw.effects === 'string' ? raw.effects.split(',') : asList(raw.effects);
-  const effects = [];
-  for (const entry of rawEffects) {
-    const id = text(entry);
-    if (id && !effects.includes(id)) effects.push(id);
-  }
-  return { forms, effects, cue: text(raw.cue), curable: text(raw.curable) || 'never' };
+  return { forms, effects: refList(raw.effects), cue: text(raw.cue), curable: text(raw.curable) || 'never' };
 }
 
 const sysOf = (item) => (item?.system && typeof item.system === 'object' ? item.system : {});
@@ -143,9 +160,36 @@ export function afflictionStage(item) {
   return transformState(item).stage === 'changed' ? 'changed' : 'pending';
 }
 
+/** Whether the item belongs to a transformation: an affliction that has changed its victim, or an item the change made. */
+export function belongsToTransformation(item) {
+  return afflictionStage(item) === 'changed' || hasTransformationOwner(item);
+}
+
 /** The sanitized form rows of an affliction (empty when it has none). `formIndex` in the state indexes this list. */
 export function formEntries(item) {
   return normalizeTransform(sysOf(item).transform)?.forms ?? [];
+}
+
+/**
+ * The form rows a fall in Health reaches, in row order: a row with an `atHealth` percent whose threshold the Health was
+ * above before and is at or below after ("reaches" counts). Compared by cross-multiplying, so 50 of 100 is exactly 50%.
+ * @param {Array<{ atHealth?: number }>} forms
+ * @param {number} before Health before the hit
+ * @param {number} after Health after it
+ * @param {number} max Health maximum
+ * @returns {number[]} row indexes
+ */
+export function healthRowsReached(forms, before, after, max) {
+  const top = Number(max);
+  const was = Number(before);
+  const now = Number(after);
+  if (!(top > 0) || !Number.isFinite(was) || !Number.isFinite(now)) return [];
+  const reached = [];
+  (forms ?? []).forEach((form, index) => {
+    const pct = Number(form?.atHealth) || 0;
+    if (pct > 0 && was * 100 > pct * top && now * 100 <= pct * top) reached.push(index);
+  });
+  return reached;
 }
 
 /** One form row, or null. */

@@ -11,11 +11,15 @@ import { TAG_NAMESPACES, isIdentityNamespace } from '../data/tag-vocabulary.mjs'
 import { registerCustomTag, isDescriptiveTag, CUSTOM_TAGS_SETTING } from '../data/tag-definitions.mjs';
 import { tagIndex } from '../utils/tag/tag-index.mjs';
 import { openTagSystemJournal } from '../data/journal-tag-system.mjs';
+import { LOOT_BOX_KIND_NAMESPACE } from '../data/loot-box-kinds.mjs';
 import { SYSTEM_ID, SYSTEM_PATH } from '../constants.mjs';
 import { getTagBehaviour } from '../utils/tag/tag-behaviour.mjs';
 import {
   TAG_ROWS_ROOT, TAG_ROW_DELEGATES, applyRowsForm, buildTagEditorContext, hostForTag, resetTagOverride, setTagFlag
 } from './tag-rows-editor.mjs';
+
+/** The namespaces the Register form offers, in order; each shows its registered label (`custom` has none and shows its id). */
+const REGISTER_NAMESPACES = ['custom', 'element', 'action', 'archetype', 'stat', 'skillGroup', 'weaponClass', 'technique', 'rule', LOOT_BOX_KIND_NAMESPACE];
 
 const TPL = `${SYSTEM_PATH}/templates/apps/tag-manager`;
 
@@ -157,6 +161,11 @@ export class COGTagManager extends COGToolApp {
 
     filteredTags.sort((a, b) => a.id.localeCompare(b.id));
 
+    context.namespaceOptions = REGISTER_NAMESPACES.map((id) => ({
+      value: id,
+      label: id === LOOT_BOX_KIND_NAMESPACE ? TAG_NAMESPACES[id].label : id,
+      selected: id === 'custom'
+    }));
     context.targetItem = targetItem;
     context.totalTagsCount = enrichedTags.length;
     context.searchQuery = this.searchQuery;

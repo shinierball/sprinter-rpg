@@ -57,10 +57,13 @@ export function useRecordsField(fields) {
   }), { initial: [] });
 }
 
+/** The `durationConfigField` children the clock writes in play (3.12d); the compendium sync never overwrites them. */
+export const DURATION_STATE_KEYS = Object.freeze(['remainingRounds', 'expiresAt', 'sceneEpoch', 'floorStamp', 'startedAt']);
+
 /**
  * Structured duration, shared by spell, skill, buff and debuff (D9): `type` is a duration unit id (instant, seconds,
  * rounds, minutes, hours, combat, short/long/full_day rest, permanent), `value` its amount, `scaleBy` the scalar rule.
- * `endsWithCombat` ends a timed effect when the combat ends. `remainingRounds` and `expiresAt` are state the clock
+ * `endsWithCombat` ends a timed effect when the combat ends; `endsOnSlotsLost` ends it when one hit costs the bearer that many slots. `remainingRounds` and `expiresAt` are state the clock
  * writes (3.12d). The human `system.duration` text stays separate and is never read by mechanics.
  * @param {object} fields foundry.data.fields
  * @param {{ type?: string, value?: number }} [defaults]
@@ -71,12 +74,16 @@ export function durationConfigField(fields, { type = 'instant', value = 0 } = {}
     value: new fields.NumberField({ min: 0, initial: value }),
     scaleBy: scaleByField(fields),
     endsWithCombat: new fields.BooleanField({ initial: false }),
+    // The item ends when one damage application costs its bearer this many Health Bar slots or more (Terrified: 1); 0 = never.
+    endsOnSlotsLost: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     remainingRounds: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     expiresAt: new fields.NumberField({ nullable: true, initial: null }),
     // The scene epoch a scene-long effect came into force in; null while it is not stamped (engine state)
     sceneEpoch: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null }),
     // The floor a floor-long effect came into force on; null while it is not stamped (engine state)
-    floorStamp: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null })
+    floorStamp: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null }),
+    // The world time a debuff landed on an actor; null while it is not stamped (engine state). Debuff timers count from it.
+    startedAt: new fields.NumberField({ nullable: true, initial: null })
   });
 }
 
@@ -98,6 +105,9 @@ export const rankBreakTimingFields = (fields) => () => ({
   cooldown: cooldownField(fields, { nullable: true }),
   duration: durationSpecField(fields)
 });
+
+/** The keys `advancementStateFields` returns: in-play state the compendium sync never overwrites. */
+export const ADVANCEMENT_STATE_KEYS = Object.freeze(['checked', 'investedHours', 'grindStamp']);
 
 /**
  * What a Skill or Spell remembers for advancement in play: the Used mark, the grind hours put in, and the end of the

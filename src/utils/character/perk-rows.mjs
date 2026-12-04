@@ -19,12 +19,14 @@ export const PERK_ROW_PATHS = Object.freeze({
   'system.defenseModifiers': 'append',
   'system.craftModifiers': 'append',
   'system.vehicleModifiers': 'append',
+  'system.tradeModifiers': 'append',
   'system.manaCostModifiers': 'append',
   'system.recoveryModifiers': 'append',
   'system.statSubstitutions': 'append',
   'system.popularityTriggers': 'append',
   'system.eventTriggers': 'append',
   'system.aiFavorRatings': 'append',
+  'system.reactions': 'append',
   'system.startingItems': 'append',
   'system.tags': 'union',
   'system.statCaps': 'merge',
@@ -162,6 +164,10 @@ export function expandRowTemplate(template, params = {}) {
 export function catalogRows(entry, params = {}) {
   const out = [];
   const filled = { ...(entry?.rowDefaults ?? {}), ...(params ?? {}) };
+  // `rowDerived`: a param whose value follows another param's pick (`{ name: { from, values } }`), so a row's number can depend on its kind.
+  for (const [name, { from, values }] of Object.entries(entry?.rowDerived ?? {})) {
+    if (Object.hasOwn(values, filled[from])) filled[name] = values[filled[from]];
+  }
   for (const template of entry?.rows ?? []) {
     const row = expandRowTemplate(template.row, filled);
     if (row !== null) out.push({ path: template.path, row });

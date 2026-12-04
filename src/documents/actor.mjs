@@ -46,6 +46,7 @@ import { syncZeroHealth } from './actor/dying.mjs';
 import { lockEmbeddedOnActorCreate, stampLockOwnerOnActorCreated } from './actor/percent-lock.mjs';
 import { LINKED_ACTOR_TYPES } from '../utils/document-types.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { trackPurseOnEnable } from './actor/merchant-stock.mjs';
 
 const BaseActor = globalThis.foundry?.documents?.Actor
   ?? globalThis.foundry?.documents?.BaseActor
@@ -180,8 +181,10 @@ export class COGActor extends BaseActor {
 
       const conVal = data?.system?.abilities?.con?.value ?? this.system?.abilities?.con?.value ?? 10;
       const conMod = getCOGStatModifier(conVal);
-      const explicitBars = data?.system?.attributes?.hp?.bars ?? this.system?.attributes?.hp?.bars;
-      const hpPerBar = resolveHpPerBar(data?.system?.attributes?.hp?.hpPerBar ?? this.system?.attributes?.hp?.hpPerBar, conMod);
+      // Auto-values: this.system is already derived (Bars 1, HP per Bar from CON), so only what the creation data names is pinned
+      const explicitBars = data?.system?.attributes?.hp?.bars;
+      const namedHpPerBar = data?.system?.attributes?.hp?.hpPerBar;
+      const hpPerBar = resolveHpPerBar(namedHpPerBar, conMod);
 
       if (explicitBars !== null && explicitBars !== undefined) {
         const bars = Math.max(1, Number(explicitBars) || 1);
@@ -192,7 +195,7 @@ export class COGActor extends BaseActor {
           updates['system.attributes.hp.max'] = computedMaxHp;
           updates['system.attributes.hp.pct'] = 100;
           updates['system.attributes.hp.bars'] = bars;
-          updates['system.attributes.hp.hpPerBar'] = hpPerBar;
+          if (namedHpPerBar) updates['system.attributes.hp.hpPerBar'] = hpPerBar;
         }
       }
 
@@ -209,6 +212,7 @@ export class COGActor extends BaseActor {
     if (isMigrationWrite(options)) return;
     this._preventDuplicateExternalBuffs(changes);
     this._absorbDamageIntoTempBars(changes, options);
+    trackPurseOnEnable(this, changes);
   }
 
   /**
@@ -484,7 +488,7 @@ export class COGActor extends BaseActor {
     // The Level change goes through gainLevels so XP level-ups also bank Stat points.
     const gained = newLevel > currentLevel
       ? await advancement.gainLevels(this, newLevel - currentLevel, { source: 'xp' })
-      : { newLevel: currentLevel };
+      : { newLevel: currentLevel, pointsGained: 0 };
     newLevel = gained.newLevel;
     const leveledUp = newLevel > currentLevel;
 
@@ -510,6 +514,7 @@ export class COGActor extends BaseActor {
       oldLevel: currentLevel,
       newLevel,
       leveledUp,
+      pointsGained: gained.pointsGained ?? 0,
       added: add
     };
   }
@@ -565,6 +570,7 @@ export class COGActor extends BaseActor {
   removeClass(...args) { return inventory.removeClass(this, ...args); }
   removeRace(...args) { return inventory.removeRace(this, ...args); }
   canSeeItemOrigin(...args) { return inventory.canSeeItemOrigin(this, ...args); }
+  canSeeItemHistory(...args) { return inventory.canSeeItemHistory(this, ...args); }
   canSeeItemValue(...args) { return inventory.canSeeItemValue(this, ...args); }
   canSortInventoryByValue(...args) { return inventory.canSortInventoryByValue(this, ...args); }
   getDetermineValueRank(...args) { return inventory.getDetermineValueRank(this, ...args); }
@@ -605,6 +611,7 @@ export class COGActor extends BaseActor {
   applyRankGain(...args) { return advancement.applyRankGain(this, ...args); }
   gainLevels(...args) { return advancement.gainLevels(this, ...args); }
   markSkillUsed(...args) { return advancement.markSkillUsed(this, ...args); }
+  markTickedManeuvers(...args) { return advancement.markTickedManeuvers(this, ...args); }
   resolveAdvancementCheck(...args) { return advancement.resolveAdvancementCheck(this, ...args); }
   runAdvancementCheck(...args) { return advancement.runAdvancementCheck(this, ...args); }
   spendStatPoint(...args) { return advancement.spendStatPoint(this, ...args); }
@@ -614,6 +621,7 @@ export class COGActor extends BaseActor {
   applyDebuff(...args) { return conditions.applyDebuff(this, ...args); }
   applyHealingBars(...args) { return conditions.applyHealingBars(this, ...args); }
   applyHoT(...args) { return conditions.applyHoT(this, ...args); }
+  applyManaOverTime(...args) { return conditions.applyManaOverTime(this, ...args); }
   cleanseDebuff(...args) { return conditions.cleanseDebuff(this, ...args); }
   cureDebuffs(...args) { return conditions.cureDebuffs(this, ...args); }
   getActiveBuffs(...args) { return conditions.getActiveBuffs(this, ...args); }

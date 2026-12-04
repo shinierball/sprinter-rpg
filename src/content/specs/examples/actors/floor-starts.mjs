@@ -41,6 +41,8 @@ export const SPECS = Object.freeze([
     pastTrauma: 'Won a raffle. The prize was the building.',
     looseEnds: 'A hat check ticket for a hat that has since been declared evidence.',
     regrets: 'Asking what the fine print was for.',
+    // The book's scratcher took the place of the invented Remedy Scratcher: it keeps that item's `_id` (build-time only)
+    keptIds: [{ type: 'loot', identifier: 'slip-or-soothe-scratcher', _id: '15n9ciy15n9ciy15' }],
     floorStart: {
       startFloor: 3,
       arrivals: {
@@ -91,6 +93,12 @@ export const SPECS = Object.freeze([
     pastTrauma: 'Was the understudy for a man who never missed a performance.',
     looseEnds: 'An unsigned apology addressed to the wrong department.',
     regrets: 'Rehearsing the speech instead of the exit.',
+    // The consumable dynamite took the place of the invented loot Stick of Fine Dynamite, and the d6 Rapier the Dagger (the
+    // book's Bronze weapon is d6): each keeps the replaced item's `_id` (build-time only)
+    keptIds: [
+      { type: 'gear', identifier: 'stick-of-fine-dynamite', _id: 'ye69lsye69lsye69' },
+      { type: 'gear', identifier: 'rapier', _id: 'tc020ytc020ytc02' }
+    ],
     floorStart: {
       startFloor: 4,
       arrivals: {
@@ -142,7 +150,7 @@ export const SPECS = Object.freeze([
               ]
             },
             popularity: {},
-            loot: { slots: { weapon: { take: 'loot', option: 'new', choice: { weapon: 'dagger' } }, consumable: { take: 'loot', option: 'goodDynamite' } } }
+            loot: { slots: { weapon: { take: 'loot', option: 'new', choice: { weapon: 'rapier' } }, consumable: { take: 'loot', option: 'goodDynamite' } } }
           }
         }
       },
@@ -162,6 +170,8 @@ export const SPECS = Object.freeze([
     pastTrauma: 'Lost a bet with a vending machine.',
     looseEnds: 'A pending refund, forty-two years old.',
     regrets: 'Learning to fight before learning to read the exits.',
+    // The d6 Bow took the place of the Javelin (the book's Bronze weapon is d6): it keeps that item's `_id` (build-time only)
+    keptIds: [{ type: 'gear', identifier: 'bow', _id: 'm24isgm24isgm24i' }],
     floorStart: {
       startFloor: 5,
       arrivals: {
@@ -184,7 +194,7 @@ export const SPECS = Object.freeze([
             loot: {
               row: 2,
               slots: {
-                weapon: { take: 'loot', option: 'new', choice: { weapon: 'javelin' } },
+                weapon: { take: 'loot', option: 'new', choice: { weapon: 'bow' } },
                 armor: { take: 'loot', option: 'armor', choice: { skill: 'catcher' } },
                 item: { take: 'loot', option: 'dex' },
                 consumable: { take: 'loot', option: 'antidotes' }

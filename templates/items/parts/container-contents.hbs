@@ -1,0 +1,23 @@
+{{!-- A container's Contents (12.36): read-only; the controls are in-play actions (open, take out), not form fields. --}}
+{{#if containerContents}}
+<fieldset class="cog-container-contents" style="margin-bottom: 8px;">
+  <legend><i class="fa-solid fa-box-archive"></i> {{localize "COG.Container.Contents"}}</legend>
+  {{#unless containerContents.onActor}}
+    <p class="cog-text-secondary">{{localize "COG.Container.OffActor"}}</p>
+  {{else}}
+    {{#unless containerContents.hasRows}}
+      <p class="cog-text-secondary">{{localize "COG.Container.Empty"}}</p>
+    {{/unless}}
+    {{#each containerContents.rows as |row|}}
+      <div class="cog-field-row" style="align-items: center; gap: 6px;">
+        <img class="cog-bg-icon-box" src="{{row.img}}" alt="" width="20" height="20" />
+        <a data-action="openHeldItem" data-item-id="{{row.id}}" data-tooltip="{{localize "COG.Container.OpenHeld"}}">{{row.name}}</a>
+        <span class="cog-text-secondary">x{{row.quantity}}</span>
+        {{#if @root.containerContents.canTakeOut}}
+          <button type="button" class="cog-btn" data-action="takeOutOfContainer" data-item-id="{{row.id}}" data-tooltip="{{localize "COG.Container.TakeOutTip"}}" style="margin-left: auto; font-size: 11px; padding: 2px 8px; cursor: pointer;"><i class="fa-solid fa-arrow-up-from-bracket"></i> {{localize "COG.Container.TakeOut"}}</button>
+        {{/if}}
+      </div>
+    {{/each}}
+  {{/unless}}
+</fieldset>
+{{/if}}

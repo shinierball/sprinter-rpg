@@ -44,6 +44,26 @@ function ruleBreakBadge(doc) {
   return el(doc, 'span', 'cog-state-badge cog-badge-rule-break', `[${checkOfferText('RuleBreak').toUpperCase()}]`);
 }
 
+/** One line per side effect of the outcome: the Apply button for the roller's owner while it has not landed, else what landed. */
+function outcomeEffectLines(doc, info, mayApply) {
+  return info.outcomeEffects.map((offer) => {
+    const data = { debuff: offer.kind === 'buff' ? offer.buffName : offer.debuffName, outcome: degreeLabel(offer.applied ? offer.appliedAt : info.outcome ?? '') };
+    if (offer.applied) {
+      const done = el(doc, 'li', 'cog-check-offer-line', checkOfferText(offer.stale ? 'OutcomeAppliedStale' : 'OutcomeApplied', data));
+      if (offer.ruleBreak) done.append(' ', ruleBreakBadge(doc));
+      return done;
+    }
+    const line = el(doc, 'li', 'cog-check-offer-line', checkOfferText('OutcomeEffect', data));
+    if (!mayApply) return line;
+    const button = el(doc, 'button', 'cog-check-offer-btn', checkOfferText('OutcomeApply'));
+    button.type = 'button';
+    button.dataset.action = 'crawlerCheckOutcomeEffect';
+    button.dataset.rowKey = offer.rowKey;
+    line.append(' ', button);
+    return line;
+  });
+}
+
 /** One line per reroll (old total → new total) and one per shift (degree → degree), in the order they happened. */
 function historyLines(doc, info) {
   const { record, eff } = info;
@@ -78,9 +98,10 @@ export function renderCheckOffers(root, message) {
   const info = checkCardInfo(message);
   if (!info) return;
   const doc = root.ownerDocument;
-  const lines = historyLines(doc, info);
   const user = globalThis.game?.user;
-  const offers = info.roller && userOwnsActor(info.roller, user) ? info.offers : [];
+  const mayApply = Boolean(info.roller) && userOwnsActor(info.roller, user);
+  const lines = [...historyLines(doc, info), ...outcomeEffectLines(doc, info, mayApply)];
+  const offers = mayApply ? info.offers : [];
   if (!lines.length && !offers.length) return;
   const block = el(doc, 'div', BLOCK_CLASS);
   if (offers.length) {

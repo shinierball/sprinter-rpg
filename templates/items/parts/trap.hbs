@@ -1,0 +1,169 @@
+{{!--
+  The Trap part of a loot item (loot type "trap"; live flag trap-sheet). Rendered by loot.hbs when isTrap is set.
+  Context: trap = buildTrapContext(...) (src/sheets/item/context-trap.mjs).
+  Every name="system.trap.*" appears once: it is a 1-to-1 schema input. The kind, concealment and magic controls are tags
+  and write through actions (data-change-action), so they have no name; so does every picker and query control.
+  Single values (Difficulty, bonuses, checks) sit in a wrapping grid so they share a line and never take a full row; the long
+  explanations are tooltips.
+--}}
+<details class="cog-collapsible-block cog-trap-part" open>
+  <summary class="cog-collapsible-summary">
+    <span class="cog-collapsible-title"><i class="fa-solid fa-chevron-right cog-chevron"></i> <i class="fa-solid fa-person-falling"></i> {{localize "COG.TrapSheet.Title"}}</span>
+    <span class="cog-trap-find-chip" data-tooltip-text="{{trap.findDifficulty.text}}">{{localize "COG.TrapSheet.FindChip"}} {{trap.findDifficulty.value}}</span>
+  </summary>
+  <div class="cog-collapsible-content">
+    <div class="cog-trap-grid">
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.Kind"}}</span>
+        <select class="cog-field-input" data-trap-tag="kind" data-change-action="setTrapTag">
+          {{#each trap.kindOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.Concealment"}}</span>
+        <select class="cog-field-input" data-trap-tag="concealment" data-change-action="setTrapTag" data-tooltip-text="{{localize 'COG.TrapSheet.ConcealmentHint'}}">
+          {{#each trap.concealmentOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.Magical"}}</span>
+        <input type="checkbox" data-change-action="toggleTrapMagical" {{#if trap.magical}}checked{{/if}} data-tooltip-text="{{localize 'COG.TrapSheet.MagicalHint'}}" />
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label">&nbsp;</span>
+        <button type="button" class="cog-btn" data-action="fillTrapFromKind" data-tooltip-text="{{localize 'COG.TrapSheet.FillHint'}}">{{localize "COG.TrapSheet.Fill"}}</button>
+      </div>
+    </div>
+
+    <div class="cog-trap-grid">
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.DcHint'}}">{{localize "COG.TrapSheet.Dc"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.dc" value="{{system.trap.dc}}" />
+      </div>
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.MakerName"}}</span>
+        <input class="cog-field-input" type="text" name="system.trap.maker.name" value="{{system.trap.maker.name}}" />
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.MakerIntHint'}}">{{localize "COG.TrapSheet.MakerInt"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.maker.intMod" value="{{system.trap.maker.intMod}}" />
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.ObviousBonusHint'}}">{{localize "COG.TrapSheet.ObviousBonus"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.obviousBonus" value="{{system.trap.obviousBonus}}" step="1" />
+      </div>
+    </div>
+
+    <div class="cog-trap-grid" data-tooltip-text="{{localize 'COG.TrapSheet.NoticeHint'}}">
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.NoticeLight"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.notice.light" value="{{system.trap.notice.light}}" step="1" />
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.NoticeClutter"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.notice.clutter" value="{{system.trap.notice.clutter}}" step="1" />
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.NoticeWindow"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.notice.window" value="{{system.trap.notice.window}}" step="1" />
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.NoticeRange"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.notice.range" value="{{system.trap.notice.range}}" step="1" />
+      </div>
+    </div>
+
+    <div class="cog-trap-grid">
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.AvoidMode"}}</span>
+        <select class="cog-field-input" name="system.trap.avoid.mode">
+          {{#each trap.avoidModeOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+      {{#if trap.showAvoidStat}}
+        <div class="cog-field-group cog-trap-tight">
+          <span class="cog-field-label">{{localize "COG.TrapSheet.AvoidStat"}}</span>
+          <select class="cog-field-input" name="system.trap.avoid.stat">
+            {{#each trap.avoidStatOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+          </select>
+        </div>
+      {{/if}}
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.AvoidDcHint'}}">{{localize "COG.TrapSheet.AvoidDc"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.avoid.dc" value="{{system.trap.avoid.dc}}" />
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.DisarmChecksHint'}}">{{localize "COG.TrapSheet.DisarmChecks"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.disarm.checks" value="{{system.trap.disarm.checks}}" min="1" step="1" />
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.DisarmDcHint'}}">{{localize "COG.TrapSheet.DisarmDc"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.disarm.dc" value="{{system.trap.disarm.dc}}" />
+      </div>
+    </div>
+
+    {{#if trap.showAvoidQuery}}
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.AvoidQuery"}}</span>
+        {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=trap.avoidQuery tagOptions=trap.tagOptions}}
+      </div>
+    {{/if}}
+    <div class="cog-field-group">
+      <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.DisarmQueryHint'}}">{{localize "COG.TrapSheet.DisarmQuery"}}</span>
+      {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=trap.disarmQuery tagOptions=trap.tagOptions}}
+    </div>
+
+    <div class="cog-trap-grid">
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.DiceHint'}}">{{localize "COG.TrapSheet.Dice"}}</span>
+        <input class="cog-field-input" type="text" name="system.trap.effects.dice" value="{{system.trap.effects.dice}}" placeholder="Xd6" />
+      </div>
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.DamageType"}}</span>
+        <select class="cog-field-input" name="system.trap.effects.damageType">
+          {{#each trap.damageTypeOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.CollapseHint'}}">{{localize "COG.TrapSheet.Collapse"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.effects.collapseHours" value="{{system.trap.effects.collapseHours}}" min="0" step="1" />
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.Alarm"}}</span>
+        <input type="checkbox" name="system.trap.effects.alarm" {{#if system.trap.effects.alarm}}checked{{/if}} data-tooltip-text="{{localize 'COG.TrapSheet.AlarmHint'}}" />
+      </div>
+    </div>
+
+    {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=trap.effectsPicker.picker}}
+
+    <div class="cog-trap-grid">
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.Trigger"}}</span>
+        <select class="cog-field-input" name="system.trap.trigger">
+          {{#each trap.triggerOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.Area"}}</span>
+        <select class="cog-field-input" name="system.trap.area">
+          {{#each trap.areaOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize "COG.TrapSheet.Rearm"}}</span>
+        <select class="cog-field-input" name="system.trap.rearm">
+          {{#each trap.rearmOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+    </div>
+
+    <div class="cog-field-group">
+      <span class="cog-field-label">{{localize "COG.TrapSheet.FoundText"}}</span>
+      <textarea class="cog-field-input" name="system.trap.foundText" rows="2">{{system.trap.foundText}}</textarea>
+    </div>
+    <div class="cog-field-group">
+      <span class="cog-field-label">{{localize "COG.TrapSheet.SpringText"}}</span>
+      <textarea class="cog-field-input" name="system.trap.springText" rows="2">{{system.trap.springText}}</textarea>
+    </div>
+  </div>
+</details>

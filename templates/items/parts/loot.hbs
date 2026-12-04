@@ -1,21 +1,20 @@
 <section class="cog-item-body cog-item-body-loot">
-<div class="cog-field-row" style="margin-bottom: 8px;">
+{{> "systems/sprinter-rpg/templates/items/parts/container-contents.hbs"}}
+<div class="cog-field-row cog-field-row-wrap" style="margin-bottom: 8px;">
   <div class="cog-field-group small">
     <span class="cog-field-label" title="{{localize 'COG.Loot.Sheet.QuantityHint'}}">{{localize "COG.Loot.Sheet.Quantity"}}</span>
     <input class="cog-field-input" type="number" name="system.quantity" value="{{system.quantity}}" min="0" />
   </div>
   <div class="cog-field-group small">
     <span class="cog-field-label"><i class="fa-solid fa-coins cog-text-gold"></i> {{localize "COG.Loot.Sheet.GoldValue"}}</span>
-    {{#if isGM}}
-      <input class="cog-field-input cog-bd-warning-fill" type="number" name="system.value" value="{{system.value}}" min="0" placeholder="0" title="Game Master: Gold Value is editable" style="font-weight: bold;" />
-    {{else}}
-      {{#if canSeeItemValue}}
-        <input class="cog-field-input cog-bg-surface-alt cog-text" type="number" value="{{system.value}}" disabled readonly title="Player: Inspected value (Editable by GM only)" style="cursor: not-allowed;" />
-      {{else}}
-        <input class="cog-field-input cog-bg-surface-muted cog-text-muted" type="text" value="???" disabled readonly title="Requires Determine Value Rank 15 to inspect gold value (Editable by GM only)" style="text-align: center; font-style: italic; cursor: not-allowed;" />
-      {{/if}}
-    {{/if}}
+    {{> "systems/sprinter-rpg/templates/items/parts/gold-value-input.hbs"}}
   </div>
+  {{#if showMinPrice}}
+    <div class="cog-field-group small">
+      <span class="cog-field-label" title="{{localize 'COG.Merchant.MinPriceTip'}}">{{localize 'COG.Merchant.MinPrice'}}</span>
+      <input class="cog-field-input" type="number" name="system.minPrice" value="{{system.minPrice}}" min="0" placeholder="0" title="{{localize 'COG.Merchant.MinPriceTip'}}" />
+    </div>
+  {{/if}}
   <div class="cog-field-group">
     {{> "systems/sprinter-rpg/templates/items/parts/timing.hbs" timing=cooldownEditor}}
   </div>
@@ -25,6 +24,11 @@
       {{#each lootTypeOptions as |tOpt|}}<option value="{{tOpt.value}}" {{#if tOpt.selected}}selected{{/if}}>{{tOpt.label}}</option>{{/each}}
     </select>
   </div>
+  {{#if canDeconstruct}}
+    <div class="cog-field-group">
+      <button type="button" class="cog-btn" data-action="deconstructItem" data-tooltip="{{localize "COG.Deconstruct.Tooltip"}}" style="font-size: 11px; padding: 3px 8px; border-radius: 3px; cursor: pointer;"><i class="fa-solid fa-recycle"></i> {{localize "COG.Deconstruct.Button"}}</button>
+    </div>
+  {{/if}}
   {{#if (or (eq system.lootType "consumable") (eq system.lootType "potion") (eq system.lootType "wand"))}}
     <div class="cog-field-group">
       <span class="cog-field-label" title="{{localize 'COG.Loot.Sheet.ModeHint'}}">{{localize "COG.Loot.Sheet.Mode"}}</span>
@@ -51,8 +55,16 @@
   {{> "systems/sprinter-rpg/templates/items/parts/blueprint.hbs"}}
 {{/if}}
 
+{{#if isRecipeBook}}
+  {{> "systems/sprinter-rpg/templates/items/parts/recipe-book.hbs"}}
+{{/if}}
+
 {{#if isLootBox}}
   {{> "systems/sprinter-rpg/templates/items/parts/loot-box.hbs"}}
+{{/if}}
+
+{{#if isTrap}}
+  {{> "systems/sprinter-rpg/templates/items/parts/trap.hbs"}}
 {{/if}}
 
 {{#if (or (eq system.lootType "scroll") (eq system.lootType "wand"))}}
@@ -165,10 +177,15 @@
                     </select>
                     <input class="cog-field-input" type="number" name="system.outcomes.{{idx}}.amount" value="{{out.amount}}" placeholder="10" style="width: 35%; font-size: 11px;" />
                   </div>
+                  <div style="display: flex; gap: 4px; align-items: center; margin-top: 2px;" title="{{localize "COG.Outcome.Restore.OverRoundsHint"}}">
+                    <span style="font-size: 10px;">{{localize "COG.Outcome.Restore.OverRounds"}}</span>
+                    <input class="cog-field-input" type="number" min="0" step="1" name="system.outcomes.{{idx}}.overRounds" value="{{out.overRounds}}" placeholder="{{localize "COG.Outcome.Restore.AtOnce"}}" style="width: 60px; font-size: 11px;" />
+                  </div>
                 {{else if (eq out.type "mend_injury")}}
                   <select class="cog-field-input" name="system.outcomes.{{idx}}.injurySeverity" style="width: 100%; font-size: 11px;">
                     <option value="minor" {{#if (eq out.injurySeverity "minor")}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.InjuryMinor"}}</option>
                     <option value="major" {{#if (eq out.injurySeverity "major")}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.InjuryMajor"}}</option>
+                    <option value="worst" {{#if (eq out.injurySeverity "worst")}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.InjuryWorst"}}</option>
                     <option value="all" {{#if (eq out.injurySeverity "all")}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.InjuryAll"}}</option>
                   </select>
                 {{else if (eq out.type "cure_debuff")}}
@@ -208,6 +225,7 @@
                       <option value="{{bOpt.value}}" {{#if bOpt.selected}}selected{{/if}}>{{bOpt.label}}</option>
                     {{/each}}
                   </select> {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=out.buffBadge}}
+                  {{> "systems/sprinter-rpg/templates/items/parts/outcome-buff-grant.hbs" out=out idx=idx}}
                 {{else if (eq out.type "debuff")}}
                   <select class="cog-field-input" data-change-action="selectOutcomeDebuff" data-index="{{idx}}" name="system.outcomes.{{idx}}.debuffIdentifier" style="width: 100%; font-size: 11px;">
                     <option value="">{{localize "COG.Loot.Sheet.Outcome.ChooseDebuff"}}</option>
@@ -224,6 +242,8 @@
                   </select>
                 {{else if out.isRecharge}}
                   {{> "systems/sprinter-rpg/templates/items/parts/outcome-recharge-amount.hbs" out=out idx=idx}}
+                {{else if out.isCoatWeapon}}
+                  {{> "systems/sprinter-rpg/templates/items/parts/outcome-coat-weapon.hbs" out=out idx=idx}}
                 {{else if out.isEnchantItem}}
                   <span class="cog-text-secondary">{{localize "COG.CraftSheet.Outcome.Summary" count=out.enchantTemplates.length}}</span>
                 {{else}}
@@ -375,10 +395,15 @@
                     </select>
                     <input class="cog-field-input" type="number" name="system.outcomes.{{idx}}.amount" value="{{out.amount}}" placeholder="10" style="width: 35%; font-size: 11px;" />
                   </div>
+                  <div style="display: flex; gap: 4px; align-items: center; margin-top: 2px;" title="{{localize "COG.Outcome.Restore.OverRoundsHint"}}">
+                    <span style="font-size: 10px;">{{localize "COG.Outcome.Restore.OverRounds"}}</span>
+                    <input class="cog-field-input" type="number" min="0" step="1" name="system.outcomes.{{idx}}.overRounds" value="{{out.overRounds}}" placeholder="{{localize "COG.Outcome.Restore.AtOnce"}}" style="width: 60px; font-size: 11px;" />
+                  </div>
                 {{else if (eq out.type "mend_injury")}}
                   <select class="cog-field-input" name="system.outcomes.{{idx}}.injurySeverity" style="width: 100%; font-size: 11px;">
                     <option value="minor" {{#if (eq out.injurySeverity "minor")}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.InjuryMinor"}}</option>
                     <option value="major" {{#if (eq out.injurySeverity "major")}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.InjuryMajor"}}</option>
+                    <option value="worst" {{#if (eq out.injurySeverity "worst")}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.InjuryWorst"}}</option>
                     <option value="all" {{#if (eq out.injurySeverity "all")}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.InjuryAll"}}</option>
                   </select>
                 {{else if (eq out.type "cure_debuff")}}
@@ -418,6 +443,7 @@
                       <option value="{{bOpt.value}}" {{#if bOpt.selected}}selected{{/if}}>{{bOpt.label}}</option>
                     {{/each}}
                   </select> {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=out.buffBadge}}
+                  {{> "systems/sprinter-rpg/templates/items/parts/outcome-buff-grant.hbs" out=out idx=idx}}
                 {{else if (eq out.type "debuff")}}
                   <select class="cog-field-input" data-change-action="selectOutcomeDebuff" data-index="{{idx}}" name="system.outcomes.{{idx}}.debuffIdentifier" style="width: 100%; font-size: 11px;">
                     <option value="">{{localize "COG.Loot.Sheet.Outcome.ChooseDebuff"}}</option>
@@ -442,6 +468,8 @@
                   </select>
                 {{else if out.isRecharge}}
                   {{> "systems/sprinter-rpg/templates/items/parts/outcome-recharge-amount.hbs" out=out idx=idx}}
+                {{else if out.isCoatWeapon}}
+                  {{> "systems/sprinter-rpg/templates/items/parts/outcome-coat-weapon.hbs" out=out idx=idx}}
                 {{else if out.isEnchantItem}}
                   <span class="cog-text-secondary">{{localize "COG.CraftSheet.Outcome.Summary" count=out.enchantTemplates.length}}</span>
                 {{else}}
@@ -513,4 +541,5 @@
 </div>
 
 {{> "systems/sprinter-rpg/templates/items/parts/copy-blueprint.hbs"}}
+{{> "systems/sprinter-rpg/templates/items/parts/write-recipe.hbs"}}
 </section>

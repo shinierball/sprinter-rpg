@@ -143,7 +143,7 @@ export const SPECS = Object.freeze([
       rank: 1,
       description: '<p>You will park it. You will not say where. Drives wheeled vehicles. Rank 5: the vehicle has +5 ft Move. Rank 10: Advantage on checks to stop it where you want. Rank 15: no Disadvantage on your attacks while driving.</p>',
       tags: ['vehicle.skill.driving', 'skillGroup.utility'],
-      vehicleModifiers: [{ kind: 'moveAdd', label: 'Valet speed', value: 5, minRank: 5 }],
+      vehicleModifiers: [{ kind: 'moveAdd', label: 'Valet speed', value: 5, minRank: 5, condition: q(['self.kind.mount_vehicle']) }],
       checkModifiers: [{ kind: 'advantage', advantage: 'advantage', label: 'Precision stop', minRank: 10, condition: q(['vehicle.check.decelerate']) }],
       attackModifiers: [{ kind: 'waive', option: 'driver', label: 'Eyes on the road, hands on the weapon', minRank: 15, scope: 'owner' }]
     }

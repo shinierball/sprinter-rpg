@@ -6,13 +6,18 @@
  *    positioned directly below the scene list (#navigation / #scene-list).
  */
 
+import { debuffView } from '../utils/effects/debuff-mask.mjs';
 import { HIDEABLE_HUD_CLASS } from '../utils/effects/hud-visibility.mjs';
 import { nextCameraChoice, armedCamera, camerasOffered, cameraArmView } from '../utils/roll/cameras.mjs';
-import { isWeaponGear } from '../documents/actor.mjs';
 import { SYSTEM_PATH, SYSTEM_ID } from '../constants.mjs';
 import { COGToolApp } from './tool-app.mjs';
+import { actionHudText } from '../utils/ui/action-hud-text.mjs';
+import { combatText } from '../utils/combat/combat-round-text.mjs';
+import { combatantOfActor } from '../documents/combat/combatants.mjs';
+import { incomingAttacksView } from '../documents/combat/incoming-attacks.mjs';
+import { evadeIncoming, evadeDeclared } from '../chat/actions/evade-incoming.mjs';
 import { attackDamageDisplay } from '../utils/damage/damage-parts.mjs';
-import { isPassiveSkill, isAttackSkill, spellRole, spellRoleLabel } from '../utils/tag/tag-mechanics.mjs';
+import { isAttackSkill, spellRole, spellRoleLabel } from '../utils/tag/tag-mechanics.mjs';
 import { hotlistSlotId, resolveHotlistItem, isActivatableGear } from '../utils/ui/hotlist.mjs';
 import { offersSpellAttack } from '../utils/attack/spell-cast-link.mjs';
 import { attackText } from '../utils/attack/attack-text.mjs';
@@ -21,7 +26,13 @@ import { setItemEquipped } from '../documents/item/enchantments.mjs';
 import { setDebuffPaused, canSwitchDebuff } from '../documents/actor/debuff-switch.mjs';
 import { ACTION_HUD_POSITION_SETTING } from '../utils/ui/action-hud-position.mjs';
 import { itemDisplayName } from '../utils/tag/display-name.mjs';
+import { actionListView } from '../utils/ui/action-list-view.mjs';
+import { isActionHudActor } from '../utils/document-types.mjs';
+import { situationsInForceView } from '../utils/attack/situations-in-force.mjs';
+import { changesMarks } from '../utils/attack/situation-marks.mjs';
 import { rollDamageFromHitCard } from '../utils/damage/hit-card-damage.mjs';
+import { assignDropToSlot } from '../sheets/crawler/drop.mjs';
+import { ensureCompendiumId } from '../utils/compendium/link-flags.mjs';
 
 /**
  * Finds an owned item by id on an actor, from its item collection.
@@ -31,6 +42,58 @@ import { rollDamageFromHitCard } from '../utils/damage/hit-card-damage.mjs';
  */
 function findActorItem(actor, itemId) {
   return actor?.items?.get(itemId);
+}
+
+/** Cast a spell: the actor's own roll, else the item's. Shared by the hotbar and the action HUD. */
+async function castSpellOf(actor, item) {
+  if (item && typeof actor.rollSpell === 'function') {
+    await actor.rollSpell(item);
+  } else if (item && typeof item.roll === 'function') {
+    await item.roll();
+  }
+}
+
+/** Roll a spell's damage, from its hit card when one is open. */
+async function spellDamageOf(actor, item, event) {
+  if (item && (await rollDamageFromHitCard(actor, item)).found) return;
+  if (item && typeof actor.rollSpellDamage === 'function') {
+    await actor.rollSpellDamage(item, skipOptions(event));
+  } else if (item && typeof item.roll === 'function') {
+    await item.roll('damage');
+  }
+}
+
+/** Roll (a mob: declare) the spell attack for the latest cast; shift-click skips the pop-up. */
+async function spellAttackOf(actor, item, event) {
+  if (item && typeof actor.rollSpellAttack === 'function') {
+    await actor.rollSpellAttack(item, skipOptions(event));
+  }
+}
+
+/** The switchable conditions on an actor, by name. */
+function debuffRows(items) {
+  const user = globalThis.game?.user;
+  return items.filter(i => i.type === 'debuff' && canSwitchDebuff(i)).map(i => {
+    // A debuff the GM hid shows a non-GM viewer only its stand-in name and picture
+    const view = debuffView(i, user);
+    return { id: i.id, name: view.masked ? view.name : itemDisplayName(i), img: (view.masked ? view.img : i.img) || 'icons/svg/skull.svg', paused: i.system?.paused === true };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Whether a token's actor gets the action HUD: a crawler, a pet, a mercenary, a mob or an NPC (`isActionHudActor`). */
+/** Does a token update change where the token stands? */
+function movesToken(changes) {
+  return ['x', 'y', 'elevation'].some((k) => k in (changes ?? {}));
+}
+
+function hudActorOffered(actor) {
+  return isActionHudActor(actor);
+}
+
+/** Whether the actor gets the hotbar HUD: only an actor that has a hotlist. */
+function hotbarOffered(actor) {
+  const hotlist = actor?.system?.hotlist;
+  return hotlist != null && typeof hotlist === 'object';
 }
 
 /** Mount a frameless HUD next to a host element, falling back to the interface layer, then the body. */
@@ -240,7 +303,7 @@ export class COGCrawlerHotbarHUD extends COGToolApp {
   }
 
   /**
-   * Store a dropped item in a hotlist slot.
+   * Store a dropped item in a hotlist slot, as the sheet does it: an item the actor lacks is embedded first, one it has is not copied again.
    * @param {DragEvent} event
    * @param {string} slot hotlist slot key, e.g. `slot3`
    */
@@ -252,18 +315,13 @@ export class COGCrawlerHotbarHUD extends COGToolApp {
     } catch (_) {
       return;
     }
-
-    if (data?.type === 'Item') {
-      let item = null;
-      if (typeof globalThis.Item?.fromDropData === 'function') {
-        item = await globalThis.Item.fromDropData(data);
-      } else if (data.uuid) {
-        item = this.actor.items?.get(data.uuid);
-      }
-      if (item) {
-        await this.actor.update({ [`system.hotlist.${slot}`]: item.id });
-      }
-    }
+    if (data?.type !== 'Item' || typeof globalThis.Item?.fromDropData !== 'function') return;
+    const item = await globalThis.Item.fromDropData(data);
+    if (!item) return;
+    await assignDropToSlot(this.actor, item, { kind: 'hotlist', slot }, async (created) => {
+      ensureCompendiumId(created, created._id);
+      return (await this.actor.createEmbeddedDocuments('Item', [created]))?.[0];
+    });
   }
 
   static async #onToggleCollapsed() {
@@ -291,31 +349,15 @@ export class COGCrawlerHotbarHUD extends COGToolApp {
   }
 
   static async #onCastSpell(event, target) {
-    const itemId = target.dataset.itemId;
-    const item = findActorItem(this.actor, itemId);
-    if (item && typeof this.actor.rollSpell === 'function') {
-      await this.actor.rollSpell(item);
-    } else if (item && typeof item.roll === 'function') {
-      await item.roll();
-    }
+    await castSpellOf(this.actor, findActorItem(this.actor, target.dataset.itemId));
   }
 
   static async #onSpellDamage(event, target) {
-    const item = findActorItem(this.actor, target.dataset.itemId);
-    if (item && (await rollDamageFromHitCard(this.actor, item)).found) return;
-    if (item && typeof this.actor.rollSpellDamage === 'function') {
-      await this.actor.rollSpellDamage(item, skipOptions(event));
-    } else if (item && typeof item.roll === 'function') {
-      await item.roll('damage');
-    }
+    await spellDamageOf(this.actor, findActorItem(this.actor, target.dataset.itemId), event);
   }
 
-  /** Roll the spell attack for the latest cast; shift-click skips the pop-up. */
   static async #onSpellAttack(event, target) {
-    const item = findActorItem(this.actor, target.dataset.itemId);
-    if (item && typeof this.actor.rollSpellAttack === 'function') {
-      await this.actor.rollSpellAttack(item, skipOptions(event));
-    }
+    await spellAttackOf(this.actor, findActorItem(this.actor, target.dataset.itemId), event);
   }
 
   static async #onToggleEquip(event, target) {
@@ -373,7 +415,12 @@ export class COGCrawlerActionHUD extends COGToolApp {
       attackDamage: COGCrawlerActionHUD.#onAttackDamage,
       rollSkill: COGCrawlerActionHUD.#onRollSkill,
       toggleDebuffPaused: COGCrawlerActionHUD.#onToggleDebuffPaused,
-      skillDamage: COGCrawlerActionHUD.#onSkillDamage
+      skillDamage: COGCrawlerActionHUD.#onSkillDamage,
+      castSpell: COGCrawlerActionHUD.#onCastSpell,
+      spellAttack: COGCrawlerActionHUD.#onSpellAttack,
+      spellDamage: COGCrawlerActionHUD.#onSpellDamage,
+      evadeAllIncoming: COGCrawlerActionHUD.#onEvadeAllIncoming,
+      evadeIncomingOne: COGCrawlerActionHUD.#onEvadeIncomingOne
     }
   };
 
@@ -395,91 +442,65 @@ export class COGCrawlerActionHUD extends COGToolApp {
   }
 
   /**
-   * Prepares attacks and non-passive skills.
+   * Prepares the HUD's sections for the actor (`actionListView`): attacks, skills, spells and conditions, with the
+   * declared attacks aimed at it and the Declare buttons.
    * @override
    */
   async _prepareContext(options = {}) {
     const context = await super._prepareContext(options);
-    const allItems = Array.from(this.actor?.items ?? []);
-
-    const attacks = [];
-    const skills = [];
-    // Attack Skills that attack on their own (Unarmed Combat) are attacks, as on the sheet's Attacks table.
-    const synthesized = typeof this.actor?.getSynthesizedAttacks === 'function' ? this.actor.getSynthesizedAttacks() : [];
-    const skillAttackIds = new Set(synthesized.filter(a => a.isSkillAttack).map(a => a.id));
-
-    for (const item of allItems) {
-      const isAttack = item.type === 'attack' && item.system?.equipped !== false;
-      const isWeapon = item.type === 'gear' && item.system?.equipped && isWeaponGear(item);
-      if (isAttack || isWeapon || skillAttackIds.has(item.id)) {
-        const formula = attackDamageDisplay(item, this.actor);
-
-        attacks.push({
-          id: item.id,
-          name: item.name,
-          img: item.img || 'icons/svg/sword.svg',
-          formula: formula.trim(),
-          item
-        });
-      } else if (item.type === 'skill') {
-        if (isPassiveSkill(item)) continue; // Filter out passive skills!
-
-        const rank = item.system?.modifiedRank ?? item.system?.rank ?? 1;
-        const stat = (item.system?.stat || 'str').toLowerCase();
-        const statMod = this.actor?.system?.abilities?.[stat]?.mod ?? 0;
-        const totalSkill = rank + statMod;
-
-        const dmgData = typeof this.actor?.getSkillDamageData === 'function'
-          ? this.actor.getSkillDamageData(item)
-          : { hasDamage: false };
-
-        let isAttack;
-        if (item.system?.isAttack === true) {
-          isAttack = true;
-        } else if (item.system?.isAttack === false) {
-          isAttack = false;
-        } else {
-          isAttack = isAttackSkill(item) || dmgData.hasDamage;
-        }
-
-        skills.push({
-          id: item.id,
-          name: item.name,
-          img: item.img || 'icons/svg/aura.svg',
-          rank,
-          stat: stat.toUpperCase(),
-          statMod,
-          statModStr: statMod >= 0 ? `+${statMod}` : `${statMod}`,
-          totalSkill,
-          totalSkillStr: totalSkill >= 0 ? `+${totalSkill}` : `${totalSkill}`,
-          hasDamage: dmgData.hasDamage,
-          damageFormula: dmgData.formulaWithStat || '',
-          isAttack,
-          item
-        });
-      }
-    }
-
-    const debuffs = allItems.filter(i => i.type === 'debuff' && canSwitchDebuff(i)).map(i => ({
-      id: i.id, name: itemDisplayName(i), img: i.img || 'icons/svg/skull.svg', paused: i.system?.paused === true
-    })).sort((a, b) => a.name.localeCompare(b.name));
-
-    // Sort alphabetically by name
-    attacks.sort((a, b) => a.name.localeCompare(b.name));
-    skills.sort((a, b) => a.name.localeCompare(b.name));
-
+    const list = actionListView(this.actor);
+    const debuffs = debuffRows(Array.from(this.actor?.items ?? []));
+    this.#addIncoming(context);
+    this.#addInForce(context);
+    const spellList = list.spells;
     return Object.assign(context, {
       actor: this.actor,
       token: this.token,
       crawlerName: this.actor?.name || 'Crawler',
       isCollapsed: this.isCollapsed,
       cameraArm: camerasOffered(this.actor) ? cameraArmView(this.actor) : null,
-      attacks,
-      skills,
+      attackMode: list.attackMode,
+      attacks: list.attacks,
+      skills: list.skills,
+      spells: spellList,
       debuffs,
-      attackCount: attacks.length,
-      skillCount: skills.length
+      attackCount: list.attacks.length,
+      skillCount: list.skills.length,
+      spellCount: spellList?.length ?? 0,
+      hudText: {
+        declare: actionHudText('COG.ActionHud.Declare'),
+        spells: actionHudText('COG.ActionHud.Spells', { count: spellList?.length ?? 0 }),
+        cast: actionHudText('COG.ActionHud.Cast')
+      }
     });
+  }
+
+  /** Adds the Incoming section's data: the declared attacks aimed at this actor (null outside a started combat). */
+  #addIncoming(context) {
+    context.incoming = incomingAttacksView(this.actor, { tokenId: this.token?.id ?? null });
+    context.incomingText = {
+      title: actionHudText('COG.ActionHud.Incoming', { count: context.incoming?.rows.length ?? 0 }),
+      covered: actionHudText('COG.ActionHud.Covered'),
+      outOfRange: actionHudText('COG.ActionHud.OutOfRange'),
+      evade: actionHudText('COG.ActionHud.Evade'),
+      retry: actionHudText('COG.ActionHud.Retry'),
+      area: combatText('COG.Combat.AreaShort')
+    };
+  }
+
+  /** Adds the In force strip's data (`inForce`): the GM's situation marks for the scene, this token and the first target. */
+  #addInForce(context) {
+    const token = this.token ?? null;
+    const view = situationsInForceView({
+      scene: token?.document?.parent ?? token?.scene ?? globalThis.canvas?.scene ?? null,
+      token,
+      targetToken: Array.from(globalThis.game?.user?.targets ?? [])[0] ?? null
+    });
+    context.inForce = view.any ? {
+      heading: attackText('COG.AttackSituation.InForce.Heading'),
+      rows: view.rows,
+      tooltip: view.rows.map((row) => `${row.label} (${row.note})`).join('\n')
+    } : null;
   }
 
   /** The user's dragged position for this client, or null to use the scene-navigation anchor. */
@@ -642,6 +663,37 @@ export class COGCrawlerActionHUD extends COGToolApp {
     }
   }
 
+  /** Evade all: one Check per declared attack aimed at this crawler. A second click while it runs is ignored. */
+  static async #onEvadeAllIncoming() {
+    if (this._evadingAll) return;
+    this._evadingAll = true;
+    try {
+      await evadeIncoming(this.actor, { tokenId: this.token?.id ?? null });
+    } finally {
+      this._evadingAll = false;
+    }
+    await this.render();
+  }
+
+  /** One Evade Check against the declared attack on the clicked row. */
+  static async #onEvadeIncomingOne(event, target) {
+    const id = target.closest('[data-declaration-id]')?.dataset.declarationId;
+    if (id) await evadeDeclared(this.actor, id);
+    await this.render();
+  }
+
+  static async #onCastSpell(event, target) {
+    await castSpellOf(this.actor, findActorItem(this.actor, target.closest('[data-item-id]')?.dataset.itemId));
+  }
+
+  static async #onSpellAttack(event, target) {
+    await spellAttackOf(this.actor, findActorItem(this.actor, target.closest('[data-item-id]')?.dataset.itemId), event);
+  }
+
+  static async #onSpellDamage(event, target) {
+    await spellDamageOf(this.actor, findActorItem(this.actor, target.closest('[data-item-id]')?.dataset.itemId), event);
+  }
+
   /** Pause or resume a debuff (owner or GM). */
   static async #onToggleDebuffPaused(event, target) {
     const item = findActorItem(this.actor, target.closest('[data-item-id]')?.dataset.itemId);
@@ -713,6 +765,29 @@ export class COGCrawlerTokenHUD {
     Hooks.on('createItem', onItemChange);
     Hooks.on('deleteItem', onItemChange);
 
+    // A declaration, an Evade or a new round changes the Incoming section of the action HUD.
+    const onCombatChange = (combat) => {
+      if (this.actionHUD && this.activeActor && combatantOfActor(combat, this.activeActor)) {
+        this.actionHUD.render();
+      }
+    };
+    // A GM mark set, cleared or lapsed by a move, or a new target, changes the In force strip of the action HUD.
+    const onMarksChange = (doc, changes) => {
+      if (!this.actionHUD || !changesMarks(changes)) return;
+      this.actionHUD.render();
+      // A move is judged by the token's position, which can still read the old square while its animation runs: draw the strip once more when it ends.
+      if (movesToken(changes)) {
+        Promise.resolve(doc?.object?.movementAnimationPromise).catch(() => null).then(() => this.actionHUD?.render());
+      }
+    };
+    Hooks.on('updateToken', onMarksChange);
+    Hooks.on('updateScene', onMarksChange);
+    Hooks.on('targetToken', () => {
+      if (this.actionHUD) this.actionHUD.render();
+    });
+    Hooks.on('updateCombat', onCombatChange);
+    Hooks.on('deleteCombat', onCombatChange);
+
     // Token deletion hook
     Hooks.on('deleteToken', (token) => {
       if (this.activeToken && (token.id === this.activeToken.id || token._id === this.activeToken._id)) {
@@ -740,7 +815,7 @@ export class COGCrawlerTokenHUD {
   getControlledCrawler() {
     const controlled = globalThis.canvas?.tokens?.controlled || [];
     if (!Array.isArray(controlled) || controlled.length === 0) return null;
-    return controlled.find(t => t.actor?.type === 'crawler') || null;
+    return controlled.find(t => hudActorOffered(t.actor)) || null;
   }
 
   /**
@@ -760,7 +835,7 @@ export class COGCrawlerTokenHUD {
    */
   onControlToken(token, controlled) {
     if (controlled) {
-      if (token?.actor?.type === 'crawler') {
+      if (hudActorOffered(token?.actor)) {
         this.updateForToken(token);
         return;
       }
@@ -773,7 +848,7 @@ export class COGCrawlerTokenHUD {
    * Updates and renders both HUDs for a given crawler token.
    */
   async updateForToken(token) {
-    if (!token || token.actor?.type !== 'crawler') {
+    if (!token || !hudActorOffered(token.actor)) {
       return this.close();
     }
     const actor = token.actor;
@@ -782,7 +857,14 @@ export class COGCrawlerTokenHUD {
     // A close() or a newer control change during an awaited close() supersedes this update.
     const superseded = () => this.activeActor?.id !== actor.id || this.activeToken !== token;
 
-    if (!this.hotbarHUD || this.hotbarHUD.actor?.id !== actor.id) {
+    if (!hotbarOffered(actor)) {
+      if (this.hotbarHUD) {
+        const stale = this.hotbarHUD;
+        this.hotbarHUD = null;
+        await stale.close();
+        if (superseded()) return;
+      }
+    } else if (!this.hotbarHUD || this.hotbarHUD.actor?.id !== actor.id) {
       if (this.hotbarHUD) await this.hotbarHUD.close();
       if (superseded()) return;
       this.hotbarHUD = new COGCrawlerHotbarHUD(actor, token);
@@ -801,7 +883,7 @@ export class COGCrawlerTokenHUD {
     }
 
     await Promise.all([
-      this.hotbarHUD.render({ force: true }),
+      this.hotbarHUD?.render({ force: true }),
       this.actionHUD.render({ force: true })
     ]);
   }

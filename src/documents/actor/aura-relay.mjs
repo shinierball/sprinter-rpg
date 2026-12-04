@@ -20,6 +20,7 @@
  */
 import { transformationBody } from '../../utils/effects/debuff-force.mjs';
 import { auraSourceUuidOf } from '../../utils/area/aura-flags.mjs';
+import { auraConfigOf } from '../../utils/area/aura-config.mjs';
 import { registerRelayAction, dispatchRelay } from '../../utils/gm-relay.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { maxOfDiceFormula } from '../../utils/roll/dice-max.mjs';
@@ -27,6 +28,7 @@ import { TIME_UNITS } from '../../utils/time/timing.mjs';
 import { durationSpec } from '../../utils/time/durations.mjs';
 import { hotRoundsOf } from '../../utils/time/hot-rounds.mjs';
 import { computeAuraTempBars, buildAuraEffectItems, buildAuraDebuffItem } from './aura-effects.mjs';
+import { sourceLabel } from '../../utils/effects/row-source-label.mjs';
 
 export const AURA_GRANT_TEMP_BARS = 'auraGrantTempBars';
 export const AURA_CREATE_EFFECTS = 'auraCreateEffects';
@@ -98,45 +100,54 @@ export function ownsAuraSource(sourceItemUuid, user) {
   return Boolean(holder.testUserPermission?.(user, 'OWNER'));
 }
 
+/**
+ * The aura item is switched on. Every relay action except the clear (which is how an aura ends) asks it: an owner's client
+ * cannot get the heal, cleanse, damage, bars or effects of an aura that is off.
+ */
+function auraSourceIsActive(sourceItemUuid) {
+  const source = typeof sourceItemUuid === 'string' && sourceItemUuid ? globalThis.fromUuidSync?.(sourceItemUuid) : null;
+  return source?.system?.active === true;
+}
+
 registerRelayAction(AURA_GRANT_TEMP_BARS, {
   authorize(p, user) {
-    if (!p?.sourceItemUuid || !resolveActorByUuid(p?.actorUuid) || !ownsAuraSource(p.sourceItemUuid, user)) return false;
-    const { source } = auraConfigOf(p.sourceItemUuid);
+    if (!p?.sourceItemUuid || !resolveActorByUuid(p?.actorUuid) || !ownsAuraSource(p.sourceItemUuid, user) || !auraSourceIsActive(p.sourceItemUuid)) return false;
+    const { source } = auraSourceOf(p.sourceItemUuid);
     return computeAuraTempBars(source.parent, source).slots > 0;
   },
   async apply(p) {
     const actor = resolveActorByUuid(p.actorUuid);
     if (!actor) throw new Error(`Aura relay: actor ${p.actorUuid} not found.`);
-    const { source } = auraConfigOf(p.sourceItemUuid);
+    const { source } = auraSourceOf(p.sourceItemUuid);
     const { slots, hpPerSlot, element, passTag } = computeAuraTempBars(source.parent, source);
-    await applyGrantTempBars(actor, { count: slots, hpPerSlot, source: source.name, sourceItemUuid: source.uuid, element, passTag });
+    await applyGrantTempBars(actor, { count: slots, hpPerSlot, source: sourceLabel(source), sourceItemUuid: source.uuid, element, passTag });
   }
 });
 
 registerRelayAction(AURA_CREATE_EFFECTS, {
   authorize(p, user) {
-    if (!p?.sourceItemUuid || !resolveActorByUuid(p.actorUuid) || !ownsAuraSource(p.sourceItemUuid, user)) return false;
-    const { source } = auraConfigOf(p.sourceItemUuid);
+    if (!p?.sourceItemUuid || !resolveActorByUuid(p.actorUuid) || !ownsAuraSource(p.sourceItemUuid, user) || !auraSourceIsActive(p.sourceItemUuid)) return false;
+    const { source } = auraSourceOf(p.sourceItemUuid);
     return buildAuraEffectItems(source.parent, source).length > 0;
   },
   async apply(p) {
     const actor = resolveActorByUuid(p.actorUuid);
     if (!actor) throw new Error(`Aura relay: actor ${p.actorUuid} not found.`);
-    const { source } = auraConfigOf(p.sourceItemUuid);
+    const { source } = auraSourceOf(p.sourceItemUuid);
     await applyCreateEffects(actor, buildAuraEffectItems(source.parent, source));
   }
 });
 
 registerRelayAction(AURA_INFLICT_DEBUFF, {
   authorize(p, user) {
-    if (!p?.sourceItemUuid || !resolveActorByUuid(p.actorUuid) || !ownsAuraSource(p.sourceItemUuid, user)) return false;
-    const { source } = auraConfigOf(p.sourceItemUuid);
+    if (!p?.sourceItemUuid || !resolveActorByUuid(p.actorUuid) || !ownsAuraSource(p.sourceItemUuid, user) || !auraSourceIsActive(p.sourceItemUuid)) return false;
+    const { source } = auraSourceOf(p.sourceItemUuid);
     return typeof p.debuff === 'string' && buildAuraDebuffItem(source, p.debuff) !== null;
   },
   async apply(p) {
     const actor = resolveActorByUuid(p.actorUuid);
     if (!actor) throw new Error(`Aura relay: actor ${p.actorUuid} not found.`);
-    const { source } = auraConfigOf(p.sourceItemUuid);
+    const { source } = auraSourceOf(p.sourceItemUuid);
     await applyCreateEffects(actor, [buildAuraDebuffItem(source, p.debuff)]);
   }
 });
@@ -254,9 +265,9 @@ export async function removeAuraItems(actor, sourceItem, { types = [], keepTimed
 }
 
 /** The source aura item and its structured aura config, resolved from a UUID. */
-function auraConfigOf(sourceItemUuid) {
+function auraSourceOf(sourceItemUuid) {
   const source = typeof sourceItemUuid === 'string' && sourceItemUuid ? globalThis.fromUuidSync?.(sourceItemUuid) : null;
-  return { source, area: source?.system?.area || null };
+  return { source, area: auraConfigOf(source) };
 }
 
 const cleanseList = (area) => (Array.isArray(area?.cleanseDebuffs) ? area.cleanseDebuffs.filter(Boolean) : []);
@@ -284,21 +295,21 @@ async function applyAuraDamage(actor, amount, damageType) {
 
 registerRelayAction(AURA_HEAL, {
   authorize(p, user) {
-    if (!resolveActorByUuid(p?.actorUuid) || !ownsAuraSource(p?.sourceItemUuid, user)) return false;
-    return (Number(auraConfigOf(p.sourceItemUuid).area?.healingBars) || 0) > 0;
+    if (!resolveActorByUuid(p?.actorUuid) || !ownsAuraSource(p?.sourceItemUuid, user) || !auraSourceIsActive(p.sourceItemUuid)) return false;
+    return (Number(auraSourceOf(p.sourceItemUuid).area?.healingBars) || 0) > 0;
   },
   async apply(p) {
     const actor = resolveActorByUuid(p.actorUuid);
     if (!actor) throw new Error(`Aura relay: actor ${p.actorUuid} not found.`);
-    const { source, area } = auraConfigOf(p.sourceItemUuid);
-    await applyAuraHeal(actor, source.name, area);
+    const { source, area } = auraSourceOf(p.sourceItemUuid);
+    await applyAuraHeal(actor, sourceLabel(source), area);
   }
 });
 
 registerRelayAction(AURA_CLEANSE, {
   authorize(p, user) {
-    if (!resolveActorByUuid(p?.actorUuid) || !ownsAuraSource(p?.sourceItemUuid, user)) return false;
-    return typeof p.debuff === 'string' && p.debuff.trim() !== '' && cleanseList(auraConfigOf(p.sourceItemUuid).area).includes(p.debuff);
+    if (!resolveActorByUuid(p?.actorUuid) || !ownsAuraSource(p?.sourceItemUuid, user) || !auraSourceIsActive(p.sourceItemUuid)) return false;
+    return typeof p.debuff === 'string' && p.debuff.trim() !== '' && cleanseList(auraSourceOf(p.sourceItemUuid).area).includes(p.debuff);
   },
   async apply(p) {
     const actor = resolveActorByUuid(p.actorUuid);
@@ -309,8 +320,8 @@ registerRelayAction(AURA_CLEANSE, {
 
 registerRelayAction(AURA_DAMAGE, {
   authorize(p, user) {
-    if (!resolveActorByUuid(p?.actorUuid) || !ownsAuraSource(p?.sourceItemUuid, user)) return false;
-    const { area } = auraConfigOf(p.sourceItemUuid);
+    if (!resolveActorByUuid(p?.actorUuid) || !ownsAuraSource(p?.sourceItemUuid, user) || !auraSourceIsActive(p.sourceItemUuid)) return false;
+    const { area } = auraSourceOf(p.sourceItemUuid);
     if (!area?.hasPeriodicDamage || !area.periodicDamageFormula) return false;
     const max = maxOfDiceFormula(area.periodicDamageFormula);
     const amount = Number(p.amount);
@@ -319,7 +330,7 @@ registerRelayAction(AURA_DAMAGE, {
   async apply(p) {
     const actor = resolveActorByUuid(p.actorUuid);
     if (!actor) throw new Error(`Aura relay: actor ${p.actorUuid} not found.`);
-    const { area } = auraConfigOf(p.sourceItemUuid);
+    const { area } = auraSourceOf(p.sourceItemUuid);
     await applyAuraDamage(actor, Number(p.amount), area.periodicDamageType || 'Physical');
   }
 });
@@ -330,7 +341,7 @@ registerRelayAction(AURA_DAMAGE, {
  */
 export async function healAllyFromAura(actor, sourceItem) {
   if (canWriteActor(actor) || !actor.uuid) {
-    await applyAuraHeal(actor, sourceItem.name, sourceItem.system?.area);
+    await applyAuraHeal(actor, sourceItem.name, auraConfigOf(sourceItem));
     return true;
   }
   return dispatchRelay(AURA_HEAL, { actorUuid: actor.uuid, sourceItemUuid: sourceItem.uuid || '' }, { direct: false });
@@ -353,7 +364,7 @@ export async function cleanseAllyFromAura(actor, sourceItem, debuff) {
  * @returns {Promise<boolean>} false when a non-owner could not reach a GM
  */
 export async function damageTargetFromAura(actor, sourceItem, amount) {
-  const damageType = sourceItem.system?.area?.periodicDamageType || 'Physical';
+  const damageType = auraConfigOf(sourceItem).periodicDamageType || 'Physical';
   if (canWriteActor(actor) || !actor.uuid) {
     await applyAuraDamage(actor, amount, damageType);
     return true;

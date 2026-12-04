@@ -104,7 +104,7 @@ function braceletRace(step, state, ctx, rng, slotSpec, label) {
     rolled: roll.rolled, manual: roll.manual || undefined, formula: table.formula, total: roll.total, dice: roll.dice ?? undefined,
     breakKey: roll.breakKey ?? undefined, narrative: row.narrative || undefined
   });
-  if (!installed) state.warn(step.id, `${name} (${identifier}) is not installed here; the bracelet is still tagged for it.`);
+  if (!installed) state.warn(step.id, `${name} (${identifier}) is not installed here; unless the book names it, the bracelet gets no reaction for it.`);
   return { identifier, name, row: roll.total, rolled: roll.rolled, installed };
 }
 
@@ -201,10 +201,12 @@ function takeSpells(step, state, ctx, rng, card, slotSpec) {
   if (picks.length > variant.picks.length) state.breakKey(`loot:overPicks:${step.id}`, step.id, `${picks.length} Spells given for ${card.tier} ${card.slot} but it gives ${variant.picks.length}`);
   const spellTable = cleanText(step.spellTable) || LOOT_SPELL_TABLE;
   const spells = [];
-  variant.picks.forEach((formula, i) => {
-    const record = takeSpell(step, state, ctx, rng, picks[i] ?? {}, formula, spellTable);
+  // A confirmed over-pick is applied, not dropped (Directive 2): a pick past the variant's count takes the variant's last die.
+  const count = Math.max(picks.length, variant.picks.length);
+  for (let i = 0; i < count; i++) {
+    const record = takeSpell(step, state, ctx, rng, picks[i] ?? {}, variant.picks[i] ?? variant.picks[variant.picks.length - 1], spellTable);
     if (record) spells.push(record);
-  });
+  }
   let potions = 0;
   if (variant.potions > 0) {
     const warnings = [];
@@ -320,21 +322,22 @@ function resolveScroll(step, state, ctx, rng, slotSpec, compiled) {
     { asTriggers: weapon.asTriggers, enchantments: weapon.enchantments, tags: weapon.tags },
     upgradeTemplate(choice),
     // The ledger id follows the weapon and the row, so the same answers compile to the same payload.
-    { id: stableId(`upgrade:${weapon.id}:${(weapon.enchantments ?? []).length}:${number}`), method: 'floor-simulator', ruleBreak: again, asBreak: again, tags: choice.extraTags }
+    { id: stableId(`upgrade:${weapon.id}:${(weapon.enchantments ?? []).length}:${number}`), method: 'floor-simulator', ruleBreak: again, asBreak: again, tags: choice.extraTags, name, previousName: weapon.name }
   );
   const asTriggers = written.update['system.asTriggers'];
   const enchantments = written.update['system.enchantments'];
   const tags = written.update['system.tags'] ?? null;
+  const renamed = written.update.name ?? weapon.name;
   const gear = compiled.upgrade ? null : compiled.creates[0];
   if (gear) {
-    gear.name = name;
+    gear.name = renamed;
     gear.system = { ...(gear.system ?? {}), asTriggers, enchantments, ...(tags ? { tags } : {}) };
   } else {
-    state.itemUpdates.set(weapon.id, { ...(state.itemUpdates.get(weapon.id) ?? { _id: weapon.id }), 'system.asTriggers': asTriggers, 'system.enchantments': enchantments, ...(tags ? { 'system.tags': tags } : {}), name });
+    state.itemUpdates.set(weapon.id, { ...(state.itemUpdates.get(weapon.id) ?? { _id: weapon.id }), 'system.asTriggers': asTriggers, 'system.enchantments': enchantments, ...(tags ? { 'system.tags': tags } : {}), name: renamed });
   }
-  Object.assign(weapon, { asTriggers, enchantments, hasAsTrigger: true, name, ...(tags ? { tags } : {}) });
+  Object.assign(weapon, { asTriggers, enchantments, hasAsTrigger: true, name: renamed, ...(tags ? { tags } : {}) });
   upgraded.add(weapon.id);
-  return { ...record, name, written: true };
+  return { ...record, name: renamed, written: true };
 }
 
 function resolveRow(step, state, ctx, rng, stepSpec, table) {

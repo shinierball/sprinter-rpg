@@ -1,0 +1,8 @@
+{{!-- A Grant Buff outcome row's Rank and length (`rank`, `duration.{type,value}`; blank / 0 = the buff's own). Context: out, idx. --}}
+<div style="display: flex; gap: 4px; align-items: center; margin-top: 2px;">
+  <input class="cog-field-input" type="number" min="0" step="1" name="system.outcomes.{{idx}}.rank" value="{{out.buffRank}}" placeholder="{{localize "COG.Loot.Sheet.Outcome.BuffRank"}}" title="{{localize "COG.Loot.Sheet.Outcome.BuffRankHint"}}" style="width: 30%; font-size: 11px;" />
+  <input class="cog-field-input" type="number" min="0" step="any" name="{{out.buffLasts.valueName}}" value="{{out.buffLasts.value}}" placeholder="{{localize "COG.Loot.Sheet.Outcome.BuffLasts"}}" title="{{localize "COG.Loot.Sheet.Outcome.BuffLastsHint"}}" style="width: 30%; font-size: 11px;" />
+  <select class="cog-field-input" name="{{out.buffLasts.unitName}}" title="{{localize "COG.Loot.Sheet.Outcome.BuffLastsHint"}}" style="width: 40%; font-size: 11px;">
+    {{#each out.buffLasts.unitOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+  </select>
+</div>

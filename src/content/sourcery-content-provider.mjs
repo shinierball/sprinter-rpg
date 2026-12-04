@@ -13,7 +13,13 @@
 import { SYSTEM_ID } from '../constants.mjs';
 import { tableNumberOf } from '../utils/rolltable/table-flags.mjs';
 import { contentRegistry } from './registry.mjs';
-import { readCatalog } from '../sourcery/commit.mjs';
+import { readCatalog, readWordStore } from '../sourcery/commit.mjs';
+import { COG_BOOK_KITS } from './specs/book-kits.mjs';
+import { COG_BOX_KINDS } from './specs/box-kinds.mjs';
+import { LOOT_BOX_KIND_NAMESPACE } from '../data/loot-box-kinds.mjs';
+import { getTagDefinition } from '../data/tag-definitions.mjs';
+import { withSourcery } from '../sourcery/redacted.mjs';
+import { setPath } from '../utils/set-path.mjs';
 import { COG_THEME_ID } from './default-content-provider.mjs';
 import { TABLE_PACK } from '../sourcery/canon.mjs';
 import { registerUserQuery } from '../utils/gm-relay.mjs';
@@ -21,6 +27,10 @@ import { optionOf, tableKeyOf } from '../utils/rolltable/table-flags.mjs';
 
 export const SOURCERY_PROVIDER = 'sprinter-rpg-sourcery';
 export const SOURCERY_CATALOG_SETTING = 'sourceryCatalog';
+export const SOURCERY_LOADOUTS_SETTING = 'sourceryLoadouts';
+export const SOURCERY_BOX_KINDS_SETTING = 'sourceryBoxKinds';
+/** The origin of the imported sample kits in the registry: not a pack id, so the pack pruning leaves them alone. */
+const SOURCERY_LOADOUTS_ORIGIN = 'sourcery:loadouts';
 /** Above the bundled provider's priority (5): an imported pack wins `getPackId`. */
 export const SOURCERY_PRIORITY = 20;
 
@@ -38,6 +48,108 @@ export function registerSourceryCatalogSetting(settings = globalThis.game?.setti
     scope: 'world', config: false, type: Object, default: {},
     onChange: () => { applySourceryCatalog().catch(err => console.warn('Sprinter RPG | Sourcery catalog refresh failed:', err)); }
   });
+}
+
+/**
+ * Register the (hidden) world setting that holds the imported sample kits' words. Idempotent; the registerContent hook fires
+ * before `registerSettings`, so the provider registers it itself.
+ * @param {object} [settings=game.settings]
+ */
+function registerSourceryLoadoutsSetting(settings = globalThis.game?.settings) {
+  if (!settings?.register) return;
+  const key = `${SYSTEM_ID}.${SOURCERY_LOADOUTS_SETTING}`;
+  if (settings.settings?.has?.(key)) return;
+  settings.register(SYSTEM_ID, SOURCERY_LOADOUTS_SETTING, {
+    scope: 'world', config: false, type: Object, default: {},
+    onChange: () => { if (registerSourceryLoadouts()) afterRefresh(); }
+  });
+}
+
+/** The stored kit words, sanitised; an empty store when the setting is missing or unreadable. */
+export function readStoredLoadouts(settings = globalThis.game?.settings) {
+  try {
+    return readWordStore(settings?.get?.(SYSTEM_ID, SOURCERY_LOADOUTS_SETTING), 'kit');
+  } catch {
+    return readWordStore(null, 'kit');
+  }
+}
+
+/**
+ * Register the imported sample kits over the bundled redacted ones: each stored kit whose id is a bundled kit becomes that
+ * bundled entry (its mechanics) with the stored words on its text paths and the redacted marker gone, under the `cog` theme
+ * at the Sourcery priority. A re-registration replaces the earlier one.
+ * @param {import('./registry.mjs').COGContentRegistry} [registry=contentRegistry]
+ * @param {object} [store] a `readWordStore(…, 'kit')` result (default: the stored one)
+ * @returns {number} how many kits were registered
+ */
+function registerSourceryLoadouts(registry = contentRegistry, store = readStoredLoadouts()) {
+  if (!registry?.registerCatalog) return 0;
+  registry.removeCatalogs?.(e => e.provider === SOURCERY_PROVIDER && e.origin === SOURCERY_LOADOUTS_ORIGIN);
+  const entries = [];
+  for (const [id, stored] of Object.entries(store.entries)) {
+    const bundled = COG_BOOK_KITS.find(k => k.id === id);
+    if (!bundled) continue; // a later release dropped this kit
+    let kit = structuredClone(bundled);
+    for (const [path, text] of Object.entries(stored.text)) setPath(kit, path, text);
+    kit = withSourcery(kit, { resolved: true, source: 'pdf' });
+    entries.push(kit);
+  }
+  registry.registerCatalog('creationLoadouts', entries, { theme: COG_THEME_ID, priority: SOURCERY_PRIORITY, provider: SOURCERY_PROVIDER, origin: SOURCERY_LOADOUTS_ORIGIN });
+  return entries.length;
+}
+
+/**
+ * Register the (hidden) world setting that holds the imported loot-box kinds' words. Idempotent; the registerContent hook
+ * fires before `registerSettings`, so the provider registers it itself.
+ * @param {object} [settings=game.settings]
+ */
+function registerSourceryBoxKindsSetting(settings = globalThis.game?.settings) {
+  if (!settings?.register) return;
+  const key = `${SYSTEM_ID}.${SOURCERY_BOX_KINDS_SETTING}`;
+  if (settings.settings?.has?.(key)) return;
+  settings.register(SYSTEM_ID, SOURCERY_BOX_KINDS_SETTING, {
+    scope: 'world', config: false, type: Object, default: {},
+    onChange: () => { registerImportedBoxKinds(); }
+  });
+}
+
+/** The stored loot-box kind words, sanitised; an empty store when the setting is missing or unreadable. */
+export function readStoredBoxKinds(settings = globalThis.game?.settings) {
+  try {
+    return readWordStore(settings?.get?.(SYSTEM_ID, SOURCERY_BOX_KINDS_SETTING), 'boxKind');
+  } catch {
+    return readWordStore(null, 'boxKind');
+  }
+}
+
+/** The priority each imported kind tag was last registered at: the registry has no tag removal, so a changed word is registered one priority higher. */
+const boxKindPriorities = new Map();
+
+/**
+ * Register one descriptive tag `lootbox.<id>` per bundled box kind whose word the import stored, labelled with the word, at
+ * the Sourcery priority: the kinds a quest achievement's reward row names. A kind with no stored word registers nothing (the
+ * box then reads as a plain tier box). A word that changed since it was registered replaces it (one priority higher).
+ * @param {import('./registry.mjs').COGContentRegistry} [registry=contentRegistry]
+ * @param {object} [store] a `readWordStore(…, 'boxKind')` result (default: the stored one)
+ * @returns {number} how many tags were registered or replaced
+ */
+function registerImportedBoxKinds(registry = contentRegistry, store = readStoredBoxKinds()) {
+  if (!registry?.registerTag) return 0;
+  let registered = 0;
+  for (const kind of COG_BOX_KINDS) {
+    const name = store.entries[kind.id]?.text?.name;
+    if (!name) continue;
+    const id = `${LOOT_BOX_KIND_NAMESPACE}.${kind.id}`;
+    const current = getTagDefinition(id);
+    const last = current ? boxKindPriorities.get(id) : undefined; // a reset registry forgets the tag, so the memory with it
+    if (last !== undefined && current.label === name) continue;
+    const priority = last === undefined ? SOURCERY_PRIORITY : last + 1;
+    if (registry.registerTag({ id, label: name, namespace: LOOT_BOX_KIND_NAMESPACE, descriptive: true }, { priority })) {
+      boxKindPriorities.set(id, priority);
+      registered++;
+    }
+  }
+  return registered;
 }
 
 /** The stored catalog, sanitised; an empty catalog when the setting is missing or unreadable. */
@@ -80,7 +192,7 @@ export function pruneMissingSourceryPacks(registry = contentRegistry, { packs = 
   const isGone = (id) => id === gone || !packs.get(id);
   const removed = registry.removePacks(p => p.provider === SOURCERY_PROVIDER && isGone(p.packId));
   // The pack's catalog entries go with it; the bundled entries they replaced come back.
-  const entries = registry.removeCatalogs?.(e => e.provider === SOURCERY_PROVIDER && typeof e.origin === 'string' && isGone(e.origin)) ?? 0;
+  const entries = registry.removeCatalogs?.(e => e.provider === SOURCERY_PROVIDER && typeof e.origin === 'string' && e.origin !== SOURCERY_LOADOUTS_ORIGIN && isGone(e.origin)) ?? 0;
   const tables = registry.removeBackgroundTables?.(e => e.provider === SOURCERY_PROVIDER && typeof e.origin === 'string' && isGone(e.origin)) ?? 0;
   const matrices = registry.removeBackgroundMatrices?.(e => e.provider === SOURCERY_PROVIDER && typeof e.origin === 'string' && isGone(e.origin)) ?? 0;
   if (entries || tables || matrices) afterRefresh();
@@ -300,7 +412,7 @@ async function runSourceryCatalogRefresh(registry, catalog, packs) {
   // A pack the new catalog no longer lists (a re-import that dropped it) leaves the registry, with its catalog entries.
   const listed = new Set(present.packs.map(def => def.packId));
   const dropped = registry?.removePacks?.(p => p.provider === SOURCERY_PROVIDER && !listed.has(p.packId)) ?? 0;
-  const droppedEntries = registry?.removeCatalogs?.(e => e.provider === SOURCERY_PROVIDER && !listed.has(e.origin)) ?? 0;
+  const droppedEntries = registry?.removeCatalogs?.(e => e.provider === SOURCERY_PROVIDER && e.origin !== SOURCERY_LOADOUTS_ORIGIN && !listed.has(e.origin)) ?? 0;
   const droppedTables = registry?.removeBackgroundTables?.(e => e.provider === SOURCERY_PROVIDER && !listed.has(e.origin)) ?? 0;
   const droppedMatrices = registry?.removeBackgroundMatrices?.(e => e.provider === SOURCERY_PROVIDER && !listed.has(e.origin)) ?? 0;
   registerSourceryContent(registry, present);
@@ -366,6 +478,10 @@ export function installSourceryContentHook({ onCatalogsRefreshed } = {}) {
   globalThis.Hooks?.on?.('sprinter-rpg.registerContent', registry => {
     registerSourceryCatalogSetting();
     registerSourceryContent(registry);
+    registerSourceryLoadoutsSetting();
+    registerSourceryLoadouts(registry);
+    registerSourceryBoxKindsSetting();
+    registerImportedBoxKinds(registry);
   });
   // game.packs is filled at setup: unregister packs that are gone; and again when one is deleted.
   // Then the refresh starts, so the imported text is in the catalogs well before `ready` (`onReady` only waits for it).

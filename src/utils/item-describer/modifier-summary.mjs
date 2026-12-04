@@ -39,10 +39,15 @@ function vehicleSummary(row) {
   return getRowKind('vehicleModifiers', kindOf('vehicleModifiers', row))?.summarize?.(row) || row.label || 'Vehicle';
 }
 
-/** True for the roll kinds that are not an amount: the after-roll offers and the waive row read as their kind's sentence. */
+/** A trade row's summary: its kind's `summarize` ("25% off what is bought"), else its label. */
+function tradeSummary(row) {
+  return getRowKind('tradeModifiers', kindOf('tradeModifiers', row))?.summarize?.(row) || row.label || 'Trade';
+}
+
+/** True for the roll kinds that are not an amount: the after-roll offers, the waive row and a kind that applies nothing (declare) read as their kind's sentence. */
 export function isSentenceRollKind(arrayKey, row) {
   const def = getRowKind(arrayKey, kindOf(arrayKey, row));
-  return Boolean(def?.summarize && (def.apply?.afterRoll || def.apply?.waive));
+  return Boolean(def?.summarize && (def.apply?.afterRoll || def.apply?.waive || Object.keys(def.apply ?? {}).length === 0));
 }
 
 /** A roll array's summary: the kind's sentence for a reroll, degree shift or waive row, else the bare amount. */
@@ -55,11 +60,16 @@ function eventSummary(row) {
   return getRowKind('eventTriggers', kindOf('eventTriggers', row))?.summarize?.(row) || row.label || 'Event trigger';
 }
 
-const SUMMARIES = Object.freeze({ eventTriggers: eventSummary, damageModifiers: damageSummary, defenseModifiers: defenseSummary, attackModifiers: rollSummaryOf('attackModifiers'), checkModifiers: rollSummaryOf('checkModifiers'), craftModifiers: craftSummary, vehicleModifiers: vehicleSummary });
+/** A reaction row's summary: its kind's `summarize` ("Opposed", "Enraged", "15% off", with "(Notoriety 3+)" when set), else its label. */
+function reactionSummary(row) {
+  return getRowKind('reactions', kindOf('reactions', row))?.summarize?.(row) || row.label || 'Reaction';
+}
+
+const SUMMARIES = Object.freeze({ reactions: reactionSummary, eventTriggers: eventSummary, damageModifiers: damageSummary, defenseModifiers: defenseSummary, attackModifiers: rollSummaryOf('attackModifiers'), checkModifiers: rollSummaryOf('checkModifiers'), craftModifiers: craftSummary, vehicleModifiers: vehicleSummary, tradeModifiers: tradeSummary });
 
 /**
  * One row's summary whether or not it is disabled (the row editor's "Reads as" line explains a disabled row too).
- * @param {'damageModifiers'|'defenseModifiers'|'attackModifiers'|'checkModifiers'|'craftModifiers'|'vehicleModifiers'|'eventTriggers'} arrayKey
+ * @param {'damageModifiers'|'defenseModifiers'|'attackModifiers'|'checkModifiers'|'craftModifiers'|'vehicleModifiers'|'eventTriggers'|'reactions'} arrayKey
  * @param {object} row
  * @returns {string}
  */

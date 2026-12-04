@@ -1,0 +1,40 @@
+<div class="cog-transform-quick cog-bg-window cog-text-strong" style="padding: 12px; font-family: 'Oswald', sans-serif;">
+  <div class="cog-text-gold" style="font-size: 12px; font-weight: bold; text-transform: uppercase; margin-bottom: 4px;">{{localize "COG.TransformQuick.Targets"}}</div>
+  <div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px;">
+    {{#each targets}}
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+        <input type="checkbox" data-change-action="toggleTarget" data-uuid="{{this.uuid}}" {{#if this.checked}}checked{{/if}} />
+        <span>{{this.name}}</span>
+      </label>
+    {{else}}
+      <span class="cog-text-secondary" style="font-size: 12px;">{{localize "COG.TransformQuick.NoTargets"}}</span>
+    {{/each}}
+  </div>
+
+  <label style="display: block; font-size: 12px; margin-bottom: 10px;">{{localize "COG.TransformQuick.Race"}}
+    <select data-change-action="setRace" style="width: 100%;">
+      <option value="">{{localize "COG.TransformQuick.RaceBlank"}}</option>
+      {{#each raceGroups}}
+        <optgroup label="{{this.label}}">
+          {{#each this.options}}<option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+        </optgroup>
+      {{/each}}
+    </select>
+  </label>
+
+  <label style="display: block; font-size: 12px; margin-bottom: 10px;">{{localize "COG.TransformQuick.Curable"}}
+    <select data-change-action="setCurable" style="width: 100%;">
+      {{#each curableOptions}}<option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+    </select>
+  </label>
+
+  <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 12px;" data-tooltip-text="{{localize 'COG.TransformQuick.SecretHint'}}">
+    <input type="checkbox" data-change-action="setSecret" {{#if secret}}checked{{/if}} />
+    <span>{{localize "COG.TransformQuick.Secret"}}</span>
+  </label>
+
+  <div style="display: flex; justify-content: flex-end; gap: 8px;">
+    <button type="button" class="cog-btn cog-btn-secondary" data-action="cancelTransform">{{localize "COG.TransformQuick.Cancel"}}</button>
+    <button type="button" class="cog-btn cog-btn-success" data-action="applyTransform" {{#unless canApply}}disabled{{/unless}}><i class="fa-solid fa-check"></i> {{localize "COG.TransformQuick.Apply"}}</button>
+  </div>
+</div>

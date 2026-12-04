@@ -7,6 +7,7 @@
  */
 import { evaluateRows } from '../roll/damage-modifiers.mjs';
 import { getRowKind, kindOf, applyRowKind } from '../row-kinds.mjs';
+import { rowSourceLabel } from '../effects/row-source-label.mjs';
 
 /**
  * The defender's rows of one trigger kind that match the incoming attack (judged against the `defense` context).
@@ -21,7 +22,7 @@ function collectDefenseTriggers(actor, context, stage, fallbackLabel) {
   for (const { source, row, key } of evaluateRows(actor, 'defenseModifiers', context)) {
     const def = getRowKind('defenseModifiers', kindOf('defenseModifiers', row));
     if (!def?.apply?.[stage]) continue;
-    applyRowKind('defenseModifiers', def, stage, acc, row, { actor, source, context, key, label: row.label || source.name || fallbackLabel });
+    applyRowKind('defenseModifiers', def, stage, acc, row, { actor, source, context, key, label: rowSourceLabel(row, source) || fallbackLabel });
   }
   return acc;
 }

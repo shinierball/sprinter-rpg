@@ -7,6 +7,7 @@
 import { isActiveGM } from '../../utils/gm-relay.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
+import { ruleBreakBadgeHtml, ruleBreakMessageData } from '../../utils/rule-break-visibility.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { isDeadDebuff, isDead } from './dying.mjs';
 import { sweepActors } from './duration-expiry.mjs';
@@ -31,6 +32,12 @@ function bereftCard(controller, minions) {
   const uuids = minions.map((m) => m.uuid).join(',');
   return `<div class="cog-chat-card cog-minion-bereft"><p>${escapeAttr(controller.name || 'A controller')} has died. Bereft, carrying on with their last command: ${names}.</p>`
     + `<button type="button" class="cog-apply-damage-btn" data-action="${GIVE_BACK_CONTROL_ACTION}" data-controller-uuid="${escapeAttr(controller.uuid)}" data-minion-uuids="${escapeAttr(uuids)}">Give back control</button></div>`;
+}
+
+/** The whisper that records control given back while the controller is still Dead. */
+function freedWhileDeadCard(controller, freed) {
+  const names = freed.map((m) => escapeAttr(m.name || 'A minion')).join(', ');
+  return `<div class="cog-chat-card cog-minion-bereft"><p>${ruleBreakBadgeHtml()} ${escapeAttr(controller.name || 'A controller')} is still Dead. Control given back to: ${names}.</p></div>`;
 }
 
 /** Mark every minion of a dead controller Bereft and whisper the GMs the ones newly marked. */
@@ -67,12 +74,14 @@ export async function giveBackControl(controllerUuid, minionUuids) {
   if (!globalThis.game?.user?.isGM) return null;
   const controller = resolveActorByUuid(controllerUuid);
   if (!controller) return null;
+  let ruleBreak = false;
   if (isDead(controller)) {
     const ask = await confirmRuleBreak({
       message: `${controller.name} is still Dead. Give control of the minions back anyway as a Rule Break?`,
       reason: `${controller.name} is still Dead.`
     });
     if (!ask.confirmed) return null;
+    ruleBreak = true;
   }
   const freed = [];
   for (const uuid of minionUuids) {
@@ -82,5 +91,6 @@ export async function giveBackControl(controllerUuid, minionUuids) {
     await clearBereftMinion(buff);
     freed.push(actor);
   }
+  if (ruleBreak && freed.length) await globalThis.ChatMessage?.create?.(ruleBreakMessageData({ content: freedWhileDeadCard(controller, freed), whisper: gmWhisper() }));
   return freed;
 }

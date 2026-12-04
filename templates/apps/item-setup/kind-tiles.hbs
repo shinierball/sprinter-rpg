@@ -1,0 +1,6 @@
+{{!-- The kind buttons of a picker (`kinds`: id, icon, label, hint), shared by the item setup window and the item builder. The caller's container is the `.cog-kind-tiles` grid. Each button is a `pickKind` action with no `name`; the hint is a tooltip. --}}
+{{#each kinds as |kind|}}
+  <button type="button" class="cog-btn cog-btn-secondary cog-kind-tile" data-action="pickKind" data-kind="{{kind.id}}" data-tooltip-text="{{kind.hint}}">
+    <i class="fa-solid {{kind.icon}}"></i> {{kind.label}}
+  </button>
+{{/each}}

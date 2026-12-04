@@ -18,19 +18,35 @@ import { interruptEffectsText } from '../combat/interrupts.mjs';
 import { cleanTagQuery, normalizeTagList } from '../tag/tag-query.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { COG_ACHIEVEMENT_TIERS } from '../../data/rules/achievement-tiers.mjs';
-import { BONUS_NUMBERS } from './space-upgrade-fields.mjs';
+import { BONUS_NUMBERS, STOREFRONT_NUMBERS } from './space-upgrade-fields.mjs';
 import { tableTierParts, tableTierText, queryText } from './blocks-crafting.mjs';
 import { deityName, skillOrSpellName } from '../deity/deity-names.mjs';
 import { patronProfileOf } from '../patron/patron-profile.mjs';
+import { healCadenceOf } from '../effects/heal-cadence.mjs';
 import { activationOf } from '../effects/activation-window.mjs';
 import { activationWindowPhrase } from '../effects/activation-text.mjs';
 import { formatTiming, normalizeTiming } from '../time/timing.mjs';
+import { debuffTimersOf } from '../effects/debuff-timers.mjs';
 
 const K = 'COG.ItemSummary.Effects.';
 
 defineItemSummaryTemplates({
+  [`${K}EndsOnSlotsLost`]: 'Ends when one hit costs {count} or more Health Bar slots',
+  [`${K}EscapeCheck`]: 'Escape: {checks}, {difficulty}',
+  [`${K}EscapeDifficulty.opposed`]: "Difficulty 10 + the holder's Stat Mod + Floor",
+  [`${K}EscapeDifficulty.stat`]: 'Difficulty 10 + Floor',
+  [`${K}EscapeDifficulty.unopposed`]: 'Unopposed Difficulty',
+  [`${K}EscapeSkill`]: 'Skill Check ({tags})',
+  [`${K}EscapeStat`]: '{stat} Stat Check',
+  [`${K}EscapeStep`]: 'Escape: the bearer takes the 10 ft Step',
   [`${K}HealPerRound`]: 'Heals {amount} HP each round',
+  [`${K}ManaPerRound`]: 'Restores {amount} Mana each round',
+  [`${K}HealCadenceEvery`]: 'Heals once every {every} rounds',
+  [`${K}HealCadenceFast`]: 'Heals every round while its Rank is at least {stat}',
+  [`${K}DebuffTimer`]: 'From Rank {rank}: debuffs tagged {tags} end {after} after they land',
+  [`${K}DebuffTimerAlways`]: 'Debuffs tagged {tags} end {after} after they land',
   [`${K}Ammunition`]: 'Takes ammunition: {tags}, {n} per Attack',
+  [`${K}AmmunitionMagazine`]: 'Reload after every {n} shots',
   [`${K}DamageType`]: 'Damage type: {type}',
   [`${K}DamagePerRound`]: '{amount} damage each round',
   [`${K}DamagePerRoundTyped`]: '{amount} {type} damage each round',
@@ -60,6 +76,7 @@ defineItemSummaryTemplates({
   [`${K}Suppresses`]: 'Suppresses {parts}',
   [`${K}SuppressesBuffs`]: 'buffs: {tags}',
   [`${K}SuppressesSkills`]: 'skills: {tags}',
+  [`${K}UsableWhile`]: 'Only while: {query}',
   [`${K}EndsWithCombat`]: 'Ends when combat ends',
   [`${K}InterruptTouch`]: 'Interrupt at touch range of the {origin}',
   [`${K}InterruptRange`]: 'Interrupt within {feet} ft of the {origin}',
@@ -103,6 +120,9 @@ defineItemSummaryTemplates({
   [`${K}CraftingUpgrade`]: 'next tier costs {cost} gold',
   [`${K}Studio`]: 'Studio for {type}',
   [`${K}StudioAny`]: 'Studio',
+  [`${K}Storefront`]: 'Storefront: sells at {sell}%{buys}{haggling} (house rule)',
+  [`${K}StorefrontBuys`]: ', buys at {buy}%',
+  [`${K}StorefrontNoHaggling`]: ', no haggling',
   [`${K}DeityRivals`]: 'Rivals: {names}',
   [`${K}DeitySignature`]: 'Signature: {parts}',
   [`${K}DeitySignatureEffects`]: 'Signature gifts: {names}',
@@ -134,10 +154,30 @@ const buffHeal = {
   describe(item) {
     const lines = [];
     const amount = str(sysOf(item).healingPerRound);
-    if (amount) lines.push(itemLine('heal', t(`${K}HealPerRound`, { amount }), 'system.healingPerRound'));
+    if (amount) {
+      lines.push(itemLine('heal', t(`${K}HealPerRound`, { amount }), 'system.healingPerRound'));
+      const cadence = healCadenceOf(item);
+      if (cadence.every > 1) lines.push(itemLine('heal', t(`${K}HealCadenceEvery`, { every: cadence.every }), 'system.healingCadence'));
+      if (cadence.every > 1 && cadence.fastAtStat) lines.push(itemLine('heal', t(`${K}HealCadenceFast`, { stat: cadence.fastAtStat.toUpperCase() }), 'system.healingCadence'));
+    }
+    const mana = str(sysOf(item).manaPerRound);
+    if (mana) lines.push(itemLine('heal', t(`${K}ManaPerRound`, { amount: mana }), 'system.manaPerRound'));
     const type = str(sysOf(item).damageType);
     if (type) lines.push(itemLine('damage', t(`${K}DamageType`, { type }), 'system.damageType'));
     return lines;
+  }
+};
+
+/** One line per usable "Ends debuffs after a time" row: the tags (labels from the catalog), the time, and the Rank it starts at. */
+const buffDebuffTimers = {
+  id: 'buff-debuff-timers',
+  group: 'effect',
+  applies: typeIn('buff'),
+  describe(item) {
+    return debuffTimersOf(item).map((row) => {
+      const data = { tags: queryText(row.query), after: formatTiming(row.after), rank: row.fromRank };
+      return itemLine('mod', t(row.fromRank > 0 ? `${K}DebuffTimer` : `${K}DebuffTimerAlways`, data), 'system.debuffTimers');
+    });
   }
 };
 
@@ -163,8 +203,10 @@ const debuffDamage = {
   applies: typeIn('debuff'),
   describe(item) {
     const sys = sysOf(item);
-    const amount = str(sys.damagePerRound);
-    if (!amount) return [];
+    const base = str(sys.damagePerRound);
+    if (!base) return [];
+    const bonus = Math.floor(Number(sys.roundDamageBonus) || 0);
+    const amount = bonus > 0 ? `${base}+${bonus}` : base;
     const type = str(sys.damageType);
     const line = type
       ? t(`${K}DamagePerRoundTyped`, { amount, type })
@@ -266,6 +308,34 @@ const debuffSuppresses = {
   }
 };
 
+/** How a debuff's bearer gets out of it on their own: "Escape: Dex Stat Check or skill: id.skill.x (Opposed)" or "Escape: the 10 ft Step". */
+const debuffEscape = {
+  id: 'debuff-escape',
+  group: 'effect',
+  applies: typeIn('debuff'),
+  describe(item) {
+    const escape = sysOf(item).escape;
+    if (escape?.mode === 'step') return [itemLine('mod', t(`${K}EscapeStep`), 'system.escape')];
+    if (escape?.mode !== 'check') return [];
+    const checks = (Array.isArray(escape.stats) ? escape.stats : []).map((stat) => t(`${K}EscapeStat`, { stat: String(stat).toUpperCase() }));
+    const skills = suppressionTags(escape.skill);
+    if (skills.length) checks.push(t(`${K}EscapeSkill`, { tags: skills.join(', ') }));
+    if (!checks.length) return [];
+    return [itemLine('mod', t(`${K}EscapeCheck`, { checks: checks.join(' or '), difficulty: t(`${K}EscapeDifficulty.${escape.difficulty}`) }), 'system.escape')];
+  }
+};
+
+/** The form lock of a skill, spell or attack: "Only while: <tags>". */
+const usableWhile = {
+  id: 'usable-while',
+  group: 'other',
+  applies: typeIn('skill', 'spell', 'attack'),
+  describe(item) {
+    const query = queryText(cleanTagQuery(sysOf(item).usableWhile));
+    return query ? [itemLine('use', t(`${K}UsableWhile`, { query }), 'system.usableWhile')] : [];
+  }
+};
+
 const limbModifiers = {
   id: 'limb-modifiers',
   group: 'other',
@@ -291,6 +361,8 @@ const effectDuration = {
     const duration = durationConfigText(cfg);
     if (duration) lines.push(itemLine('timing', t(`${K}Duration`, { duration }), 'system.durationConfig'));
     if (cfg.endsWithCombat === true) lines.push(itemLine('timing', t(`${K}EndsWithCombat`), 'system.durationConfig.endsWithCombat'));
+    const slots = integer(cfg.endsOnSlotsLost);
+    if (slots > 0) lines.push(itemLine('timing', t(`${K}EndsOnSlotsLost`, { count: slots }), 'system.durationConfig.endsOnSlotsLost'));
     return lines;
   }
 };
@@ -335,17 +407,22 @@ const light = {
   }
 };
 
-/** The ammunition a skill or gear weapon takes (`system.ammunition`); nothing when its query names none. */
+const magazineSize = (a) => Math.max(0, Math.floor(num(a?.magazine)) || 0);
+
+/** The ammunition a skill or gear weapon takes (`system.ammunition`): its query and its magazine; each line only when set. */
 const ammunition = {
   id: 'ammunition',
   group: 'effect',
   applies(item) {
     const a = sysOf(item).ammunition;
-    return Boolean(a && typeof a === 'object' && queryText(a.query));
+    return Boolean(a && typeof a === 'object' && (queryText(a.query) || magazineSize(a)));
   },
   describe(item) {
     const a = sysOf(item).ammunition;
-    return [itemLine('use', t(`${K}Ammunition`, { tags: queryText(a.query), n: Math.max(1, Math.floor(num(a.perAttack)) || 1) }), 'system.ammunition')];
+    const lines = [];
+    if (queryText(a.query)) lines.push(itemLine('use', t(`${K}Ammunition`, { tags: queryText(a.query), n: Math.max(1, Math.floor(num(a.perAttack)) || 1) }), 'system.ammunition'));
+    if (magazineSize(a)) lines.push(itemLine('use', t(`${K}AmmunitionMagazine`, { n: magazineSize(a) }), 'system.ammunition.magazine'));
+    return lines;
   }
 };
 
@@ -465,6 +542,21 @@ const spaceStudio = {
   }
 };
 
+const spaceStorefront = {
+  id: 'space-upgrade-storefront',
+  group: 'reward',
+  applies: (item) => item?.type === 'space_upgrade' && sysOf(item).storefront?.enabled === true,
+  describe(item) {
+    const sf = sysOf(item).storefront;
+    const [sell, buy] = STOREFRONT_NUMBERS.map(([key]) => integer(sf[key]));
+    return [itemLine('reward', t(`${K}Storefront`, {
+      sell,
+      buys: sf.buys === true ? t(`${K}StorefrontBuys`, { buy }) : '',
+      haggling: sf.acceptsHaggling === false ? t(`${K}StorefrontNoHaggling`) : ''
+    }), 'system.storefront')];
+  }
+};
+
 const DEITY_TIERS = Object.freeze([1, 2, 3]);
 
 /** A deity's structured fields, one line each. Identifiers print as the installed name, or as themselves when nothing has them. */
@@ -537,6 +629,6 @@ const patronFields = {
 
 /** @type {ReadonlyArray<import('./shared.mjs').ItemSummaryBlock>} */
 export const BLOCKS = Object.freeze([
-  buffHeal, buffActivation, buffRepeat, debuffDamage, debuffSeverity, debuffRepeat, debuffTransform, debuffSuppresses, limbModifiers, effectDuration, interrupt, light, ammunition,
-  achievementReward, spaceCost, spaceBonuses, spaceTraining, spaceCrafting, spaceStudio, deityFields, patronFields
+  buffHeal, buffDebuffTimers, buffActivation, buffRepeat, debuffDamage, debuffSeverity, debuffRepeat, debuffTransform, debuffSuppresses, debuffEscape, usableWhile, limbModifiers, effectDuration, interrupt, light, ammunition,
+  achievementReward, spaceCost, spaceBonuses, spaceTraining, spaceCrafting, spaceStudio, spaceStorefront, deityFields, patronFields
 ]);

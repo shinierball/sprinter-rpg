@@ -1,0 +1,63 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="shop">
+  {{#if shop}}
+  <div class="cog-space-shop-settings cog-text-secondary" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12px; margin-bottom: 10px;">
+    <strong class="cog-text-warning"><i class="fa-solid fa-store"></i> {{localize "COG.Storefront.Shop.Title"}}</strong>
+    <label class="cog-merchant-chip" style="display: inline-flex; align-items: center; gap: 4px;" data-tooltip="{{localize 'COG.Storefront.Shop.OpenToggleTip'}}">
+      <input type="checkbox" data-action="toggleShopOpen" {{#if shop.open}}checked{{/if}} {{#unless shop.canEdit}}disabled{{/unless}}>
+      {{#if shop.open}}{{localize "COG.Storefront.Shop.Open"}}{{else}}{{localize "COG.Storefront.Shop.Closed"}}{{/if}}
+    </label>
+    {{#if shop.open}}
+    <span>{{localize "COG.Storefront.Shop.SellsAt" rate=shop.sellRate}}</span>
+    <span>{{#if shop.buys}}{{localize "COG.Storefront.Shop.BuysAt" rate=shop.buyRate}}{{else}}{{localize "COG.Storefront.Shop.NoBuying"}}{{/if}}</span>
+    <span>{{#if shop.haggling}}{{localize "COG.Storefront.Shop.HagglingOn"}}{{else}}{{localize "COG.Storefront.Shop.HagglingOff"}}{{/if}}</span>
+    {{/if}}
+    <button type="button" class="cog-btn cog-btn-secondary" style="width: auto;" data-action="editUpgrade" data-item-id="{{shop.upgradeId}}"><i class="fa-solid fa-pen"></i> {{localize "COG.Storefront.Shop.Edit"}}</button>
+  </div>
+  {{#if shop.open}}
+  {{#if shop.canTrade}}
+  <div class="cog-space-shop-doors" style="display: flex; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 10px;">
+    {{#if shop.canPostCard}}<button type="button" class="cog-btn cog-btn-primary" style="width: auto;" data-action="postShopCard" data-tooltip="{{localize 'COG.Storefront.Trade.OpenForBusinessTip'}}"><i class="fa-solid fa-bullhorn"></i> {{localize "COG.Storefront.Trade.OpenForBusiness"}}</button>{{/if}}
+    <button type="button" class="cog-btn cog-btn-secondary" style="width: auto;" data-action="openShop" data-tooltip="{{localize 'COG.Storefront.Trade.OpenWindowTip'}}"><i class="fa-solid fa-store"></i> {{localize "COG.Storefront.Trade.OpenWindow"}}</button>
+  </div>
+  {{/if}}
+
+  <div class="cog-space-shop-rows" style="display: flex; flex-direction: column; gap: 4px;">
+    {{#each shop.rows as |row|}}
+      <div class="cog-bg-surface cog-space-shop-row" data-item-id="{{row.id}}" style="border: 1px solid var(--cog-panel-border); border-radius: 4px; padding: 6px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;">
+        <label style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap;">
+          <input type="checkbox" data-action="toggleListing" data-item-id="{{row.id}}" {{#if row.listed}}checked{{/if}} {{#unless ../shop.canEdit}}disabled{{/unless}}>
+          {{localize "COG.Storefront.Shop.ForSale"}}
+        </label>
+        <img class="cog-bg-icon-box" src="{{row.img}}" width="24" height="24" style="border-radius: 3px; border: 1px solid var(--cog-panel-border); object-fit: cover;" />
+        <span class="cog-text-strong" style="flex: 1 1 140px; min-width: 0; font-size: 13px; font-weight: bold;">{{row.name}}</span>
+        <span class="cog-text-muted" style="font-size: 11px;">x{{row.qty}}</span>
+        {{#if row.partial}}<span class="cog-merchant-chip" data-tooltip="{{localize 'COG.Storefront.Shop.PartialTip'}}">{{localize "COG.Storefront.Shop.Partial"}}</span>{{/if}}
+        <label style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px;">
+          <span class="cog-text-secondary">{{localize "COG.Storefront.Shop.Price"}}</span>
+          <input type="number" min="0" step="1" style="width: 8ch;" data-change-action="setListingPrice" data-item-id="{{row.id}}" value="{{row.price}}" placeholder="{{row.placeholder}}" {{#unless row.listed}}disabled{{/unless}} {{#unless ../shop.canEdit}}disabled{{/unless}}>
+        </label>
+      </div>
+    {{else}}
+      <div class="cog-text-muted" style="text-align: center; padding: 24px;">{{localize "COG.Storefront.Shop.Empty"}}</div>
+    {{/each}}
+  </div>
+  <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.Storefront.Shop.PriceHint"}}</p>
+
+  {{#if shop.isGM}}
+  <div class="cog-space-shop-visitors" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px; font-size: 12px;">
+    <span class="cog-text-secondary">{{localize "COG.Storefront.Shop.AlsoHere"}}</span>
+    {{#each shop.visitors as |v|}}
+      <span class="cog-merchant-chip">{{v.name}} <a data-action="removeVisitor" data-uuid="{{v.uuid}}" data-tooltip="{{localize 'COG.Storefront.Shop.RemoveVisitor'}}"><i class="fa-solid fa-xmark"></i></a></span>
+    {{/each}}
+    <select class="cog-visitor-pick" style="width: auto; min-width: 0; height: 22px;">
+      <option value="">{{localize "COG.Storefront.Shop.AddVisitor"}}</option>
+      {{#each shop.visitorOptions as |o|}}<option value="{{o.uuid}}">{{o.name}}</option>{{/each}}
+    </select>
+    <button type="button" class="cog-btn cog-btn-secondary" style="width: auto;" data-action="addVisitor"><i class="fa-solid fa-plus"></i></button>
+  </div>
+  {{/if}}
+  {{else}}
+  <p class="cog-rule-hint cog-space-shop-closed"><i class="fa-solid fa-lock"></i> {{localize "COG.Storefront.Shop.ClosedHint"}}</p>
+  {{/if}}
+  {{/if}}
+</section>

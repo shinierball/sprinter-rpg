@@ -1,0 +1,9 @@
+{{!-- A coat_weapon outcome row: the debuff it lands (blank = Poisoned) and a compact bonus level. Context: out, idx. --}}
+<div style="display: flex; gap: 4px; align-items: center;">
+  <select class="cog-field-input" name="system.outcomes.{{idx}}.debuffIdentifier" style="flex: 1 1 0; min-width: 0; font-size: 11px;">
+    {{#each out.coatDebuffOptions as |dOpt|}}
+      <option value="{{dOpt.value}}" {{#if dOpt.selected}}selected{{/if}}>{{dOpt.label}}</option>
+    {{/each}}
+  </select>
+  <input class="cog-field-input" type="number" min="0" name="system.outcomes.{{idx}}.bonusLevel" value="{{out.coatBonusLevel}}" data-tooltip-text="{{localize "COG.Outcome.CoatWeapon.BonusHint"}}" style="flex: 0 0 48px; font-size: 11px;" />
+</div>

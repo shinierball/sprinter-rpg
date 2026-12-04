@@ -44,8 +44,8 @@ export const EXAMPLE_SKILL_SPECS = Object.freeze([
       tempBars: { hasTempBars: true, slotsFormula: '2', hpPerSlot: 2 },
       durationConfig: { type: 'rounds', value: 3 },
       rankBreaks: {
-        rank5: { durationBonus: 1 },
-        rank10: { area: { radiusBonus: 5 } }
+        rank5: { rank: 5, durationBonus: 1 },
+        rank10: { rank: 10, area: { radiusBonus: 5 } }
       }
     }
   },
@@ -126,7 +126,7 @@ export const EXAMPLE_SKILL_SPECS = Object.freeze([
         { kind: 'advantage', advantage: 'advantage', label: 'Nothing left to hide', condition: q(['subject.creature.undead']) },
         { kind: 'bonus', label: 'Studio lights', value: 3, condition: q([EXAMPLE_LIVE_AUDIENCE_TAG.id]) }
       ],
-      rankBreaks: { rank5: { checkBonus: 1 } }
+      rankBreaks: { rank5: { rank: 5, checkBonus: 1 } }
     }
   },
   {
@@ -144,8 +144,8 @@ export const EXAMPLE_SKILL_SPECS = Object.freeze([
       area: { hasArea: true, shape: 'burst', radius: 10, targetFilter: 'allies' },
       checkModifiers: [{ kind: 'bonus', label: 'Union handbook', stat: 'int' }],
       rankBreaks: {
-        rank5: { healing: { barsBonus: 1 } },
-        rank10: { healing: { cleanseDebuff: 'condition.poisoned' } }
+        rank5: { rank: 5, healing: { barsBonus: 1 } },
+        rank10: { rank: 10, healing: { cleanseDebuff: 'condition.poisoned' } }
       }
     }
   },

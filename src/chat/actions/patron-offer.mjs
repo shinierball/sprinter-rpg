@@ -4,6 +4,7 @@
  */
 import { becomePatron, openPatronOffer } from '../../documents/actor/patronage.mjs';
 import { patronageItems, patronageOf } from '../../utils/patron/patronage-state.mjs';
+import { isAuthoredByGmOrOwnerOf } from '../chat-relay.mjs';
 import { isPatronItem } from '../../utils/document-types.mjs';
 
 const actorOf = (button) => globalThis.fromUuid?.(String(button.dataset?.actorUuid ?? ''));
@@ -12,7 +13,8 @@ const actorOf = (button) => globalThis.fromUuid?.(String(button.dataset?.actorUu
 export async function handlePatronOffer(event, button, message) {
   if (!globalThis.game?.user?.isGM) return null;
   const actor = await actorOf(button);
-  return actor ? openPatronOffer(actor) : null;
+  if (!isAuthoredByGmOrOwnerOf(message, actor)) return null;
+  return openPatronOffer(actor);
 }
 
 /** @param {HTMLElement} button `data-actor-uuid`, `data-item-id` (the prospect embedded when the offer was sent) */

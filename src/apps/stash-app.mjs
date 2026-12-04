@@ -12,6 +12,7 @@
 import { COGToolApp } from './tool-app.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { isGmOnlyItem, isBoxTemplate } from '../documents/actor/gm-only-items.mjs';
+import { containerOf, contentsOf } from '../utils/gear/containers.mjs';
 
 const CATEGORIES = Object.freeze([
   { id: 'all', label: 'ALL ITEMS' },
@@ -88,6 +89,11 @@ export class COGStashApp extends COGToolApp {
 
     let spaceVault = spaceItems.filter(item => storableTypes.includes(item.type) && !isBoxTemplate(item));
 
+    // Containers (12.36, D6): the lists show roots only; what a container holds moves with it, counted in its chip
+    crawlerBackpack = crawlerBackpack.filter(item => !containerOf(item));
+    spaceVault = spaceVault.filter(item => !containerOf(item));
+    context.heldCounts = Object.fromEntries([...crawlerBackpack, ...spaceVault].map(item => [item.id, contentsOf(item, { deep: true }).length]).filter(([, n]) => n > 0));
+
     // Filter by search
     if (this.searchCrawler) {
       const q = this.searchCrawler.toLowerCase().trim();
@@ -157,7 +163,7 @@ export class COGStashApp extends COGToolApp {
     const crawlerItems = this.crawler.items
       ? (Array.from(this.crawler.items ?? []))
       : [];
-    const lootItems = crawlerItems.filter(i => i.type === 'loot' && !isBoxTemplate(i) && (globalThis.game?.user?.isGM || !isGmOnlyItem(i)));
+    const lootItems = crawlerItems.filter(i => i.type === 'loot' && !isBoxTemplate(i) && (globalThis.game?.user?.isGM || !isGmOnlyItem(i)) && !containerOf(i));
     for (const loot of lootItems) {
       const success = await this.crawler.depositToPersonalSpace(loot.id, 1, { space: this.space });
       if (!success) break;

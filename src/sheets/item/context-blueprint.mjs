@@ -3,7 +3,7 @@
  * enchantment template views the blueprint and the `enchant_item` outcome rows share. Every name, option list and
  * `selected` flag is computed here (CONTRIBUTING section 5); the templates compute nothing.
  */
-import { HAZARD_ENCHANTMENTS, enchantmentCount } from '../../utils/crafting/crafting-engine.mjs';
+import { COAT_METHOD, HAZARD_ENCHANTMENTS, enchantmentCount } from '../../utils/crafting/crafting-engine.mjs';
 import { ruleBreakBadgeHtml } from '../../utils/rule-break-visibility.mjs';
 import { enchantmentCategoriesInOrder, getEnchantmentCategory } from '../../data/rules/crafting-rules.mjs';
 import { sizeOptions } from '../../data/sizes.mjs';
@@ -15,6 +15,8 @@ import { grantRowView } from './grant-row-fields.mjs';
 import { buildTemplateAsTriggerView } from './context-as-triggers.mjs';
 import { renameRowPaths } from './row-host.mjs';
 import { TEMPLATE_ROW_KEYS, TemplateRowsHost } from './template-rows-host.mjs';
+import { durationRemainingLabel } from '../../utils/time/durations.mjs';
+import { formatDayClock } from '../../utils/time/timing.mjs';
 import { pickOptions } from '../../utils/ui/field-options.mjs';
 import { toArray } from './util.mjs';
 
@@ -26,6 +28,9 @@ const loc = (key, data) => {
 
 /** The blueprint modes in display order (`enchant`: puts enchantments on an existing item; `item`: makes an item). */
 const BLUEPRINT_MODES = Object.freeze(['enchant', 'item']);
+
+/** The two requirement inputs' value: the stored whole number, or blank when there is no minimum. */
+const minValue = (raw) => (Math.trunc(Number(raw)) > 0 ? Math.trunc(Number(raw)) : '');
 
 /** The category select: every registered category, then the stored id when the registry lacks it. */
 function categoryOptions(current) {
@@ -45,15 +50,20 @@ function categoryOptions(current) {
 export function buildEnchantmentLedgerContext(context, item) {
   const sys = context.system ?? item.system;
   const count = enchantmentCount(sys);
+  const now = Number(globalThis.game?.time?.worldTime) || 0;
   const entries = toArray(sys.enchantments).filter((e) => e && typeof e === 'object').map((e) => ({
     id: String(e.id ?? ''),
     label: String(e.label || '') || loc('COG.CraftSheet.Ledger.Unnamed'),
     categoryLabel: loc(getEnchantmentCategory(e.category).label),
     bonusLevel: Number(e.bonusLevel) || 0,
     method: String(e.method ?? ''),
-    methodLabel: loc(`COG.CraftSheet.Ledger.Method.${['craft', 'outcome', 'floor-sim', 'gm'].includes(e.method) ? e.method : 'other'}`),
+    methodLabel: loc(`COG.CraftSheet.Ledger.Method.${['craft', 'outcome', 'floor-sim', 'gm'].includes(e.method) || e.method === COAT_METHOD ? e.method : 'other'}`),
     ruleBreak: e.ruleBreak === true,
-    ruleBreakBadge: e.ruleBreak === true ? ruleBreakBadgeHtml({ cls: 'cog-badge cog-badge-rule-break' }) : ''
+    ruleBreakBadge: e.ruleBreak === true ? ruleBreakBadgeHtml({ cls: 'cog-badge cog-badge-rule-break' }) : '',
+    // A timed entry (a poison coat) shows what is left and, as a tooltip, when it ends; a coat says it is not in the count.
+    timeLeft: Number.isFinite(e.expiresAt) ? durationRemainingLabel({ expiresAt: e.expiresAt }, now) : '',
+    timeEndsTooltip: Number.isFinite(e.expiresAt) ? loc('COG.CraftSheet.Ledger.EndsAt', { at: formatDayClock(e.expiresAt) }) : '',
+    notCountedTooltip: e.method === COAT_METHOD ? loc('COG.CraftSheet.Ledger.NotCounted') : ''
   }));
   context.enchantmentLedger = {
     entries,
@@ -128,6 +138,10 @@ export function buildTemplateViews(templates, listPath, ctx) {
       categoryOptions: categoryOptions(t.category),
       bonusLevelName: `${path}.bonusLevel`,
       bonusLevel: Number.isFinite(Number(t.bonusLevel)) ? Number(t.bonusLevel) : 1,
+      minSkillRankName: `${path}.minSkillRank`,
+      minSkillRank: minValue(t.minSkillRank),
+      minTableTierName: `${path}.minTableTier`,
+      minTableTier: minValue(t.minTableTier),
       skills: ctx.craft ? buildQueryView(t.skills, `${path}.skills`) : null,
       tables: ctx.craft ? buildQueryView(t.tables, `${path}.tables`) : null,
       materialsPath: `${path}.materials`,
@@ -156,6 +170,10 @@ export function buildBlueprintContext(context, item) {
   const mode = BLUEPRINT_MODES.includes(bp.mode) ? bp.mode : 'enchant';
   const output = bp.output ?? {};
   context.blueprint = {
+    minSkillRankName: 'system.blueprint.minSkillRank',
+    minSkillRank: minValue(bp.minSkillRank),
+    minTableTierName: 'system.blueprint.minTableTier',
+    minTableTier: minValue(bp.minTableTier),
     modeOptions: pickOptions(BLUEPRINT_MODES.map((id) => ({ id, label: loc(`COG.CraftSheet.Blueprint.Mode.${id}`) })), mode),
     isEnchantMode: mode === 'enchant',
     isItemMode: mode === 'item',

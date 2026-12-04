@@ -1,0 +1,13 @@
+{{!-- Page 0 Incoming block: the declared attacks aimed at this actor, one Evade per row and Evade all. Controls are data-actions only. --}}
+<section class="cog-p0-sec cog-p0-inc" aria-label="Incoming">
+<div class="cog-p0-sechead"><span>{{pageZero.incoming.title}}</span>{{#if pageZero.incoming.covered}}<small>{{pageZero.incoming.covered}}</small>{{/if}}</div>
+{{#if pageZero.incoming.evadeAll.offered}}<button type="button" class="cog-p0-act" data-action="pageZeroEvadeAll">{{pageZero.incoming.evadeAll.label}}</button>{{/if}}
+{{#each pageZero.incoming.rows as |row|}}
+<div class="cog-p0-standing cog-p0-incoming-row" data-declaration-id="{{row.declarationId}}">
+  <span class="cog-p0-rule" data-tooltip-text="{{row.attackerName}}: {{row.itemName}} · {{row.dcLabel}}{{#if row.viaLabel}} · {{row.viaLabel}}{{/if}}">{{row.attackerName}}: {{row.itemName}} <small>{{row.dcLabel}}</small></span>
+  <span class="cog-target-status status-{{row.status}}">{{row.statusLabel}}</span>
+  {{#if row.outOfRange}}<small>{{../pageZero.incoming.outOfRangeLabel}}</small>{{/if}}
+  {{#if row.canEvade}}<button type="button" class="cog-p0-act" data-action="pageZeroEvade">{{#if row.retry}}{{../pageZero.incoming.retryLabel}}{{else}}{{../pageZero.incoming.evadeLabel}}{{/if}}</button>{{/if}}
+</div>
+{{/each}}
+</section>

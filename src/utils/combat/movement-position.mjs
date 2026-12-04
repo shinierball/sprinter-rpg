@@ -4,6 +4,7 @@
  * that need the position the token is heading to read it from the movement payload instead: its `destination`, else
  * the last waypoint, else the document.
  */
+import { FORCED_MOVE_ACTION } from './forced-move-action.mjs';
 
 const isPoint = (p) => p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y));
 
@@ -29,7 +30,7 @@ export function positionAfterMovement(tokenDoc, movement = null) {
  * @param {{x:number,y:number}} pos
  * @param {number} gridSize pixels per grid square
  */
-function centreAtPosition(tokenDoc, pos, gridSize) {
+export function centreAtPosition(tokenDoc, pos, gridSize) {
   const size = Number(gridSize) || 50;
   return {
     x: (Number(pos?.x) || 0) + ((Number(tokenDoc?.width) || 1) * size) / 2,
@@ -42,10 +43,13 @@ export function centreAfterMovement(tokenDoc, movement, gridSize) {
   return centreAtPosition(tokenDoc, positionAfterMovement(tokenDoc, movement), gridSize);
 }
 
+/** Movement actions that end a walked run: a push or pull is not the creature's own movement. `displace` is Foundry's own id. */
+const NOT_WALKED = new Set(['displace', FORCED_MOVE_ACTION]);
+
 /**
  * The feet a token has moved since its movement history was last cleared: the creature's own walked segments, each measured
- * by the token's own measurement. A waypoint a push or pull made (`displace`) ends one walked run and starts the next, so the
- * jump to it, and any push in the middle of the history, is never counted as walking.
+ * by the token's own measurement. A waypoint a push or pull made (the forced-movement action, or a `displace`) ends one walked
+ * run and starts the next, so the jump to it, and any push in the middle of the history, is never counted as walking.
  * @param {object|null} tokenDoc a token document (`movementHistory`, `measureMovementPath`)
  * @returns {number} 0 when there is no history or the token cannot measure it
  */
@@ -55,7 +59,7 @@ export function movedFeet(tokenDoc) {
   const runs = [];
   let run = [];
   for (const waypoint of history) {
-    if (waypoint?.action === 'displace') {
+    if (NOT_WALKED.has(waypoint?.action)) {
       if (run.length > 1) runs.push(run);
       run = [waypoint];
     } else run.push(waypoint);

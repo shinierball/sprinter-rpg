@@ -8,12 +8,16 @@
  * which `rollSkill` rolls untrained (stat Mod only, at Disadvantage). The object has no `update`, so `markSkillUsed`
  * skips it. Skills are matched by `system.identifier` only, never by name.
  */
-import { catalogEntries } from '../../content/catalog-lookup.mjs';
-import { collectGearSkillBonuses, collectRankRaiseGrants, gearGrantKey, raiseRowsFor, raisedRank } from '../../models/actors/actor-derivation.mjs';
+import { catalogEntries, findCatalogEntry } from '../../content/catalog-lookup.mjs';
+import { contentRegistry } from '../../content/registry.mjs';
+import { worldSkillResolver } from './weapon-skill-options.mjs';
+import { collectGearSkillBonuses, collectRankRaiseGrants, deriveSkillRanks, gearGrantKey, skillRankRows } from '../../models/actors/actor-derivation.mjs';
 import { SKILL_GROUP_TAGS } from '../tag/tag-mechanics.mjs';
 import { matchesTagQuery } from '../tag/tag-query.mjs';
 import { workingGear } from '../effects/gear-suppression.mjs';
 import { rankGrantSources } from './rank-grant-sources.mjs';
+import { highRankActive } from './rank-limits.mjs';
+import { getItemAllTags } from '../../documents/active-tags.mjs';
 import { getCurrentFloor } from '../floor/current-floor.mjs';
 import { roleIdFromTags } from '../../data/rules/pet-rules.mjs';
 
@@ -71,14 +75,38 @@ export function isGearOnlySkillOffline(actor, identifier) {
 }
 
 /**
+ * Rank a granted stand-in as an owned Skill: `deriveSkillRanks` with the actor's rank rows for `gear`.
+ * @param {object} actor
+ * @param {object} stand the stand-in, ranked in place
+ * @param {{ bonus?: number, sources?: string[] }} entry the grant
+ * @param {Array<object>} gear the gear whose rank rows count
+ * @param {object|null} official the Skill's definition
+ */
+function rankAsOwned(actor, stand, entry, gear, official) {
+  const items = typeof actor?.items?.filter === 'function' ? Array.from(actor.items) : [];
+  const { tagGrants, rankRaises } = skillRankRows({ gear, activeBuffs: actor?.getActiveBuffs?.() ?? [], items });
+  stand.system.rankSource = 'own';
+  // The definition's full tag set (attack, technique, damage type), the stand-in's own fields winning
+  stand.allTags = getItemAllTags({ type: 'skill', system: { ...(official?.system ?? {}), ...stand.system } });
+  const grant = { ...entry, bonus: Number(entry.bonus) || 0, sources: Array.isArray(entry.sources) ? entry.sources : [] };
+  deriveSkillRanks([stand], {
+    abilities: actor?.system?.abilities,
+    gearSkillBonuses: new Map([[gearGrantKey('skill', stand.system.identifier), grant]]),
+    tagGrants, rankRaises, highRankActive: highRankActive(actor), ranksFollowFloor: false
+  });
+}
+
+/**
  * The stand-in for a skill the actor does not own, from a gear bonus entry (or none: untrained).
  * @param {object} actor
  * @param {string} identifier skill `system.identifier`
  * @param {{ bonus?: number, sources?: string[], label?: string }|null} [entry] gear bonus entry; null = untrained
  * @param {object|null} [definition] the Skill's own definition (a world Skill item); read before the catalog
+ * @param {{ gear?: object[] }} [opts] `gear`: the gear whose rank_raise rows count (default: every equipped item)
+ * A stand-in with a grant is ranked by `deriveSkillRanks`, as an owned Skill is.
  * @returns {object} skill-shaped, `isGranted: true`, id `granted-<identifier>`
  */
-export function buildSkillStandIn(actor, identifier, entry = null, definition = null) {
+export function buildSkillStandIn(actor, identifier, entry = null, definition = null, { gear } = {}) {
   const official = definition?.system ? definition : catalogEntries('skills').find((s) => s.system?.identifier === identifier);
   const grantedId = `granted-${identifier}`;
   const stat = official ? official.system.stat : 'str';
@@ -86,13 +114,11 @@ export function buildSkillStandIn(actor, identifier, entry = null, definition = 
   const bonus = Number(entry?.bonus) || 0;
   const sources = Array.isArray(entry?.sources) ? entry.sources : [];
   const tags = official ? [...(official.system.tags ?? [])] : [SKILL_GROUP_TAGS.combat];
-  // A granted skill acts at its bonus, raised by the rank_raise rows of gear and active buffs that name it (a skill the
-  // actor has no grant for stays untrained, unless a row takes its Rank from its carrier)
-  const equipped = typeof actor?.items?.filter === 'function' ? actor.items.filter((i) => i?.type === 'gear' && i.system?.equipped) : [];
-  const raises = entry ? raiseRowsFor({ system: { identifier, tags } }, collectRankRaiseGrants({ sources: rankGrantSources(actor, equipped) })) : [];
-  const modifiedRank = raisedRank(bonus, raises);
+  // A skill the actor has no grant for stays untrained (Rank 0); a grant ranks the stand-in below, as an owned Skill is
+  const equipped = Array.isArray(gear) ? gear : typeof actor?.items?.filter === 'function' ? actor.items.filter((i) => i?.type === 'gear' && i.system?.equipped) : [];
+  const modifiedRank = 0;
   const totalSkill = modifiedRank + mod;
-  return {
+  const stand = {
     id: grantedId,
     _id: grantedId,
     name: official ? official.name : (entry?.label || identifier),
@@ -128,6 +154,52 @@ export function buildSkillStandIn(actor, identifier, entry = null, definition = 
       checked: false
     }
   };
+  if (entry) rankAsOwned(actor, stand, entry, equipped, official);
+  return stand;
+}
+
+/** Identifiers whose missing definition has already been reported this session. */
+const reportedMissing = new Set();
+
+/** The definition of a granted Skill: the theme catalog, then the Base reference, then the world's Skill items. */
+export function grantedSkillDefinition(identifier, resolver) {
+  return findCatalogEntry('skills', identifier) ?? contentRegistry.getReference?.('skills', identifier) ?? resolver.find('skills', identifier) ?? null;
+}
+
+/**
+ * The Skills the actor has only through a grant, as row sources at the granted Rank. A grant is a `skill` row on working
+ * gear or an active buff, or a buff's rank_raise row that takes its Rank from its carrier and gives the Skill when missing.
+ * An owned Skill already counts its grants in its own Rank, so it is never listed here. A Skill with no definition
+ * (catalog, Base reference or world item) has no rows to read and is skipped.
+ * The source's `statMod` and `totalSkill` are computed before the actor's ability mods are derived, so they are stale
+ * here; row readers use the Rank and the context, never those two.
+ * @param {object} actor
+ * @param {{ grantGear?: object[], rankGear?: object[] }} [gear] the gear that still grants abilities, and the gear whose Ranks still count
+ * @returns {object[]} skill-shaped sources, id `granted-<identifier>`
+ */
+export function grantedSkillSources(actor, { grantGear = [], rankGear = [] } = {}) {
+  const granting = rankGrantSources(actor, grantGear);
+  const identifiers = new Set();
+  for (const entry of collectGearSkillBonuses(granting).values()) if (entry.kind === 'skill') identifiers.add(entry.identifier);
+  for (const row of collectRankRaiseGrants({ sources: granting })) if (row.fromCarrier && row.identifier) identifiers.add(String(row.identifier).trim());
+  if (!identifiers.size) return [];
+  const resolver = worldSkillResolver();
+  const sources = [];
+  for (const identifier of [...identifiers].filter(Boolean).sort()) {
+    if (typeof actor.getSkillByIdentifier === 'function' && actor.getSkillByIdentifier(identifier)) continue;
+    const definition = grantedSkillDefinition(identifier, resolver);
+    if (!definition) {
+      if (globalThis.game?.ready === true && !reportedMissing.has(identifier)) {
+        reportedMissing.add(identifier);
+        console.warn(`Sprinter RPG | Granted Skill ${identifier} has no definition: its rows do not apply`);
+      }
+      continue;
+    }
+    const entry = collectGearSkillBonuses(rankGrantSources(actor, rankGear)).get(gearGrantKey('skill', identifier)) ?? { bonus: 0, sources: [] };
+    const stand = buildSkillStandIn(actor, identifier, { ...entry, bonus: (Number(entry.bonus) || 0) + roleFloorStart(actor, identifier) }, definition, { gear: rankGear });
+    sources.push({ ...stand, system: { ...definition.system, ...stand.system } });
+  }
+  return sources;
 }
 
 /**
@@ -146,7 +218,9 @@ export function skillStandIn(actor, identifier, definition = null, grant = null)
   if (owned) return owned;
   const entry = grant ?? gearEntryFor(actor, id) ?? carrierEntryFor(actor, id);
   const floorStart = entry ? roleFloorStart(actor, id) : 0;
-  const stand = buildSkillStandIn(actor, id, floorStart ? { ...entry, bonus: (Number(entry.bonus) || 0) + floorStart } : entry, definition);
+  // The same lookup the row sources use, so a world Skill item rolls with its own stat and type
+  const own = definition ?? grantedSkillDefinition(id, worldSkillResolver());
+  const stand = buildSkillStandIn(actor, id, floorStart ? { ...entry, bonus: (Number(entry.bonus) || 0) + floorStart } : entry, own);
   if (isGearOnlySkillOffline(actor, id)) stand.offline = true;
   return stand;
 }

@@ -23,6 +23,7 @@ import { resolveGrantDocument } from './race-class-grants.mjs';
 import { stampCompendiumLink } from './compendium-sync.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { readFlag, writeFlag } from '../utils/flags.mjs';
+import { isCompanionEntry } from './class-companions.mjs';
 import { withStartingItemOf } from '../utils/character/race-class-flags.mjs';
 import { isBoxTemplate } from '../documents/actor/gm-only-items.mjs';
 import { addLootBoxes, canHoldLootBoxes, startingBoxEntry } from '../documents/actor/loot-box-entries.mjs';
@@ -55,7 +56,7 @@ export function startingEntriesOf(source) {
 
 /** Candidate items for a `choice` entry: TagIndex matches of its tag query (and item type, when set). */
 export function startingChoiceCandidates(entry) {
-  const type = entry.itemType && !entry.itemType.startsWith('actor:') ? entry.itemType : undefined;
+  const type = entry.itemType && !isCompanionEntry(entry) ? entry.itemType : undefined;
   try {
     return tagIndex.find(entry.query ?? null, type ? { type } : {}) || [];
   } catch {
@@ -92,7 +93,7 @@ export function planStartingItemsSync(source, options, lookup) {
   const skipped = [];
   const entries = startingEntriesOf(source);
   for (const [index, entry] of entries.entries()) {
-    if (typeof entry.itemType === 'string' && entry.itemType.startsWith('actor:')) {
+    if (isCompanionEntry(entry)) {
       skipped.push({ index, entry, reason: 'companion' });
       continue;
     }

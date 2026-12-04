@@ -11,6 +11,7 @@
  * row type adds an entry and nothing else. A field that is absent produces no lines.
  */
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
+import { splitRoleTag } from '../../data/tag-vocabulary.mjs';
 import { findCatalogEntry } from '../../content/catalog-lookup.mjs';
 import { describeScale, hasScale, scaleInert } from '../roll/scalars.mjs';
 import { getRowKind, kindOf } from '../row-kinds.mjs';
@@ -20,6 +21,7 @@ import {
   isSentenceRollKind
 } from './modifier-summary.mjs';
 import { str, signed, humanizeId } from './shared.mjs';
+import { formatTiming, normalizeTiming } from '../time/timing.mjs';
 import { PERCENT_STAT_MODES, percentStatMode, statGrantEntries, unenhancedScores } from '../character/stat-percent.mjs';
 import { isEffectItem } from '../document-types.mjs';
 
@@ -52,6 +54,12 @@ export const FEATURE_TEMPLATES = Object.freeze({
   'COG.Feature.RankBonusFloor': '{text}, never below {floor}',
   'COG.Feature.RankBonusOwned': '{text}, only if owned',
   'COG.Feature.RankCap': 'Rank cap {value}: {target}',
+  'COG.Feature.SkillUse': 'Use {name} at {rank}{stat}',
+  'COG.Feature.SkillUseLimited': '{limit}: use {name} at {rank}{stat}',
+  'COG.Feature.SkillUseRankFloor': 'Rank = Floor Number',
+  'COG.Feature.SkillUseRank': 'Rank {rank}',
+  'COG.Feature.SkillUseNoStat': ', no Stat Mod',
+  'COG.Feature.SkillUseStat': ', {stat} Stat Mod',
   'COG.Feature.RankRaise': '{target}: Rank {floor}, or {value} if already at {floor} or higher',
   'COG.Feature.RankRaiseFromCarrier': "{target}: this item's Rank, or {value} if already at or above it (only a holder who has it)",
   'COG.Feature.RankRaiseGiveFromCarrier': "{target}: this item's Rank (a holder with none gains it), or {value} if already at or above it",
@@ -84,6 +92,8 @@ export const FEATURE_TEMPLATES = Object.freeze({
   'COG.Feature.StatSubstitution': 'Use {to} instead of {from} for {scope}',
   'COG.Feature.Popularity': '{value} Popularity on {event}',
   'COG.Feature.AiFavor': 'AI Favor {value}',
+  'COG.Feature.ReactionBearer': 'Holder: {text}',
+  'COG.Feature.ReactionOthers': 'Others: {text}',
   'COG.Feature.PopularityEventCrit': 'a Critical Hit',
   'COG.Feature.PopularityEventCritFail': 'a Critical Fail',
   'COG.Feature.PopularityEventKill': 'a kill',
@@ -94,7 +104,9 @@ export const FEATURE_TEMPLATES = Object.freeze({
   'COG.Feature.MinRank': 'if Rank ≥ {value}',
   'COG.Feature.UsesPerFloor': 'once per floor',
   'COG.Feature.Limits': '{text} ({limits})',
-  'COG.Feature.Condition': '{text} (when {tags})'
+  'COG.Feature.Condition': '{text} (when {tags})',
+  'COG.Feature.TargetIs': 'the target is {kinds}',
+  'COG.Feature.TargetIsNot': 'the target is not {kinds}'
 });
 
 const STATS = ['str', 'dex', 'con', 'int', 'cha'];
@@ -177,15 +189,32 @@ export function applyRowLabels(lines, itemName = '') {
 /** Wrap a describer so its lines carry their row labels as "Label: text" (the item's name is the de-duplication key). */
 const withLabels = (describe) => async (item, ...rest) => applyRowLabels(await describe(item, ...rest), item?.name);
 
+/** "a Dog" / "an Undead": the kind a `subject.*` tag names, with its article; '' when the tag is not a registered one on the target. */
+function targetKind(tagId) {
+  const split = splitRoleTag(tagId);
+  const label = split?.role === 'subject' ? str(getTagDefinition(split.tag)?.label) : '';
+  return label ? `${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label}` : '';
+}
+
+/** A tag list as the plain labels and, apart, the kinds of the target it names (read as a sentence, not as "Other party: Dog"). */
+function splitTargetKinds(tags) {
+  const ids = tagList(tags);
+  const kinds = ids.map(targetKind);
+  return { plain: tagLabels(ids.filter((id, i) => !kinds[i])), kinds: kinds.filter(Boolean) };
+}
+
 /** Append the row's tag-query condition to generated text. */
 function withCondition(text, condition) {
   const parts = [];
-  const all = tagLabels(condition?.all);
-  const any = tagLabels(condition?.any);
-  const none = tagLabels(condition?.none);
-  if (all) parts.push(all);
-  if (any) parts.push(`any of ${any}`);
-  if (none) parts.push(`not ${none}`);
+  const all = splitTargetKinds(condition?.all);
+  const any = splitTargetKinds(condition?.any);
+  const none = splitTargetKinds(condition?.none);
+  if (all.plain) parts.push(all.plain);
+  if (all.kinds.length) parts.push(t('COG.Feature.TargetIs', { kinds: all.kinds.join(' and ') }));
+  if (any.plain) parts.push(`any of ${any.plain}`);
+  if (any.kinds.length) parts.push(t('COG.Feature.TargetIs', { kinds: any.kinds.join(' or ') }));
+  if (none.plain) parts.push(`not ${none.plain}`);
+  if (none.kinds.length) parts.push(t('COG.Feature.TargetIsNot', { kinds: none.kinds.join(' or ') }));
   return parts.length ? t('COG.Feature.Condition', { text, tags: parts.join('; ') }) : text;
 }
 
@@ -294,6 +323,13 @@ async function describeSkillGrants(item) {
       const target = await targetOf(g);
       const key = g.floorFrom !== 'rank' ? 'COG.Feature.RankRaise' : (g.giveIfMissing ? 'COG.Feature.RankRaiseGiveFromCarrier' : 'COG.Feature.RankRaiseFromCarrier');
       out.push(line('skill', t(key, { target, floor: Number(g.floor) || 0, value: signed(Number(g.value) || 0) }), path, g, '', target));
+    } else if (g.kind === 'skill_use') {
+      const name = await referencedName(g, 'skill');
+      const rankText = g.rankFrom === 'floor' ? t('COG.Feature.SkillUseRankFloor') : t('COG.Feature.SkillUseRank', { rank });
+      const statText = g.stat === 'none' ? t('COG.Feature.SkillUseNoStat') : (STATS.includes(g.stat) ? t('COG.Feature.SkillUseStat', { stat: statName(g.stat) }) : '');
+      const limited = normalizeTiming(g.cooldown).unit;
+      const data = { name, rank: rankText, stat: statText, limit: limited ? formatTiming(g.cooldown) : '' };
+      out.push(line('skill', t(limited ? 'COG.Feature.SkillUseLimited' : 'COG.Feature.SkillUse', data), path, g, '', name));
     } else if (g.kind === 'rank_cap') {
       const target = g.mode === 'choice' ? '' : await targetOf(g);
       const text = g.mode === 'choice'
@@ -375,6 +411,11 @@ function vehicleText(row) {
   return [withRowLimits(withCondition(summarizeRow('vehicleModifiers', row), row.condition), row)];
 }
 
+/** tradeModifiers rows (10.52e): the kind's summary ("25% off what is bought"), with its condition. */
+function tradeText(row) {
+  return [withCondition(summarizeRow('tradeModifiers', row), row.condition)];
+}
+
 function manaCostText(row) {
   const text = row.mode === 'multiply'
     ? t('COG.Feature.ManaCostMultiply', { multiplier: Number(row.multiplier) })
@@ -411,6 +452,12 @@ function aiFavorText(row) {
   return [withCondition(t('COG.Feature.AiFavor', { value: Math.trunc(Number(row.value) || 0) }), row.condition)];
 }
 
+/** Reaction rows: who reacts, then the kind's summary ("Others: Enraged"), plus the condition text. */
+function reactionText(row) {
+  const key = row.reactor === 'other' ? 'COG.Feature.ReactionOthers' : 'COG.Feature.ReactionBearer';
+  return [withCondition(t(key, { text: summarizeRow('reactions', row) }), row.condition)];
+}
+
 const ROW_TEXTS = Object.freeze({
   defenseModifiers: defenseText,
   damageModifiers: damageText,
@@ -418,12 +465,14 @@ const ROW_TEXTS = Object.freeze({
   checkModifiers: rollTexts('checkModifiers', 'COG.Feature.Checks', 'COG.Feature.ScopeChecks', 'COG.Feature.ChecksStat'),
   craftModifiers: craftText,
   vehicleModifiers: vehicleText,
+  tradeModifiers: tradeText,
   manaCostModifiers: manaCostText,
   recoveryModifiers: recoveryText,
   statSubstitutions: substitutionText,
   popularityTriggers: popularityText,
   eventTriggers: eventTriggerText,
-  aiFavorRatings: aiFavorText
+  aiFavorRatings: aiFavorText,
+  reactions: reactionText
 });
 
 /**
@@ -546,12 +595,14 @@ export const DESCRIBERS = Object.freeze([
   { group: 'other', describe: withLabels(rowArrayDescriber('checkModifiers')) },
   { group: 'other', describe: withLabels(rowArrayDescriber('craftModifiers')) },
   { group: 'other', describe: withLabels(rowArrayDescriber('vehicleModifiers')) },
+  { group: 'other', describe: withLabels(rowArrayDescriber('tradeModifiers')) },
   { group: 'other', describe: withLabels(rowArrayDescriber('manaCostModifiers')) },
   { group: 'other', describe: withLabels(rowArrayDescriber('recoveryModifiers')) },
   { group: 'other', describe: withLabels(rowArrayDescriber('statSubstitutions')) },
   { group: 'other', describe: withLabels(rowArrayDescriber('popularityTriggers')) },
   { group: 'other', describe: withLabels(rowArrayDescriber('eventTriggers')) },
   { group: 'other', describe: withLabels(rowArrayDescriber('aiFavorRatings')) },
+  { group: 'other', describe: withLabels(rowArrayDescriber('reactions')) },
   { group: 'other', describe: withLabels(describeMovement) },
   { group: 'other', describe: withLabels(describeSenses) },
   { group: 'other', describe: withLabels(describeRequirements) },

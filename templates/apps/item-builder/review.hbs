@@ -1,0 +1,11 @@
+{{!-- The review page: what is missing (checkItem) and what the item does. Create is in the footer. --}}
+<section class="cog-wb-page" data-page="review">
+  <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.ItemBuilder.Review.Intro"}}</p>
+  {{#unless hasFindings}}<p class="cog-text-success"><i class="fa-solid fa-circle-check"></i> {{localize "COG.ItemBuilder.Review.Clean"}}</p>{{/unless}}
+  {{#if itemValue.tooltip}}
+    {{!-- What the item will be worth: a readout only; the Price input is on the Details page (the More page for a weapon). --}}
+    {{> "systems/sprinter-rpg/templates/items/parts/worth-readout.hbs" where="review"}}
+  {{/if}}
+  {{> "systems/sprinter-rpg/templates/items/parts/findings.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/summary.hbs"}}
+</section>

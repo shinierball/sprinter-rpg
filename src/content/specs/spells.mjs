@@ -230,6 +230,10 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "duration": {
+            "type": "minutes",
+            "value": 15
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -345,6 +349,9 @@ export const COG_SPELLS = [
       },
       "rankBreaks": {
         "rank5": {
+          "area": {
+            "splashBonus": 5
+          },
           "damageDice": "1d8",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -385,6 +392,9 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "area": {
+            "splashBonus": 5
+          },
           "damageDice": "1d8",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -451,7 +461,12 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "target"
+      "delivery": "target",
+      "area": {
+        "hasArea": false,
+        "shape": "burst",
+        "targetFilter": "enemies"
+      }
     },
     "flags": {
       "sprinter-rpg": {
@@ -908,6 +923,10 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "duration": {
+            "type": "minutes",
+            "value": 15
+          },
           "area": {
             "lineLengthBonus": 400,
             "lineWidthBonus": 400
@@ -1379,6 +1398,9 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "area": {
+            "splashBonus": 10
+          },
           "damageDice": "1d6",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -1438,7 +1460,12 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "target"
+      "delivery": "target",
+      "area": {
+        "hasArea": false,
+        "shape": "burst",
+        "targetFilter": "enemies"
+      }
     },
     "flags": {
       "sprinter-rpg": {
@@ -1482,18 +1509,21 @@ export const COG_SPELLS = [
       "quote": "",
       "description": "",
       "upgrades": {
-        "rank5": "Affects non-Boss Mobs up to your full level.",
-        "rank10": "The target drops whatever it is holding in terror on any success.",
-        "rank15": "Targets who fail their check are completely paralyzed with Fear for 1 round."
+        "rank5": "+5ft Blast radius.",
+        "rank10": "",
+        "rank15": "+5ft Blast radius."
       },
       "rankBreaks": {
         "rank5": {
+          "area": {
+            "radiusBonus": 5
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
           "debuff": "",
-          "notes": "Affects non-Boss Mobs up to your full level.",
+          "notes": "+5ft Blast radius.",
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -1508,12 +1538,16 @@ export const COG_SPELLS = [
           }
         },
         "rank10": {
+          "debuffOn": "crit",
+          "area": {
+            "radiusBonus": 5
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "",
-          "notes": "The target drops whatever it is holding in terror on any success.",
+          "debuff": "paralyzed",
+          "notes": "",
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -1528,12 +1562,15 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "area": {
+            "radiusBonus": 5
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "paralyzed",
-          "notes": "Targets who fail their check are completely paralyzed with Fear for 1 round.",
+          "debuff": "",
+          "notes": "+5ft Blast radius.",
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -1574,7 +1611,7 @@ export const COG_SPELLS = [
         "action.attack",
         "weaponClass.ranged",
         "stat.int",
-        "delivery.target",
+        "delivery.placed",
         "condition.fear",
         "action.mind_control",
         "school.mind_control",
@@ -1589,7 +1626,13 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "target"
+      "delivery": "placed",
+      "area": {
+        "hasArea": true,
+        "shape": "blast",
+        "radius": 0,
+        "targetFilter": "enemies"
+      }
     },
     "flags": {
       "sprinter-rpg": {
@@ -1598,7 +1641,9 @@ export const COG_SPELLS = [
           "emptied": [
             "system.limitations",
             "system.quote",
-            "system.description"
+            "system.description",
+            "system.upgrades.rank10",
+            "system.rankBreaks.rank10.notes"
           ]
         }
       }
@@ -1864,6 +1909,15 @@ export const COG_SPELLS = [
           }
         }
       ],
+      "onHit": {
+        "debuffMinRank": 5,
+        "slotLoss": {
+          "minSlotsLost": 1,
+          "debuffs": [
+            "burned"
+          ]
+        }
+      },
       "quote": "",
       "description": "",
       "upgrades": {
@@ -1877,7 +1931,10 @@ export const COG_SPELLS = [
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "burned",
+          "debuff": "",
+          "noParse": [
+            "debuff"
+          ],
           "notes": "",
           "isArmorPiercing": false,
           "healing": {
@@ -2163,7 +2220,7 @@ export const COG_SPELLS = [
         "value": 15,
         "unit": "minutes"
       },
-      "checkType": "passive",
+      "checkType": "none",
       "baseDamage": {
         "dice": "",
         "stat": "",
@@ -2263,7 +2320,6 @@ export const COG_SPELLS = [
       "identifier": "grand-illusion",
       "tags": [
         "kind.spell",
-        "action.passive",
         "stat.int",
         "delivery.placed",
         "duration.minutes",
@@ -2277,6 +2333,11 @@ export const COG_SPELLS = [
         "isHoT": false,
         "hotRounds": 3,
         "cleanseDebuffs": []
+      },
+      "contest": {
+        "hasContest": true,
+        "contestType": "opposed",
+        "targetStat": "int"
       },
       "delivery": "placed",
       "durationConfig": {
@@ -2460,7 +2521,7 @@ export const COG_SPELLS = [
     "img": "icons/svg/pawprint.svg",
     "system": {
       "rank": 1,
-      "stat": "cha",
+      "stat": "int",
       "manaCost": 8,
       "range": "30 feet",
       "duration": "Instantaneous",
@@ -2494,7 +2555,7 @@ export const COG_SPELLS = [
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
-            "cleanseDebuff": ""
+            "cleanseDebuff": "minor-injury"
           },
           "rank": 5,
           "critMultiplier": 1,
@@ -2514,7 +2575,7 @@ export const COG_SPELLS = [
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
-            "cleanseDebuff": ""
+            "cleanseDebuff": "major-injury"
           },
           "rank": 10,
           "critMultiplier": 1,
@@ -2583,7 +2644,7 @@ export const COG_SPELLS = [
       "ignoreDR": false,
       "healing": {
         "hasHealing": true,
-        "barsFormula": "10",
+        "barsFormula": "full",
         "targetFilter": "pet",
         "isHoT": false,
         "hotRounds": 3,
@@ -2611,7 +2672,7 @@ export const COG_SPELLS = [
     "img": "icons/svg/heal.svg",
     "system": {
       "rank": 1,
-      "stat": "cha",
+      "stat": "int",
       "manaCost": 6,
       "range": "30 feet",
       "duration": "Instantaneous",
@@ -2644,6 +2705,7 @@ export const COG_SPELLS = [
           "notes": "The target heals 1d6 Health Bar slots.",
           "isArmorPiercing": false,
           "healing": {
+            "barsFormula": "1d6",
             "barsBonus": 0,
             "cleanseDebuff": ""
           },
@@ -2664,6 +2726,7 @@ export const COG_SPELLS = [
           "notes": "The target heals 2d6 Health Bar slots.",
           "isArmorPiercing": false,
           "healing": {
+            "barsFormula": "2d6",
             "barsBonus": 0,
             "cleanseDebuff": ""
           },
@@ -2676,6 +2739,9 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "area": {
+            "radiusBonus": 20
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -2726,7 +2792,6 @@ export const COG_SPELLS = [
         "action.interrupt",
         "action.heal",
         "stat.int",
-        "favored.cleric",
         "target.allies",
         "delivery.target",
         "resource.hp_bars",
@@ -2741,7 +2806,12 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "target"
+      "delivery": "target",
+      "area": {
+        "hasArea": false,
+        "shape": "burst",
+        "targetFilter": "allies"
+      }
     },
     "flags": {
       "sprinter-rpg": {
@@ -2798,8 +2868,9 @@ export const COG_SPELLS = [
           "notes": "",
           "isArmorPiercing": false,
           "healing": {
+            "barsFormula": "1d6",
             "barsBonus": 0,
-            "cleanseDebuff": ""
+            "cleanseDebuff": "minor-injury"
           },
           "rank": 5,
           "critMultiplier": 1,
@@ -2818,8 +2889,9 @@ export const COG_SPELLS = [
           "notes": "",
           "isArmorPiercing": false,
           "healing": {
+            "barsFormula": "2d6",
             "barsBonus": 0,
-            "cleanseDebuff": ""
+            "cleanseDebuff": "major-injury"
           },
           "rank": 10,
           "critMultiplier": 1,
@@ -2838,7 +2910,9 @@ export const COG_SPELLS = [
           "notes": "",
           "isArmorPiercing": false,
           "healing": {
+            "barsFormula": "full",
             "barsBonus": 0,
+            "restBenefit": "short",
             "cleanseDebuff": ""
           },
           "rank": 15,
@@ -3121,6 +3195,9 @@ export const COG_SPELLS = [
           }
         },
         "rank10": {
+          "area": {
+            "radiusBonus": 5
+          },
           "damageDice": "1d4",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -3141,6 +3218,9 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "area": {
+            "radiusBonus": 5
+          },
           "damageDice": "1d4",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -3279,12 +3359,14 @@ export const COG_SPELLS = [
           }
         },
         "rank10": {
+          "area": {
+            "radiusBonus": 5
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
           "debuff": "",
-          "area": {},
           "tempBars": {
             "hpPerSlot": 2
           },
@@ -3303,12 +3385,14 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "area": {
+            "radiusBonus": 10
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
           "debuff": "",
-          "area": {},
           "tempBars": {
             "hpPerSlot": 2
           },
@@ -3721,7 +3805,7 @@ export const COG_SPELLS = [
     "img": "icons/svg/heal.svg",
     "system": {
       "rank": 1,
-      "stat": "cha",
+      "stat": "int",
       "manaCost": 8,
       "range": "5 feet",
       "duration": "Instantaneous",
@@ -3755,7 +3839,7 @@ export const COG_SPELLS = [
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
-            "cleanseDebuff": ""
+            "cleanseDebuff": "minor-injury"
           },
           "rank": 5,
           "critMultiplier": 1,
@@ -3775,7 +3859,7 @@ export const COG_SPELLS = [
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
-            "cleanseDebuff": ""
+            "cleanseDebuff": "major-injury"
           },
           "rank": 10,
           "critMultiplier": 1,
@@ -3795,7 +3879,7 @@ export const COG_SPELLS = [
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
-            "cleanseDebuff": ""
+            "cleanseDebuff": "poisoned"
           },
           "rank": 15,
           "critMultiplier": 1,
@@ -3824,6 +3908,20 @@ export const COG_SPELLS = [
             "dcBonus": 0,
             "onFailDebuff": ""
           }
+        },
+        "rank15b": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": "diseased"
+          },
+          "rank": 15
         }
       },
       "identifier": "dccspl0000000024",
@@ -3920,6 +4018,9 @@ export const COG_SPELLS = [
           }
         },
         "rank10": {
+          "area": {
+            "lineLengthBonus": 100
+          },
           "damageDice": "1d10",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -3986,10 +4087,8 @@ export const COG_SPELLS = [
         "action.attack",
         "weaponClass.ranged",
         "element.electric",
-        "shape.aoe",
-        "shape.line",
         "stat.int",
-        "delivery.placed"
+        "delivery.target"
       ],
       "ignoreDR": false,
       "healing": {
@@ -4000,11 +4099,11 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "placed",
+      "delivery": "target",
       "area": {
-        "hasArea": true,
+        "hasArea": false,
         "shape": "line",
-        "lineLength": 100,
+        "lineLength": 0,
         "lineWidth": 5,
         "targetFilter": "both"
       }
@@ -4063,6 +4162,23 @@ export const COG_SPELLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "",
+          "castOptions": [
+            {
+              "id": "mana-3",
+              "manaCost": 3,
+              "damageBonus": -4
+            },
+            {
+              "id": "mana-4",
+              "manaCost": 4,
+              "damageBonus": -2
+            },
+            {
+              "id": "mana-6",
+              "manaCost": 6,
+              "rankDamageDice": 1
+            }
+          ],
           "isArmorPiercing": false,
           "healing": {
             "barsBonus": 0,
@@ -4338,7 +4454,7 @@ export const COG_SPELLS = [
         "value": 5,
         "unit": "hours"
       },
-      "checkType": "passive",
+      "checkType": "none",
       "baseDamage": {
         "dice": "",
         "stat": "",
@@ -4450,7 +4566,6 @@ export const COG_SPELLS = [
       "identifier": "dccspl0000000028",
       "tags": [
         "kind.spell",
-        "action.passive",
         "shape.aoe",
         "shape.burst",
         "action.mind_control",
@@ -4468,6 +4583,11 @@ export const COG_SPELLS = [
         "isHoT": false,
         "hotRounds": 3,
         "cleanseDebuffs": []
+      },
+      "contest": {
+        "hasContest": true,
+        "contestType": "dc",
+        "targetStat": "int"
       },
       "delivery": "placed",
       "area": {
@@ -4503,7 +4623,7 @@ export const COG_SPELLS = [
     "img": "icons/svg/heal.svg",
     "system": {
       "rank": 1,
-      "stat": "con",
+      "stat": "int",
       "manaCost": 6,
       "range": "5 feet",
       "duration": "Instantaneous",
@@ -4536,7 +4656,7 @@ export const COG_SPELLS = [
           "notes": "Add 1 to your die roll.",
           "isArmorPiercing": false,
           "healing": {
-            "barsBonus": 0,
+            "barsBonus": 1,
             "cleanseDebuff": ""
           },
           "rank": 5,
@@ -4556,8 +4676,8 @@ export const COG_SPELLS = [
           "notes": "",
           "isArmorPiercing": false,
           "healing": {
-            "barsBonus": 0,
-            "cleanseDebuff": ""
+            "barsBonus": 1,
+            "cleanseDebuff": "minor-injury"
           },
           "rank": 10,
           "critMultiplier": 1,
@@ -4576,8 +4696,8 @@ export const COG_SPELLS = [
           "notes": "",
           "isArmorPiercing": false,
           "healing": {
-            "barsBonus": 0,
-            "cleanseDebuff": ""
+            "barsBonus": 1,
+            "cleanseDebuff": "major-injury"
           },
           "rank": 15,
           "critMultiplier": 1,
@@ -4629,7 +4749,7 @@ export const COG_SPELLS = [
         "hasHealing": true,
         "barsFormula": "rank",
         "targetFilter": "allies",
-        "isHoT": true,
+        "isHoT": false,
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
@@ -4658,7 +4778,7 @@ export const COG_SPELLS = [
     "img": "icons/svg/shield.svg",
     "system": {
       "rank": 1,
-      "stat": "con",
+      "stat": "int",
       "manaCost": 5,
       "range": "Self",
       "duration": "2 minutes",
@@ -4997,7 +5117,7 @@ export const COG_SPELLS = [
         "value": 5,
         "unit": "minutes"
       },
-      "checkType": "passive",
+      "checkType": "none",
       "baseDamage": {
         "dice": "",
         "stat": "",
@@ -5109,7 +5229,6 @@ export const COG_SPELLS = [
       "identifier": "dccspl0000000032",
       "tags": [
         "kind.spell",
-        "action.passive",
         "action.mind_control",
         "stat.cha",
         "favored.bard",
@@ -5126,6 +5245,11 @@ export const COG_SPELLS = [
         "isHoT": false,
         "hotRounds": 3,
         "cleanseDebuffs": []
+      },
+      "contest": {
+        "hasContest": true,
+        "contestType": "opposed",
+        "targetStat": "int"
       },
       "delivery": "target"
     },
@@ -5818,6 +5942,10 @@ export const COG_SPELLS = [
       },
       "rankBreaks": {
         "rank5": {
+          "duration": {
+            "type": "rounds",
+            "value": 3
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -5838,6 +5966,10 @@ export const COG_SPELLS = [
           }
         },
         "rank10": {
+          "duration": {
+            "type": "rounds",
+            "value": 4
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -5945,7 +6077,7 @@ export const COG_SPELLS = [
     "img": "icons/svg/heal.svg",
     "system": {
       "rank": 1,
-      "stat": "cha",
+      "stat": "int",
       "manaCost": 10,
       "range": "10 feet",
       "duration": "1 minute",
@@ -5974,6 +6106,10 @@ export const COG_SPELLS = [
       },
       "rankBreaks": {
         "rank5": {
+          "duration": {
+            "type": "minutes",
+            "value": 5
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -5994,6 +6130,10 @@ export const COG_SPELLS = [
           }
         },
         "rank10": {
+          "duration": {
+            "type": "minutes",
+            "value": 15
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -6014,6 +6154,10 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "duration": {
+            "type": "minutes",
+            "value": 45
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -6099,7 +6243,7 @@ export const COG_SPELLS = [
     "img": "icons/svg/shield.svg",
     "system": {
       "rank": 1,
-      "stat": "con",
+      "stat": "int",
       "manaCost": 8,
       "range": "Self",
       "duration": "5 minutes",
@@ -6284,6 +6428,19 @@ export const COG_SPELLS = [
       },
       "aiFavor": 2,
       "limitations": "",
+      "damageModifiers": [
+        {
+          "mode": "multiply",
+          "multiplier": 5,
+          "minRank": 15,
+          "condition": {
+            "all": [
+              "id.spell.dccspl0000000040",
+              "situation.in_melee_reach"
+            ]
+          }
+        }
+      ],
       "quote": "",
       "description": "",
       "upgrades": {
@@ -6297,7 +6454,19 @@ export const COG_SPELLS = [
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "stunned",
+          "debuff": "",
+          "noParse": [
+            "debuff"
+          ],
+          "castOptions": [
+            {
+              "id": "stun",
+              "replacesDamage": true,
+              "debuffs": [
+                "stunned"
+              ]
+            }
+          ],
           "notes": "",
           "isArmorPiercing": false,
           "healing": {
@@ -6316,6 +6485,7 @@ export const COG_SPELLS = [
           "damageDice": "1d2",
           "baseDiceCountMod": "",
           "rankDamageDice": 1,
+          "rankDamageTiming": "roundEnd",
           "buffsResistances": "",
           "debuff": "",
           "notes": "",
@@ -6434,6 +6604,15 @@ export const COG_SPELLS = [
       },
       "aiFavor": 0,
       "limitations": "",
+      "onHit": {
+        "debuffMinRank": 10,
+        "slotLoss": {
+          "minSlotsLost": 3,
+          "debuffs": [
+            "burned"
+          ]
+        }
+      },
       "quote": "",
       "description": "",
       "upgrades": {
@@ -6443,6 +6622,9 @@ export const COG_SPELLS = [
       },
       "rankBreaks": {
         "rank5": {
+          "area": {
+            "splashBonus": 5
+          },
           "damageDice": "1d8",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -6463,11 +6645,17 @@ export const COG_SPELLS = [
           }
         },
         "rank10": {
+          "area": {
+            "splashBonus": 10
+          },
           "damageDice": "1d8",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "burned",
+          "debuff": "",
+          "noParse": [
+            "debuff"
+          ],
           "notes": "",
           "isArmorPiercing": false,
           "healing": {
@@ -6483,6 +6671,9 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "area": {
+            "splashBonus": 15
+          },
           "damageDice": "1d8",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -6536,17 +6727,19 @@ export const COG_SPELLS = [
       ],
       "ignoreDR": false,
       "healing": {
-        "hasHealing": true,
+        "hasHealing": false,
         "barsFormula": "2",
         "targetFilter": "allies",
         "isHoT": false,
-        "hotRounds": 1,
-        "cleanseDebuffs": [
-          "Darkness",
-          "Blind"
-        ]
+        "hotRounds": 3,
+        "cleanseDebuffs": []
       },
-      "delivery": "target"
+      "delivery": "target",
+      "area": {
+        "hasArea": false,
+        "shape": "burst",
+        "targetFilter": "enemies"
+      }
     },
     "flags": {
       "sprinter-rpg": {
@@ -6617,7 +6810,7 @@ export const COG_SPELLS = [
           "damageDice": "1d4",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
-          "buffsResistances": "+1 bon",
+          "buffsResistances": "",
           "debuff": "",
           "notes": "",
           "isArmorPiercing": false,
@@ -6798,7 +6991,7 @@ export const COG_SPELLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "",
-          "isArmorPiercing": false,
+          "isArmorPiercing": true,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -7224,7 +7417,7 @@ export const COG_SPELLS = [
     "img": "icons/svg/sun.svg",
     "system": {
       "rank": 1,
-      "stat": "cha",
+      "stat": "int",
       "manaCost": 9,
       "range": "10ft Cone",
       "duration": "3 rounds",
@@ -7409,7 +7602,7 @@ export const COG_SPELLS = [
       "stat": "int",
       "manaCost": 2,
       "range": "5 feet",
-      "duration": "Sec = Int Mod",
+      "duration": "",
       "cooldown": {
         "value": 0,
         "unit": ""
@@ -7528,7 +7721,6 @@ export const COG_SPELLS = [
         "action.passive",
         "stat.int",
         "delivery.target",
-        "duration.minutes",
         "school.buff"
       ],
       "ignoreDR": false,
@@ -7792,7 +7984,7 @@ export const COG_SPELLS = [
           "buffsResistances": "",
           "debuff": "",
           "notes": "",
-          "isArmorPiercing": false,
+          "isArmorPiercing": true,
           "healing": {
             "barsBonus": 0,
             "cleanseDebuff": ""
@@ -8073,7 +8265,7 @@ export const COG_SPELLS = [
       "stat": "int",
       "manaCost": 2,
       "range": "Self",
-      "duration": "Sec = Int Mod x 3",
+      "duration": "",
       "cooldown": {
         "value": 0,
         "unit": ""
@@ -8100,7 +8292,7 @@ export const COG_SPELLS = [
         },
         {
           "buff": "water-lungs",
-          "target": "target.one",
+          "target": "target.all",
           "range": 15,
           "minRank": 15,
           "maxRank": null,
@@ -8211,7 +8403,6 @@ export const COG_SPELLS = [
         "stat.int",
         "target.self",
         "delivery.self",
-        "duration.hours",
         "school.utility"
       ],
       "ignoreDR": false,
@@ -8319,7 +8510,7 @@ export const COG_SPELLS = [
             "value": 10
           },
           "area": {
-            "radiusBonus": 10
+            "radiusBonus": 5
           },
           "damageDice": "",
           "baseDiceCountMod": "",
@@ -8346,7 +8537,7 @@ export const COG_SPELLS = [
             "value": 15
           },
           "area": {
-            "radiusBonus": 15
+            "radiusBonus": 5
           },
           "damageDice": "",
           "baseDiceCountMod": "",
@@ -8398,6 +8589,7 @@ export const COG_SPELLS = [
         "delivery.placed",
         "condition.held",
         "rule.hazard",
+        "rule.area-each",
         "school.entangle"
       ],
       "ignoreDR": false,
@@ -8414,7 +8606,7 @@ export const COG_SPELLS = [
         "hasArea": true,
         "shape": "cone",
         "radius": 20,
-        "targetFilter": "enemies"
+        "targetFilter": "both"
       }
     },
     "flags": {
@@ -8481,6 +8673,9 @@ export const COG_SPELLS = [
           }
         },
         "rank10": {
+          "area": {
+            "splashBonus": 5
+          },
           "damageDice": "1d8",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -8501,6 +8696,9 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "area": {
+            "splashBonus": 5
+          },
           "damageDice": "1d8",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -8542,6 +8740,11 @@ export const COG_SPELLS = [
         }
       },
       "identifier": "dccspl0000000053",
+      "onHit": {
+        "debuffs": [
+          "burned"
+        ]
+      },
       "tags": [
         "kind.spell",
         "action.attack",
@@ -8559,7 +8762,12 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "target"
+      "delivery": "target",
+      "area": {
+        "hasArea": false,
+        "shape": "burst",
+        "targetFilter": "enemies"
+      }
     },
     "flags": {
       "sprinter-rpg": {
@@ -8744,161 +8952,6 @@ export const COG_SPELLS = [
           "emptied": [
             "system.quote",
             "system.description"
-          ]
-        }
-      }
-    }
-  },
-  {
-    "_id": "dccspl0000000055",
-    "name": "Earthquake",
-    "type": "spell",
-    "img": "icons/magic/earth/strike-fist-stone-gray.webp",
-    "system": {
-      "rank": 1,
-      "stat": "str",
-      "manaCost": 15,
-      "range": "30ft",
-      "duration": "Instantaneous",
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "checkType": "attack",
-      "baseDamage": {
-        "dice": "2d10",
-        "stat": "none",
-        "damageType": "Bludgeoning"
-      },
-      "aiFavor": 1,
-      "limitations": "Must be cast while standing on solid floor or ground.",
-      "quote": "",
-      "description": "You slam the floor with immense kinetic fury, rupturing stone and steel. All creatures within a 20ft radius take 2d10 Bludgeoning damage and must succeed on an opposed Physical check or be knocked prone.",
-      "upgrades": {
-        "rank5": "+1d10 base damage (3d10). Fissures make the affected area rough terrain.",
-        "rank10": "+1d10 base damage (4d10). Enemies who fail their check gain the Staggered Debuff.",
-        "rank15": "+1d10 base damage (5d10). Radius expands to 30ft, ignoring 2 points of enemy DR."
-      },
-      "rankBreaks": {
-        "rank5": {
-          "damageDice": "1d10",
-          "baseDiceCountMod": "",
-          "rankDamageDice": 0,
-          "buffsResistances": "",
-          "debuff": "",
-          "notes": "+1d10 base damage (3d10). Fissures make the affected area rough terrain.",
-          "isArmorPiercing": false,
-          "healing": {
-            "barsBonus": 0,
-            "cleanseDebuff": ""
-          },
-          "rank": 5,
-          "critMultiplier": 1,
-          "damageType": "",
-          "contest": {
-            "dcBonus": 0,
-            "onFailDebuff": ""
-          }
-        },
-        "rank10": {
-          "damageDice": "1d10",
-          "baseDiceCountMod": "",
-          "rankDamageDice": 0,
-          "buffsResistances": "",
-          "debuff": "staggered",
-          "notes": "+1d10 base damage (4d10). Enemies who fail their check gain the Staggered Debuff.",
-          "isArmorPiercing": false,
-          "healing": {
-            "barsBonus": 0,
-            "cleanseDebuff": ""
-          },
-          "rank": 10,
-          "critMultiplier": 1,
-          "damageType": "",
-          "contest": {
-            "dcBonus": 0,
-            "onFailDebuff": ""
-          }
-        },
-        "rank15": {
-          "area": {
-            "radiusBonus": 10
-          },
-          "damageDice": "1d10",
-          "baseDiceCountMod": "",
-          "rankDamageDice": 0,
-          "buffsResistances": "",
-          "debuff": "",
-          "notes": "+1d10 base damage (5d10). Radius expands to 30ft, ignoring 2 points of enemy DR.",
-          "isArmorPiercing": true,
-          "healing": {
-            "barsBonus": 0,
-            "cleanseDebuff": ""
-          },
-          "rank": 15,
-          "critMultiplier": 1,
-          "damageType": "",
-          "contest": {
-            "dcBonus": 0,
-            "onFailDebuff": ""
-          }
-        },
-        "rank20": {
-          "damageDice": "",
-          "baseDiceCountMod": "",
-          "rankDamageDice": 0,
-          "buffsResistances": "",
-          "debuff": "",
-          "notes": "",
-          "isArmorPiercing": false,
-          "healing": {
-            "barsBonus": 0,
-            "cleanseDebuff": ""
-          },
-          "rank": 20,
-          "critMultiplier": 1,
-          "damageType": "",
-          "contest": {
-            "dcBonus": 0,
-            "onFailDebuff": ""
-          }
-        }
-      },
-      "identifier": "earthquake",
-      "tags": [
-        "kind.spell",
-        "action.attack",
-        "element.bludgeoning",
-        "delivery.placed",
-        "stat.str",
-        "rule.hazard"
-      ],
-      "ignoreDR": false,
-      "healing": {
-        "hasHealing": false,
-        "barsFormula": "",
-        "targetFilter": "enemies",
-        "isHoT": false,
-        "hotRounds": 0,
-        "cleanseDebuffs": []
-      },
-      "delivery": "placed",
-      "area": {
-        "hasArea": true,
-        "shape": "blast",
-        "radius": 20,
-        "targetFilter": "enemies"
-      },
-      "durationConfig": {
-        "type": "instant",
-        "value": 0
-      }
-    },
-    "flags": {
-      "sprinter-rpg": {
-        "sourcery": {
-          "emptied": [
-            "system.quote"
           ]
         }
       }

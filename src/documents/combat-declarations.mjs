@@ -11,11 +11,13 @@
  * message and each Evade from its copy of the Evade message. 3.19 drives these from its five-step round.
  */
 import { registerRelayAction, requestRelay, isNoGmReason } from '../utils/gm-relay.mjs';
+import { runKeyed } from '../utils/keyed-queue.mjs';
 import { resolveActorByUuid } from '../utils/actor-uuid.mjs';
+import { findInterceptionFor } from '../utils/combat/interrupts.mjs';
 import { readEvadeRecord, findEvadeFor, appliedBeforeEvade } from '../utils/attack/evade-link.mjs';
 import { isMobSide } from '../utils/combat/combat-sides.mjs';
 import { confirmRuleBreak, isRuleBreak } from '../utils/rule-break.mjs';
-import { messageAuthorId, parseMessageContent, applyCardEffect, isGmAuthored } from '../chat/chat-relay.mjs';
+import { messageAuthorId, parseMessageContent, applyCardEffect, isAuthoredByGmOrOwnerOf } from '../chat/chat-relay.mjs';
 import { getDamageApplications } from '../chat/damage-applications.mjs';
 import { hasEvadeAction } from './combat/action-ledger.mjs';
 import { isTrustedEvade } from './actor/evade-aftermath.mjs';
@@ -23,7 +25,7 @@ import { combatantOfActor } from './combat/combatants.mjs';
 import {
   declaredAttacksOf, declaredAttackPath, DECLARATION_STATUS, TARGET_VIA, SKIP_REASONS,
   declarationFromMessage, listDeclarations, sanitizeDeclaration, findDeclarationTarget, evadeSummaryOf,
-  isDeclarationId, mobAttackText
+  isDeclarationId, mobAttackText, declaredRunKey
 } from '../utils/combat/declared-attacks.mjs';
 import { attackCardOf, attackerUuidOf, targetResultsOf } from '../utils/combat/card-flags.mjs';
 
@@ -67,8 +69,7 @@ function verifyMobAttackMessage(message) {
   const attacker = resolveActorByUuid(attackerUuidOf(message));
   if (!attacker) return { ok: false, reason: 'no-attacker' };
   if (!isMobSide({ actor: attacker, token: attacker.token })) return { ok: false, reason: 'not-mob' };
-  const author = globalThis.game?.users?.get?.(messageAuthorId(message));
-  if (!isGmAuthored(message) && !attacker.testUserPermission?.(author, 'OWNER')) return { ok: false, reason: 'bad-author' };
+  if (!isAuthoredByGmOrOwnerOf(message, attacker)) return { ok: false, reason: 'bad-author' };
   return { ok: true, attacker, message };
 }
 
@@ -117,6 +118,22 @@ async function writeInterception(combat, { declarationId, fromUuid, fromActorId,
   return { declarationId, targetKey: target.key, mode, toUuid: interrupter.uuid };
 }
 
+/**
+ * The interrupt card that justifies moving declaration `payload.declarationId` onto `payload.toUuid`: a Taunt or Catcher card
+ * for that attack and interrupter, written by a GM or an owner of the interrupter (the `evade` op's rule).
+ * @returns {{ message: object, record: object }|null}
+ */
+function trustedInterruptCard(payload) {
+  const interrupterUuid = typeof payload?.toUuid === 'string' ? payload.toUuid : '';
+  const record = findInterceptionFor(globalThis.game?.messages, {
+    attackMessageId: payload?.declarationId,
+    interrupterUuid,
+    isTrusted: (message) => isAuthoredByGmOrOwnerOf(message, resolveActorByUuid(interrupterUuid))
+  });
+  const message = record ? messageById(record.messageId) : null;
+  return message ? { message, record } : null;
+}
+
 /** Each relayed op: `authorize(payload, user)` on the GM, then `apply(payload, user)`. */
 const DECLARATION_OPS = {
   declare: {
@@ -141,8 +158,12 @@ const DECLARATION_OPS = {
     })
   },
   intercept: {
-    authorize: (payload, user) => owns(user, resolveActorByUuid(payload?.toUuid)),
-    apply: (combat, payload) => writeInterception(combat, payload)
+    // The interrupt card the interrupter's own client posted is the proof: its mode and Rule Break are read from it, not from the request.
+    authorize: (payload, user) => owns(user, resolveActorByUuid(payload?.toUuid)) && Boolean(trustedInterruptCard(payload)),
+    apply: (combat, payload) => {
+      const card = trustedInterruptCard(payload);
+      return card ? writeInterception(combat, { ...payload, mode: card.record.mode, ruleBreak: isRuleBreak(card.message) }) : null;
+    }
   }
 };
 
@@ -190,7 +211,7 @@ async function resolveOne(combat, decl, { ruleBreak }) {
   const cardRows = targetResultsOf(attackMessage) ?? [];
   const attackTargets = new Set(cardRows.map(tr => tr?.actorUuid));
   // An NPC target the card's comparison marked a miss (core p. 83) takes nothing; read from the stored card, never the declaration.
-  const missedByCard = new Set(cardRows.filter(tr => tr?.npcVsNpc && tr.isHit === false).map(tr => tr.actorUuid));
+  const missedByCard = new Set(cardRows.filter(tr => (tr?.npcVsNpc || tr?.areaJudged) && tr.isHit === false).map(tr => tr.actorUuid));
   const rollButton = attackMessage?.content
     ? actionButton(parseMessageContent(attackMessage.content), ['crawlerRollItemDamage', 'crawlerRollSpellDamage'])
     : null;
@@ -255,6 +276,43 @@ async function resolveOne(combat, decl, { ruleBreak }) {
     ...(ruleBreak ? { [`${declaredAttackPath(decl.messageId)}.ruleBreak`]: true } : {})
   });
   return combat.getDeclaredAttack(decl.messageId);
+}
+
+/**
+ * Step 3, once: the loop runs on the combat's declared-attack
+ * queue and re-reads each declaration inside it, so a second overlapping call finds it resolved and does nothing.
+ */
+async function resolveDeclaredAttacksOnce(combat, { ids = null, round, ruleBreak = false } = {}) {
+  if (globalThis.game?.user && !globalThis.game.user.isGM) {
+    globalThis.ui?.notifications?.warn?.(mobAttackText('COG.MobAttack.GmOnly'));
+    return { resolved: [], ruleBreak: false, refused: 'gm-only' };
+  }
+  const wanted = Array.isArray(ids) ? ids.filter(isDeclarationId) : null;
+  const open = combat.getDeclaredAttacks({ round: wanted ? null : round, status: DECLARATION_STATUS.DECLARED })
+    .filter(d => !wanted || wanted.includes(d.messageId));
+  if (!open.length) return { resolved: [], ruleBreak: false };
+
+  let broke = ruleBreak === true;
+  if (!broke && typeof combat._interruptWindowOpen === 'function' && combat._interruptWindowOpen()) {
+    const verdict = await confirmRuleBreak({
+      title: mobAttackText('COG.MobAttack.RuleBreakTitle'),
+      message: mobAttackText('COG.MobAttack.ResolvePending', { step: combat.currentStep })
+    });
+    if (!verdict.confirmed) return { resolved: [], ruleBreak: false, refused: verdict.refusal };
+    broke = true;
+  }
+
+  const resolved = await runKeyed(declaredRunKey(combat), async () => {
+    const done = [];
+    for (const listed of open) {
+      const decl = combat.getDeclaredAttack(listed.messageId);
+      if (decl?.status !== DECLARATION_STATUS.DECLARED) continue;
+      done.push(await resolveOne(combat, decl, { ruleBreak: broke }));
+    }
+    return done;
+  });
+  if (resolved.length) globalThis.ui?.notifications?.info?.(mobAttackText('COG.MobAttack.ResolvedCount', { count: resolved.length }));
+  return { resolved, ruleBreak: broke };
 }
 
 /**
@@ -328,30 +386,8 @@ export const combatDeclarationsMixin = {
    *   declaration of `round` (default: the current round)
    * @returns {Promise<{ resolved: object[], ruleBreak: boolean, refused?: string }>}
    */
-  async resolveDeclaredAttacks({ ids = null, round, ruleBreak = false } = {}) {
-    if (globalThis.game?.user && !globalThis.game.user.isGM) {
-      globalThis.ui?.notifications?.warn?.(mobAttackText('COG.MobAttack.GmOnly'));
-      return { resolved: [], ruleBreak: false, refused: 'gm-only' };
-    }
-    const wanted = Array.isArray(ids) ? ids.filter(isDeclarationId) : null;
-    const open = this.getDeclaredAttacks({ round: wanted ? null : round, status: DECLARATION_STATUS.DECLARED })
-      .filter(d => !wanted || wanted.includes(d.messageId));
-    if (!open.length) return { resolved: [], ruleBreak: false };
-
-    let broke = ruleBreak === true;
-    if (!broke && typeof this._interruptWindowOpen === 'function' && this._interruptWindowOpen()) {
-      const verdict = await confirmRuleBreak({
-        title: mobAttackText('COG.MobAttack.RuleBreakTitle'),
-        message: mobAttackText('COG.MobAttack.ResolvePending', { step: this.currentStep })
-      });
-      if (!verdict.confirmed) return { resolved: [], ruleBreak: false, refused: verdict.refusal };
-      broke = true;
-    }
-
-    const resolved = [];
-    for (const decl of open) resolved.push(await resolveOne(this, decl, { ruleBreak: broke }));
-    globalThis.ui?.notifications?.info?.(mobAttackText('COG.MobAttack.ResolvedCount', { count: resolved.length }));
-    return { resolved, ruleBreak: broke };
+  async resolveDeclaredAttacks(opts = {}) {
+    return resolveDeclaredAttacksOnce(this, opts);
   }
 };
 

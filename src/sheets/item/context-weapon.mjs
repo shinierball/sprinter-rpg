@@ -12,6 +12,7 @@ import { summarizeRow } from '../../utils/item-describer/modifier-summary.mjs';
 import { kindOf } from '../../utils/row-kinds.mjs';
 import { tagCatalog } from '../../utils/tag/tag-list.mjs';
 import { statOptions } from '../../utils/ui/field-options.mjs';
+import { buildRankBreakCards } from './context-rank-breaks.mjs';
 
 /** Tag namespaces the weapon type chips cover (the weapon family, then the weapon group). */
 const WEAPON_TYPE_NAMESPACE = 'weapon';
@@ -111,6 +112,7 @@ export function buildWeaponContext(context, item, { resolver = worldSkillResolve
   // The Rank ladder is the Skill's: a mob that does not own a listed Skill has no ladder to show
   Object.assign(context, weaponReadoutContext(sys, resolver, holder ? found ?? undefined : undefined));
   context.readoutHidden = Boolean(mobLacks);
+  buildRankBreakCards(context, item);
   context.weapon = {
     title: localize(isAttack ? 'COG.Attack.Sheet.Title' : 'COG.GearSheet.Weapon.Title'),
     typeOptional: isAttack,

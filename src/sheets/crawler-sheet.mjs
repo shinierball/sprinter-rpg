@@ -5,6 +5,7 @@
  * context builders live in `./crawler/context-*.mjs`, action tables in `./crawler/actions-*.mjs`,
  * drop handling in `./crawler/drop.mjs`.
  */
+import { prepareKeptBuffs } from './crawler/context-kept-buffs.mjs';
 import { zeroHealthBadge } from '../documents/actor/zero-health-state.mjs';
 import { COGActorSheetV2 } from './base/actor-sheet-v2.mjs';
 import { COGSkillManager } from '../apps/skill-manager.mjs';
@@ -14,27 +15,30 @@ import { COGBuffDebuffManager } from '../apps/buff-manager.mjs';
 import { COGAchievementManagerApp } from '../apps/achievement-manager.mjs';
 import { COGGrindApp } from '../apps/grind-app.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
+import { setPath } from '../utils/set-path.mjs';
 import { ensureCompendiumId } from '../utils/compendium/link-flags.mjs';
 import { prepareItemLists, prepareItemSummaries, prepareGrantedSummaries } from './crawler/context-items.mjs';
-import { prepareCoreContext } from './crawler/context-core.mjs';
+import { prepareCoreContext, MOB_AUTO_FIELDS } from './crawler/context-core.mjs';
 import { prepareSkillsAndSpells } from './crawler/context-skills.mjs';
 import { prepareInventory } from './crawler/context-inventory.mjs';
 import { prepareSheetTables } from './crawler/context-tables.mjs';
 import { prepareCombat } from './crawler/context-combat.mjs';
 import { prepareHotlist, prepareExternalBuffs } from './crawler/context-slots.mjs';
-import { preparePageZero, pageZeroOffered, PAGE_ZERO_PART_ID, PAGE_ZERO_TAB, PAGE_ZERO_TEMPLATE } from './crawler/context-page-zero.mjs';
-import { configurePageZeroOpening, onPageZeroPosition, onPageZeroTabChange, pageZeroInitialTab, syncPageZeroWindowClass } from './crawler/page-zero-window.mjs';
+import { PageZeroHostMixin } from './page-zero/page-zero-host.mjs';
+import { preparePageZero, PAGE_ZERO_PART_ID } from './page-zero/context.mjs';
+import { reactionsBlock } from './page-zero/gm-blocks.mjs';
 import { prepareAchievements } from './crawler/context-achievements.mjs';
 import { prepareStory } from './crawler/context-story.mjs';
 import { coreActions, GM_ONLY_LIMB_FIELDS } from './crawler/actions-core.mjs';
 import { combatActions } from './crawler/actions-combat.mjs';
-import { pageZeroActions } from './crawler/actions-page-zero.mjs';
+import { pageZeroActions } from './page-zero/actions.mjs';
 import { itemActions } from './crawler/actions-items.mjs';
 import { tableActions, bindColumnMenuDismiss, unbindColumnMenuDismiss } from './crawler/actions-tables.mjs';
 import { lootBoxActions, lootBoxDragData, dropLootBoxEntry, dropBoxTemplate, isLootBoxDragData } from './crawler/actions-loot-boxes.mjs';
 import { transformationActions } from './crawler/actions-transformation.mjs';
 import { slotActions } from './crawler/actions-slots.mjs';
 import { grindActions } from './crawler/actions-grind.mjs';
+import { merchantActions } from './crawler/actions-merchant.mjs';
 import { storyActions } from './crawler/actions-story.mjs';
 import { tagActions, addActorTag } from './crawler/actions-tags.mjs';
 import { DEITY_ACTIONS } from './crawler/actions-deity.mjs';
@@ -91,7 +95,7 @@ const REST_DESCRIPTIONS = {
   'fullDay': 'Complete 30-hour biological rest. Fully restores Health and Mana, clears fatigue, and recovers from all Injuries.'
 };
 
-export class COGCrawlerSheet extends COGActorSheetV2 {
+export class COGCrawlerSheet extends PageZeroHostMixin(COGActorSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ['actor', 'crawler'],
     position: { width: 860, height: 900 },
@@ -108,6 +112,7 @@ export class COGCrawlerSheet extends COGActorSheetV2 {
       ...transformationActions,
       ...slotActions,
       ...grindActions,
+      ...merchantActions,
       ...storyActions,
       ...achievementActions,
       ...tagActions,
@@ -152,7 +157,7 @@ export class COGCrawlerSheet extends COGActorSheetV2 {
     },
     page4: {
       template: `${PARTS_PATH}/page4-inventory.hbs`,
-      templates: [`${PARTS_PATH}/tables/inventory-table.hbs`, `${PARTS_PATH}/tables/column-menu.hbs`, `${PARTS_PATH}/tables/definition-row.hbs`, `${SYSTEM_PATH}/templates/shared/item-definition.hbs`],
+      templates: [`${PARTS_PATH}/merchant-panel.hbs`, `${PARTS_PATH}/tables/inventory-table.hbs`, `${PARTS_PATH}/tables/inventory-row.hbs`, `${PARTS_PATH}/tables/item-history-table.hbs`, `${PARTS_PATH}/tables/column-menu.hbs`, `${PARTS_PATH}/tables/definition-row.hbs`, `${SYSTEM_PATH}/templates/shared/item-definition.hbs`],
       scrollable: ['']
     },
     page3: {
@@ -172,6 +177,8 @@ export class COGCrawlerSheet extends COGActorSheetV2 {
   _columnMenu = null;
   /** The ids of the rows whose definition is open; kept only while the sheet lives. */
   _openDefinitions = new Set();
+  /** The ids of the containers shown open in the inventory (12.36); kept only while the sheet lives. */
+  _openContainers = new Set();
 
   /* -------------------------------------------- */
   /*  Context                                     */
@@ -192,7 +199,7 @@ export class COGCrawlerSheet extends COGActorSheetV2 {
     this._grantedSkills = grantedSkills;
     this._grantedSpells = grantedSpells;
     await prepareGrantedSummaries([...grantedSkills.values(), ...grantedSpells.values()], actor);
-    prepareInventory(context, actor, this._inventorySort);
+    prepareInventory(context, actor, this._inventorySort, this._inventoryTab, this._openContainers);
     await prepareSheetTables(context, this);
     prepareCombat(context, actor, { showStowedAttacks: this._showStowedAttacks, showImprovisedAttacks: this._showImprovisedAttacks });
     prepareHotlist(context, actor);
@@ -200,47 +207,14 @@ export class COGCrawlerSheet extends COGActorSheetV2 {
     await prepareExternalBuffs(context, actor);
     prepareAchievements(context, actor, this._achievementFilter);
     prepareStory(context, actor);
+    context.reactionsReadout = reactionsBlock(actor)?.reactions ?? null;
+    prepareKeptBuffs(context, actor);
     return context;
   }
 
   /* -------------------------------------------- */
   /*  Page 0                                      */
   /* -------------------------------------------- */
-
-  /** The static TABS stay as they were; page 0 is put first only where it is offered (a crawler). @override */
-  _getTabsConfig(group) {
-    const config = super._getTabsConfig(group);
-    if (!config || group !== 'primary' || !pageZeroOffered(this.actor)) return config;
-    return { ...config, initial: pageZeroInitialTab(this, config.initial), tabs: [PAGE_ZERO_TAB, ...config.tabs] };
-  }
-
-  /** A sheet opening on page 0 opens at the page 0 size. @override */
-  _configureRenderOptions(options) {
-    super._configureRenderOptions(options);
-    configurePageZeroOpening(this, options);
-  }
-
-  /** The window class and size follow the tab. @override */
-  changeTab(tab, group, options) {
-    const before = this.tabGroups[group];
-    const result = super.changeTab(tab, group, options);
-    if (group === 'primary') onPageZeroTabChange(this, before);
-    return result;
-  }
-
-  /** A resize on page 0 is remembered. @override */
-  _onPosition(position) {
-    super._onPosition?.(position);
-    onPageZeroPosition(this, position);
-  }
-
-  /** The static PARTS stay as they were; the page 0 part follows the tab strip where it is offered. @override */
-  _configureRenderParts(options) {
-    const parts = super._configureRenderParts?.(options) ?? { ...this.constructor.PARTS };
-    if (!pageZeroOffered(this.actor)) return parts;
-    const { tabs, ...rest } = parts;
-    return { tabs, [PAGE_ZERO_PART_ID]: { template: PAGE_ZERO_TEMPLATE, templates: [], scrollable: [''] }, ...rest };
-  }
 
   /* -------------------------------------------- */
   /*  Rendering                                   */
@@ -249,7 +223,6 @@ export class COGCrawlerSheet extends COGActorSheetV2 {
   /** @override */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    syncPageZeroWindowClass(this);
     bindColumnMenuDismiss(this);
     this.element.querySelector?.('.cog-actor-tags-section [data-tag-entry] input')?.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return;
@@ -295,6 +268,7 @@ export class COGCrawlerSheet extends COGActorSheetV2 {
     if (limbs && !game.user?.isGM) {
       for (const path of GM_ONLY_LIMB_FIELDS) delete limbs[path.split('.').pop()];
     }
+    if (this.actor.type === 'mob') this.#blankMobAutoValues(data);
     if ('bossTier' in data) {
       const tier = data.bossTier;
       delete data.bossTier;
@@ -304,6 +278,20 @@ export class COGCrawlerSheet extends COGActorSheetV2 {
       }
     }
     return data;
+  }
+
+  /**
+   * A mob's four automatic inputs are blank until a value is typed: a blank one (or a non-number) is submitted as its
+   * automatic value (null, or 0 for HP per Bar), never as a number.
+   */
+  #blankMobAutoValues(data) {
+    for (const { path, auto } of Object.values(MOB_AUTO_FIELDS)) {
+      const keys = path.split('.');
+      const value = keys.reduce((node, key) => node?.[key], data);
+      if (value === undefined) continue;
+      const typed = value !== null && value !== '' && Number.isFinite(Number(value));
+      if (!typed) setPath(data, path, auto);
+    }
   }
 
   /* -------------------------------------------- */

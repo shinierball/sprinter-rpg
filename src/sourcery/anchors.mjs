@@ -42,6 +42,11 @@
  *               With `stat` (and `after: n`) the selector picks a paragraph of the stat block instead and keeps only the text
  *               after its nth colon (with `last: k` and `skip: j`, the k words before that colon, leaving out the j nearest it: a name): a debuff the book defines in a mob's attack (`... gains the X Debuff: text`). The entry
  *               slices its anchor as that mob (`as`)
+ *               With `tail` (only into `name`, with `last: k` and `skip: j`) the selector keeps the k words that end j words before the
+ *               END of the picked line: a name the book prints inside a sentence, in front of a fixed-length ending (an achievement
+ *               a Class prerequisite names), anchored at that Class's heading
+ *               With `head` (only into `name`, with `last: k` and `skip: j`) the selector keeps the k words that start j words after the
+ *               START of the picked line: a list bullet that opens with its name and runs on in a long parenthesis
  *   as          the kind whose grammar slices this entry's anchor, when it is not the document's own (a debuff anchored at a
  *               mob's heading)
  *   items       embedded items of an actor (a mob's attacks and spells): [{ id, hash, words? } | { id, none: true }]. `id` is the
@@ -164,6 +169,19 @@ export function readPicks(raw) {
     // nearest it (the label word `Debuff`): the name the book prints in front of the colon. Only `last` may feed `name`.
     // `after` (with `last`/`skip`) on a plain line does the same with one of the block's own lines (a debuff the book
     // defines inside a rules paragraph: `... you gain the X Debuff: text`).
+    // `tail` (only into `name`, with `last`, optionally `skip`): the same, counted from the END of a plain line instead of from
+    // a colon: the `last` words that end `skip` words before the line's end (a name the book prints inside a sentence, in front
+    // of a fixed-length ending: a prerequisite naming an achievement).
+    if (p.tail === true || p.head === true) {
+      const last = readInt(p.last, 8);
+      const skip = p.skip === undefined ? 0 : readInt(p.skip, 8);
+      if (into !== 'name' || !last || skip === null || (p.tail === true && p.head === true) || p.stat === true || p.after !== undefined || p.label === true || p.other === true || p.lead === true) { bad++; continue; }
+      if (p.tail === true) pick.tail = true; else pick.head = true;
+      pick.last = last;
+      if (skip) pick.skip = skip;
+      picks.push(pick);
+      continue;
+    }
     const plainAfter = p.stat !== true && p.after !== undefined;
     if (plainAfter && (p.label === true || p.other === true || p.lead === true)) { bad++; continue; }
     if (p.stat === true || plainAfter) {

@@ -20,7 +20,7 @@ import { matchesTagQuery } from '../tag/tag-query.mjs';
 import { worshipBonds } from '../deity/worship-state.mjs';
 import { patronBonds } from '../patron/patronage-state.mjs';
 import { confirmRuleBreak } from '../rule-break.mjs';
-import { isRankedItem } from '../document-types.mjs';
+import { isRankedItem, isWeaponCapable } from '../document-types.mjs';
 import { overlayOf, raceInForce } from './overlay-state.mjs';
 
 const ARRAY = 'requirements';
@@ -80,6 +80,10 @@ export function requirementSubject(subject) {
     stat: (key) => resolveBaseScore(subject?.system?.abilities?.[key]),
     skills: once(() => items.filter(isRankedItem).map((i) => ({
       identifier: itemIdentifier(i), rank: Number(i.system?.rank) || 0, tags: getItemAllTags(i)
+    }))),
+    // What the subject can act with: a Skill or Spell once it has a Rank, an attack item, gear
+    actions: once(() => items.filter((i) => (isRankedItem(i) ? (Number(i.system?.rank) || 0) >= 1 : isWeaponCapable(i))).map((i) => ({
+      identifier: itemIdentifier(i), type: i.type, tags: getItemAllTags(i)
     }))),
     popularity: () => Number(subject?.system?.details?.popularity) || 0,
     floor: () => parseFloorNumber(subject?.system?.details?.floor),

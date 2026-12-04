@@ -16,7 +16,7 @@ import {
   buildAttackOptions, resolveAttackChoices, ruleBreakReasons, confirmChoiceRuleBreaks, commitPick, settleChoiceToggles, readChoiceOptions, choicesFromMessage, attackChoicesFlagOf, choicesFlag, emptyChoices, choicesToDamageOptions
 } from '../../utils/attack/attack-options.mjs';
 import { attackOptionsLineHtml } from '../../utils/attack/attack-options-line.mjs';
-import { collectDamageModifiers, multiplierFor } from '../../utils/roll/damage-modifiers.mjs';
+import { collectDamageModifiers, multiplierFor, applyRankBreakDamageMultiplier } from '../../utils/roll/damage-modifiers.mjs';
 import { damageCardDataAttrs, ignoreEvadeButtonHtml, spellBaseDataAttr } from '../../utils/damage/damage-parts.mjs';
 import { critDiceParts, cardShownParts, critDiceTotal, critDiceNoteHtml, critSubButtonHtml } from '../../utils/damage/crit-dice.mjs';
 import { resolveRollParts, targetRowsDataAttr, perTargetBoxHtml } from '../../utils/damage/per-target-damage.mjs';
@@ -31,6 +31,10 @@ import { getSpellDamageData, spellRank1BaseFormula } from './actor-spells.mjs';
 import { withFlags } from '../../utils/flags.mjs';
 import { jsonAttr } from '../../utils/escape-attr.mjs';
 import { castRankOf } from '../../utils/skill/rank-source.mjs';
+import { castOptionOf } from '../../utils/skill/cast-options.mjs';
+import { castOptionLabel, castOptionText } from '../../utils/skill/cast-option-label.mjs';
+import { conditionLabel } from './condition-data.mjs';
+import { CRIT_UPGRADE_RANK_HIGH, CRIT_UPGRADE_RANK_LOW } from '../../utils/skill/rank-limits.mjs';
 
 /** A formula that is only dice (`2d6`): the spell fallback part counts as base dice then. */
 const PLAIN_DICE = /^\d+d\d+$/i;
@@ -49,6 +53,10 @@ function spellHitAppliedConditions(message) {
  */
 export async function rollSpellDamage(actor, spellItem, options = {}) {
   const sys = spellItem.system || {};
+  // The cast option this roll answers and the round-end split of a Rank die (12.19): resolved once
+  const castOption = castOptionOf(spellItem, options)?.option ?? null;
+  options = { ...options, resolvedCastOption: castOption, splitRoundEnd: true };
+  const replacesDamage = castOption?.replacesDamage === true;
   const rank = castRankOf(spellItem, options);
   const dmgData = getSpellDamageData(actor, spellItem, options);
   // One damage context per roll (see rollAttackDamage): inherited from the attack/cast card, or built from the live
@@ -88,11 +96,13 @@ export async function rollSpellDamage(actor, spellItem, options = {}) {
   const extraTechs = [...(Array.isArray(options.techniques) ? options.techniques : []), ...damageOptions.techniques]
     .filter(t => isTechniqueApplicable(actor, t, spellItem));
   if (choices.effects.length > 0) rollContext = extendContext(rollContext, { tags: [ENGINE_SITUATIONS.damageEffect] });
-  const parts = actor.getSpellDamageParts(spellItem, {
+  // An option that replaces the damage rolls no part at all (its debuffs land instead, and nothing waits for the round's end)
+  const parts = replacesDamage ? [] : actor.getSpellDamageParts(spellItem, {
     ...options, damageEffect: damageOptions.damageEffect, techniques: extraTechs, rollContext, withTargetRows: true
   });
   const primaryType = dmgData.damageType || parts[0]?.type || 'Magical';
   const dmod = collectDamageModifiers(actor, rollContext, { primaryType, split: true });
+  applyRankBreakDamageMultiplier(dmod, spellItem, rank);
   // A Called Play assist stored on the check card this damage answers adds flat damage of the main type (E7.9).
   const assistParts = sourceDamageBonusParts(options.sourceMessageId, parts[0]?.type || primaryType);
   if (parts.length > 0) parts.push(...assistParts);
@@ -104,9 +114,9 @@ export async function rollSpellDamage(actor, spellItem, options = {}) {
     critMultiplier = resolvedBreaks.critMultiplier;
   }
   if (critMultiplier === DEFAULT_CRIT_MULTIPLIER) {
-    if (configuredCritMultiplier(sys.critMultiplierR15) && rank >= 15) {
+    if (configuredCritMultiplier(sys.critMultiplierR15) && rank >= CRIT_UPGRADE_RANK_HIGH) {
       critMultiplier = configuredCritMultiplier(sys.critMultiplierR15);
-    } else if (configuredCritMultiplier(sys.critMultiplierR5) && rank >= 5) {
+    } else if (configuredCritMultiplier(sys.critMultiplierR5) && rank >= CRIT_UPGRADE_RANK_LOW) {
       critMultiplier = configuredCritMultiplier(sys.critMultiplierR5);
     }
   }
@@ -154,7 +164,7 @@ export async function rollSpellDamage(actor, spellItem, options = {}) {
     // The card shows the roll subject's amounts; the other targets' rows are worked out per target.
     allParts = resolveRollParts(allParts, dmod.targetRows, rollContext.tags);
     for (const p of cardShownParts(allParts, rollContext.isCrit)) typedDamage[p.type] = (typedDamage[p.type] || 0) + p.finalDamage;
-  } else if (dmgData.hasDamage || !hasOnHitDebuff(sys)) {
+  } else if (!replacesDamage && (dmgData.hasDamage || !hasOnHitDebuff(sys))) {
     // Fallback if no parts returned (a rider-only spell has none: its card carries zero damage and the riders)
     const fallbackFormula = dmgData.hasDamage && dmgData.formula ? dmgData.formula : (normalizeBaseDamage(sys.baseDamage).dice || '1d6');
     const r = await new Roll(fallbackFormula).evaluate();
@@ -220,6 +230,13 @@ export async function rollSpellDamage(actor, spellItem, options = {}) {
     `;
   }).join('');
 
+  // The round-end Rank dice (12.19): rolled with the hit, kept out of the total, stamped on each target when applied
+  const roundEndParts = allParts.filter(p => p.roundEnd);
+  const roundEndHtml = roundEndParts.map(p => `<div class="cog-round-end-part cog-text-muted" style="font-size: 11px; margin-top: 4px;"><i class="fa-solid fa-hourglass-end"></i> ${escapeAttr(castOptionText('COG.CastOption.RoundEnd', { n: p.finalDamage, type: p.type }))} <span class="cog-source-tag">(${escapeAttr(p.formula)})</span></div>`).join('');
+  const insteadHtml = replacesDamage
+    ? `<div class="cog-damage-instead" style="margin: 6px 0; font-weight: bold;">${escapeAttr(castOptionText('COG.CastOption.Instead', { list: castOptionLabel(castOption, conditionLabel) }))}</div>`
+    : '';
+
   const damageTypeStr = dmgData.damageType ? ` (${escapeAttr(dmgData.damageType)})` : '';
   const effectsList = [];
   if (sys.limitations) effectsList.push(escapeAttr(sys.limitations));
@@ -239,9 +256,12 @@ export async function rollSpellDamage(actor, spellItem, options = {}) {
   let debuffButtonHtml = '';
   // A crawler spell hit card that already applied the spell's conditions leaves none for its damage card (3.47-1c).
   const hitApplied = spellHitAppliedConditions(amazingSourceMessage(typeof options.sourceMessageId === 'string' ? options.sourceMessageId : null));
-  const conditionTags = hitApplied ? [] : getItemInflictedConditions(actor, spellItem, { isCrit });
-  const normalConditionTags = hitApplied ? [] : (isCrit ? getItemInflictedConditions(actor, spellItem, { isCrit: false }) : conditionTags);
-  const critDebuffs = hitApplied ? [] : (isCrit ? conditionTags : getItemInflictedConditions(actor, spellItem, { isCrit: true })).filter(t => !normalConditionTags.includes(t));
+  const conditionTags = hitApplied ? [] : getItemInflictedConditions(actor, spellItem, { isCrit, castOption });
+  const normalConditionTags = hitApplied ? [] : (isCrit ? getItemInflictedConditions(actor, spellItem, { isCrit: false, castOption }) : conditionTags);
+  const onHitEffects = collectOnHitEffects({ sources: [{ item: spellItem, rank }] });
+  const critDebuffs = hitApplied ? [] : (isCrit ? conditionTags : getItemInflictedConditions(actor, spellItem, { isCrit: true, castOption })).filter(t => !normalConditionTags.includes(t));
+  // A Critical Hit rider rides the same crit-only list, whether or not the hit card already applied the spell's conditions.
+  for (const d of onHitEffects.crit) if (!normalConditionTags.includes(d) && !critDebuffs.includes(d)) critDebuffs.push(d);
   const debuffButton = (tag) => {
     const tagDef = getTagDefinition(tag) || { label: tag.replace(/^condition\./, '') };
     const label = tagDef.label || tag;
@@ -288,7 +308,7 @@ export async function rollSpellDamage(actor, spellItem, options = {}) {
       data-typed-damage='${jsonAttr(typedDamage)}'${damageCardDataAttrs(allParts, rollContextDataAttr({ ...rollContext, appliedRowKeys: dmod.appliedKeys }), critDebuffs, targetRowsDataAttr(dmod.targetRows), sourceId)}${spellBaseAttr}${asTriggersDataAttr(asTriggers)}
       data-attack-type="spell"
       data-is-armor-piercing="${isArmorPiercing}"
-      data-condition-tags='${jsonAttr(normalConditionTags)}'${onHitCardAttrs(collectOnHitEffects({ sources: [{ item: spellItem, rank }] }))}
+      data-condition-tags='${jsonAttr(normalConditionTags)}'${onHitCardAttrs(onHitEffects)}
       data-is-burst="${Boolean(sys.area?.hasArea || sys.delivery === 'burst')}"
       data-radius="${escapeAttr(sys.area?.radius || 5)}"
       data-target-filter="${escapeAttr(sys.area?.targetFilter || 'enemies')}">
@@ -297,29 +317,31 @@ export async function rollSpellDamage(actor, spellItem, options = {}) {
         ${isArmorPiercing ? `<span class="cog-armor-piercing-badge cog-dark cog-bg-header-fill cog-text-gold" style="border: 1px solid var(--cog-gold); font-size: 10px; padding: 1px 5px; border-radius: 3px; margin-left: 4px; font-weight: bold; text-transform: uppercase;"><i class="fa-solid fa-shield-halved"></i> [ARMOR-PIERCING]</span>` : ''}
       </div>
       ${optionsLineHtml}
-      <div class="cog-damage-card-result" style="margin: 6px 0;">
+      ${insteadHtml}
+      ${replacesDamage ? '' : `<div class="cog-damage-card-result" style="margin: 6px 0;">
         <span class="cog-damage-value cog-text-accent" style="font-size: 20px; font-weight: bold;">${escapeAttr(totalRawDamage)}</span>
         <span class="cog-damage-formula">${hasMult ? '(Multiplied Total)' : 'Total Damage'}</span>
         ${multSourceHtml}
       </div>
       <div class="cog-typed-breakdown cog-bg-surface-alt" style="border: 1px solid var(--cog-divider); border-radius: 4px; padding: 4px 6px; margin-bottom: 8px;">
         ${partPills}
-      </div>
+      </div>`}
+      ${roundEndHtml}
       ${critDiceNoteHtml(allParts, isCrit)}
       ${perTargetBoxHtml(dmod.targetRows, evaluatedParts)}
-      ${forcedMoveCardHtml(actor, rollContext)}
+      ${forcedMoveCardHtml(actor, rollContext, { sourceMessageId: sourceId })}
       ${amazingPreviewHtml(amazingMessage, { triggers: asTriggers })}
       ${effectsStr ? `<div class="cog-damage-effects"><em>${effectsStr}</em></div>` : ''}
       <div class="cog-damage-actions">
-        <button type="button" class="cog-apply-damage-btn" data-action="crawlerApplyDamage" data-multiplier="1" data-crit="${Boolean(isCrit)}" ${isArmorPiercing ? 'data-ignore-dr="true"' : ''} title="Apply ${isCrit ? 'critical ' : ''}damage to targeted token(s)${isArmorPiercing ? ' (Armor-Piercing: Ignores DR)' : ', deducting their DR'}">
+        ${replacesDamage ? '' : `<button type="button" class="cog-apply-damage-btn" data-action="crawlerApplyDamage" data-multiplier="1" data-crit="${Boolean(isCrit)}" ${isArmorPiercing ? 'data-ignore-dr="true"' : ''} title="Apply ${isCrit ? 'critical ' : ''}damage to targeted token(s)${isArmorPiercing ? ' (Armor-Piercing: Ignores DR)' : ', deducting their DR'}">
           <i class="fa-solid fa-crosshairs"></i> ${isCrit ? 'Apply Critical Hit' : 'Apply to Target(s)'} ${isArmorPiercing ? '(Ignores DR)' : ''}
-        </button>
-        <div class="cog-damage-sub-actions">
+        </button>`}
+        <div class="cog-damage-sub-actions">${replacesDamage ? '' : `
           <button type="button" class="cog-apply-damage-btn" data-action="crawlerApplyDamage" data-multiplier="0.5" title="Apply half damage">Half</button>
           <button type="button" class="cog-apply-damage-btn" data-action="crawlerApplyDamage" data-multiplier="1" data-ignore-dr="true" title="Apply ignoring DR">Ignore DR</button>
           ${amazingSubActionHtml(amazingMessage, getCurrentFloor())}
           ${ignoreEvadeButtonHtml({ sourceId, attackerType: actor.type, multiplier: 1, isCrit: Boolean(isCrit), armorPiercing: isArmorPiercing })}
-          ${critSubButtonHtml(Boolean(isCrit), critTotal)}
+          ${critSubButtonHtml(Boolean(isCrit), critTotal)}`}
         </div>
         ${debuffButtonHtml}
       </div>

@@ -16,7 +16,7 @@ import { splitRoleTag } from '../tag-vocabulary.mjs';
 import { sanitizeLootBox, sanitizeRewardBoxes } from '../loot-box-rows.mjs';
 import { grantRowErrors } from '../../models/items/grant-validation.mjs';
 import { normalizeItemSystemData, RUNTIME_ONLY_SYSTEM_KEYS } from '../../models/items/base-item-model.mjs';
-import { fillEnchantmentTemplateIds } from '../../utils/loot/outcome-defaults.mjs';
+import { fillEnchantmentTemplateIds, fillRecipeIds } from '../../utils/loot/outcome-defaults.mjs';
 import { slugifyIdentifier } from '../../utils/identifier.mjs';
 import { firstScalar } from '../../utils/first-scalar.mjs';
 import { normalizeTransform } from '../../utils/character/transform-rules.mjs';
@@ -114,6 +114,16 @@ export function registerPayloadDelegate(type, fn) {
 function sanitizeType(raw) {
   const val = firstScalar(raw);
   return typeof val === 'string' ? val.trim() : '';
+}
+
+/**
+ * The document type a payload type builds: the `weapon` pseudo-type is gear, every other type is itself (sanitised).
+ * @param {*} type
+ * @returns {string}
+ */
+export function payloadDocumentType(type) {
+  const docType = sanitizeType(type);
+  return docType === 'weapon' ? 'gear' : docType;
 }
 
 function isPlainObject(v) {
@@ -234,7 +244,7 @@ export function buildPayload(type, spec = {}, options = {}) {
   if (docType === 'journal') return buildJournalPayload(input, { warnings });
   const weaponPseudo = docType === 'weapon';
   const nameKey = docType;
-  if (weaponPseudo) docType = 'gear';
+  if (weaponPseudo) docType = payloadDocumentType(docType);
   const isActor = PAYLOAD_ACTOR_TYPES.includes(docType);
   if (!isActor && !PAYLOAD_ITEM_TYPES.includes(docType)) {
     // Never lose content (rule 2): warn and hand the spec back unnormalised, for the caller or the DataModel to refuse.
@@ -256,7 +266,7 @@ export function buildPayload(type, spec = {}, options = {}) {
         payload.system.occupantUuids = [];
       }
     } else {
-      payload = docType === 'crawler' ? delegate(input, options) : delegate(input);
+      payload = docType === 'crawler' || docType === 'mob' ? delegate(input, options) : delegate(input);
     }
     payload = structuredClone(payload ?? {});
     payload.type = docType;
@@ -308,7 +318,7 @@ export function buildPayload(type, spec = {}, options = {}) {
     }
 
     // 4. Identifier: given or the name's slug (items only; actors have none). A redacted spec's name is a placeholder, so no
-    // slug is derived from it (the hydrated document would keep `new-achievement-0001`, unlike a dev-module build).
+    // slug is derived from it (the hydrated document keeps its placeholder slug, unlike a dev-module build).
     if (!isActor && !isRedacted(input) && (typeof system.identifier !== 'string' || !system.identifier.trim())) {
       system.identifier = slugifyIdentifier(payload.name);
     }
@@ -317,6 +327,7 @@ export function buildPayload(type, spec = {}, options = {}) {
   // An enchantment template left without an id gets its label's slug, the id the sheet's Add button gives it (7.20n).
   if (normalize && docType === 'loot') {
     fillEnchantmentTemplateIds(system.blueprint?.enchantments);
+    fillRecipeIds(system.book?.recipes);
     if (Array.isArray(system.outcomes)) for (const row of system.outcomes) if (isPlainObject(row)) fillEnchantmentTemplateIds(row.enchantments);
   }
 

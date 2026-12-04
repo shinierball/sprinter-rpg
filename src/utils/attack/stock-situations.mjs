@@ -57,13 +57,15 @@ const inUnseenDarkness = (facts) => facts.targetLight === 'dark' && !darkSightRe
 
 function darknessDetector(facts) {
   if (facts.targetLight === null) return say(DETECTED.unknown, attackText('COG.AttackSituation.NoLight'));
-  return inUnseenDarkness(facts) ? say(DETECTED.yes, attackText('COG.AttackSituation.DarkTarget')) : say(DETECTED.no);
+  if (!inUnseenDarkness(facts)) return say(DETECTED.no);
+  return say(DETECTED.yes, attackText(facts.targetLightFrom === 'gm' ? 'COG.AttackSituation.DarkTargetGm' : 'COG.AttackSituation.DarkTarget'));
 }
 
-/** Dim light is offered, never ticked (the GM says when it matters). */
+/** Dim light read from the map is offered, never ticked; a dim band the GM set is ticked (the GM said it matters). */
 function dimLightDetector(facts) {
   if (facts.targetLight === null) return say(DETECTED.unknown, attackText('COG.AttackSituation.NoLight'));
   if (facts.targetLight !== 'dim' || darkSightReaches(facts)) return say(DETECTED.no);
+  if (facts.targetLightFrom === 'gm') return say(DETECTED.yes, attackText('COG.AttackSituation.DimLightGm'));
   return say(DETECTED.unknown, attackText('COG.AttackSituation.DimLight'));
 }
 
@@ -73,13 +75,17 @@ function registerStockDetectors() {
   registerSituationDetector(STOCK_SITUATIONS.targetSmaller, sizeDetector(-1), core);
   registerSituationDetector(STOCK_SITUATIONS.inMeleeReach, reachDetector, core);
   registerSituationDetector(STOCK_SITUATIONS.unseenAttacker, (facts) => (
-    facts.attacker.unseen || facts.attacker.tokenHidden ? say(DETECTED.yes, attackText('COG.AttackSituation.AttackerUnseen')) : say(DETECTED.unknown)
+    facts.attacker.unseen || facts.attacker.tokenHidden
+      ? say(DETECTED.yes, attackText(facts.attacker.unseenFrom === 'gm' ? 'COG.AttackSituation.AttackerUnseenGm' : 'COG.AttackSituation.AttackerUnseen'))
+      : say(DETECTED.unknown)
   ), core);
   registerSituationDetector(STOCK_SITUATIONS.darkness, darknessDetector, core);
   registerSituationDetector(STOCK_SITUATIONS.dimLight, dimLightDetector, core);
   // A target in darkness already ticks Darkness (never both for one cause).
   registerSituationDetector(STOCK_SITUATIONS.unseenTarget, (facts) => (
-    facts.target?.unseen && !inUnseenDarkness(facts) ? say(DETECTED.yes, attackText('COG.AttackSituation.TargetUnseen')) : say(DETECTED.unknown)
+    facts.target?.unseen && !inUnseenDarkness(facts)
+      ? say(DETECTED.yes, attackText(facts.target.unseenFrom === 'gm' ? 'COG.AttackSituation.TargetUnseenGm' : 'COG.AttackSituation.TargetUnseen'))
+      : say(DETECTED.unknown)
   ), core);
 }
 

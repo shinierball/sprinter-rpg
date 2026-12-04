@@ -1,0 +1,10 @@
+{{!-- Page 0 mount block: the rider, the Riding check, and Dismount. --}}
+<section class="cog-p0-sec cog-p0-mount" aria-label="Mount">
+<div class="cog-p0-sechead"><span>{{#if pageZero.mount.hasRider}}Rider: {{pageZero.mount.rider}}{{else}}No rider{{/if}}</span>{{#if pageZero.mount.perRound}}<small>{{pageZero.mount.perRound}} Action a round</small>{{/if}}</div>
+{{#if pageZero.mount.hasRider}}
+<div class="cog-p0-standing">
+  <button type="button" class="cog-p0-act" data-action="petRideCheck">Riding check</button>
+  <button type="button" class="cog-p0-act" data-action="petDismountRider">Dismount</button>
+</div>
+{{/if}}
+</section>

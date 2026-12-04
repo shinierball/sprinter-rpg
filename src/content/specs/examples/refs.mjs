@@ -135,6 +135,13 @@ export const EXAMPLE_SOUVENIR_TAG = Object.freeze({
   description: 'Merchandise from the show. It is a keepsake first and equipment second.'
 });
 
+/** The three box kinds the Trophy Case achievements and its Swag Box carry: a `lootbox.*` tag whose label is the kind word. */
+export const EXAMPLE_BOX_KIND_TAGS = Object.freeze([
+  Object.freeze({ id: 'lootbox.swag', label: 'Swag', namespace: 'lootbox', descriptive: true, description: 'Whatever the studio had too much of.' }),
+  Object.freeze({ id: 'lootbox.catering', label: 'Catering', namespace: 'lootbox', descriptive: true, description: 'Food, mostly, and whatever came with it.' }),
+  Object.freeze({ id: 'lootbox.wardrobe', label: 'Wardrobe', namespace: 'lootbox', descriptive: true, description: 'What is left on the rack after the other shows took their pick.' })
+]);
+
 /** Every tag the examples need registered, as fresh copies (registerTag stores what it is given). */
 export function exampleTagDefinitions() {
   return [
@@ -142,6 +149,7 @@ export function exampleTagDefinitions() {
     { ...EXAMPLE_LIVE_AUDIENCE_TAG },
     { ...EXAMPLE_GLUE_HOLSTER_TAG },
     { ...EXAMPLE_SIGNAGE_RECIPE_TAG },
-    { ...EXAMPLE_SOUVENIR_TAG }
+    { ...EXAMPLE_SOUVENIR_TAG },
+    ...EXAMPLE_BOX_KIND_TAGS.map((tag) => ({ ...tag }))
   ];
 }

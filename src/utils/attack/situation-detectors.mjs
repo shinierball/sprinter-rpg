@@ -4,6 +4,7 @@
  * a tag without one reads as `unknown` with no note (a plain toggle). `CONFIG.COG.situationDetectors` is the registry object.
  */
 import { DETECTED } from '../../data/rules/attack-situation-rules.mjs';
+import { attackText } from './attack-text.mjs';
 
 /** @type {Record<string, { tag: string, detect: Function, provider: string }>} tag id -> detector */
 export const SITUATION_DETECTORS = {};
@@ -51,10 +52,21 @@ function read(tag, facts, raw) {
  * @param {Iterable<string>} tags
  * @param {object|null} facts `readAttackFacts` result; null (nothing read) makes every tag unknown
  * @param {{ actor?: object, item?: object, context?: object, targets?: Array }|null} [raw] for a module's detector that needs more than the facts
- * @returns {Map<string, { state: 'yes'|'no'|'unknown', note: string }>}
+ * @returns {Map<string, { state: 'yes'|'no'|'unknown', note: string, by?: 'gm' }>} `by: 'gm'` marks a tick the GM set (`facts.gmSet`)
  */
 export function detectSituations(tags, facts, raw = null) {
   const out = new Map();
-  for (const tag of tags ?? []) out.set(tag, read(tag, facts, raw));
+  for (const tag of tags ?? []) {
+    const found = read(tag, facts, raw);
+    // A situation the GM set stands in for a detector that could not tell; a definite answer from a detector wins
+    const set = found.state === DETECTED.unknown ? facts?.gmSet?.get?.(tag) : null;
+    out.set(tag, set ? { state: DETECTED.yes, note: attackText(GM_NOTES[set.on] ?? GM_NOTES.target), by: 'gm' } : found);
+  }
   return out;
 }
+
+const GM_NOTES = Object.freeze({
+  target: 'COG.AttackSituation.GmSet',
+  scene: 'COG.AttackSituation.GmSetScene',
+  attacker: 'COG.AttackSituation.GmSetOnYou'
+});

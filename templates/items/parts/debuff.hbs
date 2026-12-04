@@ -10,6 +10,10 @@
     <span class="cog-field-label">{{localize "COG.Debuff.Sheet.DamagePerRound"}}</span>
     <input class="cog-field-input" type="text" name="system.damagePerRound" value="{{system.damagePerRound}}" placeholder="1d6+F / 1 bar" title="{{localize 'COG.Debuff.Sheet.DamagePerRoundHint'}}" />
   </div>
+  <div class="cog-field-group small" data-tooltip-text="{{localize 'COG.Debuff.Sheet.RoundDamageBonusHint'}}">
+    <span class="cog-field-label">{{localize "COG.Debuff.Sheet.RoundDamageBonus"}}</span>
+    <input class="cog-field-input" type="number" min="0" step="1" name="system.roundDamageBonus" value="{{system.roundDamageBonus}}" />
+  </div>
   <div class="cog-field-group small">
     <span class="cog-field-label">{{localize "COG.Debuff.Sheet.DamageType"}}</span>
     <select name="system.damageType" class="cog-field-input">
@@ -46,6 +50,13 @@
     <input type="checkbox" name="system.paused" {{#if system.paused}}checked{{/if}}>
     <span>{{localize "COG.Debuff.Paused"}}</span>
   </label>
+  {{#if lightPausedNote}}<span class="cog-state-badge" data-tooltip-text="{{lightPausedNote}}">[{{lightPausedNote}}]</span>{{/if}}
+  <div class="cog-field-group small" data-tooltip-text="{{localize 'COG.Debuff.LightGate.Hint'}}">
+    <span class="cog-field-label">{{localize "COG.Debuff.LightGate.Label"}}</span>
+    <select name="system.lightGate" class="cog-field-input">
+      {{#each lightGateOptions as |gOpt|}}<option value="{{gOpt.value}}" {{#if gOpt.selected}}selected{{/if}}>{{gOpt.label}}</option>{{/each}}
+    </select>
+  </div>
   <label class="cog-checkbox-label" title="{{localize "COG.Debuff.SecretTooltip"}}">
     <input type="checkbox" name="system.secret" {{#if system.secret}}checked{{/if}}>
     <span>{{localize "COG.Debuff.Secret"}}</span>
@@ -71,6 +82,50 @@
       {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=suppressSkillsQuery tagOptions=techniqueTagOptions}}
     </div>
     <div class="cog-text-secondary" style="font-size: 10px; font-style: italic;">{{localize "COG.Debuff.Suppresses.Hint"}}</div>
+  </div>
+</div>
+
+{{!-- CURED BY: this debuff ends while a debuff on its carrier has these tags --}}
+<div class="cog-field-group" data-tooltip-text="{{localize 'COG.Debuff.CuredBy.Hint'}}">
+  <span class="cog-field-label">{{localize "COG.Debuff.CuredBy.Label"}}</span>
+  {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=curedByQuery tagOptions=techniqueTagOptions}}
+</div>
+
+{{!-- ESCAPE: how the bearer gets out of it (a check, or the Step) --}}
+<div class="cog-stat-block" style="margin-bottom: 10px;">
+  <div class="cog-banner-header cog-bg-accent-fill" style="font-size: 11px; padding: 3px 6px;">
+    <span><i class="fa-solid fa-person-running"></i> {{localize "COG.Debuff.Escape.Title"}}</span>
+  </div>
+  <div class="cog-bg-surface-alt" style="padding: 6px; border: 1px solid var(--cog-divider);">
+    <div class="cog-field-row" style="flex-wrap: wrap; gap: 8px;">
+      <div class="cog-field-group" data-tooltip-text="{{localize 'COG.Debuff.Escape.ModeHint'}}">
+        <span class="cog-field-label">{{localize "COG.Debuff.Escape.Mode"}}</span>
+        <select name="system.escape.mode" class="cog-field-input">
+          {{#each escapeModeOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-field-group" data-tooltip-text="{{localize 'COG.Debuff.Escape.DifficultyHint'}}">
+        <span class="cog-field-label">{{localize "COG.Debuff.Escape.Difficulty"}}</span>
+        <select name="system.escape.difficulty" class="cog-field-input">
+          {{#each escapeDifficultyOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-field-group small">
+        <span class="cog-field-label">{{localize "COG.Debuff.Escape.OpposedStat"}}</span>
+        <select name="system.escape.opposedStat" class="cog-field-input">
+          {{#each escapeOpposedStatOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+      <label class="cog-checkbox-label" title="{{localize 'COG.Debuff.Escape.UnopposedWhenFreeHint'}}">
+        <input type="checkbox" name="system.escape.unopposedWhenFree" {{#if system.escape.unopposedWhenFree}}checked{{/if}}>
+        <span>{{localize "COG.Debuff.Escape.UnopposedWhenFree"}}</span>
+      </label>
+    </div>
+    {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=escapeStatsPicker}}
+    <div class="cog-field-group">
+      <span class="cog-field-label">{{localize "COG.Debuff.Escape.Skill"}}</span>
+      {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=escapeSkillQuery tagOptions=techniqueTagOptions}}
+    </div>
   </div>
 </div>
 

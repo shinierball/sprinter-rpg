@@ -105,6 +105,12 @@
   align-self: flex-start;
 }
 
+/* A group that holds the shared timing editor takes a line of its own and may shrink, so it never clips at a narrow sheet width. */
+.cog-field-group:has(> .cog-timing-editor) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
 .cog-field-group.small {
   flex: 0 0 75px;
 }
@@ -1275,6 +1281,11 @@ select.cog-box-input.cog-size-select,
   --cog-name-lead: 40px;
 }
 
+/* A gear container row (a backpack) leads with the open toggle and the equip circle: both share line one with the name. */
+.cog-spell-name-cell.cog-name-two-leads {
+  --cog-name-lead: 84px;
+}
+
 .cog-spell-name-cell > .cog-row-name {
   flex: 1 0 calc(100% - var(--cog-name-lead));
   min-width: 0;
@@ -2377,3 +2388,399 @@ button.cog-row-name:hover {
 .cog-item-findings-list { list-style: none; margin: 0; padding: 0; }
 .cog-item-finding { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
 .cog-item-finding-text { flex: 1; }
+
+/* Rank break card list (spell, skill, gear and attack sheets): a one-line header per break, the fields as small tiles */
+.cog-rank-break-item { container-type: inline-size; margin-bottom: 6px; border: 1px solid var(--cog-divider); border-left: 4px solid var(--cog-rb-tone, var(--cog-divider)); border-radius: 3px; }
+.cog-rank-break-head { display: flex; align-items: center; gap: 6px; padding: 3px 6px; min-width: 0; }
+.cog-rank-break-toggle, .cog-rank-break-delete { flex: none; padding: 0 4px; background: none; border: 0; cursor: pointer; color: var(--cog-text-muted); }
+.cog-rank-break-open { transform: rotate(90deg); }
+.cog-rank-break-rank { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: bold; }
+.cog-rank-break-rank input { width: 4.5ch; padding: 1px 2px; font-size: 11px; font-weight: bold; text-align: center; }
+.cog-rank-break-text { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.cog-rank-break-badges { flex: none; display: inline-flex; gap: 4px; }
+.cog-rank-break-badge { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border: 1px solid var(--cog-border-muted); border-radius: 10px; font-size: 10px; color: var(--cog-text-muted); }
+.cog-rank-break-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 4px 6px; padding: 4px 6px 6px; border-top: 1px dashed var(--cog-border-muted); }
+.cog-rank-break-body[hidden] { display: none; }
+.cog-rank-break-body .cog-field-row, .cog-rank-break-body .cog-rank-break-extras { display: contents; }
+.cog-rank-break-body .cog-field-group { margin: 0; min-width: 0; }
+.cog-rank-break-body .cog-field-input { width: 100%; box-sizing: border-box; }
+.cog-rank-break-body .cog-rank-break-wide { grid-column: 1 / -1; }
+.cog-rank-break-body .cog-rule-hint { display: none; }
+.cog-rank-break-add { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.cog-rank-break-add input { width: 5ch; padding: 1px 2px; font-size: 11px; text-align: center; }
+@container (max-width: 420px) {
+  .cog-rank-break-badge-text, .cog-rank-break-rank-label { display: none; }
+}
+
+/* ---------------- TRAP PART (loot type Trap) ---------------- */
+/* Single values share lines: each cell is at least a number box wide and the grid wraps, so nothing takes a full row at 320 px. */
+.cog-trap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 6px 8px;
+  margin-bottom: 6px;
+}
+
+.cog-trap-grid > .cog-field-group {
+  flex: none;
+  min-width: 0;
+}
+
+.cog-trap-find-chip {
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--cog-border);
+  background: var(--cog-surface-alt);
+  font-family: 'Oswald', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cog-notoriety-input {
+  width: 3.5em;
+  height: 22px;
+  font-size: 11px;
+}
+
+/* The recipe book part of a loot item (templates/items/parts/recipe-book.hbs). A row is a 24 px picture (the drag handle),
+   the name (ellipsis), a mode badge, a Craft icon and a "..." menu; the details are in the name's tooltip. */
+.cog-recipe-book-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-bottom: 6px;
+}
+
+.cog-recipe-book-discipline {
+  flex: 2 1 130px;
+  min-width: 0;
+}
+
+.cog-recipe-book-search {
+  flex: 1 1 90px;
+  min-width: 0;
+}
+
+.cog-recipe-book-count {
+  flex: none;
+}
+
+.cog-recipe-group-label {
+  margin: 6px 0 2px;
+  font-family: 'Oswald', sans-serif;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cog-text-secondary);
+  border-bottom: 1px solid var(--cog-border-muted);
+}
+
+.cog-recipe-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--cog-border-muted);
+}
+
+.cog-recipe-row[hidden],
+.cog-recipe-group[hidden] {
+  display: none;
+}
+
+.cog-recipe-img {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--cog-border);
+  object-fit: cover;
+}
+
+.cog-recipe-img-wrap {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+
+/* A 12px corner badge on the picture: no width cost to the row */
+.cog-recipe-secret {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  font-size: 8px;
+  border-radius: 50%;
+  background: var(--cog-surface-alt);
+  border: 1px solid var(--cog-border);
+  color: var(--cog-text);
+}
+
+.cog-recipe-reader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.cog-recipe-reader-rank {
+  width: 4em;
+}
+
+.cog-recipe-lock {
+  color: var(--cog-accent);
+}
+
+.cog-recipe-img.draggable {
+  cursor: grab;
+}
+
+.cog-recipe-name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cog-recipe-mode {
+  flex: none;
+  font-size: 10px;
+}
+
+.cog-recipe-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-height: 24px;
+  padding: 0;
+  border: 1px solid var(--cog-border);
+  background: var(--cog-surface-alt);
+  color: var(--cog-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.cog-recipe-btn::-webkit-details-marker {
+  display: none;
+}
+
+.cog-recipe-btn:hover {
+  border-color: var(--cog-accent);
+  color: var(--cog-accent);
+}
+
+.cog-row-menu {
+  position: relative;
+  flex: none;
+}
+
+.cog-row-menu-list {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  border: 1px solid var(--cog-border-strong);
+  background: var(--cog-surface);
+}
+
+.cog-recipe-menu-item {
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--cog-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cog-recipe-menu-item:hover {
+  background: var(--cog-surface-alt);
+  color: var(--cog-accent);
+}
+
+.cog-recipe-new {
+  margin-top: 6px;
+}
+
+/* The Recipe window: the picture, the name and Craft on one row that stays one row down to 320 px. */
+.cog-recipe-app .window-content {
+  overflow-y: auto;
+  background: var(--cog-window-bg);
+}
+
+.cog-recipe-app [data-application-part] {
+  padding: 4px 10px;
+}
+
+.cog-recipe-app-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cog-recipe-app-img {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  cursor: pointer;
+}
+
+.cog-recipe-app-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cog-recipe-app-name {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.cog-recipe-app-book {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+/* The GM's Reactions readout: a crawler's name, its Notoriety badge and the reaction chips share one wrapping line. */
+.cog-reaction-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 3px 8px;
+}
+
+.cog-reaction-name {
+  font: 700 13px 'Oswald', sans-serif;
+  color: var(--cog-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.cog-reaction-badge,
+.cog-reaction-chip {
+  border: 1px solid var(--cog-border);
+  border-radius: 3px;
+  padding: 1px 6px;
+  font: 11px 'Oswald', sans-serif;
+  text-transform: uppercase;
+  color: var(--cog-text-muted);
+}
+
+.cog-reaction-chip.is-danger {
+  border-color: var(--cog-danger);
+  color: var(--cog-danger);
+}
+
+.cog-reaction-chip.is-good {
+  border-color: var(--cog-success);
+  color: var(--cog-success);
+}
+
+/* The recipe creator: the Basics parts sit in the window's padding like the Recipe window's; the mode tiles are radio inputs, so the chosen one is drawn here. */
+.cog-recipe-creator-app [data-application-part="recipeHeader"],
+.cog-recipe-creator-app [data-application-part="tags"],
+.cog-recipe-creator-app [data-application-part="description"] {
+  padding: 4px 14px;
+}
+
+.cog-rc-tiles {
+  margin-bottom: 8px;
+}
+
+.cog-rc-tiles .cog-kind-tile {
+  position: relative;
+  cursor: pointer;
+}
+
+.cog-rc-tiles .cog-kind-tile input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cog-rc-tiles .cog-kind-tile:has(input:checked) {
+  border-color: var(--cog-accent);
+  color: var(--cog-accent);
+}
+
+.cog-rc-tiles .cog-kind-tile:has(input:focus-visible) {
+  outline: 2px solid var(--cog-accent);
+}
+
+/* Below 400px the two tiles stack. */
+@container cog-ib (max-width: 400px) {
+  .cog-rc-tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The recipe creator's readouts: chips wrap in one row; a plan step is one line with the label truncated. */
+.cog-rc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.cog-rc-chip {
+  display: inline-block;
+}
+
+.cog-rc-steps {
+  margin-bottom: 8px;
+}
+
+.cog-rc-plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cog-rc-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 0;
+}
+
+.cog-rc-step-n {
+  flex: none;
+  color: var(--cog-text-muted);
+  font-size: 11px;
+}
+
+.cog-rc-step-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Containers (12.36): a held row is indented by its depth; the container row carries a chevron, a badge and a count */
+.cog-held-row.cog-held-depth-1 > .cog-col-item { padding-left: 18px; }
+.cog-held-row.cog-held-depth-2 > .cog-col-item { padding-left: 36px; }
+.cog-held-row.cog-held-depth-3 > .cog-col-item { padding-left: 54px; }
+.cog-held-row > .cog-col-item { border-left: 2px solid var(--cog-panel-border); }
+.cog-container-toggle { color: var(--cog-text-secondary); }
+.cog-container-count,
+.cog-held-chip { color: var(--cog-text-secondary); white-space: nowrap; }
+.cog-badge-container { color: var(--cog-text-strong); }

@@ -74,15 +74,16 @@ export function hitFactors({ multiplier, evade, amazing, isCrit, slotLoss }) {
  * @param {Array<object>|null} params.clickTargets the click's batch
  * @param {Array<object>|null} params.parts the damage card's per-part amounts
  * @param {boolean} [params.intercepting] the target caught this hit for an ally (Catcher): its defence context says so
+ * @param {string|null} [params.evadeDegree] this target's Evade degree (`evadeFailDegree`), so rows naming an Evade situation are judged; null judges none
  * @returns {{ card: object|null, retargeted: object|null, stageA: object, attackTags: string[], defenseContext: object }}
  */
-export function targetDamageContexts({ targetActor, attackerActor, rollContext, isCrit, amazingOn, targetRows, clickTargets, parts, intercepting = false }) {
+export function targetDamageContexts({ targetActor, attackerActor, rollContext, isCrit, amazingOn, targetRows, clickTargets, parts, intercepting = false, evadeDegree = null }) {
   // Defense rows are judged against one `defense` context per target: `self.*` is the target, `attacker.*` the one
   // hitting it, and the unprefixed tags are the attack's own.
   const card = rollContext ? parseRollContext(rollContext) : null;
   // The card's context as it applies to this target: its subject.* tags are the target's (an asserted tick stays,
   // joined by the target's), and the Critical Hit tag follows the clicked button, not the roll.
-  const retargeted = retargetContext(card, { other: targetActor, isCrit: Boolean(isCrit), isAmazing: amazingOn, attacker: attackerActor });
+  const retargeted = retargetContext(card, { other: targetActor, isCrit: Boolean(isCrit), isAmazing: amazingOn, attacker: attackerActor, evadeDegree });
   // Deferred rows (E3.5) become ordinary target rows with this target's numbers, then Stage A: the attacker's target
   // rows that match this target, applied to the parts from their rolled bases.
   const batch = clickTargets ?? clickTargetsOf([targetActor]);
@@ -148,6 +149,7 @@ export function typeEntriesFor(targetActor, { damageBuckets, factors, defenseCon
   let anyResistant = false;
   let conditionalDr = 0;
   const healthBar = { factor: 1, source: '', add: 0, addSource: '' };
+  const damageTaken = { extra: 0, sources: [] };
   const entries = [];
   for (const [dt, rawAmt] of Object.entries(damageBuckets)) {
     const scaled = Math.max(0, Math.floor((Number(rawAmt) || 0) * mult * evadeMult));
@@ -164,6 +166,8 @@ export function typeEntriesFor(targetActor, { damageBuckets, factors, defenseCon
       entry.percent = Number(red.percent) || 0;
       entry.flat = Number(red.flat) || 0;
       entry.rounding = red.rounding;
+      // `damageTaken` rows add once per hit, so the largest any damage type met counts, not their sum
+      if ((Number(red.extra) || 0) > damageTaken.extra) Object.assign(damageTaken, { extra: Number(red.extra), sources: red.extraSources ?? [] });
       if ((Number(red.hbFactor) || 1) > healthBar.factor) Object.assign(healthBar, { factor: Number(red.hbFactor), source: red.hbSource || '' });
       if ((Number(red.hbAdd) || 0) > healthBar.add) Object.assign(healthBar, { add: Number(red.hbAdd), addSource: (red.hbAddSources ?? []).join(', ') });
     } else if (typeof targetActor.hasImmunity === 'function' && targetActor.hasImmunity(dt)) {
@@ -190,7 +194,7 @@ export function typeEntriesFor(targetActor, { damageBuckets, factors, defenseCon
     // Rounded down to nine places so a division that is a whole number of slots is never one slot short
     healthBar.factor = Math.floor((healthBar.factor * (hpPerBar + healthBar.add) / hpPerBar) * HB_PRECISION) / HB_PRECISION;
   }
-  return { entries, conditionalDr, anyImmune, anyResistant, floorImmune, amazingImmune, healthBar };
+  return { entries, conditionalDr, anyImmune, anyResistant, floorImmune, amazingImmune, healthBar, damageTaken };
 }
 
 /**
@@ -214,6 +218,22 @@ export function capEntries(entries, cap) {
     if (excess <= 0) break;
   }
   return { capped: true, before, after: limit };
+}
+
+/**
+ * "+F damage against you" (p. 494): `damageTaken` rows add once per hit, to the first damage type the target is not immune to,
+ * after the multipliers and before DR and Vulnerability (so Vulnerability doubles the type that got it). A hit that reached
+ * nothing (fully Evaded, or all immune) gains nothing.
+ * @param {object[]} entries `typeEntriesFor` entries (mutated)
+ * @param {{ extra: number, sources: string[] }} damageTaken `typeEntriesFor`'s `damageTaken`
+ * @returns {{ stage: string, text: string }|null} the breakdown line, null when nothing was added
+ */
+export function addDamageTaken(entries, damageTaken) {
+  const extra = Math.max(0, Math.floor(Number(damageTaken?.extra) || 0));
+  const first = entries.find(e => !e.isImmune);
+  if (!extra || !first || !entries.some(e => !e.isImmune && e.initialAmt > 0)) return null;
+  first.initialAmt += extra;
+  return { stage: 'defense', text: `${(damageTaken.sources ?? []).join(', ') || 'Damage taken'}: +${extra} damage`.slice(0, 160) };
 }
 
 /**

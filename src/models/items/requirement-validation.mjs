@@ -1,7 +1,7 @@
 import { isFiniteNumeric } from './grant-validation.mjs';
 
 /** The Stat keys a `stat` requirement row may name. */
-const REQUIREMENT_STATS = ['str', 'dex', 'con', 'int', 'cha'];
+export const REQUIREMENT_STATS = ['str', 'dex', 'con', 'int', 'cha'];
 
 /**
  * Everything wrong with one requirement row's shape (empty array = valid). Shape only: `kind` is a non-empty id, `value`

@@ -24,15 +24,17 @@ import { sanitizePartyCheckRef } from '../../utils/roll/party-ref.mjs';
 import { sanitizeVehicleRef, vehicleCheckSetup, vehicleCheckKeys, withVehicleSources } from '../../utils/vehicle/vehicle-check.mjs';
 import { floorRuleBreakCard } from '../../utils/floor/floor-rule-break.mjs';
 import { collectCheckToHit, rollCheckTargets } from '../../utils/attack/per-target-to-hit.mjs';
+import { checkTargetRecords } from '../../utils/attack/check-target-records.mjs';
 import { resolveStatSubstitution } from '../../utils/roll/narrow-modifiers.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { buildRollContext, extendContext, resolveRollToggles } from '../../utils/roll/roll-context.mjs';
 import { isGearOnlySkillOffline } from '../../utils/skill/skill-stand-in.mjs';
 import { isAuraItem, isAttackSkill, isHealingItem, isPassiveSkill, offersAreaTemplate } from '../../utils/tag/tag-mechanics.mjs';
-import { extractD20Result } from '../session/roll-outcomes.mjs';
+import { extractD20Result, isCriticalHitFace } from '../session/roll-outcomes.mjs';
+import { collectNaturalRange, naturalRangeTag } from '../../utils/roll/natural-range.mjs';
 import { newRollId, standingStampFor, requestedStampFor, noteStandingStamp } from '../../utils/roll/check-difficulty.mjs';
 import { getCurrentFloor } from './actor-environment.mjs';
-import { gateItemCooldown } from './cooldown-gate.mjs';
+import { gateItemCooldown, gateGrantedCooldown } from './cooldown-gate.mjs';
 import { gateRetryAfterMajorFail } from './retry-gate.mjs';
 import { gateFastPaceConcealment } from './travel-gates.mjs';
 import { getSceneEpoch } from './dungeon-time.mjs';
@@ -50,18 +52,23 @@ import {
 import { cardMessageOptions } from '../../utils/card/chat-mode.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 import {
-  auraDismissedMessage, auraActiveBlockHtml, tempBarsLineHtml, grantItemTempBars, areaTemplateButtonHtml, healingBarsFor, healBonusSlots, isSingleTargetHeal, cleanseListFor,
+  auraDismissedMessage, auraActiveBlockHtml, tempBarsLineHtml, grantItemTempBars, areaTemplateButtonHtml, areaBonusLinesHtml, rollHealing, healBonusSlots, isSingleTargetHeal, cleanseListFor,
   buffApplyBlocks
 } from './use-card-parts.mjs';
+import { readAttackFacts } from '../../utils/attack/attack-facts.mjs';
 import { attackTargetEntries, standingFoeEffectFor } from './attack-targets.mjs';
-import { getContestData, renderContestChallengeBlock } from './contest-blocks.mjs';
+import { getContestData, contestBlockHtml } from './contest-blocks.mjs';
 import { rollsStatOnly } from '../../data/rules/check-types.mjs';
 import { awardAmazingForCheckCard } from './actor-popularity.mjs';
 import { getRollAdvantageState } from './combat-rolls.mjs';
 import { getSkillDamageData } from './combat-skill-damage.mjs';
-import { applyHoT, cleanseDebuff } from './actor-conditions.mjs';
+import { applyHoT } from './actor-conditions.mjs';
 import { withFlags } from '../../utils/flags.mjs';
 import { actingRank } from '../../utils/skill/rank-source.mjs';
+import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
+import { reactionCheckLines } from '../../utils/reactions/reactions.mjs';
+import { settleReactionLines } from './reaction-check.mjs';
+import { areaSystemAt } from '../../utils/area/area-geometry.mjs';
 
 /**
  * An active aura skill rolled again is dismissed: deactivate it and post the dismissed card.
@@ -138,8 +145,11 @@ export async function gateSkillUse(actor, skill, options) {
   const travelGate = skillUseKind(skill) === 'check' ? await gateFastPaceConcealment(actor, skill, options) : RETRY_GATE_NONE;
   if (!travelGate.proceed) return null;
 
-  // The skill's own cooldown: on cooldown asks for a Rule Break; the timer starts now, hit or miss (3.12c)
-  const cooldownGate = await gateItemCooldown(actor, skill, { options });
+  // The skill's own cooldown: on cooldown asks for a Rule Break; the timer starts now, hit or miss (3.12c).
+  // A use a grant row gives (`skill_use`) keeps its record on the carrier, never on the Skill.
+  const cooldownGate = skill?.grantSources?.length
+    ? await gateGrantedCooldown(actor, skill, { options })
+    : await gateItemCooldown(actor, skill, { options });
   if (!cooldownGate.proceed) return null;
   await cooldownGate.commit();
   await spendActivationUses(actor, [skill]);
@@ -260,7 +270,7 @@ export async function prepareSkillCheck(actor, skill, options, { rank, rangeGate
   const patron = patronRef ? { ...patronRef, skill: String(sys.identifier ?? ''), rank: Math.max(0, Math.trunc(Number(modifiedRank) || 0)) } : null;
   // A check made to tame, guide or ride a pet (9.7e): its context carries `pet.check.<kind>`, and the ref names the Difficulty.
   const pet = sanitizePetCheckRef(options.pet);
-  const checkKeys = vehicleCheckKeys(statOnly ? 'stat' : (isAttackSkill ? ['skill', 'attack'] : 'skill'), vehicleRef);
+  const checkKeys = vehicleCheckKeys(statOnly ? 'stat' : (isAttackSkill ? ['skill', 'attack'] : (options.resist === true ? ['skill', 'resist'] : 'skill')), vehicleRef);
   // The roller's targets: the first is the check's subject, and the rest get a per-target total (E3.5c).
   // A target the skill cannot reach is not part of the check (3.48-8).
   const targetActors = attackTargetEntries(actor, options)
@@ -283,9 +293,16 @@ export async function prepareSkillCheck(actor, skill, options, { rank, rangeGate
   const calledEntries = pendingCalledPlaysFor(actor, baseContext);
   // Help (core p. 64): a Skill Check outside combat lists the party members who can help; each ticked one adds a die after the d20.
   const helpLines = !party ? pendingHelpersFor(actor, baseContext, { skillIdentifier: sys.identifier, skillName: skill.name, skillTags: sys.tags }) : [];
-  const toggles = await resolveRollToggles(actor, baseContext, options, { isAttack: isAttackSkill, calledPlays: calledEntries, cameras: true, helpers: helpLines, helpTitle: assistText('HelpFieldset'), helpHint: assistText('HelpOneHint') });
+  // An attack Skill reads the same facts a weapon attack does, so Roll Situations can pre-tick what is detected or set by the GM
+  // 10.28e: a social Skill Check shows the observer's reactions as pre-ticked lines. An opposed foe is the observer, else the first target.
+  const reactionLines = !isAttackSkill
+    ? reactionCheckLines(actor, resolveActorByUuid(options.difficulty?.foe?.uuid) ?? targetActors[0] ?? null, baseContext)
+    : [];
+  const facts = isAttackSkill ? readAttackFacts(actor, skill, baseContext, attackTargetEntries(actor, options), { attackerToken: options.attackerToken }) : null;
+  const toggles = await resolveRollToggles(actor, baseContext, options, { isAttack: isAttackSkill, facts, calledPlays: calledEntries, cameras: true, helpers: helpLines, helpTitle: assistText('HelpFieldset'), helpHint: assistText('HelpOneHint'), ...(reactionLines.length ? { reactions: reactionLines } : {}) });
   const { situations, calledPlayIds } = toggles;
   const { keys: helperKeys, ruleBreak: helpRuleBreak } = await settleHelperRuleBreaks(helpLines, toggles.helperKeys, options);
+  const { advantages: reactionAdvantages, disadvantages: reactionDisadvantages, ruleBreak: reactionRuleBreak } = await settleReactionLines(reactionLines, toggles.reactionKeys, options);
   const floorRuleBreak = floorRuleBreakCard(toggles);
   const situationContext = extendContext(baseContext, { situations });
   // Playing to the Cameras (E6.10): one extra Disadvantage reason, recorded on the card.
@@ -305,8 +322,8 @@ export async function prepareSkillCheck(actor, skill, options, { rank, rangeGate
     isUntrained,
     isAttack: isAttackSkill,
     rollContext: situationContext,
-    extraDisadvantages: camera.disadvantages,
-    extraAdvantages: vehicleSetup?.advantage ? [vehicleSetup.advantage] : [],
+    extraDisadvantages: [...camera.disadvantages, ...reactionDisadvantages, ...(Array.isArray(options.disadvantages) ? options.disadvantages.filter((r) => typeof r === 'string' && r) : [])],
+    extraAdvantages: [...(vehicleSetup?.advantage ? [vehicleSetup.advantage] : []), ...reactionAdvantages],
     options
   });
   // Untrained is one Disadvantage reason in the net, so the mode already carries it
@@ -319,8 +336,10 @@ export async function prepareSkillCheck(actor, skill, options, { rank, rangeGate
   const checkExtraDice = checkMods.diceParts.length > 0 ? ` + ${checkMods.diceParts.join(' + ')}` : '';
   const resolvedBreaks = resolveReachedRankBreaks(skill, modifiedRank || 1);
   return {
-    isUntrained, isAttackSkill, statOnly, contest, craft, vehicle, patron, pet, party, targetActors, calledEntries, calledPlayIds, floorRuleBreak, camera, helpLines, helperKeys, helpRuleBreak,
-    statName, statMod, totalSkill, advState, rollContext, checkMods, targetRows, checkExtraDice, resolvedBreaks
+    isUntrained, isAttackSkill, statOnly, contest, craft, vehicle, patron, pet, party, targetActors, calledEntries, calledPlayIds, floorRuleBreak, camera, helpLines, helperKeys, helpRuleBreak, reactionRuleBreak,
+    statName, statMod, totalSkill, advState, rollContext, checkMods, targetRows, checkExtraDice, resolvedBreaks,
+    // The Critical Fail / Critical Hit range of the roll, collected once before the d20 and frozen on the card
+    naturals: collectNaturalRange(actor, rollContext)
   };
 }
 
@@ -373,14 +392,21 @@ export async function rollSkillCheckDice(actor, skill, options, { check, rank })
     skillIdentifier: skill.system?.identifier,
     isUntrained,
     notes: check.help?.note ?? '',
-    rollId
+    rollId,
+    // A Check the GM calls for costs no Action (p. 85)
+    spendsAction: options.gmRequired !== true
   }).catch(() => {});
-  actor.awardPopularityForRoll(roll, { context: rollContext, options }).catch(() => {});
+  actor.awardPopularityForRoll(roll, { context: rollContext, options, naturals: check.naturals }).catch(() => {});
 
   const flavorText = isUntrained && advState.mode === 'disadvantage'
     ? untrainedSkillFlavor(actor, skill, { advState, statName, untMod: effectiveTotal, modDesc: modLines.length > 0 ? ` [${modLines.join(', ')}]` : '' })
     : skillCheckFlavor(actor, skill, { advState, statName, breakdown, effectiveTotal, statOnly });
-  return { roll, flavorText, rollId };
+  return { roll, flavorText: flavorText + naturalRangeTag(check.naturals), rollId };
+}
+
+/** Whether using this Skill applies no heal-over-time buff because the Skill keeps its own buff applied while held. */
+function keepsBuffOnUse(skill) {
+  return Array.isArray(skill.system?.persistentBuffs) && skill.system.persistentBuffs.length > 0;
 }
 
 /**
@@ -389,35 +415,30 @@ export async function rollSkillCheckDice(actor, skill, options, { check, rank })
  * @param {Item} skill
  * @param {object} options
  * @param {object} resolvedBreaks `resolveReachedRankBreaks(skill, rank)`
+ * The formula is rolled once at use (`rollHealing`) and shown, but the slots heal on the card's Apply button, graded by the
+ * check's degree (restore.mjs). Nothing heals at roll time and no cure is applied: the cures stay buttons. A heal over time
+ * still starts on a self target. `perDegree` and `checkGated` ride on the record for the button.
+ * @param {number} [rank] the Rank the skill is used at (a `rank` term of the formula is the Rank damage die)
  * @returns {Promise<null | { barsToHeal: number, hpPerBar: number, debuffsToCleanse: string[], isSelfTarget: boolean,
- *   isHoT: boolean, hotRounds: number, actualHealed: number, cleansedDebuffs: string[] }>} null for a skill that does not heal
+ *   isHoT: boolean, hotRounds: number, actualHealed: number, cleansedDebuffs: string[], full: boolean, readable: boolean,
+ *   formulaText: string, roll: Roll|null, perDegree: number, checkGated: boolean }>} null for a skill that does not heal
  */
-async function applySkillHealing(actor, skill, options, resolvedBreaks) {
+async function applySkillHealing(actor, skill, options, resolvedBreaks, rank = 0) {
   if (!isHealingItem(skill)) return null;
   const sys = skill.system || {};
   const hpPerBar = getHpPerBar(actor);
   const isSelfTarget = sys.healing?.targetFilter === 'self' || options.target === 'self';
   const singleTarget = isSingleTargetHeal(skill, { isSelfTarget, targetCount: globalThis.game?.user?.targets?.size ?? 0, targetFilter: sys.healing?.targetFilter });
-  const barsToHeal = healingBarsFor(actor, sys.healing?.barsFormula || '1', resolvedBreaks) + healBonusSlots(actor, skill, { singleTarget });
-  const debuffsToCleanse = cleanseListFor(sys, resolvedBreaks);
-
-  const isHoT = Boolean(sys.healing?.isHoT);
+  const rolled = await rollHealing(actor, skill, { rank, resolvedBreaks });
+  const barsToHeal = rolled.readable && !rolled.full ? rolled.bars + healBonusSlots(actor, skill, { singleTarget }) : 0;
+  const isHoT = Boolean(sys.healing?.isHoT) && rolled.readable && !rolled.full;
   const hotRounds = Number(sys.healing?.hotRounds) || 3;
-  let actualHealed = 0;
-  const cleansedDebuffs = [];
-  if (isSelfTarget) {
-    if (isHoT) {
-      await applyHoT(actor, { name: `${skill.name} (HoT)`, healBars: barsToHeal, rounds: hotRounds });
-    } else {
-      const res = await actor.applyHealingBars(barsToHeal);
-      actualHealed = res.actualHealed;
-    }
-    for (const deb of debuffsToCleanse) {
-      const c = await cleanseDebuff(actor, deb);
-      cleansedDebuffs.push(...c);
-    }
-  }
-  return { barsToHeal, hpPerBar, debuffsToCleanse, isSelfTarget, isHoT, hotRounds, actualHealed, cleansedDebuffs };
+  if (isSelfTarget && isHoT && !keepsBuffOnUse(skill)) await applyHoT(actor, { name: `${skill.name} (HoT)`, healBars: barsToHeal, rounds: hotRounds });
+  return {
+    barsToHeal, hpPerBar, debuffsToCleanse: cleanseListFor(sys, resolvedBreaks), isSelfTarget, isHoT, hotRounds, actualHealed: 0, cleansedDebuffs: [],
+    full: rolled.full, readable: rolled.readable, formulaText: rolled.text, roll: rolled.roll,
+    perDegree: Math.max(0, Number(sys.healing?.perDegree) || 0), checkGated: !isHoT
+  };
 }
 
 /**
@@ -439,14 +460,14 @@ export async function skillUseParts(actor, skill, options, { check, rank, auraDa
   let dmgBtnHtml = '';
   if (hasDmg) {
     // A natural 20 on a skill check marks the damage roll as a crit; the context rides on the button.
-    const cardContext = extendContext(rollContext, { isCrit: extractD20Result(roll) === 20 });
+    const cardContext = extendContext(rollContext, { isCrit: isCriticalHitFace(extractD20Result(roll), check.naturals) });
     dmgBtnHtml = skillDamageButtonHtml(actor, skill, { dmgData, parts: actor.getAttackDamageParts(skill), cardContext, onSuccess: !isAttackSkill });
   }
 
   const auraHtml = auraData ? auraActiveBlockHtml(actor, skill, auraData, { itemIdAttr: true }) : '';
 
   let healHtml = '';
-  const heal = await applySkillHealing(actor, skill, options, resolvedBreaks);
+  const heal = await applySkillHealing(actor, skill, options, resolvedBreaks, rank.modifiedRank);
   if (heal) healHtml = skillHealBlockHtml(actor, skill, heal);
 
   let tempBarsHtml = '';
@@ -457,19 +478,21 @@ export async function skillUseParts(actor, skill, options, { check, rank, auraDa
   // Only offer "Place Area of Effect" template button if the skill actually has an area of effect
   const skillTags = skill.allTags || getItemAllTags(skill);
   let aoeBtnHtml = '';
-  if (!isAura && offersAreaTemplate(sys, skillTags)) {
+  if (!isAura && offersAreaTemplate(areaSystemAt(skill, rank.modifiedRank || 1), skillTags)) {
     aoeBtnHtml = areaTemplateButtonHtml(actor, skill, {
       rank: rank.modifiedRank || 1,
       idKind: 'skill',
       wrapperStyle: 'margin-top: 6px;'
     });
+  } else if (!isAura) {
+    aoeBtnHtml = areaBonusLinesHtml(actor, skill);
   }
 
   // Range with reached rank-break bonuses, for skills that carry a numeric range
   const rangeHtml = skillRangeLineHtml((Number(sys.rangeFeet) || 0) + (resolvedBreaks.rangeBonus || 0), resolvedBreaks.rangeBonus);
   // The buffs this skill applies; an untrained check (Rank 0) has no rows in force
   const buffs = await buffApplyBlocks(actor, skill, { rank: actingRank(skill) });
-  return { dmgBtnHtml, hasDmg, auraHtml, healHtml, tempBarsHtml, aoeBtnHtml, rangeHtml, buffHtml: buffs.html, buffFlags: buffs.flags };
+  return { dmgBtnHtml, hasDmg, auraHtml, healHtml, healRolls: heal?.roll ? [heal.roll] : [], tempBarsHtml, aoeBtnHtml, rangeHtml, buffHtml: buffs.html, buffFlags: buffs.flags };
 }
 
 /**
@@ -483,10 +506,11 @@ export async function skillUseParts(actor, skill, options, { check, rank, auraDa
  * @param {string} healHtml
  * @param {string} tempBarsHtml
  * @param {string} buffHtml
+ * @param {string} [useNoteHtml] the line a `skill_use` roll adds (`skillUseNoteHtml`)
  * @returns {string}
  */
-export function skillCardTailHtml(rangeHtml, outOfRange, dmgBtnHtml, aoeBtnHtml, auraHtml, healHtml, tempBarsHtml, buffHtml) {
-  return `${rangeHtml}${outOfRangeLineHtml(outOfRange)}${dmgBtnHtml || ''}${aoeBtnHtml || ''}${auraHtml || ''}${healHtml || ''}${tempBarsHtml || ''}${buffHtml}`;
+export function skillCardTailHtml(rangeHtml, outOfRange, dmgBtnHtml, aoeBtnHtml, auraHtml, healHtml, tempBarsHtml, buffHtml, useNoteHtml = '') {
+  return `${useNoteHtml}${rangeHtml}${outOfRangeLineHtml(outOfRange)}${dmgBtnHtml || ''}${aoeBtnHtml || ''}${auraHtml || ''}${healHtml || ''}${tempBarsHtml || ''}${buffHtml}`;
 }
 
 /**
@@ -495,23 +519,23 @@ export function skillCardTailHtml(rangeHtml, outOfRange, dmgBtnHtml, aoeBtnHtml,
  * @param {Actor} actor
  * @param {Item} skill
  * @param {object} options
- * @param {{ check: object, gates: object, roll: Roll, hasDmg: boolean, buffFlags: object }} state `hasDmg` and `buffFlags` from `skillUseParts`
+ * @param {{ check: object, gates: object, roll: Roll, hasDmg: boolean, buffFlags: object, healRolls?: Roll[] }} state `hasDmg`, `buffFlags` and `healRolls` from `skillUseParts`
  * @param {string} flavor the card's flavor line with the camera note (escaped HTML, a parameter of its own so every caller's value is checked)
  * @param {string} tailHtml `skillCardTailHtml`, the card's blocks after the per-target lines (a parameter of its own, like `flavor`)
  * @returns {Promise<ChatMessage>}
  */
-export async function postSkillCheckMessage(actor, skill, options, { check, gates, roll, hasDmg, buffFlags = {}, rollId = '' }, flavor, tailHtml) {
+export async function postSkillCheckMessage(actor, skill, options, { check, gates, roll, hasDmg, buffFlags = {}, rollId = '', healRolls = [] }, flavor, tailHtml) {
   const { floorRuleBreak, rollContext, targetRows, targetActors, calledEntries, calledPlayIds, camera } = check;
   const { unusableGate, rangeFlags, cooldownGate } = gates;
   const rollHtml = typeof roll.render === 'function' ? trustedHtml(await roll.render()) : '';
   const contestData = getContestData(actor, skill, options);
   // The helpers' dice count in what the card grades and what a contest reads (the d20 total alone stays the ledger's)
   const helpTotal = check.help?.total ?? 0;
-  const contestHtml = contestData ? renderContestChallengeBlock(actor, skill, contestData, roll.total + helpTotal) : '';
+  const contestHtml = await contestBlockHtml(actor, skill, contestData, roll.total + helpTotal, targetActors);
   const perTarget = await rollCheckTargets(roll, targetRows, rollContext, targetActors);
   // A crafting check is graded against its Difficulty with Table 47's tiers (3.15)
   const rerollStamp = checkRerollStamp(rollContext, skill);
-  const craftResult = check.craft ? craftOutcome({ total: roll.total + helpTotal, d20: extractD20Result(roll), dc: check.craft.dc }) : null;
+  const craftResult = check.craft ? craftOutcome({ total: roll.total + helpTotal, d20: extractD20Result(roll), dc: check.craft.dc, naturals: check.naturals }) : null;
   const craftHtml = craftResult ? `<p class="cog-craft-difficulty">${escapeAttr(craftDifficultyLine(check.craft, craftResult))}</p>` : '';
   const cardHtml = `${rollHtml || ''}${craftHtml}${floorRuleBreakCard({ floorRuleBreak: floorRuleBreak.flags.ruleBreak === true }).html}${perTarget.html}${tailHtml}${contestHtml || ''}`;
   const content = cardHtml.trim() ? cardHtml : undefined;
@@ -522,15 +546,15 @@ export async function postSkillCheckMessage(actor, skill, options, { check, gate
   // A roll asked to be born with a Difficulty (an after-kill check: Unopposed) takes it before the standing one
   const stamp = (ownDc && !check.party ? null : requestedStampFor(options.difficulty, { floor }))
     ?? standingStampFor({ kind: check.statOnly ? 'stat' : 'skill', rollerType: actor.type, hasOwnDc: ownDc, floor, foeEffect: standingFoeEffectFor(actor) });
-  const targetRecords = perTarget.results.map((r, i) => ({ actorId: r.actorId, actorUuid: targetActors[i]?.uuid, name: r.actorName, dc: stamp?.dc ?? null, bonus: r.bonus }));
+  const targetRecords = checkTargetRecords(perTarget.results, targetActors, stamp);
   // Called Plays this roll uses: with no Difficulty on the card they wait for the GM unless the face decides (D14).
   const { assists } = rollCalledPlays({
     entries: calledEntries,
     chosenIds: calledPlayIds,
-    unassisted: { total: roll.total, d20: extractD20Result(roll), dc: stamp?.dc ?? null, firstTarget: targetRecords[0] ? { dc: targetRecords[0].dc, bonus: targetRecords[0].bonus } : null },
+    unassisted: { total: roll.total, d20: extractD20Result(roll), dc: stamp?.dc ?? null, firstTarget: targetRecords[0] ? { dc: targetRecords[0].dc, bonus: targetRecords[0].bonus } : null, naturals: check.naturals },
     hasDamage: hasDmg
   });
-  const message = await postRollWithExtras(roll, check.help?.rolls ?? [], withFlags({
+  const message = await postRollWithExtras(roll, [...(check.help?.rolls ?? []), ...healRolls], withFlags({
     speaker: ChatMessage.getSpeaker({ actor }),
     flavor,
     content
@@ -539,7 +563,7 @@ export async function postSkillCheckMessage(actor, skill, options, { check, gate
     ...camera.flags,
     skillName: skill.name,
     ...rollTotalPatch(roll.total),
-    ...(unusableGate.ruleBreak || check.pet?.ruleBreak || check.helpRuleBreak ? { ruleBreak: true } : {}),
+    ...(unusableGate.ruleBreak || check.pet?.ruleBreak || check.vehicle?.ruleBreak || check.helpRuleBreak || check.reactionRuleBreak ? { ruleBreak: true } : {}),
     ...rangeFlags,
     ...cooldownGate.flags,
     ...gates.zeroZoneGate.flags,
@@ -576,7 +600,9 @@ export async function postSkillCheckMessage(actor, skill, options, { check, gate
       vehicle: check.vehicle,
       patron: check.patron,
       pet: check.pet,
-      statOnly: check.statOnly
+      obstacle: options.obstacle,
+      statOnly: check.statOnly,
+      naturals: check.naturals
     })
   }));
   if (stamp?.difficulty?.standing) await noteStandingStamp();

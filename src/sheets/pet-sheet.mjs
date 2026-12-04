@@ -5,6 +5,7 @@ import { rollPetCheck, tamingReadout } from '../documents/actor/pet-checks.mjs';
 import { addPetAbility, applyPetRole, petRoleView } from '../documents/actor/pet-roles.mjs';
 import { COGBuffDebuffManager } from '../apps/buff-manager.mjs';
 import { PET_TAGS } from '../data/tag-vocabulary.mjs';
+import { creatureTypeNameOptions } from '../data/mob-creator/draft.mjs';
 
 /** The Health Bar slots line: where the number comes from, or [OVERRIDE] when a stored count wins. */
 function petSlotsReadout(system) {
@@ -128,6 +129,7 @@ export class COGPetSheet extends COGCrawlerSheet {
     context.petSlots = petSlotsReadout(actor.system);
     context.attitudeOptions = petAttitudeOptions(actor.system?.details?.attitude);
     context.originOptions = petOriginOptions(actor.system?.details?.origin);
+    context.creatureTypeOptions = creatureTypeNameOptions(actor.system?.details?.creatureType);
     context.petRole = petRoleView(actor);
     context.taming = tamingReadout(actor);
     context.canRideCheck = Boolean(context.rider);

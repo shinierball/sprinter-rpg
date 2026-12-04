@@ -12,25 +12,13 @@
  * Controls without a `name` never trigger a form submit (CONTRIBUTING §5).
  * Resize, focus and open-block behaviour comes from {@link COGWindowMixin}, shared with the tool apps.
  */
-import { getDragDropClass } from '../../compat.mjs';
+import { onEditImage } from './edit-image.mjs';
+import { bindDocumentDrops, resolveDropDocument } from '../item/drop-routing.mjs';
 import { buildItemProvenanceContext } from '../../utils/ui/item-provenance.mjs';
 import { sourceBadge } from '../../utils/content-source.mjs';
 import { noBookTextReason } from '../../sourcery/redacted.mjs';
 import { COGWindowMixin } from '../../apps/window-mixin.mjs';
 import { COGAuthorshipApp } from '../../apps/authorship-dialog.mjs';
-
-/** Profile image picker. */
-async function onEditImage(event, target) {
-  const attr = target.dataset.edit || 'img';
-  const document = this.document;
-  const FilePickerClass = globalThis.foundry?.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
-  const picker = new FilePickerClass({
-    type: 'image',
-    current: foundry.utils.getProperty(document, attr),
-    callback: (path) => document.update({ [attr]: path })
-  });
-  return picker.browse();
-}
 
 /** Header control "Authorship…" (GM): opens the dialog that sets who wrote this document's words. */
 function onEditAuthorship() {
@@ -200,23 +188,8 @@ export const COGSheetMixin = (Base) => class COGSheet extends COGWindowMixin(Bas
   async _onRender(context, options) {
     await super._onRender(context, options);
     if (this._coreHandlesDragDrop) return;
-    // The root element persists across renders; bind once per element.
-    if (this._dragDropBoundTo === this.element) return;
-    this._dragDropBoundTo = this.element;
-    const DragDropClass = getDragDropClass();
-    this._dragDrop = (this.constructor.DRAG_DROP ?? []).map((config) => new DragDropClass({
-      dragSelector: config.dragSelector,
-      dropSelector: config.dropSelector,
-      permissions: {
-        dragstart: this._canDragStart.bind(this),
-        drop: this._canDragDrop.bind(this)
-      },
-      callbacks: {
-        dragstart: this._onDragStart.bind(this),
-        dragover: this._onDragOver.bind(this),
-        drop: this._onDrop.bind(this)
-      }
-    }).bind(this.element));
+    // The root element persists across renders; bound once per element.
+    bindDocumentDrops(this);
   }
 
   _canDragStart(selector) { return this.isEditable; }
@@ -235,11 +208,8 @@ export const COGSheetMixin = (Base) => class COGSheet extends COGWindowMixin(Bas
    * @override
    */
   async _onDrop(event) {
-    const TextEditorClass = globalThis.foundry?.applications?.ux?.TextEditor?.implementation ?? globalThis.TextEditor;
-    const data = TextEditorClass.getDragEventData(event);
-    if (!data?.type || !this._preDropData(event, data)) return;
-    const documentClass = CONFIG[data.type]?.documentClass;
-    const doc = await documentClass?.fromDropData?.(data);
+    const doc = await resolveDropDocument(event, (data) => this._preDropData(event, data));
+    if (doc === undefined) return undefined;
     if (!doc) return null;
     return this._onDropDocument(event, doc);
   }

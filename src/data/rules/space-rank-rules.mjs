@@ -20,12 +20,14 @@ export const DEFAULT_SPACE_RULES = Object.freeze({
   couponPrice: 250000,
   couponPriceByRank: Object.freeze({}),
   connectorPrice: 10000,
-  newTablePrice: 25000
+  newTablePrice: 25000,
+  // House rule: the floor a space can first buy the Storefront upgrade without a Rule Break (the GM sets it in the prices form)
+  storefrontFloor: 6
 });
 
 /** The world setting the GM's prices are stored in, and the rule keys it may replace. */
 export const SPACE_PRICES_SETTING = 'spacePrices';
-const SPACE_PRICE_KEYS = Object.freeze(['couponPrice', 'couponPriceByRank', 'connectorPrice', 'newTablePrice']);
+const SPACE_PRICE_KEYS = Object.freeze(['couponPrice', 'couponPriceByRank', 'connectorPrice', 'newTablePrice', 'storefrontFloor']);
 
 /** Lowest rank a space can have. */
 const MIN_RANK = 1;
@@ -52,7 +54,7 @@ function readPriceTable(raw) {
 
 /**
  * The space rules: the GM's world setting `spacePrices` over `CONFIG.COG.spaceRules` over the defaults, every number sanitised (finite and not negative; ranks at least 1).
- * @returns {{tablesPerRank: number, bookMaxRank: number, studioMinRank: number, couponPrice: number, couponPriceByRank: Record<number, number>, connectorPrice: number, newTablePrice: number}}
+ * @returns {{tablesPerRank: number, bookMaxRank: number, studioMinRank: number, couponPrice: number, couponPriceByRank: Record<number, number>, connectorPrice: number, newTablePrice: number, storefrontFloor: number}}
  */
 export function spaceRules() {
   const d = DEFAULT_SPACE_RULES;
@@ -64,8 +66,23 @@ export function spaceRules() {
     couponPrice: readNumber(raw.couponPrice, d.couponPrice),
     couponPriceByRank: readPriceTable(raw.couponPriceByRank ?? d.couponPriceByRank),
     connectorPrice: readNumber(raw.connectorPrice, d.connectorPrice),
-    newTablePrice: readNumber(raw.newTablePrice, d.newTablePrice)
+    newTablePrice: readNumber(raw.newTablePrice, d.newTablePrice),
+    storefrontFloor: readNumber(raw.storefrontFloor, d.storefrontFloor, MIN_RANK)
   };
+}
+
+/**
+ * What stops a catalog upgrade from being bought on this floor without a Rule Break: a storefront (house rule) below the
+ * floor the GM set. Null when nothing does.
+ * @param {{ storefront?: { enabled?: boolean } }|null|undefined} def a catalog entry
+ * @param {number} floor the current floor
+ * @param {{ storefrontFloor: number }} [rules]
+ * @returns {null|{ floor: number }} the floor it opens on
+ */
+export function upgradeFloorProblem(def, floor, rules = spaceRules()) {
+  if (def?.storefront?.enabled !== true) return null;
+  const now = Number(floor);
+  return Number.isFinite(now) && now < rules.storefrontFloor ? { floor: rules.storefrontFloor } : null;
 }
 
 /** The prices the GM set in the world setting `spacePrices` (the Personal Space Prices form); an unreadable setting is no prices. */

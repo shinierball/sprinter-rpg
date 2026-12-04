@@ -6,6 +6,8 @@
 import { COG_MACROS, macroKeyOf } from '../data/macros.mjs';
 import { ensureBackgroundTables } from '../data/rules/background-table-rules.mjs';
 import { ensureTagSystemJournal } from '../data/journal-tag-system.mjs';
+import { SYSTEM_ID } from '../constants.mjs';
+import { PLAYER_PERMISSIONS_GRANTED_SETTING } from '../settings/player-permissions-setting.mjs';
 
 export async function runGMWorldSetup() {
   // 0. Ensure default background RollTables (Tables 11, 12, 13) and Tag System Journal exist in the world
@@ -144,11 +146,13 @@ export const REQUIRED_PLAYER_PERMISSIONS = [
 /**
  * Automatically configures world role permissions so standard players can
  * create crawlers, upload portrait/token artwork, and place tokens on scenes.
- * Runs on GM login via runGMWorldSetup.
- * @returns {Promise<boolean>} True if permissions were updated, false if already configured
+ * Runs once per world (recorded in a world setting) from the active GM's runGMWorldSetup; a permission a GM later
+ * removes stays removed.
+ * @returns {Promise<boolean>} True if permissions were updated, false if already granted or already configured
  */
 export async function ensurePlayerRolePermissions() {
   if (!globalThis.game?.settings) return false;
+  if (game.settings.get(SYSTEM_ID, PLAYER_PERMISSIONS_GRANTED_SETTING)) return false;
   let currentPermissions;
   try {
     currentPermissions = game.settings.get('core', 'permissions') ?? {};
@@ -176,13 +180,13 @@ export async function ensurePlayerRolePermissions() {
     try {
       await game.settings.set('core', 'permissions', clone);
       console.log(`Sprinter RPG | Auto-configured player role permissions (${REQUIRED_PLAYER_PERMISSIONS.join(', ')}).`);
-      return true;
     } catch (err) {
       console.warn('Sprinter RPG | Failed to save core permissions setting:', err);
       return false;
     }
   }
 
-  return false;
+  await game.settings.set(SYSTEM_ID, PLAYER_PERMISSIONS_GRANTED_SETTING, true);
+  return modified;
 }
 

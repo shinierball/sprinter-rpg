@@ -15,6 +15,7 @@ import { petLimitFor, tamingReadout } from '../../documents/actor/pet-checks.mjs
 import { TOP_TEN_PLACES, topTenBounty, topTenOf, topTenStairwellPayout } from '../../data/rules/top-ten.mjs';
 import { benefactorText, benefactorView } from '../../documents/actor/sponsor-box.mjs';
 import { effectiveFloor } from '../../utils/character/race-class-floor.mjs';
+import { notorietyOf } from '../../utils/character/notoriety.mjs';
 
 const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
 
@@ -63,6 +64,7 @@ function seatsLabel(vehicle) {
  */
 export function prepareStory(context, actor) {
   context.topTen = topTenContext(actor);
+  context.notoriety = { value: notorietyOf(actor), editable: Boolean(globalThis.game?.user?.isGM), tooltip: globalThis.game?.i18n?.localize?.('COG.Notoriety.Tooltip') ?? 'COG.Notoriety.Tooltip' };
   const benefactorLines = benefactorView(actor, effectiveFloor(actor));
   context.benefactor = { lines: benefactorLines, canClear: Boolean(globalThis.game?.user?.isGM) && Boolean(benefactorLines.length), clearLabel: benefactorText('COG.Sponsor.Benefactor.Clear'), clearTip: benefactorText('COG.Sponsor.Benefactor.ClearTip') };
   // Past Trauma / Loose Ends / Regrets boxes: the roll button names the registered table and its die. No table, no button.

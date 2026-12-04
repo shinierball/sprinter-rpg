@@ -19,6 +19,12 @@
     <span class="cog-field-label">{{localize "COG.AbilitySheet.AreaShape.Length"}}</span>
     <input class="cog-field-input" type="number" name="system.area.lineLength" value="{{system.area.lineLength}}" placeholder="10" min="0" />
   </div>
+  {{#if areaShapeView.showLengthFormula}}
+  <div class="cog-field-group small">
+    <span class="cog-field-label" data-tooltip-text="{{localize "COG.AbilitySheet.AreaShape.LengthFormulaHint"}}">{{localize "COG.AbilitySheet.AreaShape.LengthFormula"}}</span>
+    <input class="cog-field-input" type="text" name="system.area.lineLengthFormula" value="{{system.area.lineLengthFormula}}" placeholder="2d10+3" />
+  </div>
+  {{/if}}
   <div class="cog-field-group small">
     <span class="cog-field-label">{{localize "COG.AbilitySheet.AreaShape.Width"}}</span>
     <input class="cog-field-input" type="number" name="system.area.lineWidth" value="{{system.area.lineWidth}}" placeholder="5" min="0" />
@@ -31,11 +37,7 @@
   {{#unless hideAbsorb}}
   <div class="cog-field-group small">
     <span class="cog-field-label">{{localize "COG.AbilitySheet.AreaShape.Absorb"}}</span>
-    <select class="cog-field-input" name="system.area.absorbElement">
-      {{#each areaShapeView.absorbElementOptions}}
-      <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-      {{/each}}
-    </select>
+    {{> "systems/sprinter-rpg/templates/items/parts/absorb-element-select.hbs" base="system.area"}}
   </div>
   {{/unless}}
 </div>

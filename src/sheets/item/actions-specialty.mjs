@@ -2,15 +2,12 @@
  * Skill specialty actions (3.15 G4a, G4-D3). The first pick is free; changing or clearing a set specialty asks a Rule
  * Break confirm (never a block) and, once confirmed, flags the skill. Every handler runs with `this` = the item sheet.
  */
-import { writeFlag } from '../../utils/flags.mjs';
 import { localiseKey as loc } from '../../utils/lang-text.mjs';
-import { confirmRuleBreak } from '../../utils/rule-break.mjs';
+import { confirmRuleBreak, markRuleBreak } from '../../utils/rule-break.mjs';
+import './migrate-specialty-rule-break.mjs';
 import { sanitizeSpecialty } from '../../utils/skill/skill-specialty.mjs';
 import { specialtyLabel } from '../../utils/skill/skill-specialty-options.mjs';
 
-
-/** The flag a confirmed change or clear sets on the skill. */
-const SPECIALTY_RULE_BREAK_FLAG = 'specialtyRuleBreak';
 
 /**
  * Write a skill's specialty. Picking one for the first time is free; replacing or clearing a set one asks first.
@@ -36,7 +33,7 @@ export async function applySkillSpecialty(item, raw) {
     ruleBreak = true;
   }
   await item.update({ 'system.specialty': next });
-  if (ruleBreak) await writeFlag(item, SPECIALTY_RULE_BREAK_FLAG, true);
+  if (ruleBreak) await markRuleBreak(item);
   return true;
 }
 

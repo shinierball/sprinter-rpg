@@ -15,6 +15,7 @@ import {
   VOCAB_SOURCES, WEAPON_TAG_NAMESPACES, fieldSpec, fieldChoices
 } from './draft-fields.mjs';
 import { tagCatalog } from '../tag/tag-list.mjs';
+import { NATURAL_TAG_PREFIX, WIELDING_TAG_PREFIX } from '../../data/tag-vocabulary.mjs';
 
 /** Catalog names listed per kind in the prompt; the rest are counted in `omitted` and may be given by plain name. */
 const PROMPT_CATALOG_LIMIT = 200;
@@ -114,7 +115,9 @@ export function describeVocabulary({ localize = (key) => key, catalogLimit = PRO
     damageTypes: usedBy(VOCAB_SOURCES.damageType()),
     stats: usedBy(VOCAB_SOURCES['grants.stat']()),
     weaponTags: held.has('tags') ? tagCatalog().filter((tag) => WEAPON_TAG_NAMESPACES.includes(tag.namespace)).map(({ id, label }) => ({ id, label })) : [],
-    tags: rowArrays.length ? tagCatalog() : [],
+    // A condition list: an item's own natural.* range tags are never a row's condition; the 19 wielding.<weapon tag> ids
+    // (read as self.wielding.<weapon tag>) are left out to keep the prompt under its paste-box cap (Question 3660)
+    tags: rowArrays.length ? tagCatalog().filter((tag) => !tag.id.startsWith(NATURAL_TAG_PREFIX) && !tag.id.startsWith(WIELDING_TAG_PREFIX)) : [],
     roles: Object.fromEntries(rowArrays.map((array) => [array, [...ROW_ARRAYS[array].roles]])),
     catalogs,
     omitted

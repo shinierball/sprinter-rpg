@@ -181,9 +181,14 @@ function classify(res) {
  */
 export function planImport({ loaded, recognition, canon }) {
   const bookOf = new Map(); // entry id -> { book, entry }
-  for (const book of BOOKS) {
-    const assigned = recognition.books[book.id];
-    for (const e of assigned?.entries ?? []) if (!bookOf.has(e.id)) bookOf.set(e.id, { book: book.id, entry: e });
+  // An entry of a book whose own file was provided comes before one of a book that only borrows a file (a kit both books print
+  // is read from the Crawlers PDF through its own entry, not through core's recipe matched against it), then book order.
+  for (const own of [true, false]) {
+    for (const book of BOOKS) {
+      const assigned = recognition.books[book.id];
+      if (!assigned || (assigned.own === true) !== own) continue;
+      for (const e of assigned.entries ?? []) if (!bookOf.has(e.id)) bookOf.set(e.id, { book: book.id, entry: e });
+    }
   }
   const entities = [];
   const hydrated = new Map();
@@ -228,6 +233,9 @@ export function planImport({ loaded, recognition, canon }) {
       } else {
         entry.state = 'unresolved';
         entry.reason = recognition.anchoredIn?.has(id) ? 'no-book' : 'no-anchor';
+        // The book that prints it, named whichever files this run read: a file of another book that reprints part of that book's
+        // headings (the core book's loot lists, which Atlas repeats) must not decide whether the catalog names the book.
+        if (entry.reason === 'no-book') entry.book ??= recognition.anchoredIn.get(id);
       }
       if (entry.state === 'unresolved') {
         // Nothing found: empty text stays empty and carries the flag; a spec that was asked for nothing is left alone.

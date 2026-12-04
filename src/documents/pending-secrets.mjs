@@ -223,17 +223,19 @@ const warn = (message) => globalThis.ui?.notifications?.warn?.(message);
  * Reveal a held secret: create the debuff on its carrier as a normal landing (pending, with the landing card), and drop
  * the record. GM only. Returns the created debuff, or null (record kept) when the carrier is gone.
  * @param {string} id
- * @param {{ cue?: boolean }} [options] `cue: false` skips the landing card (Change now fires it at once)
+ * @param {{ cue?: boolean, masked?: boolean }} [options] `cue: false` skips the landing card (Change now fires it at
+ *   once); `masked: true` lands it working but hidden from players ("Land unknown"; ignored while hiding by hand is off)
  * @returns {Promise<Item|null>}
  */
-export async function reveal(id, { cue = true } = {}) {
+export async function reveal(id, { cue = true, masked = false } = {}) {
   if (!globalThis.game?.user?.isGM) { warn(transformText('COG.TransformCard.GMOnly')); return null; }
   const record = recordOf(id);
   if (!record) { warn(transformText('COG.TransformCard.SecretGone')); return null; }
   const actor = resolveActorByUuid(record.actorUuid);
   if (!actor) { warn(transformText('COG.TransformCard.NotFound')); return null; }
+  const mask = masked ? { by: globalThis.game.user.id ?? '', at: Number(globalThis.game?.time?.worldTime) || 0 } : null;
   const created = await actor.applyCondition(record.debuffData, {
-    source: record.source, reveal: true, postCue: cue, landedAt: record.landedAt, landedFloor: record.landedFloor
+    source: record.source, reveal: true, postCue: cue, landedAt: record.landedAt, landedFloor: record.landedFloor, ...(mask ? { mask } : {})
   });
   if (!created) return null;
   await save(listPending().filter((r) => r.id !== id));

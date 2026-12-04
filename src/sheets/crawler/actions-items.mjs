@@ -3,18 +3,22 @@
  * library pickers. Every handler runs with `this` bound to the sheet.
  */
 import { COGItemSetupApp } from '../../apps/item-setup-app.mjs';
-import { rowItem, controlValue } from './dom.mjs';
+import { rowItem, rowItemId, controlValue } from './dom.mjs';
 import { storeInventorySort } from './context-inventory.mjs';
 import { getRankCap } from '../../utils/skill/rank-cap.mjs';
-import { slotReferencesTo } from '../../utils/ui/slot-references.mjs';
 import { confirmRuleBreak, markRuleBreak } from '../../utils/rule-break.mjs';
 import { coreSkillPayloads } from '../../utils/skill/core-skills.mjs';
 import { pullOutCommonItem } from '../../documents/actor/misc-junk.mjs';
 import { setItemEquipped, startRepair } from '../../documents/item/enchantments.mjs';
+import { startDeconstruct } from '../../documents/item/deconstruct.mjs';
 import { setDebuffPaused } from '../../documents/actor/debuff-switch.mjs';
+import { escapeDebuff, canEscapeDebuff } from '../../documents/actor/debuff-escape.mjs';
+import { toggleDebuffMask } from './debuff-mask-controls.mjs';
+import { askForDiagnosis } from '../../documents/actor/diagnose.mjs';
 import { endBuffActivation, useBuffActivation } from '../../documents/actor/buff-activation.mjs';
-import { confirmTransformDelete } from '../../documents/actor/transformations.mjs';
+import { deleteOwnedItem } from '../../documents/actor/delete-owned-item.mjs';
 import { refuseGmOnlyItem } from '../../documents/actor/gm-only-items.mjs';
+import { promptMoveToContainer } from './container-actions.mjs';
 
 export const itemActions = {
   async createItem(event, target) {
@@ -47,11 +51,7 @@ export const itemActions = {
     if (!this.isEditable) return;
     const item = rowItem(this, target);
     if (!item || refuseGmOnlyItem(item)) return;
-    // A part of a changed transformation reverts the whole thing: a closed cure window asks a Rule Break first (D9)
-    if (!(await confirmTransformDelete(this.actor, item))) return;
-    const updates = slotReferencesTo(this.actor, item);
-    if (Object.keys(updates).length) await this.actor.update(updates);
-    await item.delete();
+    await deleteOwnedItem(this.actor, item);
   },
 
   /** The conditions row's Use: open the activated buff's window (a spent cooldown asks a Rule Break). */
@@ -70,6 +70,24 @@ export const itemActions = {
   async toggleDebuffPaused(event, target) {
     const item = rowItem(this, target);
     if (item) await setDebuffPaused(item);
+  },
+
+  /** The conditions row's escape button (12.10b): roll the check that ends the debuff, or take the Step. */
+  async escapeDebuff(event, target) {
+    const item = rowItem(this, target);
+    if (item && canEscapeDebuff(item)) await escapeDebuff(this.actor, item);
+  },
+
+  /** The conditions row's "Hide from players" / "Show to players" (GM only; the hide asks the Difficulty and the Skill). */
+  async toggleDebuffMask(event, target) {
+    const item = rowItem(this, target);
+    if (item) await toggleDebuffMask(item);
+  },
+
+  /** The conditions row's "Ask for a diagnosis" on a hidden debuff: posts the card a healer answers. */
+  async askDiagnosis(event, target) {
+    const item = rowItem(this, target);
+    if (item) await askForDiagnosis(this.actor, item);
   },
 
   /** The Used group's "Pull out a common item": spend 1 Misc. Junk for a plain named loot item (3.15 S3). */
@@ -102,6 +120,8 @@ export const itemActions = {
     const field = target.dataset.field;
     if (!item || !field || refuseGmOnlyItem(item)) return;
     const value = controlValue(target);
+    // A cleared number box leaves the stored value; the re-render puts it back in the box.
+    if (value === null) return this.render();
     let ruleBreak = false;
     // Typing a skill Rank above its cap is a Rule Break: confirm, then record it on the skill.
     if (item.type === 'skill' && field === 'system.rank') {
@@ -133,6 +153,30 @@ export const itemActions = {
     if (item) await startRepair(this.actor, item);
   },
 
+  /** Take an inventory row apart with the Salvage Skill (12.34). */
+  async deconstructItem(event, target) {
+    event?.preventDefault?.();
+    if (!this.isEditable) return;
+    const item = rowItem(this, target);
+    if (item) await startDeconstruct(this.actor, item);
+  },
+
+  /** click: open or close a container row (12.36); kept on this sheet instance only. */
+  toggleContainer(event, target) {
+    const id = rowItemId(target);
+    if (!id) return undefined;
+    if (!this._openContainers.delete(id)) this._openContainers.add(id);
+    return this.render({ parts: ['page4'] });
+  },
+
+  /** The inventory row's "Move to...": a dialog listing the loose inventory and every container it may go into (12.36). */
+  async moveToContainer(event, target) {
+    event?.preventDefault?.();
+    if (!this.isEditable) return;
+    const item = rowItem(this, target);
+    if (item) await promptMoveToContainer(this.actor, item);
+  },
+
   /** change: inventory sort mode, kept on this sheet and stored as an actor flag. */
   async sortInventory(event, target) {
     this._inventorySort = target.value;
@@ -142,6 +186,12 @@ export const itemActions = {
         return;
       } catch (_err) { /* fall through to a local re-render */ }
     }
+    return this.render({ parts: ['page4'] });
+  },
+
+  /** click: show one inventory category (or All, or History); kept on this sheet instance only. */
+  inventoryTab(event, target) {
+    this._inventoryTab = target.dataset.tab || 'all';
     return this.render({ parts: ['page4'] });
   },
 

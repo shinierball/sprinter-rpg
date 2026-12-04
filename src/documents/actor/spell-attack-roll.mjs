@@ -1,4 +1,5 @@
 import { attackText } from '../../utils/attack/attack-text.mjs';
+import { declaresAttacks } from '../../utils/combat/declared-attacks.mjs';
 import { castLinkFor } from '../../utils/attack/spell-cast-link.mjs';
 import {
   applySpellConditions, spellSkipsCaster, spellConditionActionsHtml, spellConditionSummary, relayPendingSpellConditions
@@ -6,20 +7,22 @@ import {
 import { getItemAllTags } from '../active-tags.mjs';
 import { confirmFellowWorshipperAttack } from './worship-obligations.mjs';
 import { isAreaAttack } from '../../utils/area/area-attack.mjs';
+import { areaFoeChoices, areaRangeTargets } from '../../utils/area/area-targeting.mjs';
 import { COGSessionEngine } from '../session/session-engine.mjs';
 import { buildCheckRecord, combatRefFor, rollerTokenIdOf, CHECK_RECORD_FLAG } from '../../utils/roll/check-assists.mjs';
 import { checkRerollStamp } from './check-reroll-stamp.mjs';
 import { newRollId } from '../../utils/roll/check-difficulty.mjs';
 import { getCurrentFloor } from './actor-environment.mjs';
-import { isAmazingOutcome } from '../../utils/roll/amazing-success.mjs';
-import { gateAttackRange, allOutOfRange } from '../../utils/attack/attack-range.mjs';
+import { isAmazingOutcome, attackMarkDegree } from '../../utils/roll/amazing-success.mjs';
+import { gateAttackRange, allOutOfRange, inRangeRows } from '../../utils/attack/attack-range.mjs';
 import { rankBreakConditionRounds } from '../../utils/time/durations.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 import { cardItemNameHtml } from '../../utils/card/item-name.mjs';
 import { floorRuleBreakCard } from '../../utils/floor/floor-rule-break.mjs';
 import { buildRollContext, extendContext, rollContextDataAttr } from '../../utils/roll/roll-context.mjs';
 import { pendingCalledPlaysFor, rollCalledPlays, consumeCalledPlays } from './call-play.mjs';
-import { extractD20Result } from '../session/roll-outcomes.mjs';
+import { extractD20Result, isCriticalHitFace, isFumbleRoll } from '../session/roll-outcomes.mjs';
+import { collectNaturalRange, naturalRangeTag } from '../../utils/roll/natural-range.mjs';
 import {
   buildAttackOptions, resolveAttackChoices, ruleBreakReasons, confirmChoiceRuleBreaks, commitPick, settleChoiceToggles, choicesFlag
 } from '../../utils/attack/attack-options.mjs';
@@ -36,7 +39,7 @@ import { findDamageEffectSkill, getAiFavorRating } from './actor-techniques.mjs'
 import { getItemInflictedConditions } from './inflicted-conditions.mjs';
 import { readAttackFacts } from '../../utils/attack/attack-facts.mjs';
 import { attackTargetEntries, getAttackDifficultyState, resolveAttackTargets, evadeButtonHtml } from './attack-targets.mjs';
-import { getContestData, renderContestChallengeBlock } from './contest-blocks.mjs';
+import { getContestData, contestBlockHtml } from './contest-blocks.mjs';
 import { getRollAdvantageState } from './combat-rolls.mjs';
 import { evadeAdvantageLine, evadeLineUnticked } from './evade-aftermath.mjs';
 import { getSpellDamageData } from './actor-spells.mjs';
@@ -45,6 +48,13 @@ import { withFlags } from '../../utils/flags.mjs';
 import { postRollWithExtras } from '../../utils/roll/extra-rolls.mjs';
 import { scatterRider } from './attack-scatter.mjs';
 import { castRankOf, castRankDataAttr } from '../../utils/skill/rank-source.mjs';
+import { castOptionOf, castOptionDataAttr } from '../../utils/skill/cast-options.mjs';
+import { areaSystemAt } from '../../utils/area/area-geometry.mjs';
+
+/** The attack's options with the cast option its card names resolved (12.19). */
+function withResolvedCastOption(spellItem, options) {
+  return { ...options, resolvedCastOption: castOptionOf(spellItem, options)?.option ?? null };
+}
 
 /**
  * Roll Spell Attack / To-Hit. The attack answers a cast of the spell (3.47): `castLinkFor` finds it, and an attack
@@ -61,17 +71,22 @@ import { castRankOf, castRankDataAttr } from '../../utils/skill/rank-source.mjs'
  */
 export async function rollSpellAttack(actor, spellItem, options = {}) {
   const sys = spellItem.system || {};
+  // The cast option this attack answers (12.19, `data-cast-option` of the cast card): resolved once, null with the live flag off
+  options = withResolvedCastOption(spellItem, options);
+  const optionAttr = castOptionDataAttr({ castOption: options.resolvedCastOption?.id });
   const castLink = castLinkFor(actor, spellItem, options);
   // A bearer who cannot take Actions asks first, before any pop-up or roll.
   const actionBlockGate = actionBlockApplies(actor, 'cast', options) ? await gateActionBlock(actor, 'cast', { options }) : ACTION_BLOCK_CLEAR;
   if (!actionBlockGate.proceed) return null;
   if (!(await confirmFellowWorshipperAttack(actor, attackTargetEntries(actor, options).map((e) => e.actor), options)).proceed) return null;
 
-  if (actor.type === 'mob') {
+  if (declaresAttacks(actor)) {
     // Mobs never roll (3.22-11): the same declared choices, cooldown gates and Rule Break prompt as a mob weapon attack.
     const mobContext = buildRollContext({ actor, phase: 'toHit', item: spellItem, check: ['attack', 'spell'], wieldedOneHanded: options.wieldedOneHanded });
-    const mobFacts = readAttackFacts(actor, spellItem, mobContext, attackTargetEntries(actor, options), { attackerToken: options.attackerToken });
-    const mobModel = buildAttackOptions(actor, spellItem, mobContext, { mode: 'hit', facts: mobFacts });
+    const mobEntries = attackTargetEntries(actor, options);
+    const mobIsArea = isAreaAttack(spellItem, options);
+    const mobFacts = readAttackFacts(actor, spellItem, mobContext, mobEntries, { attackerToken: options.attackerToken });
+    const mobModel = buildAttackOptions(actor, spellItem, mobContext, { mode: 'hit', facts: mobFacts, areaFoes: areaFoeChoices(actor, spellItem, mobEntries, { isArea: mobIsArea, ref: options.areaFoe }) });
     const mobResolved = await resolveAttackChoices(actor, spellItem, mobModel, options, { context: mobContext });
     if (!mobResolved) return null; // the pop-up was cancelled: nothing is rolled or written
     const { choices: mobChoices } = mobResolved;
@@ -79,7 +94,8 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
     const mobCheck = await confirmChoiceRuleBreaks(mobReasons, options);
     if (!mobCheck.proceed) return null;
     // Range (3.48-8): a target beyond the spell's range fails unless confirmed as a Rule Break.
-    const mobRange = await gateAttackRange(actor, spellItem, attackTargetEntries(actor, options), { options });
+    const mobAreaFoe = mobChoices.areaFoe || options.areaFoe || '';
+    const mobRange = await gateAttackRange(actor, spellItem, areaRangeTargets(actor, spellItem, mobEntries, { isArea: mobIsArea, ref: mobAreaFoe }), { options, targetCount: mobEntries.length });
     if (!mobRange.proceed) return null;
     const mobToggles = await settleChoiceToggles(actor, mobContext, mobChoices, options, { isAttack: true });
     const mobFloorRuleBreak = floorRuleBreakCard(mobToggles);
@@ -113,6 +129,7 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
       ...options,
       sourceItem: spellItem,
       isArea,
+      areaFoe: mobAreaFoe,
       targetDC: evadeDC,
       isAutoHit: true,
       mobDifficulty: diff,
@@ -131,7 +148,7 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
       const autoHitContext = mobSituationContext;
       dmgBtnHtml = `
         <div style="margin-top: 6px;">
-          <button type="button" class="cog-attack-roll-btn roll-spell-dmg-from-card cog-bg-magic-fill cog-text-on-fill" data-action="crawlerRollSpellDamage" data-actor-uuid="${escapeAttr(actor.uuid)}" data-spell-id="${escapeAttr(spellItem.id)}"${castRankDataAttr(options)}${rollContextDataAttr(autoHitContext)} style="width: 100%; padding: 4px 8px; font-size: 11px; cursor: pointer; border: 1px solid var(--cog-magic-fill); border-radius: 3px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: bold; font-family: var(--font-primary, 'Oswald', sans-serif);">
+          <button type="button" class="cog-attack-roll-btn roll-spell-dmg-from-card cog-bg-magic-fill cog-text-on-fill" data-action="crawlerRollSpellDamage" data-actor-uuid="${escapeAttr(actor.uuid)}" data-spell-id="${escapeAttr(spellItem.id)}"${castRankDataAttr(options)}${optionAttr}${rollContextDataAttr(autoHitContext)} style="width: 100%; padding: 4px 8px; font-size: 11px; cursor: pointer; border: 1px solid var(--cog-magic-fill); border-radius: 3px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: bold; font-family: var(--font-primary, 'Oswald', sans-serif);">
             <i class="fa-solid fa-burst"></i> ${escapeAttr(dmgLabel)}
           </button>
         </div>
@@ -142,7 +159,7 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
     const controlsHtml = mobDeclarationControlsHtml({ isArea, targetCount: targetResults.length, inCombat: Boolean(activeCombatFor(actor)) });
 
     const contestData = getContestData(actor, spellItem, options);
-    const contestHtml = contestData && !allOutOfRange(targetResults) ? renderContestChallengeBlock(actor, spellItem, contestData, evadeDC) : '';
+    const contestHtml = contestData && !allOutOfRange(targetResults) ? await contestBlockHtml(actor, spellItem, contestData, evadeDC, inRangeRows(targetResults)) : '';
     const content = [autoHitBannerHtml, mobFloorRuleBreak.html, mobOptionsLineHtml, targetResultsHtml, dmgBtnHtml, evadeBtnHtml, contestHtml, interruptPromptsHtml, controlsHtml].filter(Boolean).join('');
     const flavorText = `<strong>${escapeAttr(actor.name)}</strong>: ${cardItemNameHtml(spellItem)} (Spell Auto-Hit vs Target Evade DC ${escapeAttr(evadeDC)})`;
 
@@ -204,8 +221,10 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
     rollType: 'spell', skipEvadeAdvantage: evadeUnticked, stat: statKey, item: spellItem, options, extraDisadvantages: cameraDisadvantages(cameraId),
     rollContext: extendContext(baseContext, { situations: picked })
   });
-  const facts = readAttackFacts(actor, spellItem, baseContext, attackTargetEntries(actor, options), { attackerToken: options.attackerToken });
-  const model = buildAttackOptions(actor, spellItem, baseContext, { mode: 'hit', calledPlays: calledEntries, advantageFor: advantageWith, options, facts, extraSituations: [evadeAdvantageLine(actor, baseContext.other)].filter(Boolean) });
+  const allEntries = attackTargetEntries(actor, options);
+  const spellIsArea = isAreaAttack(spellItem, options);
+  const facts = readAttackFacts(actor, spellItem, baseContext, allEntries, { attackerToken: options.attackerToken });
+  const model = buildAttackOptions(actor, spellItem, baseContext, { mode: 'hit', areaFoes: areaFoeChoices(actor, spellItem, allEntries, { isArea: spellIsArea, ref: options.areaFoe }), calledPlays: calledEntries, advantageFor: advantageWith, options, facts, extraSituations: [evadeAdvantageLine(actor, baseContext.other)].filter(Boolean) });
   const resolved = await resolveAttackChoices(actor, spellItem, model, options, { context: baseContext });
   if (!resolved) return null; // the pop-up was cancelled: nothing is rolled or written
   const { choices } = resolved;
@@ -214,7 +233,8 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
   const choiceRuleBreak = await confirmChoiceRuleBreaks(choiceReasons, options);
   if (!choiceRuleBreak.proceed) return null;
   // Range (3.48-8): a target beyond the spell's range fails unless confirmed as a Rule Break.
-  const rangeGate = await gateAttackRange(actor, spellItem, attackTargetEntries(actor, options), { options });
+  const areaFoe = choices.areaFoe || options.areaFoe || '';
+  const rangeGate = await gateAttackRange(actor, spellItem, areaRangeTargets(actor, spellItem, allEntries, { isArea: spellIsArea, ref: areaFoe }), { options, targetCount: allEntries.length });
   if (!rangeGate.proceed) return null;
   const toggles = await settleChoiceToggles(actor, baseContext, choices, options, { isAttack: true, calledPlays: calledEntries });
   const situations = [...new Set([...toggles.situations, ...choices.maneuvers])];
@@ -232,11 +252,6 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
   await commitPick(actor, spellItem, resolved);
   for (const gate of effectGates) await gate.commit();
   const effectCooldownFlags = Object.assign({}, ...effectGates.map(g => g.flags));
-  // A ticked maneuver (Aiming) marks the skill that carries it for advancement.
-  for (const maneuver of model.maneuvers.filter(m => situations.includes(m.tag))) {
-    const carrier = maneuver.carrierId ? actor.items.get(maneuver.carrierId) : null;
-    if (carrier?.type === 'skill') await actor.markSkillUsed(carrier, { reason: 'maneuver', allowPassive: true });
-  }
 
   // Advantage rows read the context before `situation.disadvantaged` exists; flat and dice rows read it after.
   const camera = cameraParts(actor, choices.cameras, getCurrentFloor());
@@ -250,6 +265,8 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
     rollContext: situationContext
   });
   const rollContext = extendContext(situationContext, { disadvantaged: advState.mode === 'disadvantage' });
+  // The Critical Fail / Critical Hit range of this attack, collected once before the d20 and frozen on the card
+  const naturals = collectNaturalRange(actor, rollContext);
   const targetEntries = attackTargetEntries(actor, options);
   const { toHit, targetRows } = collectAttackToHit(actor, rollContext, targetEntries.length > 0);
   const total = rank + statMod + toHit.flatBonus;
@@ -285,7 +302,8 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
     isUntrained: false,
     rollId
   }).catch(() => {});
-  actor.awardPopularityForRoll(roll, { context: rollContext, options }).catch(() => {});
+  flavorText += naturalRangeTag(naturals);
+  actor.awardPopularityForRoll(roll, { context: rollContext, options, naturals }).catch(() => {});
   // The Attack Check is made, hit or miss: the spell takes the Used mark (an auto-hit rolls nothing and is handled above)
   if (castTakesMark(spellItem, options)) await actor.markSkillUsed(spellItem, { reason: 'spell-attack' });
 
@@ -295,15 +313,18 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
     sourceItem: spellItem,
     toHitRows: await rollTargetToHitDice(targetRows, rollContext, targetEntries.map(e => e.actor)),
     toHitContext: rollContext,
+    naturals,
     isArea,
+    areaFoe,
     outOfRange: rangeGate.outOfRange
   });
   // An Amazing Success on the first target pays an `amazing` Popularity row, once per roll
   actor.awardPopularityForOutcome(targetResults[0]?.outcomeId, { context: rollContext, options }).catch(() => {});
+  await actor.markTickedManeuvers(model.maneuvers, situations, { outcomeId: attackMarkDegree(targetResults, extractD20Result(roll), naturals) });
   const evadeBtnHtml = evadeButtonHtml(actor, roll, currentFloor, { rollContext, isArea, pvpDC: targetResults.find(tr => tr.pvp)?.targetDC });
 
   // Check for Fumble on Natural 1
-  const isFumble = roll.dice?.[0]?.results ? roll.dice[0].results.some(r => r.result === 1 && (r.active ?? true)) : (roll.terms?.[0]?.results ? roll.terms[0].results.some(r => r.result === 1 && (r.active ?? true)) : roll.total === 1);
+  const isFumble = isFumbleRoll(roll, naturals);
   const fumbleDebuff = sys.fumbleDebuff || '';
   let fumbleTag = '';
   if (isFumble && fumbleDebuff) {
@@ -315,14 +336,14 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
   }
 
   // A natural 20 (the kept die) marks the damage roll as a crit; the context rides on the button.
-  const cardContext = extendContext(rollContext, { isCrit: extractD20Result(roll) === 20, isAmazing: isAmazingOutcome(targetResults[0]?.outcomeId) });
+  const cardContext = extendContext(rollContext, { isCrit: isCriticalHitFace(extractD20Result(roll), naturals), isAmazing: isAmazingOutcome(targetResults[0]?.outcomeId) });
   let dmgBtnHtml = '';
   const dmgData = getSpellDamageData(actor, spellItem, options);
-  if (dmgData?.hasDamage) {
+  if (dmgData?.hasDamage && !options.resolvedCastOption?.replacesDamage) {
     const dmgFormula = dmgData.formulaWithStat || dmgData.formula;
     dmgBtnHtml = `
       <div style="margin-top: 6px;">
-        <button type="button" class="cog-attack-roll-btn roll-spell-dmg-from-card cog-bg-magic-fill cog-text-on-fill" data-action="crawlerRollSpellDamage" data-actor-uuid="${escapeAttr(actor.uuid)}" data-spell-id="${escapeAttr(spellItem.id)}"${castRankDataAttr(options)}${rollContextDataAttr(cardContext)} style="width: 100%; padding: 4px 8px; font-size: 11px; cursor: pointer; border: 1px solid var(--cog-magic-fill); border-radius: 3px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: bold; font-family: var(--font-primary, 'Oswald', sans-serif);">
+        <button type="button" class="cog-attack-roll-btn roll-spell-dmg-from-card cog-bg-magic-fill cog-text-on-fill" data-action="crawlerRollSpellDamage" data-actor-uuid="${escapeAttr(actor.uuid)}" data-spell-id="${escapeAttr(spellItem.id)}"${castRankDataAttr(options)}${optionAttr}${rollContextDataAttr(cardContext)} style="width: 100%; padding: 4px 8px; font-size: 11px; cursor: pointer; border: 1px solid var(--cog-magic-fill); border-radius: 3px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: bold; font-family: var(--font-primary, 'Oswald', sans-serif);">
           <i class="fa-solid fa-burst"></i> Roll Spell Damage (${escapeAttr(dmgFormula)})
         </button>
       </div>
@@ -330,7 +351,7 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
   }
 
   // The spell's conditions land on every target the roll hit, damaging or not; a miss applies nothing (Q2 b, 3.47).
-  const hitConditionTags = getItemInflictedConditions(actor, spellItem, { isCrit: cardContext.isCrit === true });
+  const hitConditionTags = getItemInflictedConditions(actor, spellItem, { isCrit: cardContext.isCrit === true, castOption: options.resolvedCastOption });
   let conditionsApplied = null;
   let conditionActionsHtml = '';
   let conditionTargetUuids = [];
@@ -339,7 +360,7 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
   if (hitConditionTags.length > 0) {
     const hitSpellTags = spellItem.allTags || getItemAllTags(spellItem);
     const isBurstOrArea = Boolean(
-      sys.area?.hasArea || sys.delivery === 'burst' ||
+      areaSystemAt(spellItem).area?.hasArea || sys.delivery === 'burst' ||
       (isAreaTagSet(hitSpellTags) && (Number(sys.area?.radius) > 0 || Number(sys.area?.lineLength) > 0))
     );
     const conditionRounds = rankBreakConditionRounds(spellItem);
@@ -355,7 +376,7 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
 
   const rollHtml = typeof roll.render === 'function' ? trustedHtml(await roll.render()) : '';
   const contestData = getContestData(actor, spellItem, options);
-  const contestHtml = contestData && !allOutOfRange(targetResults) ? renderContestChallengeBlock(actor, spellItem, contestData, roll.total) : '';
+  const contestHtml = contestData && !allOutOfRange(targetResults) ? await contestBlockHtml(actor, spellItem, contestData, roll.total, inRangeRows(targetResults)) : '';
   // The pop-up's answers ride on the card: the spell damage that answers it rolls from this snapshot (3.22-11).
   const attackChoicesFlag = choicesFlag(choices, model, { ruleBreak: choiceRuleBreak.ruleBreak, reasons: choiceReasons });
   const optionsLineHtml = await attackOptionsLineHtml(attackChoicesFlag);
@@ -367,7 +388,7 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
   const { assists } = rollCalledPlays({
     entries: calledEntries,
     chosenIds: calledPlayIds,
-    unassisted: { total: roll.total, d20: extractD20Result(roll), firstTarget: targetResults[0] ? { dc: targetResults[0].targetDC, bonus: targetResults[0].toHitBonus ?? 0 } : null },
+    unassisted: { total: roll.total, d20: extractD20Result(roll), firstTarget: targetResults[0] ? { dc: targetResults[0].targetDC, bonus: targetResults[0].toHitBonus ?? 0 } : null, naturals },
     hasDamage: Boolean(dmgData?.hasDamage)
   });
   const rerollStamp = checkRerollStamp(rollContext, spellItem);
@@ -405,7 +426,8 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
       assists,
       rollId,
       stat: statKey,
-      floor: currentFloor
+      floor: currentFloor,
+      naturals
     }),
     currentFloor,
     contest: contestData || null,
@@ -420,6 +442,8 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
       diff: tr.diff,
       toHitBonus: tr.toHitBonus ?? 0,
       outcome: tr.outcome,
+      ...(tr.areaFoe ? { areaFoe: true } : {}),
+      ...(tr.areaJudged ? { areaJudged: true } : {}),
       ...(tr.pvp ? { pvp: true } : {})
     }))
   }));

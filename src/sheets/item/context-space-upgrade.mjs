@@ -7,7 +7,7 @@ import { tableCoupons } from '../../documents/actor/crafting-tables.mjs';
 import { tableTypeOptions } from '../../documents/actor/space-purchases.mjs';
 import { pickOptions } from '../../utils/ui/field-options.mjs';
 import { canManageTable, tablePayer } from './actions-blueprint.mjs';
-import { BONUS_NUMBERS, TRAINING_NUMBERS, CRAFTING_NUMBERS } from '../../utils/item-describer/space-upgrade-fields.mjs';
+import { BONUS_NUMBERS, TRAINING_NUMBERS, CRAFTING_NUMBERS, STOREFRONT_NUMBERS } from '../../utils/item-describer/space-upgrade-fields.mjs';
 
 // A row with a hint (4th entry) is nullable: null shows blank so the hint reads, never 0
 const numberFields = (section, rows, data) => rows.map(([key, label, min, hint]) => ({
@@ -38,6 +38,8 @@ export function buildSpaceUpgradeContext(context) {
   context.hasTrainingConfigured = Boolean(sys.training?.enabled);
   context.hasCraftingConfigured = Boolean(sys.craftingTable?.enabled);
   context.hasStudioConfigured = Boolean(sys.studio?.enabled);
+  context.storefrontFields = numberFields('storefront', STOREFRONT_NUMBERS, sys.storefront);
+  context.hasStorefrontConfigured = Boolean(sys.storefront?.enabled);
   context.craftingTableTypeOptions = tableTypeSelect(sys.craftingTable?.tableTypeTag ?? '');
   context.studioTableTypeOptions = tableTypeSelect(sys.studio?.tableTypeTag ?? '');
   buildCraftingTableContext(context, context.item);

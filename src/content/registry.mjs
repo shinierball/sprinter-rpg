@@ -11,6 +11,7 @@ import { registerRuleFlag } from '../utils/tag/tag-behaviour.mjs';
 import { registerAdvancementRoute } from '../utils/skill/advancement-routes.mjs';
 import { registerScalar, getScalar } from '../utils/roll/scalars.mjs';
 import { registerRowKind, getRowKind } from '../utils/row-kinds.mjs';
+import { registerValueFacet } from '../utils/value/value-facets.mjs';
 import { registerRuleSkill } from '../utils/skill/rule-skills.mjs';
 import {
   initAuthorship, registerAuthorship, getAuthorship, listAuthorship, getAiContentLevel, setAiContentLevel, isAuthorshipHidden
@@ -189,6 +190,15 @@ export class COGContentRegistry {
    */
   registerRowKind(arrayKey, def, options = {}) {
     return registerRowKind(arrayKey, def, { ...options, provider: options.provider ?? 'module' });
+  }
+
+  /**
+   * Register a value facet: what prices a part of an item the row kinds do not cover. Writes into `CONFIG.COG.valueFacets`.
+   * @param {{ id: string, order?: number, appraise: (data: object, ctx: object) => Array<object>|null }} def
+   * @returns {boolean} false when refused
+   */
+  registerValueFacet(def) {
+    return registerValueFacet(def);
   }
 
   /** The registered row kind, or null. */

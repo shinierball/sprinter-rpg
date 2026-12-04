@@ -15,16 +15,22 @@ import { contentRegistry } from '../../content/registry.mjs';
 import { getHpPerBar } from '../../documents/combat-metrics.mjs';
 import { DEFAULT_SIZE, getSizeInfo, sanitizeSizeId, sizeLabel, sizeOptions } from '../../data/sizes.mjs';
 import { COGRaceClassApplier } from '../../data/race-class-applier.mjs';
-import { BOSS_TIERS, bossActionBudget } from '../../data/mob-creation-rules.mjs';
+import { BOSS_TIERS, bossActionBudget, defaultEvadeBase, defaultSurpriseBase } from '../../data/mob-creation-rules.mjs';
 import { overlayOf, effectiveRace, storedAttributes, transformationOfItem } from '../../utils/character/overlay-state.mjs';
 import { isRaceClassLocked, raceClassText, raceClassUnlockFloor } from '../../utils/character/race-class-floor.mjs';
 import { LIFETIME_POTION_LIMIT, potionsTakenOf } from '../../data/rules/potion-rules.mjs';
 import { isRaceOrClass } from '../../utils/document-types.mjs';
 import { langText } from '../../utils/lang-text.mjs';
+import { creatureTypeNameOptions } from '../../data/mob-creator/draft.mjs';
 
 const heldText = langText({
   'COG.Advancement.StatPointsHeldOne': '{points} Stat point banked until Floor {floor}',
   'COG.Advancement.StatPointsHeld': '{points} Stat points banked until Floor {floor}'
+});
+
+const defenseText = langText({
+  'COG.MobSheet.EvadeAutoTitle': 'Evade Base: automatic {base} (10 + DEX mod {mod}, DEX {score}). Effective DC {dc} on Floor {floor}.',
+  'COG.MobSheet.SurpriseAutoTitle': 'Surprise Base: automatic {base} (10 + INT mod {mod}, INT {score}). Effective DC {dc} on Floor {floor}.'
 });
 
 const FLOOR_OPTIONS = [
@@ -32,10 +38,6 @@ const FLOOR_OPTIONS = [
   'Floor 7', 'Floor 8', 'Floor 9', 'Floor 10', 'Floor 11', 'Floor 12',
   'Floor 13', 'Floor 14', 'Floor 15', 'Floor 16', 'Floor 17', 'Floor 18',
   'Overworld', 'Celestial'
-];
-const MOB_CREATURE_TYPES = [
-  'Beast', 'Undead', 'Construct', 'Humanoid', 'Aberration', 'Elemental',
-  'Demon', 'Celestial', 'Plant', 'Dragon', 'Monstrosity', 'Giant', 'Ooze'
 ];
 
 /** Select options for a fixed list, plus a "(Custom)" entry when the stored value is not in it. */
@@ -105,7 +107,43 @@ function tempBarSlots(tb) {
  * Mob page 1: boss tier select (from CONFIG.COG.bossTiers) and the passive DR, stat budget and
  * boss action budget readouts the mob DataModel derives (D5-D).
  */
+/** The four mob values that follow Level, CON, DEX and INT until typed: the stored field each lives in and its automatic value. */
+export const MOB_AUTO_FIELDS = Object.freeze({
+  bars: { path: 'system.attributes.hp.bars', auto: null },
+  hpPerBar: { path: 'system.attributes.hp.hpPerBar', auto: 0 },
+  evadeBase: { path: 'system.attributes.evadeBase', auto: null },
+  surpriseBase: { path: 'system.attributes.surpriseBase', auto: null }
+});
+
+/**
+ * What each of a mob's four automatic inputs shows, `{ value, byHand, auto }`. The input carries only a stored override, blank
+ * when automatic, so a submit that touched none of the four leaves them automatic; `byHand` marks an override and `auto` offers the Auto button.
+ */
+function mobAutoView(system, actor) {
+  const view = {};
+  if (actor?.type !== 'mob') return view;
+  const stored = storedAttributes(actor);
+  const kept = { bars: stored.hp?.bars, hpPerBar: stored.hp?.hpPerBar, evadeBase: stored.evadeBase, surpriseBase: stored.surpriseBase };
+  for (const [key, field] of Object.entries(MOB_AUTO_FIELDS)) {
+    const byHand = kept[key] !== null && kept[key] !== undefined && kept[key] !== '' && Number(kept[key]) !== field.auto;
+    view[key] = { value: byHand ? kept[key] : '', byHand, auto: true };
+  }
+  const floor = COGActor.getCurrentFloor();
+  const defense = (key, stat, dcKey, titleKey, baseOf) => {
+    const mod = Number(system?.abilities?.[stat]?.mod) || 0;
+    const dc = system?.attributes?.[dcKey];
+    view[key].placeholder = String(baseOf(mod));
+    view[key].title = defenseText(titleKey, { base: baseOf(mod), mod, score: system?.abilities?.[stat]?.value, dc, floor });
+  };
+  defense('evadeBase', 'dex', 'effectiveEvadeDC', 'COG.MobSheet.EvadeAutoTitle', defaultEvadeBase);
+  defense('surpriseBase', 'int', 'effectiveSurpriseDC', 'COG.MobSheet.SurpriseAutoTitle', defaultSurpriseBase);
+  // A mob's blank Floor stays blank: the select offers an empty choice, selected while no Floor is set.
+  view.blankFloor = { selected: !String(system?.details?.floor ?? '').trim() };
+  return view;
+}
+
 function prepareMobReadouts(context, system, actor) {
+  context.mobAuto = mobAutoView(system, actor);
   const currentTier = system?.bossTier || 'none';
   const tiers = globalThis.CONFIG?.COG?.bossTiers || BOSS_TIERS;
   context.mobBossTiers = [
@@ -274,7 +312,8 @@ export function prepareCoreContext(context, actor) {
   prepareMobReadouts(context, system, actor);
   context.moveNow = moveNowReadout(actor);
   context.sizeNow = sizeNowReadout(actor);
-  context.mobCreatureTypes = optionsWithCustom(MOB_CREATURE_TYPES, String(system?.details?.creatureType || '').trim());
+  const creatureType = String(system?.details?.creatureType || '').trim();
+  context.mobCreatureTypes = creatureTypeNameOptions(creatureType);
 
   const rc = COGRaceClassApplier.getRaceClassContext(actor, { requirements: true });
   context.raceOptions = rc.raceOptions;

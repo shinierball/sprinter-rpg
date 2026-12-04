@@ -16,13 +16,14 @@ import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { conditionTagId } from '../../utils/identifier.mjs';
+import { POISONED_IDENTIFIER } from '../../utils/loot/outcome-defaults.mjs';
 import { combatantOfActor } from '../combat/combatants.mjs';
 import { applyCondition } from '../actor/actor-conditions.mjs';
 
 /** The consumer's last potion in combat: `{ combatId, round }`. */
 const LAST_POTION_FLAG = 'lastPotion';
 /** The Poisoned condition tag (the standard debuff, 9.16) and the source Potion Sickness lands it from. */
-const POISONED_TAG = conditionTagId('poisoned');
+const POISONED_TAG = conditionTagId(POISONED_IDENTIFIER);
 const SICKNESS_SOURCE = 'Potion Sickness';
 /** The relay action that pours a potion into a crawler the pourer does not own: ids only, the GM derives the rest. */
 const POUR_RELAY = 'potionPour';

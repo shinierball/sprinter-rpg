@@ -9,6 +9,8 @@ import { COGItemManager } from '../item-manager.mjs';
 import { COGSkillManager } from '../skill-manager.mjs';
 import { COGSpellManager } from '../spell-manager.mjs';
 import { resolveFullItemData } from '../../content/catalog-source.mjs';
+import { unifiedCatalog } from '../../content/unified-catalog.mjs';
+import { debuffIdentifier } from '../../utils/identifier.mjs';
 import { dropCreateData } from '../../sheets/crawler/drop.mjs';
 import { tr } from './words.mjs';
 
@@ -101,4 +103,22 @@ export async function createNew(kind, draft, after) {
       after?.();
     }
   });
+}
+
+/**
+ * The creation data of the debuffs a mob's nature names, read from the catalogs (the world's and the compendium's) before the
+ * pure payload is built.
+ * @param {string[]} refs debuff identifiers
+ * @returns {Promise<(ref: string) => (object|null)>} answers a reference with its creation data, or null when no debuff has it
+ */
+export async function natureLookup(refs) {
+  const wanted = new Set(refs.map(debuffIdentifier));
+  const rows = wanted.size ? (await unifiedCatalog('condition')).filter((row) => row.type === 'debuff') : [];
+  const found = new Map();
+  for (const id of wanted) {
+    const row = rows.find((r) => debuffIdentifier(r.system?.identifier || r.id || r._id) === id);
+    const data = row ? await resolveFullItemData(row, 'debuffs', { category: 'buffs' }) : null;
+    if (data) found.set(id, { ...data, type: 'debuff' });
+  }
+  return (ref) => found.get(debuffIdentifier(ref)) ?? null;
 }

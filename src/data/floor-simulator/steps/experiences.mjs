@@ -159,6 +159,15 @@ function resolvePick(step, state, row, pick) {
 export const ownedByIdentifier = (state, docKind, identifier) =>
   identifier ? [...state.items.values()].find(i => i.kind === docKind && i.identifier === identifier) ?? null : null;
 
+/**
+ * The write-in this arrival already created under the same name (case aside) and kind: a write-in has no identifier to
+ * find it by, so a second pick of it must match by name or it becomes a second Skill.
+ */
+const ownedWriteIn = (state, docKind, name) => {
+  const wanted = cleanText(name).toLowerCase();
+  return wanted ? [...state.items.values()].find(i => i.writeIn && i.kind === docKind && cleanText(i.name).toLowerCase() === wanted) ?? null : null;
+};
+
 /** Create the working item (and its create payload) for a pick the crawler does not own. */
 export function createWorkingItem(step, state, resolved) {
   let payload;
@@ -176,7 +185,8 @@ export function createWorkingItem(step, state, resolved) {
   }
   const item = {
     kind: resolved.docKind, id: `new:${state.itemCreates.length + 1}`, identifier: payload.system?.identifier ?? resolved.identifier,
-    name: payload.name, rank: 0, before: 0, rankCeiling: getRankCeiling(payload), aiFavor: 0, isNew: true, payload
+    name: payload.name, rank: 0, before: 0, rankCeiling: getRankCeiling(payload), aiFavor: 0, isNew: true, payload,
+    ...(resolved.custom ? { writeIn: true } : {})
   };
   state.itemCreates.push(payload);
   state.items.set(item.id, item);
@@ -191,6 +201,7 @@ function applyPick(step, state, row, pick, position, rng) {
   let resolved = resolvePick(step, state, row, pick);
   if (!resolved) return null;
   let item = ownedByIdentifier(state, resolved.docKind, resolved.identifier);
+  if (!item && resolved.custom) item = ownedWriteIn(state, resolved.docKind, resolved.name);
   const isNew = !item;
   if (isNew) {
     // Check the catalog before rolling so a refused pick draws no dice.

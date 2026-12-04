@@ -78,7 +78,8 @@ const TEXT = Object.freeze({
   CalledPlayPick: 'Which ally is this play for?',
   CalledPlayPickOk: 'Call it',
   CalledPlayNotCleared: 'Called Play not cleared: no GM connected. It ends with the round.',
-  NoGmStore: 'The Called Play was rolled but not stored: no GM connected.'
+  NoGmStore: 'The Called Play was rolled but not stored: no GM connected.',
+  SplashRow: 'In the Splash: Evade with Advantage'
 });
 
 /**
@@ -107,6 +108,17 @@ export const MISS_EDGE = 'var(--cog-accent)';
 export const HIT_FILL = 'var(--cog-success-fill)';
 export const MISS_FILL = 'var(--cog-accent-fill)';
 
+/** A mob row the Splash re-judged (10.21d3): its new Difficulty in the "(DC n)" label and one line saying why. */
+function markSplashRow(row, dc) {
+  const label = row.children?.[0]?.querySelector?.('.cog-text-secondary');
+  if (label) label.textContent = `(DC ${dc})`;
+  row.querySelectorAll?.('.cog-splash-row-line').forEach((n) => n.remove());
+  const line = el(row.ownerDocument, 'div', 'cog-splash-row-line cog-text-secondary', assistText('SplashRow'));
+  line.style?.setProperty?.('flex-basis', '100%');
+  line.style?.setProperty?.('font-size', '9px');
+  row.append(line);
+}
+
 /** Re-label each target row from the effective totals (the row's words come from the attack card's classifier). */
 function decorateTargets(card, eff, record) {
   const rows = [...card.querySelectorAll('.cog-target-eval-row[data-target-id]')];
@@ -114,10 +126,11 @@ function decorateTargets(card, eff, record) {
     if (t.dc === null) continue;
     const row = rows.find((r) => r.dataset.targetId === t.actorId);
     if (!row) continue;
-    const { isHit, diff, outcome } = classifyAttackOutcome(t.total, t.dc, record.d20);
+    const { isHit, diff, outcome } = classifyAttackOutcome(t.total, t.dc, record.d20, record.naturals);
     row.classList.toggle('hit', isHit);
     row.classList.toggle('miss', !isHit);
     row.dataset.assisted = 'true';
+    if (record.targets.some((r) => r.splash === true && r.actorId === t.actorId)) markSplashRow(row, t.dc);
     row.style?.setProperty?.('--cog-bg-dyn', isHit ? HIT_BG : MISS_BG);
     row.style?.setProperty?.('border-color', isHit ? HIT_EDGE : MISS_EDGE);
     // The outcome badge is the row's second child (combat-targeting.mjs builds the row).
@@ -265,7 +278,7 @@ export function renderCheckAssists(root, message) {
   card.querySelectorAll('.cog-check-assists, .cog-assist-offers').forEach((n) => n.remove());
   const doc = root.ownerDocument;
   // A reroll or a shift changes the result a card shows, so the target rows and the Evade banner follow the record then too.
-  const changed = (eff.rerolled || eff.shifts.length > 0);
+  const changed = (eff.rerolled || eff.shifts.length > 0 || record.targets.some((t) => t.splash === true));
   if (eff.assists.length || changed) {
     decorateTargets(card, eff, record);
     decorateEvade(card, eff, record);

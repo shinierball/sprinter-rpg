@@ -23,10 +23,14 @@ import { prepareAttackDisplay } from './attack-display.mjs';
 import { classifyBuff } from '../../utils/effects/buff-classify.mjs';
 import { isBuffSuppressed } from '../../utils/effects/dispel.mjs';
 import { canSwitchDebuff } from '../../documents/actor/debuff-switch.mjs';
+import { canEscapeDebuff, escapeLabelOf, escapeTooltipOf } from '../../documents/actor/debuff-escape.mjs';
 import { SPONSOR_LIMIT } from '../../data/rules/sponsor-rules.mjs';
 import { itemDisplayName } from '../../utils/tag/display-name.mjs';
 import { raceInForce } from '../../utils/character/overlay-state.mjs';
 import { afflictionView } from './context-transformation.mjs';
+import { lightGateBadge } from '../item/context-debuff.mjs';
+import { debuffView } from '../../utils/effects/debuff-mask.mjs';
+import { maskRowView } from './debuff-mask-controls.mjs';
 import { activationView } from './activation-view.mjs';
 import { catalogEntries } from '../../content/catalog-lookup.mjs';
 import { isActivatableGear } from '../../utils/ui/hotlist.mjs';
@@ -136,9 +140,20 @@ export function prepareItemLists(context, actor) {
         item.severityClass = sev === 'major' ? 'is-major' : 'is-minor';
         item.displayName = itemDisplayName(item);
         item.canSwitch = canSwitchDebuff(actor.items?.get(item.id) ?? item);
+        // The escape button (12.10b): "Put out" / "Escape" / "Stand" when the debuff names how it ends
+        item.escape = canEscapeDebuff(actor.items?.get(item.id) ?? item) ? { label: escapeLabelOf(item), tooltip: escapeTooltipOf(item) } : null;
         // An affliction's stage and controls (7.1g); null for an ordinary debuff
         item.transform = afflictionView(actor, item);
         item.sourceBadge = sourceBadge(item);
+        item.lightGateBadge = lightGateBadge(item);
+        // A debuff the GM hid shows a non-GM viewer only a stand-in: no severity, summary, duration, light or stage
+        const user = globalThis.game?.user;
+        item.mask = maskRowView(item, user);
+        item.rowImg = item.img;
+        if (item.mask.masked) {
+          const view = debuffView(item, user);
+          Object.assign(item, { displayName: view.name, rowImg: view.img, transform: null, sourceBadge: null, lightGateBadge: null, severityClass: '', summaryTip: undefined, summaryLines: undefined, summary: undefined });
+        }
         context.debuffs.push(item);
         break;
       }
@@ -163,7 +178,7 @@ export function prepareItemLists(context, actor) {
   context.buffs.sort(sortItems);
   context.debuffs.sort(sortItems);
   // The banner lists the afflictions that have changed their victim
-  context.transformations = context.debuffs.filter((d) => d.transform?.isChanged).map((d) => d.transform);
+  context.transformations = context.debuffs.filter((d) => !d.mask?.masked && d.transform?.isChanged).map((d) => d.transform);
 }
 
 /** The summary groups the inventory's gear badge text reads (stats, skills and spells, defenses). */
@@ -190,6 +205,8 @@ export async function prepareItemSummaries(context, actor) {
     ...context.attacks, ...context.stowedAttacks, ...context.buffs, ...context.debuffs];
   const seen = new Set();
   await Promise.all(rows.filter(item => !seen.has(item) && seen.add(item)).map(async (item) => {
+    // What a hidden debuff does is not shown to the players it is hidden from
+    if (item.mask?.masked) return;
     const lines = await describeItem(item, { actor });
     if (isRaceOrClass(item)) item.featureLines = lines;
     if (!TOOLTIP_TYPES.has(item.type)) return;

@@ -44,11 +44,12 @@ const gateOf = (raw) => {
 
 /**
  * What the sources' `onHit` blocks do to a target.
- * @param {{ sources: Array<{ item: object, rank?: number }> }} args `rank` is the source's own Rank (the matched
- *   weapon skill's for an attack or gear); each part is skipped when its own `minRank` is above it.
+ * @param {{ sources: Array<{ item: object, rank?: number }> }} args `rank` is the source's own Rank
+ *   (the matched weapon skill's for an attack or gear); each part is skipped when its own `minRank` is above it.
  * @returns {{ debuffs: string[], debuffPick: Array<{ label: string, refs: string[] }>,
  *   evadeFail: Array<{ ref: string, degree: string, mode: 'all'|'pickOne', group: string }>,
  *   slotLoss: Array<{ ref: string, minSlotsLost: number, mode: 'all'|'pickOne', group: string }>,
+ *   crit: string[], lethal: Array<{ ref: string, mode: 'all'|'pickOne', group: string }>,
  *   lifesteal: Array<{ label: string, minSlotsLost: number, heal: number }>,
  *   dispel: Array<{ label: string, count: number, query: object }> }} in source order.
  *   - `debuffs`: the any-hit refs of `all`-mode lists (`getItemInflictedConditions` and the Inflict buttons read this alone).
@@ -58,6 +59,8 @@ const gateOf = (raw) => {
  */
 export function collectOnHitEffects({ sources = [] } = {}) {
   const debuffs = [];
+  const crit = [];
+  const lethal = [];
   const debuffPick = [];
   const evadeFail = [];
   const slotLoss = [];
@@ -95,6 +98,13 @@ export function collectOnHitEffects({ sources = [] } = {}) {
         if (lossMode === 'all' && slotLoss.some(e => e.group === '' && e.ref === ref && e.minSlotsLost === minSlotsLost)) continue;
         slotLoss.push({ ref, minSlotsLost, mode: lossMode, group: lossMode === 'pickOne' ? group : '' });
       }
+
+      for (const ref of refsOf(block?.crit?.debuffs)) if (!crit.includes(ref)) crit.push(ref);
+      const killMode = modeOf(block?.lethal?.mode);
+      for (const ref of refsOf(block?.lethal?.debuffs)) {
+        if (killMode === 'all' && lethal.some(e => e.group === '' && e.ref === ref)) continue;
+        lethal.push({ ref, mode: killMode, group: killMode === 'pickOne' ? group : '' });
+      }
     }
 
     const steal = block?.lifesteal;
@@ -109,13 +119,14 @@ export function collectOnHitEffects({ sources = [] } = {}) {
       dispel.push({ label: item.name ?? '', count: wholeNumber(purge?.count), query: cleanQuery(purge?.query) });
     }
   }
-  return { debuffs, debuffPick, evadeFail, slotLoss, lifesteal, dispel };
+  return { debuffs, debuffPick, evadeFail, slotLoss, crit, lethal, lifesteal, dispel };
 }
 
-/** True when any of the block's three debuff lists names a debuff (any Rank): derived `trigger.on_hit`, sheet "configured" flags. */
+/** True when any of the block's five debuff lists names a debuff (any Rank): derived `trigger.on_hit`, sheet "configured" flags. */
 export function hasOnHitDebuff(system) {
   const block = system?.onHit;
-  return refsOf(block?.debuffs).length > 0 || refsOf(block?.evadeFail?.debuffs).length > 0 || refsOf(block?.slotLoss?.debuffs).length > 0;
+  return refsOf(block?.debuffs).length > 0 || refsOf(block?.evadeFail?.debuffs).length > 0 || refsOf(block?.slotLoss?.debuffs).length > 0
+    || refsOf(block?.crit?.debuffs).length > 0 || refsOf(block?.lethal?.debuffs).length > 0;
 }
 
 /** True when the block heals the attacker (any Rank): derived `rule.lifesteal`. */
@@ -145,6 +156,7 @@ export function onHitCardAttrs(effects) {
   if (effects?.debuffPick?.length) out += `\n      data-debuff-pick='${jsonAttr(effects.debuffPick)}'`;
   if (effects?.evadeFail?.length) out += `\n      data-evade-fail='${jsonAttr(effects.evadeFail)}'`;
   if (effects?.slotLoss?.length) out += `\n      data-slot-loss='${jsonAttr(effects.slotLoss)}'`;
+  if (effects?.lethal?.length) out += `\n      data-lethal='${jsonAttr(effects.lethal)}'`;
   return out;
 }
 
@@ -166,7 +178,8 @@ function readList(raw) {
  *   dispel: Array<{ label: string, count: number, query: object }>,
  *   debuffPick: Array<{ label: string, refs: string[] }>,
  *   evadeFail: Array<{ ref: string, degree: string, mode: string, group: string }>,
- *   slotLoss: Array<{ ref: string, minSlotsLost: number, mode: string, group: string }> }}
+ *   slotLoss: Array<{ ref: string, minSlotsLost: number, mode: string, group: string }>,
+ *   lethal: Array<{ ref: string, mode: string, group: string }> }}
  */
 export function parseOnHitCard(dataset) {
   const lifesteal = readList(dataset?.lifesteal)
@@ -189,5 +202,6 @@ export function parseOnHitCard(dataset) {
     }));
   const evadeFail = entries(dataset?.evadeFail).map(({ ref, degree, mode, group }) => ({ ref, degree, mode, group }));
   const slotLoss = entries(dataset?.slotLoss).map(({ ref, minSlotsLost, mode, group }) => ({ ref, minSlotsLost, mode, group }));
-  return { lifesteal, dispel, debuffPick, evadeFail, slotLoss };
+  const lethal = entries(dataset?.lethal).map(({ ref, mode, group }) => ({ ref, mode, group }));
+  return { lifesteal, dispel, debuffPick, evadeFail, slotLoss, lethal };
 }

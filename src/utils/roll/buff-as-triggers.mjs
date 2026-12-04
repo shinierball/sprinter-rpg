@@ -9,6 +9,7 @@ import { WEAPON_CAPABLE_TYPES, isRankedItem } from '../document-types.mjs';
 import { evaluateRows } from './damage-modifiers.mjs';
 import { buildRollContext } from './roll-context.mjs';
 import { asTriggersOf, sanitizeAsTrigger } from './amazing-success.mjs';
+import { rowSourceLabel } from '../effects/row-source-label.mjs';
 
 /**
  * @param {object} actor the attacker
@@ -23,7 +24,7 @@ export function attackAsTriggers(actor, attackItem, context = null) {
   const weaponAttack = WEAPON_CAPABLE_TYPES.includes(attackItem.type);
   const rows = evaluateRows(actor, 'asTriggers', ctx)
     .filter(({ source }) => isRankedItem(source) || (weaponAttack && source.type === 'buff'))
-    .map(({ source, row }) => sanitizeAsTrigger({ ...row, label: row.label || source.name }))
+    .map(({ source, row }) => sanitizeAsTrigger({ ...row, label: rowSourceLabel(row, source) }))
     .filter(Boolean);
   return [...own, ...rows];
 }

@@ -1,5 +1,5 @@
 /**
- * The numeric fields of a space upgrade's `bonuses`, `training` and `craftingTable` blocks with their labels and
+ * The numeric fields of a space upgrade's `bonuses`, `training`, `craftingTable` and `storefront` blocks with their labels and
  * minimums. Shared by the item sheet's field lists and the item describer so the two cannot drift.
  */
 
@@ -38,4 +38,10 @@ export const CRAFTING_NUMBERS = Object.freeze([
   ['couponTiers', 'Coupon Tiers', 0],
   ['acquiredAtFloor', 'Acquired at Floor', 1, 'stamped when installed'],
   ['upgradeCostGold', 'Upgrade Cost (gold)', 0]
+]);
+
+/** Numeric `storefront` fields (a house rule): schema key, label, minimum. The sell rate comes first, then the buy rate. */
+export const STOREFRONT_NUMBERS = Object.freeze([
+  ['sellRate', 'Sell Rate %', 0],
+  ['buyRate', 'Buy Rate %', 0]
 ]);

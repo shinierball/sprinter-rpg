@@ -1,16 +1,25 @@
 <div class="cog-crafting-source">
-  <div class="cog-crafting-row">
-    <label class="cog-crafting-field flex-1">
-      <span class="cog-field-label">{{localize "COG.CraftApp.Blueprint"}}</span>
-      <select class="cog-field-input cog-crafting-blueprint" data-change-action="setBlueprint">
-        {{#each blueprintOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
-      </select>
-    </label>
-    {{#if hasBlueprint}}
-      <button type="button" class="cog-crafting-btn" data-action="openBlueprint" data-tooltip="{{localize 'COG.CraftApp.OpenBlueprintHint'}}"><i class="fa-solid fa-book-open"></i> {{localize "COG.CraftApp.OpenBlueprint"}}</button>
-    {{/if}}
-    <button type="button" class="cog-crafting-btn cog-crafting-draft" data-action="newDraftBlueprint" data-tooltip="{{localize 'COG.CraftApp.NewDraftHint'}}"><i class="fa-solid fa-pen-ruler"></i> {{localize "COG.CraftApp.NewDraft"}}</button>
+  <div class="cog-crafting-row cog-crafting-recipe-row">
+    <div class="cog-crafting-search">
+      <input type="search" class="cog-field-input" id="{{rootId}}-recipe-search" value="{{recipeFilter}}" placeholder="{{localize 'COG.CraftApp.SearchRecipes'}}" aria-label="{{localize 'COG.CraftApp.SearchRecipes'}}" data-change-action="filterRecipes">
+      {{#if filtering}}<span class="cog-badge cog-crafting-count">{{filterCount}}</span>{{/if}}
+    </div>
+    <select class="cog-field-input cog-crafting-blueprint cog-crafting-recipe-select" aria-label="{{localize 'COG.CraftApp.Blueprint'}}" data-change-action="setBlueprint">
+      {{#if noneSelected}}<option value="" selected>{{noBlueprintLabel}}</option>{{/if}}
+      {{#each recipeGroups as |g|}}<optgroup label="{{g.label}}">{{#each g.options as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}</optgroup>{{/each}}
+    </select>
+    <span class="cog-crafting-icons">
+      {{#if hasBlueprint}}
+        <button type="button" class="cog-crafting-btn cog-crafting-icon" data-action="openBlueprint" data-tooltip-text="{{localize 'COG.CraftApp.OpenBlueprintHint'}}" aria-label="{{localize 'COG.CraftApp.OpenBlueprintHint'}}"><i class="fa-solid fa-book-open"></i></button>
+      {{/if}}
+      <button type="button" class="cog-crafting-btn cog-crafting-icon cog-crafting-draft" data-action="newDraftBlueprint" data-tooltip-text="{{localize 'COG.CraftApp.NewDraftHint'}}" aria-label="{{localize 'COG.CraftApp.NewDraft'}}"><i class="fa-solid fa-pen-ruler"></i></button>
+    </span>
   </div>
+  {{#if disciplineChips.length}}
+    <div class="cog-crafting-row">
+      {{#each disciplineChips as |chip|}}<span class="cog-badge" {{#if chip.tooltip}}data-tooltip-text="{{chip.tooltip}}"{{/if}}>{{chip.label}}</span>{{/each}}
+    </div>
+  {{/if}}
   {{#if noBlueprints}}<p class="cog-text-secondary cog-crafting-empty">{{localize "COG.CraftApp.NoBlueprintsHint"}}</p>{{/if}}
   {{#if hasBlueprint}}
     <div class="cog-crafting-row">

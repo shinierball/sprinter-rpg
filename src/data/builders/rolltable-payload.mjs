@@ -5,8 +5,8 @@
  *
  * Spec:
  *   { _id?, name, key (flags.sprinter-rpg.tableKey), tableNumber?, formula? ('1d6'), description?, img?, folder?,
- *     rows: [{ range: [lo, hi] | roll: n, name?: string, narrative?: string, options?: Option[], tableRef?: uuid, flags?: { <name>: boolean|number } }] }
- * Option (the `flags.sprinter-rpg.option` of one result; the human-readable `label`/`name` fills the result's name):
+ *     rows: [{ _id? (the narrative result's), range: [lo, hi] | roll: n, name?: string, narrative?: string, options?: Option[], tableRef?: uuid, flags?: { <name>: boolean|number } }] }
+ * Option (`_id?` is the result's own `_id`; the `flags.sprinter-rpg.option` of one result; the human-readable `label`/`name` fills the result's name):
  *   { kind: 'named', docKind: 'skill'|'spell'|<an item type: 'gear', 'loot', ...>, uuid?, identifier, name }   a document result
  *     (documentUuid); without a uuid it is a text result that resolves by identifier through the catalogs (a book document the
  *     system does not ship)
@@ -69,6 +69,8 @@ function rowRange(row) {
 /** One flagged result; document-backed options carry a documentUuid. */
 function optionResult(option, range, types, warn, path) {
   let opt = isPlainObject(option) ? structuredClone(option) : { kind: 'custom', label: text(option) };
+  const id = text(opt._id);
+  delete opt._id;
   if (!FLOOR_OPTION_KINDS.includes(opt.kind)) {
     warn(path, `unknown option kind "${text(opt.kind)}"; kept as a custom option`);
     opt = { kind: 'custom', label: text(opt.label ?? opt.name) };
@@ -93,7 +95,7 @@ function optionResult(option, range, types, warn, path) {
   if (opt.kind === 'gold' && !text(opt.formula)) warn(path, 'gold option has no formula');
   if (opt.kind === 'magicBase' && !text(opt.base)) warn(path, 'magicBase option has no base id');
   if (opt.kind === 'magic' && !text(opt.property)) warn(path, 'magic option has no property kind');
-  return {
+  const result = {
     type: documentBacked ? types.document : types.text,
     name: label,
     description: '',
@@ -104,6 +106,9 @@ function optionResult(option, range, types, warn, path) {
     drawn: false,
     ...withOption({}, opt)
   };
+  // An explicit option `_id` is the result's own `_id` (a pack keeps it when its row moves or is renamed).
+  if (id) result._id = id;
+  return result;
 }
 
 /**
@@ -144,10 +149,12 @@ export function buildRollTablePayload(spec = {}, options = {}) {
     const narrative = text(row.narrative);
     const rowName = text(row.name);
     if (narrative || rowName) {
-      results.push(withNarrativeRole({
+      const lead = withNarrativeRole({
         type: types.text, name: rowName, description: narrative, documentUuid: null, img: null, weight: 1,
         range: [...range], drawn: false
-      }));
+      });
+      if (text(row._id)) lead._id = text(row._id);
+      results.push(lead);
     }
     if (row.options !== undefined && !Array.isArray(row.options)) warn(`${path}.options`, 'options must be an array; treated as empty');
     const rowOptions = Array.isArray(row.options) ? row.options : [];

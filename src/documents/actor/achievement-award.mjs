@@ -147,6 +147,9 @@ export async function awardAchievement(actor, data, { announce = true, repeatabl
     },
     flags: { ...(data?.flags ?? {}) }
   };
+  // The trophy keeps the achievement's identifier and category.
+  baseData.system.identifier = String(src.identifier ?? '').trim();
+  baseData.system.category = String(src.category ?? '');
   const itemData = rows.length ? withFlags(baseData, { [REWARD_BOXES_FLAG]: rewardBoxesRecord(brokeRule) }) : baseData;
 
   const created = await actor.createEmbeddedDocuments('Item', landItems([itemData]));
@@ -154,8 +157,8 @@ export async function awardAchievement(actor, data, { announce = true, repeatabl
 
   if (favor !== 0) await addAiFavor(actor, favor, name, { ruleBreak: brokeRule, interactive });
   if (xp > 0) {
-    const current = Number(actor.system?.details?.xp?.value) || 0;
-    await actor.update({ 'system.details.xp.value': current + xp });
+    // The one XP award path: the Levels, Stat points and pet Levels the total crosses.
+    if (typeof actor.awardExperience === 'function') await actor.awardExperience(xp);
   }
   const boxes = await grantLootBoxes(actor, rows, { sourceName: name });
 

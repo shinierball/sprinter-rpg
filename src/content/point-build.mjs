@@ -32,6 +32,17 @@ export function pointBuildDetriments() {
 }
 
 /**
+ * The entries a creator's picker offers: the catalog without the ones the point ledger already pays (`ledgerPaid`:
+ * stat penalties, skill penalties, a Small size, core pp. 160-161), so a crawler does not pay or earn them twice. Lookup
+ * by id (`findPointBuildEntry`, a saved spec) still finds them.
+ * @param {object[]} entries from `pointBuildBenefits` or `pointBuildDetriments`
+ * @returns {object[]}
+ */
+export function pickerEntries(entries) {
+  return entries.filter((e) => !e.ledgerPaid);
+}
+
+/**
  * Registered presets only (`kind: 'preset'`), optionally for one builder type.
  * @param {string} [builderType] 'race' | 'class'
  * @returns {object[]}

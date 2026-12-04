@@ -1,0 +1,19 @@
+{{!-- The blueprint part's skill and table queries. Included by blueprint.hbs. --}}
+<div class="cog-field-group">
+  <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.Skills"}}</span>
+  {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=blueprint.skills tagOptions=blueprint.tagOptions}}
+</div>
+<div class="cog-field-group">
+  <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.Tables"}}</span>
+  {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=blueprint.tables tagOptions=blueprint.tagOptions}}
+</div>
+<div class="cog-field-row">
+  <div class="cog-field-group small" data-tooltip="{{localize 'COG.CraftSheet.Blueprint.MinSkillRankHint'}}">
+    <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.MinSkillRank"}}</span>
+    <input class="cog-field-input" type="number" min="0" step="1" name="{{blueprint.minSkillRankName}}" value="{{blueprint.minSkillRank}}" placeholder="{{localize 'COG.CraftSheet.Blueprint.MinNone'}}" />
+  </div>
+  <div class="cog-field-group small" data-tooltip="{{localize 'COG.CraftSheet.Blueprint.MinTableTierHint'}}">
+    <span class="cog-field-label">{{localize "COG.CraftSheet.Blueprint.MinTableTier"}}</span>
+    <input class="cog-field-input" type="number" min="0" step="1" name="{{blueprint.minTableTierName}}" value="{{blueprint.minTableTier}}" placeholder="{{localize 'COG.CraftSheet.Blueprint.MinNone'}}" />
+  </div>
+</div>

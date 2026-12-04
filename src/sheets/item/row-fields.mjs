@@ -21,12 +21,14 @@ export const ARRAY_UI = Object.freeze({
   checkModifiers: { icon: 'fa-dice-d20', key: 'Check' },
   craftModifiers: { icon: 'fa-hammer', key: 'Craft' },
   vehicleModifiers: { icon: 'fa-person-running', key: 'Vehicle' },
+  tradeModifiers: { icon: 'fa-coins', key: 'Trade' },
   manaCostModifiers: { icon: 'fa-flask', key: 'ManaCost' },
   recoveryModifiers: { icon: 'fa-bed', key: 'Recovery' },
   popularityTriggers: { icon: 'fa-star', key: 'Popularity' },
   eventTriggers: { icon: 'fa-bolt-lightning', key: 'EventTrigger' },
   aiFavorRatings: { icon: 'fa-hand-holding-heart', key: 'AiFavor' },
-  statSubstitutions: { icon: 'fa-arrow-right-arrow-left', key: 'Substitution' }
+  statSubstitutions: { icon: 'fa-arrow-right-arrow-left', key: 'Substitution' },
+  reactions: { icon: 'fa-masks-theater', key: 'Reaction' }
 });
 
 /**
@@ -50,6 +52,9 @@ export const FIELD_UI = Object.freeze({
       'checkModifiers:degreeShift': 'COG.Rows.Field.ShiftSteps',
       craftModifiers: 'COG.Rows.Field.CraftMaxBonus',
       'craftModifiers:salvage': 'COG.Rows.Field.CraftSalvageSteps',
+      'craftModifiers:salvageCheck': 'COG.Rows.Field.SalvageMinutes',
+      'craftModifiers:craftReroll': 'COG.Rows.Field.RerollMinutes',
+      tradeModifiers: 'COG.Rows.Field.TradePercent',
       'vehicleModifiers:moveAdd': 'COG.Rows.Field.VehicleMoveAdd',
       'vehicleModifiers:moveSet': 'COG.Rows.Field.VehicleMoveAdd',
       manaCostModifiers: 'COG.Rows.Field.Mana',
@@ -63,7 +68,7 @@ export const FIELD_UI = Object.freeze({
   },
   dice: { placeholder: '1d6', labels: { 'defenseModifiers:reflect': 'COG.Rows.Field.ReflectChance', 'defenseModifiers:retaliate': 'COG.Rows.Field.RetaliateDice' } },
   stat: { options: 'stats' },
-  multiplier: { step: 'any', labels: { 'vehicleModifiers:moveMultiply': 'COG.Rows.Field.VehicleMoveMultiplier', 'craftModifiers:batchTime': 'COG.Rows.Field.CraftBatchMultiplier', 'craftModifiers:materials': 'COG.Rows.Field.CraftMaterialMultiplier', craftModifiers: 'COG.Rows.Field.CraftTimeMultiplier' } },
+  multiplier: { step: 'any', labels: { 'vehicleModifiers:moveMultiply': 'COG.Rows.Field.VehicleMoveMultiplier', 'craftModifiers:batchTime': 'COG.Rows.Field.CraftBatchMultiplier', 'craftModifiers:materials': 'COG.Rows.Field.CraftMaterialMultiplier', craftModifiers: 'COG.Rows.Field.CraftTimeMultiplier', 'craftModifiers:salvageCheck': 'COG.Rows.Field.SalvageShare' } },
   damageType: {
     input: 'select',
     options: 'damageTypes',
@@ -92,6 +97,9 @@ export const FIELD_UI = Object.freeze({
   minRank: { rankGated: true },
   maxRank: { rankGated: true, placeholderKey: 'COG.Rows.Placeholder.NoCeiling' },
   usesPer: {},
+  reactor: {},
+  lapse: {},
+  notoriety: { hint: 'COG.Rows.Hint.notoriety' },
   disabled: { header: true },
   // The ledger id of the enchantment that wrote the row (3.15): never an input, the editor shows a badge for it
   enchantment: { stamp: true },
@@ -193,18 +201,18 @@ export function fieldView(field, row, ctx) {
   const sf = elementFieldsOf(ctx.item, ctx.arrayKey)[field];
   if (!sf) return null;
   const ui = FIELD_UI[field] ?? {};
-  // A Level gained has no limit: an `eventTriggers` row of event `levelUp` shows neither "once per" nor "limit"
-  if (ctx.arrayKey === 'eventTriggers' && row?.event === 'levelUp' && (field === 'oncePer' || field === 'limit')) return null;
+  // A Level gained and a check's outcome have no limit: an `eventTriggers` row of either event shows neither "once per" nor "limit"
+  if (ctx.arrayKey === 'eventTriggers' && (row?.event === 'levelUp' || row?.event === 'checkOutcome') && (field === 'oncePer' || field === 'limit')) return null;
   if (ui.rankGated && !hasSystemField(ctx.item, 'rank')) return null;
-  // E8.7: "Applies to" on a roll array shows only on items whose rows can be scoped to themselves.
-  if (ui.scopeGated && SCOPED_ARRAYS.has(ctx.arrayKey) && !isScopedSource(ctx.item)) return null;
+  // E8.7: "Applies to" on a roll array shows on every gear item (the creator can spell scope out) and on the other sources whose rows can be scoped to themselves.
+  if (ui.scopeGated && SCOPED_ARRAYS.has(ctx.arrayKey) && ctx.item?.type !== 'gear' && !isScopedSource(ctx.item)) return null;
   const { BooleanField, NumberField } = foundry.data.fields;
   const caption = field === 'option' ? optionCaption(ctx.arrayKey, ctx.kindId) : { label: '', hint: '' };
   const view = {
     field,
     name: `${ctx.rowPath}.${field}`,
     labelKey: caption.label || fieldLabelKey(field, ctx.arrayKey, ctx.kindId),
-    hintKey: caption.hint,
+    hintKey: caption.hint || ui.hint || '',
     isText: false, isNumber: false, isSelect: false, isCheckbox: false,
     value: row?.[field] ?? '',
     checked: false,

@@ -38,6 +38,7 @@ export const PARAM_SPECS = Object.freeze({
   to: { control: 'stat', labelKey: 'COG.PointBuilder.Param.to' },
   skill: { control: 'skill', labelKey: 'COG.PointBuilder.Param.skill' },
   damageType: { control: 'damageType', labelKey: 'COG.PointBuilder.Param.damageType' },
+  tradeKind: { control: 'choice', labelKey: 'COG.PointBuilder.Param.tradeKind', choices: Object.freeze([{ value: 'discount', label: 'Discount at stores' }, { value: 'saleBonus', label: 'Bonus on sales' }, { value: 'interest', label: 'Interest at each new floor' }]) },
   label: { control: 'text', labelKey: 'COG.PointBuilder.Param.label' }
 });
 
@@ -95,6 +96,8 @@ function optionGroups(spec, current) {
     groups = [{ label: '', options: Object.entries(ABILITIES).map(([key, label]) => mark(key, label)) }];
   } else if (spec.control === 'skill') {
     groups = [{ label: '', options: identifierOptions('skill', '').map((o) => mark(o.value, o.label)) }];
+  } else if (spec.control === 'choice') {
+    groups = [{ label: '', options: spec.choices.map((c) => mark(c.value, c.label)) }];
   } else if (spec.control === 'damageType') {
     const types = globalThis.CONFIG?.COG?.damageTypes || DEFAULT_DAMAGE_TYPES;
     groups = [{ label: '', options: types.map((t) => mark(t, t)) }];

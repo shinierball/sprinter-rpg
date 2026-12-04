@@ -9,6 +9,7 @@
  * `''` before any lookup, because `getSizeInfo('')` is the Medium fallback.
  */
 import { firstScalar } from '../utils/first-scalar.mjs';
+import { flagPath, readFlag, withFlags } from '../utils/flags.mjs';
 
 export const DEFAULT_SIZE = 'medium';
 
@@ -234,6 +235,18 @@ export function actorSizeNumber(actor) {
 export function mobTokenSize(input) {
   return getSizeInfo(input).token;
 }
+
+/** The token flag holding the square count the system last set on a token or prototype (the mark `tokenSizeUpdate` reads). */
+const TOKEN_SIZE_MARK_KEY = 'bodySize';
+
+/** The mark on a token or prototype token (undefined when the system never sized it). */
+export const readTokenMark = (token) => readFlag(token, TOKEN_SIZE_MARK_KEY);
+
+/** The token data with the mark set to `squares`. */
+export const withTokenMark = (token, squares) => withFlags(token, { [TOKEN_SIZE_MARK_KEY]: squares });
+
+/** The update path of the mark. */
+export const tokenMarkPath = () => flagPath(TOKEN_SIZE_MARK_KEY);
 
 /**
  * What to write on one token so it follows the body's size, or `null` to leave it. `mark` is the square count the

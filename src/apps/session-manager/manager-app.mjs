@@ -8,7 +8,8 @@ import { buildAdvancementControls, runAdvancementControl } from '../advancement-
 import { openAwardLevels } from '../award-levels-app.mjs';
 import { COGPopularityChecklistApp, buildPopularityControls } from '../popularity-checklist-app.mjs';
 import { postChecklistDue } from '../../documents/actor/popularity-checklist-due.mjs';
-import { buildSecretRows, openRowActor, revealRow, changeRow, cureRow, saveRowNote } from './secrets-tab.mjs';
+import { COGTransformDialog } from '../transform-quick-dialog.mjs';
+import { buildSecretRows, openRowActor, revealRow, landUnknownRow, changeRow, cureRow, saveRowNote } from './secrets-tab.mjs';
 import { findCheckMessageByRollId, setCheckDifficulty, askOpposed } from '../../chat/actions/check-difficulty.mjs';
 import { difficultyText, readStandingDifficulty, standingLineText, STANDING_DIFFICULTY_SETTING } from '../../utils/roll/check-difficulty.mjs';
 import { openPartyCheckDialog } from '../../chat/actions/party-check.mjs';
@@ -41,6 +42,27 @@ function standingStripFor() {
     active: Boolean(standing),
     clearLabel: difficultyText('Clear')
   };
+}
+
+/** The wrap-up line naming the session's XP awards so far, or '' when none was paid. */
+function sessionXpPaidLine(session) {
+  const awards = Array.isArray(session?.xpAwards) ? session.xpAwards : [];
+  if (!awards.length) return '';
+  const last = awards[awards.length - 1];
+  const count = awards.length > 1 ? ` (${awards.length} awards)` : '';
+  return `Paid ${last.amount} XP each on ${new Date(last.at).toLocaleString()}${count}.`;
+}
+
+/** Tell the GM what an Award Session XP press did (a busy or declined press says nothing). */
+function notifySessionXP(res) {
+  const notes = globalThis.ui?.notifications;
+  if (!res || !notes || res.busy || res.declined) return;
+  if (res.empty) {
+    notes.warn?.('Sprinter RPG | Type the XP each tracked crawler earns (a whole number above 0); the session needs tracked crawlers.');
+    return;
+  }
+  const levelled = res.crawlers.filter((c) => c.levelsGained > 0).length;
+  notes.info?.(`Sprinter RPG | Awarded ${res.amount} XP to each of ${res.crawlers.length} crawlers${levelled ? `; ${levelled} gained a Level` : ''}${res.ruleBreak ? ' (Rule Break)' : ''}.`);
 }
 
 /**
@@ -104,9 +126,11 @@ export class COGSessionManagerApp extends COGToolApp {
       broadcastReview: COGSessionManagerApp.#onBroadcastReview,
       openSecret: COGSessionManagerApp.#onOpenSecret,
       revealSecret: COGSessionManagerApp.#onRevealSecret,
+      landUnknownSecret: COGSessionManagerApp.#onLandUnknownSecret,
       changeSecret: COGSessionManagerApp.#onChangeSecret,
       cureSecret: COGSessionManagerApp.#onCureSecret,
-      saveSecretNote: COGSessionManagerApp.#onSaveSecretNote
+      saveSecretNote: COGSessionManagerApp.#onSaveSecretNote,
+      transformSecret: COGSessionManagerApp.#onTransformSecret
     }
   };
 
@@ -309,8 +333,10 @@ export class COGSessionManagerApp extends COGToolApp {
 
     return {
       ...data,
+      sessionXpPaid: sessionXpPaidLine(session),
       showSecrets,
       secretRows,
+      canTransform: showSecrets,
       sessions,
       session,
       isActiveSession: session?.status === 'active',
@@ -599,10 +625,7 @@ export class COGSessionManagerApp extends COGToolApp {
   /** Wrap-up: distribute session XP, with an optional milestone bonus. */
   static async #onDistributeXP() {
     const bonusXP = Number(this.element.querySelector('#cog-bonus-xp-input')?.value) || 0;
-    const res = await COGSessionEngine.distributeSessionXP(this.#sessionId(), { bonusXP });
-    if (ui.notifications?.info) {
-      ui.notifications.info(`Sprinter RPG | Distributed ${res.totalPool} XP across ${res.crawlers.length} crawlers!`);
-    }
+    notifySessionXP(await COGSessionEngine.awardSessionXP(this.#sessionId(), { amount: bonusXP }));
     this.render();
   }
 
@@ -615,6 +638,11 @@ export class COGSessionManagerApp extends COGToolApp {
   /** Secrets tab: open the carrier's sheet. */
   static #onOpenSecret(event, target) {
     openRowActor(target.dataset.key);
+  }
+
+  /** Secrets tab: land a held secret working but hidden from players. */
+  static async #onLandUnknownSecret(event, target) {
+    await landUnknownRow(target.dataset.key);
   }
 
   /** Secrets tab: reveal a held secret to its carrier. */
@@ -633,6 +661,11 @@ export class COGSessionManagerApp extends COGToolApp {
   static async #onCureSecret(event, target) {
     await cureRow(target.dataset.key);
     this.render();
+  }
+
+  /** Secrets tab: open the Transform... dialog. */
+  static #onTransformSecret() {
+    new COGTransformDialog({ onDone: () => this.render() }).render(true);
   }
 
   /** Secrets tab: the GM note, saved when the field changes. */

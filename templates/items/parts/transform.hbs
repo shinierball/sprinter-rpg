@@ -28,6 +28,8 @@
                 <th>{{localize "COG.Transform.Race"}}</th>
                 <th style="width: 22%;">{{localize "COG.Transform.FormLabel"}}</th>
                 <th style="width: 30%;">{{localize "COG.Transform.TokenImage"}}</th>
+                <th style="width: 7%;" data-tooltip="{{localize "COG.Transform.AtHealthTip"}}">{{localize "COG.Transform.AtHealth"}}</th>
+                <th style="width: 18%;" data-tooltip="{{localize "COG.Transform.OnEnterTip"}}">{{localize "COG.Transform.OnEnter"}}</th>
                 <th style="width: 6%;"></th>
               </tr>
             </thead>
@@ -54,6 +56,12 @@
                       <input class="cog-field-input" type="text" name="system.transform.forms.{{form.index}}.tokenImg" value="{{form.tokenImg}}" placeholder="{{localize "COG.Transform.TokenImagePlaceholder"}}" style="flex: 1; font-size: 11px;" />
                       <a class="cog-text-accent" data-action="browseTransformImage" data-index="{{form.index}}" data-tooltip="{{localize "COG.Transform.Browse"}}" style="cursor: pointer;"><i class="fa-solid fa-folder-open"></i></a>
                     </div>
+                  </td>
+                  <td>
+                    <input class="cog-field-input" type="number" min="0" max="100" step="1" name="system.transform.forms.{{form.index}}.atHealth" value="{{form.atHealth}}" style="width: 100%; font-size: 11px;" />
+                  </td>
+                  <td>
+                    <input class="cog-field-input" type="text" name="system.transform.forms.{{form.index}}.onEnter" value="{{form.onEnter}}" placeholder="{{localize "COG.Transform.OnEnterPlaceholder"}}" style="width: 100%; font-size: 11px;" />
                   </td>
                   <td style="text-align: center;">
                     <a class="cog-text-accent" data-action="deleteTransformForm" data-index="{{form.index}}" data-tooltip="{{localize "COG.Transform.RemoveForm"}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></a>

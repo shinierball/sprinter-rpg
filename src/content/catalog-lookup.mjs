@@ -52,7 +52,7 @@ export function conditionRefTagId(ref) {
  * @param {string|object} ref
  * @returns {(def: object) => boolean}
  */
-export function conditionMatcher(ref) {
+function conditionMatcher(ref) {
   const tagId = conditionRefTagId(ref);
   return (def) => {
     if (def?._id === ref || def?.id === ref) return true;
@@ -60,6 +60,22 @@ export function conditionMatcher(ref) {
     if (Array.isArray(def?.system?.tags) && def.system.tags.includes(tagId)) return true;
     return conditionTagId(def?.system?.identifier) === tagId;
   };
+}
+
+/**
+ * The one resolution of a debuff reference to a debuff definition (Question 3004 (a)): over the theme's catalog, the
+ * referenceable documents no theme offers and the world's debuff items, a debuff whose own `_id`, `id` or identifier is the
+ * reference wins; a debuff that only carries the condition tag the reference names answers when none does. Every reader of a
+ * stored debuff identifier (the item sheet's cards, the describer, the Amazing Success lines, `applyCondition`) comes here.
+ * @param {string|object} ref `_id`, `id`, identifier, `condition.*` tag or `id.debuff.*` tag
+ * @returns {object|null}
+ */
+export function findDebuffDefinition(ref) {
+  const world = globalThis.game?.items ? [...globalThis.game.items].filter((item) => item?.type === 'debuff') : [];
+  const pool = [...catalogEntries('debuffs'), ...(contentRegistry.listReferences?.('debuffs') ?? []), ...world];
+  const tagId = conditionRefTagId(ref);
+  const named = (def) => def?._id === ref || def?.id === ref || (!!tagId && conditionTagId(def?.system?.identifier) === tagId);
+  return pool.find(named) ?? pool.find(conditionMatcher(ref)) ?? null;
 }
 
 /**
@@ -73,13 +89,7 @@ export function conditionMatcher(ref) {
  * @returns {object|null}
  */
 export function findConditionEntry(kind, ref) {
+  if (kind === 'debuffs') return typeof ref === 'string' && ref ? findDebuffDefinition(ref) : null;
   const key = typeof ref === 'string' ? ref : '';
-  const byId = findCatalogEntry(kind, key) ?? contentRegistry.getReference?.(kind, key) ?? null;
-  if (kind !== 'debuffs' || !key) return byId;
-  const same = conditionMatcher(key);
-  return findCatalogEntry(kind, key)
-    ?? catalogEntries(kind).find(same)
-    ?? byId
-    ?? contentRegistry.listReferences?.(kind).find(same)
-    ?? null;
+  return findCatalogEntry(kind, key) ?? contentRegistry.getReference?.(kind, key) ?? null;
 }

@@ -1,0 +1,209 @@
+/**
+ * Sprinter RPG: the advanced item builder. An opt-in, create-only window for any item kind the setup window offers: a
+ * kind picker, then that kind's pages (`builderPagesFor`), a review and one create through `createFromSpec`. The
+ * pages are the item sheet's own parts rendered over a draft (`ItemDraftHost`), so the sheet's edit actions run here
+ * unchanged; the actions that use an item (cast, broadcast, pre-roll) are removed, since a draft is not an item yet.
+ * Every page's parts stay rendered and only the active page's are shown, so each control exists once in the form.
+ */
+import { SYSTEM_PATH } from '../../constants.mjs';
+import { localiseKey as t } from '../../utils/lang-text.mjs';
+import { createFromSpec, ensureCanCreateItems } from '../item-create.mjs';
+import { ITEM_EDIT_ACTIONS } from '../../sheets/item/actions.mjs';
+import { ITEM_USE_ACTIONS } from '../../sheets/item/actions-use.mjs';
+import { LOOT_BOX_USE_ACTIONS } from '../../sheets/item/actions-loot-box.mjs';
+import { BLUEPRINT_USE_ACTIONS } from '../../sheets/item/actions-blueprint.mjs';
+import { POOP_USE_ACTIONS } from '../../sheets/item/actions-poop.mjs';
+import { COPY_BLUEPRINT_USE_ACTIONS } from '../../sheets/item/actions-copy-blueprint.mjs';
+import { WRITE_RECIPE_USE_ACTIONS } from '../../sheets/item/actions-write-recipe.mjs';
+import { RECIPE_BOOK_USE_ACTIONS } from '../../sheets/item/actions-recipe-book.mjs';
+import { bindTagEntry } from '../../sheets/item/actions-tags.mjs';
+import { COGPagedDraftApp } from './paged-draft-app.mjs';
+import { ItemDraftHost } from './draft-host.mjs';
+import { STUDIO_APPS } from '../item-setup/studio-apps.mjs';
+import { builderPagesFor, registerBuilderPages } from '../../data/builders/item-builder-pages.mjs';
+import { essentialsFor, setupKinds } from '../../data/item-setup/essentials.mjs';
+import { ITEM_PART_TEMPLATES, itemPartIds } from '../../sheets/item/parts.mjs';
+import { prepareItemContext } from '../../sheets/item/prepare-context.mjs';
+import { weaponPageContext } from './weapon-pages.mjs';
+import { worldSkillResolver } from '../../utils/skill/weapon-skill-options.mjs';
+import { onEditImage } from '../../sheets/base/edit-image.mjs';
+
+const TPL = `${SYSTEM_PATH}/templates/apps/item-builder`;
+const WEAPON_TPL = `${SYSTEM_PATH}/templates/apps/weapon-builder`;
+
+/** Every action name that uses an item rather than edits it: a draft has none of them. */
+const DRAFT_USE_ACTIONS = new Set([
+  ...ITEM_USE_ACTIONS, ...LOOT_BOX_USE_ACTIONS, ...BLUEPRINT_USE_ACTIONS, ...POOP_USE_ACTIONS, ...COPY_BLUEPRINT_USE_ACTIONS, ...RECIPE_BOOK_USE_ACTIONS,
+  ...WRITE_RECIPE_USE_ACTIONS
+]);
+
+let draftEditActions = null;
+
+/** The item sheet's edit actions minus the ones that use an item; built on first read, not at module load. */
+export const draftEditActionsOf = () => {
+  draftEditActions ??= Object.fromEntries(Object.entries(ITEM_EDIT_ACTIONS).filter(([name]) => !DRAFT_USE_ACTIONS.has(name)));
+  return draftEditActions;
+};
+
+export class COGItemBuilderApp extends COGPagedDraftApp {
+  static DEFAULT_OPTIONS = {
+    classes: ['cog-item-builder-app', 'cog-sheet-window'],
+    window: { title: 'COG.ItemBuilder.Title', icon: 'fa-solid fa-sliders', resizable: true },
+    position: { width: 760, height: 760 },
+    actions: {
+      ...draftEditActionsOf(),
+      editImage: onEditImage,
+      changeKind: COGItemBuilderApp.#onChangeKind,
+      pickKind: COGItemBuilderApp.#onPickKind,
+      createItem: COGItemBuilderApp.#onCreate,
+      openWorkbench: COGItemBuilderApp.#onOpenWorkbench
+    }
+  };
+
+  /**
+   * Opens the Workbench for the reverse button (`(options) => Promise`). The Workbench's module sets it; this module cannot
+   * import that one, which imports this one.
+   * @type {Function|null}
+   */
+  static workbenchOpener = null;
+
+  /** The window's own parts, drawn around the page parts (the picker shows while no kind is chosen). */
+  static CHROME_PARTS = Object.freeze(['picker', 'nav', 'footer']);
+
+  // The sheet's parts, the weapon's own pages, then the review; each page shows some of them (`builderPagesFor`).
+  static PARTS = {
+    picker: { template: `${TPL}/picker.hbs`, scrollable: [''] },
+    nav: { template: `${TPL}/nav.hbs` },
+    ...ITEM_PART_TEMPLATES,
+    wbBasics: { template: `${WEAPON_TPL}/basics.hbs`, scrollable: [''] },
+    wbSkills: { template: `${WEAPON_TPL}/skills.hbs`, scrollable: [''] },
+    wbType: { template: `${WEAPON_TPL}/type.hbs`, scrollable: [''] },
+    wbDamage: { template: `${WEAPON_TPL}/damage.hbs`, scrollable: [''] },
+    wbExtras: { template: `${WEAPON_TPL}/extras.hbs`, scrollable: [''] },
+    wbMore: { template: `${TPL}/weapon-more.hbs`, scrollable: [''] },
+    review: { template: `${TPL}/review.hbs`, scrollable: [''] },
+    footer: { template: `${TPL}/footer.hbs` }
+  };
+
+  /** A module's own page list for an item type it registered (see `registerBuilderPages`). */
+  static registerPages = registerBuilderPages;
+
+  /**
+   * @param {{ kind?: string, seed?: object, actor?: object|null, createOptions?: object, onCreated?: Function }} [options]
+   *   `kind` starts on that setup kind's first page; `seed` is a partial spec the draft starts from; `actor` receives the
+   *   item; `createOptions` go to Foundry's create call; `onCreated(item)` runs once the item exists
+   */
+  constructor(options = {}) {
+    super(options);
+    this.actor = options.actor ?? null;
+    this.seed = options.seed ?? {};
+    this.createOptions = options.createOptions ?? {};
+    this.onCreated = options.onCreated ?? null;
+    /** @type {string|null} the setup kind being built; null is the picker */
+    this.kind = null;
+    this.createType = null;
+    this.page = null;
+    this.resolver = options.resolver ?? worldSkillResolver();
+    if (options.kind && !essentialsFor(options.kind).studio) this.#startKind(options.kind);
+  }
+
+  /**
+   * Open the builder (a new draft each time). A user who may not create Items gets a warning instead (an actor's item
+   * follows the actor). A studio kind opens its studio.
+   */
+  static open({ kind = null, seed = {}, actor = null, createOptions = {}, onCreated = null } = {}) {
+    if (!actor && !ensureCanCreateItems()) return null;
+    const studio = kind ? essentialsFor(kind).studio : null;
+    if (studio) return new STUDIO_APPS[studio]({ actor, createOptions }).render({ force: true });
+    return new COGItemBuilderApp({ kind, seed, actor, createOptions, onCreated }).render({ force: true });
+  }
+
+  #startKind(kind) {
+    this.kind = kind;
+    this.createType = essentialsFor(kind).createType;
+    this.host = new ItemDraftHost(this.createType, this.seed, { onChange: () => this.render() });
+    this.page = this._pages()[0]?.id ?? null;
+  }
+
+  /** @override The page list for the draft: parts with no template or no editor for this schema are dropped, then empty pages. */
+  _pages() {
+    if (this.kind === null) return [];
+    const rows = new Set(itemPartIds(this.host));
+    return builderPagesFor(this.createType)
+      .map((page) => ({ ...page, parts: page.parts.filter((id) => id in this.constructor.PARTS && (id !== 'modifiers' || rows.has('modifiers'))) }))
+      .filter((page) => page.parts.length);
+  }
+
+  /** @override The picker alone until a kind is chosen. */
+  _renderedParts() {
+    return this.kind === null ? ['picker'] : super._renderedParts();
+  }
+
+  /** @override */
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    if (this.kind === null) {
+      context.isPicker = true;
+      context.kinds = setupKinds().map(({ id, icon }) => ({
+        id, icon, label: t(`COG.ItemSetup.Kind.${id}.Label`), hint: t(`COG.ItemSetup.Kind.${id}.Hint`)
+      }));
+      return context;
+    }
+    const host = this.host;
+    Object.assign(context, { item: host, document: host, system: host.system, owner: true, editable: true, isDraft: true });
+    await prepareItemContext(context, host, { rowPreview: this._rowPreview, requirementsOpen: this._requirementsOpen, rankBreaksOpen: this._rankBreaksOpen });
+    if (this.createType === 'weapon') weaponPageContext(context, host, this.resolver);
+
+    this._pageContext(context);
+    Object.assign(context, { kindAction: 'changeKind', createAction: 'createItem', createLabel: 'COG.ItemBuilder.Footer.Create', footerNote: 'COG.ItemBuilder.Footer.Note' });
+    context.kindIcon = essentialsFor(this.kind).icon ?? 'fa-plus';
+    context.kindLabel = t(`COG.ItemSetup.Kind.${this.kind}.Label`);
+    context.kindChange = t('COG.ItemBuilder.Nav.ChangeKind');
+    if (this.createType === 'weapon' && this.constructor.workbenchOpener) {
+      Object.assign(context, { workbenchAction: 'openWorkbench', workbenchLabel: 'COG.Workbench.Back' });
+    }
+    return context;
+  }
+
+  /** @override Pressing Enter in the new-tag input adds the tag. */
+  async _attachPartListeners(partId, htmlElement, options) {
+    await super._attachPartListeners(partId, htmlElement, options);
+    if (partId === 'tags') bindTagEntry(htmlElement, () => this.host, () => true);
+  }
+
+  /** Back to the picker; the draft is dropped. */
+  static async #onChangeKind() {
+    this.kind = null;
+    this.createType = null;
+    this.host = null;
+    this.page = null;
+    await this.render();
+  }
+
+  static async #onPickKind(event, target) {
+    const kind = String(target.dataset.kind ?? '');
+    const studio = essentialsFor(kind).studio;
+    if (studio) {
+      await this.close();
+      await new STUDIO_APPS[studio]({ actor: this.actor, createOptions: this.createOptions }).render({ force: true });
+      return;
+    }
+    this.#startKind(kind);
+    await this.render();
+  }
+
+  /** Hand the draft back to the Workbench as its seed (the reverse of its "More options"), with the actor, options and callback. */
+  static async #onOpenWorkbench() {
+    const options = { seed: this.host.toSpec(), actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated };
+    await this.close();
+    await this.constructor.workbenchOpener(options);
+  }
+
+  /** Create the item through `createFromSpec` (it asks "Create anyway?" when something is broken). The window stays open when that is declined. */
+  static async #onCreate() {
+    const created = await createFromSpec(this.createType, this.host.toSpec(), { actor: this.actor, options: this.createOptions });
+    if (!created) return;
+    await this.onCreated?.(created);
+    await this.close();
+  }
+}

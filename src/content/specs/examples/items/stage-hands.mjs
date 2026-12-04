@@ -2,7 +2,7 @@
  * src/content/specs/examples/items/stage-hands.mjs
  * Unreleased set "Stage Hands": combat riders the crew adds to an attack. `exampleId('sh', 'i', 1..3)`: 1 a shove skill
  * whose rows push, pull and slide the target at three Ranks (`forcedMove`: the damage card says how far and which way;
- * the GM moves the token); 2 a buff tagged `rule.immovable`, so a shove line on its bearer carries the note that it cannot
+ * a Move button moves the token); 2 a buff tagged `rule.immovable`, so a shove line on its bearer carries the note that it cannot
  * be moved; 3 a jousting-prop skill whose Rank 10 and 15 rows read how far the mount moved and the mount's size; 4 a throwing
  * skill and 5 a prop grenade tagged to scatter on a miss (the skill's Rank 10 lets the thrower choose the direction); 6 a
  * revolver skill that needs a reload after a Major Fail and takes bullets; 7 a double-slap skill whose Rank 10 gives a free
@@ -86,7 +86,7 @@ export const SPECS = Object.freeze([
       isAttack: true,
       hasDamage: true,
       baseDamage: { dice: '1d4', stat: 'str', damageType: 'Bludgeoning' },
-      rankBreaks: { rank10: { tags: ['rule.scatter-aimed'] } }
+      rankBreaks: { rank10: { rank: 10, tags: ['rule.scatter-aimed'] } }
     }
   },
   {
@@ -134,7 +134,7 @@ export const SPECS = Object.freeze([
       isAttack: true,
       hasDamage: true,
       baseDamage: { dice: '1d4', stat: 'str', damageType: 'Bludgeoning' },
-      rankBreaks: { rank10: { tags: ['action.extra_attack'] } }
+      rankBreaks: { rank10: { rank: 10, tags: ['action.extra_attack'] } }
     }
   },
   {

@@ -42,6 +42,7 @@ export function sanitizeVehicleRef(raw) {
     targetUuids: targets.filter((t) => typeof t === 'string' && t).slice(0, MAX_TARGETS),
     headOn: raw.headOn === true,
     ram: raw.ram === true,
+    ruleBreak: raw.ruleBreak === true,
     skill: text(raw.skill),
     stat: text(raw.stat),
     rerollOf: text(raw.rerollOf),

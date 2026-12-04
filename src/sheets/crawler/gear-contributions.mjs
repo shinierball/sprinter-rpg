@@ -18,6 +18,8 @@ function givesSources(actor, item) {
   const sys = item.system ?? {};
   for (const [key, def] of Object.entries(ROW_ARRAYS)) {
     if (def.modifierRows === false) continue;
+    // A reaction changes no number on the sheet: it is read by a creature reacting to the holder
+    if (key === 'reactions') continue;
     if (listOf(sys[key]).some(row => row.disabled !== true)) return true;
   }
   if (hasSenseOverride(collectSenses(actor, [item]))) return true;

@@ -15,7 +15,8 @@ import { evaluateRows } from '../../utils/roll/damage-modifiers.mjs';
 import { registerRelayAction, requestRelay } from '../../utils/gm-relay.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
-import { COG_ROLL_OUTCOMES, extractD20Result } from '../session/roll-outcomes.mjs';
+import { extractD20Result, isCriticalFailFace, isCriticalHitFace } from '../session/roll-outcomes.mjs';
+import { isAmazingOrBetterOutcome } from '../../utils/roll/amazing-success.mjs';
 import {
   matchPopularityTriggers, popularityActive, popularityTokens, usedKeys, recordUsage
 } from '../../utils/floor/popularity.mjs';
@@ -28,6 +29,7 @@ import { findDamageUndoRecord, isApplicationId, markDamageUndoKillAwarded } from
 import { withFlags, readFlag, flagPath, writeFlag } from '../../utils/flags.mjs';
 import { readCheckRecord, effectiveCheck } from '../../utils/roll/check-assists.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { rowSourceLabel } from '../../utils/effects/row-source-label.mjs';
 
 export const AWARD_POPULARITY = 'awardPopularity';
 const USAGE_FLAG = 'popularityUsage';
@@ -101,7 +103,7 @@ async function writePopularityAward(actor, { event, context, confirmedKeys = [],
   await actor.update({ 'system.details.popularity': (Number(actor.system?.details?.popularity) || 0) + total });
   await writeFlag(actor, USAGE_FLAG, usage);
   const lines = awarded.map(a => {
-    const label = a.row.label || a.source?.name || 'Popularity';
+    const label = rowSourceLabel(a.row, a.source) || 'Popularity';
     const value = a.value > 0 ? `+${a.value}` : `${a.value}`;
     return `<p><i class="fa-solid fa-star"></i> ${escapeAttr(t('COG.Popularity.Award', { name: actor.name, value, label }))}${a.ruleBreak ? ` ${ruleBreakBadgeHtml({ cls: '' })}` : ''}</p>`;
   }).join('');
@@ -259,7 +261,7 @@ export async function awardPopularity(actor, event, ctx = {}) {
   const canWrite = Boolean(globalThis.game?.user?.isGM) || Boolean(actor.isOwner);
   const confirmedKeys = [];
   for (const entry of canWrite ? exceeded : []) {
-    const label = entry.row.label || entry.source?.name || 'This trigger';
+    const label = rowSourceLabel(entry.row, entry.source) || 'This trigger';
     const res = await confirmRuleBreak({
       title: t('COG.Popularity.RuleBreakTitle'),
       message: t('COG.Popularity.RuleBreakMessage', { label, scope: entry.scope }),
@@ -287,20 +289,17 @@ export async function awardPopularity(actor, event, ctx = {}) {
 }
 
 /**
- * Award popularity for a finished d20 roll: a natural 20 is a `crit`, a natural 1 a `critFail`.
+ * Award popularity for a finished d20 roll: a natural 20 (or a Critical Hit range face, `ctx.naturals`) is a `crit`, a natural 1 (or a Critical Fail range face) a `critFail`.
  * @param {object} actor
  * @param {object} roll the evaluated roll
  * @param {object} [ctx] same as `awardPopularity` (`context` = the roll's RollContext)
  */
 export async function awardPopularityForRoll(actor, roll, ctx = {}) {
   const d20 = extractD20Result(roll);
-  const event = d20 === 20 ? 'crit' : d20 === 1 ? 'critFail' : '';
+  const event = isCriticalHitFace(d20, ctx.naturals) ? 'crit' : isCriticalFailFace(d20, ctx.naturals) ? 'critFail' : '';
   if (!event) return { total: 0, awarded: [], skipped: 'no-event' };
   return awardPopularity(actor, event, ctx);
 }
-
-/** The degrees that pay an `amazing` row: an Amazing Success, and the Critical Success a natural 20 is. */
-const AMAZING_OUTCOMES = Object.freeze([COG_ROLL_OUTCOMES.AMAZING_SUCCESS, COG_ROLL_OUTCOMES.CRITICAL_SUCCESS]);
 
 /** The card flag that stops a check card paying its `amazing` award twice (the GM may change its Difficulty again). */
 const AMAZING_AWARDED_FLAG = 'amazingAwarded';
@@ -313,7 +312,7 @@ const AMAZING_AWARDED_FLAG = 'amazingAwarded';
  * @param {object} [ctx] same as `awardPopularity` (`context` = the roll's RollContext)
  */
 export async function awardPopularityForOutcome(actor, outcome, ctx = {}) {
-  if (!AMAZING_OUTCOMES.includes(outcome)) return { total: 0, awarded: [], skipped: 'no-event' };
+  if (!isAmazingOrBetterOutcome(outcome)) return { total: 0, awarded: [], skipped: 'no-event' };
   return awardPopularity(actor, 'amazing', ctx);
 }
 
@@ -331,7 +330,7 @@ export async function awardAmazingForCheckCard(message, actor, context = null) {
   const record = readCheckRecord(message);
   if (!record || !actor || readFlag(message, AMAZING_AWARDED_FLAG) === true) return { total: 0, awarded: [], skipped: 'no-card' };
   const effective = effectiveCheck(record);
-  if (!effective || effective.pending || !AMAZING_OUTCOMES.includes(effective.outcome)) return { total: 0, awarded: [], skipped: 'no-event' };
+  if (!effective || effective.pending || !isAmazingOrBetterOutcome(effective.outcome)) return { total: 0, awarded: [], skipped: 'no-event' };
   const live = context?.tags ? context : { v: 1, phase: 'check', tags: new Set(record.contextTags ?? record.tags) };
   // marked first, so a second Difficulty change on the card cannot pay again; a card we cannot mark pays nothing
   try {

@@ -209,7 +209,8 @@ export function buildAreaRegions(geometry, ctx = {}) {
     placedRound: combat ? (Number(combat.round) || 0) : null,
     remainingRounds: role === 'core' ? (ctx.remainingRounds ?? null) : null,
     lastPulsedRound: null,
-    messageId: ctx.messageId ?? null
+    messageId: ctx.messageId ?? null,
+    ...(role === 'splash' && Array.isArray(ctx.splashAdvantage) && ctx.splashAdvantage.length ? { splashAdvantage: [...ctx.splashAdvantage] } : {})
   });
   const make = (role, regionName, shapes) => withFlags({
     name: regionName,
@@ -333,13 +334,59 @@ export function tokensInRegion(region, positions = null) {
   if (!tokens) return [];
   return Array.from(tokens.contents ?? tokens).filter(t => {
     if (!t.actor || isMarkerActor(t)) return false;
-    try {
-      const at = positions?.get(t.id);
-      return Boolean(at ? t.testInsideRegion?.(region, at) : t.testInsideRegion?.(region));
-    } catch {
-      return false; // a token on another scene or a region that cannot be tested
-    }
+    return tokenInsideRegion(t, region, positions?.get(t.id));
   });
+}
+
+/**
+ * Whether a token is inside a region by Foundry's own test (the token's centre; walls clip the region).
+ * @param {object} tokenDoc a TokenDocument
+ * @param {object} region a RegionDocument
+ * @param {{ x: number, y: number }} [at] the top-left the token is moving to, when the document does not hold it yet
+ * @returns {boolean} false for a token on another scene or a region that cannot be tested
+ */
+function tokenInsideRegion(tokenDoc, region, at = undefined) {
+  try {
+    return Boolean(at ? tokenDoc?.testInsideRegion?.(region, at) : tokenDoc?.testInsideRegion?.(region));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The placed area Regions whose `messageId` is one of the given chat message ids (the cards whose Place Area made them).
+ * @param {object} scene
+ * @param {Array<string|null|undefined>} messageIds
+ * @returns {object[]}
+ */
+export function areaRegionsForMessages(scene, messageIds = []) {
+  const ids = new Set(messageIds.filter(id => typeof id === 'string' && id));
+  if (!scene || !ids.size) return [];
+  return findAreaRegions(scene).filter(r => ids.has(areaFlagsOf(r)?.messageId));
+}
+
+/**
+ * Where a token stands among the regions of placed groups: for the first group it is in, `core` when inside the group's
+ * core Region, else `splash` when inside its splash Region (a group with no core has only its splash). Ring regions are
+ * visual and never read.
+ * @param {object} tokenDoc a TokenDocument
+ * @param {object[]} regions placed area regions
+ * @returns {{ standing: 'core'|'splash'|null, region: object|null }}
+ */
+export function splashStanding(tokenDoc, regions = []) {
+  const groups = new Map();
+  for (const region of regions) {
+    const flags = areaFlagsOf(region);
+    if (!flags || (flags.role !== 'core' && flags.role !== 'splash')) continue;
+    const group = groups.get(flags.groupId) ?? {};
+    group[flags.role] = region;
+    groups.set(flags.groupId, group);
+  }
+  for (const { core, splash } of groups.values()) {
+    if (core && tokenInsideRegion(tokenDoc, core)) return { standing: 'core', region: core };
+    if (splash && tokenInsideRegion(tokenDoc, splash)) return { standing: 'splash', region: splash };
+  }
+  return { standing: null, region: null };
 }
 
 /**

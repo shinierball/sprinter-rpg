@@ -12,6 +12,9 @@ export const DEFAULT_RANK_BONUS_COST = 4;
 /** Most passive skill and spell ranks a build may hold before it is flagged. */
 const PASSIVE_RANK_CAP = 5;
 
+/** Most DR a build may buy with its DR Buffs ("to a limit of +3", core p. 159). */
+const DR_BUFF_LIMIT = 3;
+
 /** Most Extra BP the detriments may earn (max +5 per class or race). */
 const DETRIMENT_EXTRA_CAP = 5;
 
@@ -21,9 +24,15 @@ export const BP_PER_RANK = 2;
 /** Every 2 points of stat penalties pays back 1 Extra BP, rounded down (`statPoints`). */
 const NEGATIVE_POINTS_PER_EXTRA_BP = 2;
 
+/** Penalties to named Skills are pooled: every 2 points earn 1 Extra BP, rounded down. A whole Stat's Skills earn 1 per point. */
+const NAMED_SKILL_POINTS_PER_EXTRA_BP = 2;
+
+/** The tag namespace of a Stat: a rank bonus aimed at one such tag covers every Skill under that Stat. */
+const STAT_TAG_PREFIX = 'stat.';
+
 /**
- * Point cost for creature size (Races only): the size entry's `raceCost` in the registry (3 BP for Tiny, Small,
- * Large and above; 0 for Petite and Medium; blank, "no change", costs 0).
+ * Point cost for creature size (Races only): the size entry's `raceCost` in the registry (3 BP for Tiny and Small; 0 for
+ * Petite, Medium and every larger size, whose price the book leaves to the GM, see `isUnpricedSize`; blank, "no change", costs 0).
  */
 export function sizePoints(spec) {
   if (spec.builderType !== 'race') return 0;
@@ -77,22 +86,60 @@ export function benefitPoints(spec) {
 /**
  * What the stat pool and rank bonus rows cost and earn. A row counts only if the builder would keep it
  * (`statPoolCounts`, `rankBonusCounts`: the payload uses the same two predicates). A pool costs its points. A positive
- * rank bonus costs its `cost` (4 BP when unset), whatever its value. A negative one costs nothing and earns 1 Extra BP
- * per point, the rate of the catalog's skill penalties.
+ * rank bonus costs its `cost` (4 BP when unset), whatever its value. A negative one costs nothing and earns Extra BP by
+ * what it covers (`ratedByCoverage`).
  */
 export function grantRowPoints(spec) {
   const pools = spec.statPools.filter(statPoolCounts);
   const bonuses = spec.rankBonuses.filter(rankBonusCounts);
   const positive = bonuses.filter(b => Number(b.value) > 0);
   const negative = bonuses.filter(b => Number(b.value) < 0);
-  return {
+  return ratedByCoverage({
     pools,
     positive,
     negative,
     statPoolCost: pools.reduce((sum, p) => sum + Number(p.value), 0),
-    rankBonusCost: positive.reduce((sum, b) => sum + (Number(b.cost) || DEFAULT_RANK_BONUS_COST), 0),
-    rankBonusExtra: negative.reduce((sum, b) => sum + Math.abs(Math.trunc(Number(b.value))), 0)
-  };
+    rankBonusCost: positive.reduce((sum, b) => sum + (Number(b.cost) || DEFAULT_RANK_BONUS_COST), 0)
+  });
+}
+
+/** The tags a rank bonus row requires: its `tag`, or a `query` that is a string, an array or an `all` list (null: a wider query). */
+function requiredTags(bonus) {
+  const tag = String(bonus?.tag ?? '').trim();
+  if (tag) return [tag];
+  const q = bonus?.query;
+  if (typeof q === 'string') return q.trim() ? [q.trim()] : [];
+  if (Array.isArray(q)) return q.map((t) => String(t).trim()).filter(Boolean);
+  if (q && typeof q === 'object') {
+    // An `any` or `none` clause means the row is not one Stat's whole set of Skills: it counts as named Skills
+    if (q.any?.length || q.none?.length) return null;
+    return (q.all ?? []).map((t) => String(t).trim()).filter(Boolean);
+  }
+  return [];
+}
+
+/** Whether a negative rank bonus covers every Skill under one Stat: its one required tag is a Stat tag. */
+export const coversWholeStat = (bonus) => {
+  const tags = requiredTags(bonus);
+  return tags?.length === 1 && tags[0].startsWith(STAT_TAG_PREFIX) && !tags[0].slice(STAT_TAG_PREFIX.length).includes('.');
+};
+
+/**
+ * The Extra BP of the negative rows by what each covers: a whole Stat's Skills earn 1 per point; named Skills are
+ * pooled across the build and earn 1 per 2 points, rounded down. `penaltyLines` is the receipt's view of it.
+ */
+function ratedByCoverage(flat) {
+  const pointsOf = (b) => Math.abs(Math.trunc(Number(b.value)));
+  const group = flat.negative.filter(coversWholeStat);
+  const named = flat.negative.filter((b) => !coversWholeStat(b));
+  const namedPoints = named.reduce((sum, b) => sum + pointsOf(b), 0);
+  const poolExtra = Math.floor(namedPoints / NAMED_SKILL_POINTS_PER_EXTRA_BP);
+  const penaltyLines = group.map((b) => ({ type: 'rank_penalty', label: rankBonusLabel(b), extraPoints: pointsOf(b), rate: 'stat', isExtra: true }));
+  for (const b of named) penaltyLines.push({ type: 'rank_penalty_named', label: rankBonusLabel(b), isPenalty: true, rate: 'named', isExtra: false });
+  if (namedPoints > 0) {
+    penaltyLines.push({ type: 'rank_penalty_pool', label: `Skill penalties (${namedPoints})`, points: namedPoints, extraPoints: poolExtra, isExtra: true });
+  }
+  return { ...flat, rankBonusExtra: group.reduce((sum, b) => sum + pointsOf(b), 0) + poolExtra, penaltyLines };
 }
 
 /** Extra build points gained from detriments (catalog + custom + debuffs + stat penalties + negative rank bonuses). */
@@ -158,9 +205,7 @@ function receiptLines(spec, { statData, grantRowData, sizeCost, sizeUnpriced }) 
   for (const bonus of grantRowData.positive) {
     receiptItems.push({ type: 'rank_bonus', label: rankBonusLabel(bonus), cost: Number(bonus.cost) || DEFAULT_RANK_BONUS_COST, isExtra: false });
   }
-  for (const bonus of grantRowData.negative) {
-    receiptItems.push({ type: 'rank_penalty', label: rankBonusLabel(bonus), extraPoints: Math.abs(Math.trunc(Number(bonus.value))), isExtra: true });
-  }
+  receiptItems.push(...grantRowData.penaltyLines);
 
   for (const b of spec.selectedBenefits) receiptItems.push({ type: 'benefit', label: b.name, cost: b.cost, isExtra: false });
   for (const cb of spec.customBenefits) receiptItems.push({ type: 'custom_benefit', label: cb.name, cost: cb.cost, isExtra: false });
@@ -226,6 +271,9 @@ export function pointLedger(spec, baseBudget) {
     isOverbudget,
     overbudgetAmount: Math.max(0, pointsSpent - effectiveBudget),
     isLegal: !isOverbudget && !isPassiveExceeded,
+    drBonus: Number(spec.drBonus) || 0,
+    drLimit: DR_BUFF_LIMIT,
+    isDrOverLimit: (Number(spec.drBonus) || 0) > DR_BUFF_LIMIT,
     hasSkillRankCapWarning: isPassiveExceeded,
     statCost: statData.positiveCost,
     statPenaltyExtra: statData.extraPointsFromNegatives,
@@ -257,7 +305,7 @@ export function pointLedger(spec, baseBudget) {
  * Every limit the ledger exceeds, so one Rule Break can name them all. Plain data, no words: the confirm
  * formats each reason from the lang file.
  * @param {object} ledger from `pointLedger`
- * @returns {{ id: 'budget' | 'passive' }[]}
+ * @returns {{ id: 'budget' | 'passive' | 'dr' }[]}
  */
 export function buildBreakReasons(ledger) {
   const reasons = [];
@@ -272,5 +320,6 @@ export function buildBreakReasons(ledger) {
     });
   }
   if (ledger.isPassiveExceeded) reasons.push({ id: 'passive', ranks: ledger.passiveSkillRanks, cap: ledger.passiveCap });
+  if (ledger.isDrOverLimit) reasons.push({ id: 'dr', dr: ledger.drBonus, cap: ledger.drLimit });
   return reasons;
 }

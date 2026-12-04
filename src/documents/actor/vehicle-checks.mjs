@@ -45,16 +45,18 @@ export function operateSkillFor(actor, vehicle) {
 export async function rollVehicleCheck(vehicle, actor, { kind = 'performance', dc, targetUuids = [], headOn = false, ram = false, interactive, ruleBreak } = {}) {
   if (vehicle?.type !== 'mount_vehicle' || !actor) return undefined;
   // R-d: operating a vehicle you are not driving is a Rule Break. Boarding it is a Dex check by anyone, so it is exempt.
+  let notDriver = false;
   if (kind !== 'board' && str(vehicle.system?.pilotUuid) !== actor.uuid) {
     const message = `${actor.name} is not driving ${vehicle.name}. Roll the check as a Rule Break?`;
     const verdict = await confirmRuleBreak({
       title: say('COG.Vehicle.NotDriver.Title', 'Not the driver'), message, reason: message, options: { interactive, ruleBreak }
     });
     if (!verdict.confirmed) return null;
+    notDriver = true;
   }
   const state = { currentMove: wholeFeet(vehicle.system?.drive?.currentMove), floor: getCurrentFloor() };
   const ref = {
-    vehicleUuid: vehicle.uuid, kind, targetUuids, headOn, ram,
+    vehicleUuid: vehicle.uuid, kind, targetUuids, headOn, ram, ...(notDriver ? { ruleBreak: true } : {}),
     dc: dc === undefined ? vehicleCheckDifficulty(kind, state) : dc
   };
   const skill = operateSkillFor(actor, vehicle);

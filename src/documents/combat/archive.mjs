@@ -4,7 +4,7 @@
  */
 
 import { SYSTEM_ID } from '../../constants.mjs';
-import { isMobCombatant } from './combatants.mjs';
+import { isMobCombatant, combatantActor } from './combatants.mjs';
 import { metricsOf, roundHistoryOf } from './combat-flags.mjs';
 import { COG_ACTION_TYPES } from './action-ledger.mjs';
 import { registerStoredCopy } from '../../utils/migrations/stored-copies.mjs';
@@ -28,7 +28,7 @@ export async function archiveCombat(combat) {
   const scene = combat.scene || (globalThis.game?.scenes?.get ? globalThis.game.scenes.get(combat.sceneId) : null);
 
   const combatantsData = Array.from(combat.combatants || []).map(c => {
-    const actor = c.actor || (globalThis.game?.actors?.get ? globalThis.game.actors.get(c.actorId) : null);
+    const actor = combatantActor(c);
     const isMob = isMobCombatant(c);
     const actorMetrics = metrics[c.actorId] || {};
 
@@ -56,6 +56,8 @@ export async function archiveCombat(combat) {
       img: c.img || actor?.img || 'icons/svg/mystery-man.svg',
       type: actor?.type || (isMob ? 'npc' : 'crawler'),
       isMob,
+      // Remembered so a player's view of the record can drop a combatant that was hidden when it was saved.
+      hidden: Boolean(c.hidden),
       isDefeated: Boolean(c.isDefeated),
       level: Number(actor?.system?.details?.level) || 1,
       xpValue: Number(actor?.system?.details?.xpValue) || 0,
@@ -94,6 +96,35 @@ export async function archiveCombat(combat) {
   return archiveRecord;
 }
 
+const ENTRY_ID_KEYS = ['actorId', 'recipientId', 'combatantId', 'id'];
+const ENTRY_NAME_KEYS = ['name', 'recipientName', 'actorName'];
+
+/**
+ * A record's metrics as a player may see them: the MVP, awards and events that name a hidden combatant, and a hidden
+ * combatant's own tally, are dropped. An entry that carries an id is judged by the id, one that carries only a name by the name.
+ * @param {object} metrics
+ * @param {Array<object>} hidden The combatants the viewer may not see (`id`, `actorId`, `name`)
+ * @returns {object}
+ */
+export function metricsWithoutHidden(metrics, hidden) {
+  if (!metrics || !hidden?.length) return metrics;
+  const ids = new Set(hidden.flatMap(c => [c.id, c.actorId]).filter(Boolean));
+  const names = new Set(hidden.map(c => c.name).filter(Boolean));
+  const namesHidden = (entry) => {
+    if (!entry || typeof entry !== 'object') return false;
+    const idKey = ENTRY_ID_KEYS.find(k => entry[k]);
+    if (idKey) return ids.has(entry[idKey]);
+    return ENTRY_NAME_KEYS.some(k => names.has(entry[k]));
+  };
+  const out = {};
+  for (const [key, value] of Object.entries(metrics)) {
+    if (ids.has(key)) continue;
+    out[key] = Array.isArray(value) ? value.filter(e => !namesHidden(e)) : value;
+  }
+  if (namesHidden(metrics.mvp)) out.mvp = null;
+  return out;
+}
+
 /**
  * Retrieve all permanently archived combats from world storage.
  * @returns {Array<object>}
@@ -115,9 +146,8 @@ export async function saveArchivedCombat(record) {
   if (!globalThis.game?.settings) return [];
   const existing = getArchivedCombats();
   const updated = [record, ...existing.filter(e => e.id !== record.id)];
-  if (!globalThis.game?.user || globalThis.game.user.isGM !== false) {
-    await globalThis.game.settings.set(SYSTEM_ID, ARCHIVED_COMBATS_SETTING, updated);
-  }
+  if (globalThis.game?.user && globalThis.game.user.isGM === false) return existing;
+  await globalThis.game.settings.set(SYSTEM_ID, ARCHIVED_COMBATS_SETTING, updated);
   return updated;
 }
 
@@ -130,9 +160,8 @@ export async function deleteArchivedCombat(id) {
   if (!globalThis.game?.settings) return [];
   const existing = getArchivedCombats();
   const updated = existing.filter(e => e.id !== id);
-  if (!globalThis.game?.user || globalThis.game.user.isGM !== false) {
-    await globalThis.game.settings.set(SYSTEM_ID, ARCHIVED_COMBATS_SETTING, updated);
-  }
+  if (globalThis.game?.user && globalThis.game.user.isGM === false) return existing;
+  await globalThis.game.settings.set(SYSTEM_ID, ARCHIVED_COMBATS_SETTING, updated);
   return updated;
 }
 

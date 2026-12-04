@@ -9,6 +9,7 @@ import { lockItemOnCreate } from './actor/percent-lock.mjs';
 import { useItem } from './item/use-item.mjs';
 import { usePotionInterrupt } from './item/potion-gate.mjs';
 import { landingPreCreate, landingOnCreate } from './actor/debuff-landing.mjs';
+import { onDebuffLanded } from './actor/cured-by.mjs';
 import { rollSpellCard } from './item/spell-card.mjs';
 
 const BaseItem = globalThis.foundry?.documents?.Item
@@ -44,7 +45,10 @@ export class COGItem extends BaseItem {
   /** @override The landing seam's card (the creating client posts the `apply` cue of a debuff that landed). */
   _onCreate(data, options, userId) {
     super._onCreate?.(data, options, userId);
-    return landingOnCreate(this, options, userId);
+    // The cured-by check runs first: the landing card returns early for engine creates and for debuffs with no transformation block.
+    return onDebuffLanded(this, options, userId)
+      .catch((err) => console.warn('Sprinter RPG | the cured-by check failed:', err))
+      .then(() => landingOnCreate(this, options, userId));
   }
 
   /** @override A timed effect that comes into force (`system.active` turning on) gets its expiry stamped (3.12d). */

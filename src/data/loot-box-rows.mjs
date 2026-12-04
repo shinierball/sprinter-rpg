@@ -8,6 +8,7 @@
 import { firstScalar } from '../utils/first-scalar.mjs';
 import { getRowKind } from '../utils/row-kinds.mjs';
 import { cleanTagQuery } from '../utils/tag/tag-query.mjs';
+import { cleanLootBoxKind } from './loot-box-kinds.mjs';
 import { DEFAULT_LOOT_BOX_IMG, resolveLootBoxTier } from './loot-box-tiers.mjs';
 
 /** What a `table` row's rolled rows may become: a skill potion of a custom Skill, or a placeholder loot item ('' = as printed). */
@@ -56,6 +57,9 @@ export function sanitizeBoxRow(raw, warn = () => {}, path = 'row') {
   }
   const query = cleanTagQuery(raw.query);
   if (kind === 'choice' && !query.all.length && !query.any.length) warn(`${path}.query`, 'a choice row needs at least one tag to pick from; kept, but it offers nothing');
+  const partyMin = Math.max(0, whole(raw.partyMin) ?? 0);
+  const partyMax = Math.max(0, whole(raw.partyMax) ?? 0);
+  if (partyMin && partyMax && partyMin > partyMax) warn(`${path}.partyMin`, `party from ${partyMin} is above party to ${partyMax}; kept as written, the row never counts`);
   return {
     kind,
     uuid: text(raw.uuid),
@@ -72,8 +76,20 @@ export function sanitizeBoxRow(raw, warn = () => {}, path = 'row') {
     query,
     as: BOX_TABLE_AS.includes(text(firstScalar(raw.as))) ? text(firstScalar(raw.as)) : '',
     times: text(raw.times),
+    partyMin,
+    partyMax,
     label: text(raw.label)
   };
+}
+
+/** Whether a row counts for a party of `size` crawlers (`partyMin` / `partyMax`, 0 = no bound). */
+export function inPartyBand(row, size) {
+  return (!row?.partyMin || size >= row.partyMin) && (!row?.partyMax || size <= row.partyMax);
+}
+
+/** Whether any of these rows carries a party bound. */
+export function hasPartyBand(rows) {
+  return (rows ?? []).some((row) => Boolean(row?.partyMin || row?.partyMax));
 }
 
 /**
@@ -103,6 +119,7 @@ export function sanitizeLootBox(raw, warn = () => {}, path = 'box') {
   if (whenEmpty && whenEmpty !== 'keep') warn(`${path}.whenEmpty`, `whenEmpty "${whenEmpty}" is not "keep"; read as the tier's default contents`);
   return {
     tier: tierOf(box.tier),
+    kind: cleanLootBoxKind(box.kind),
     contents: sanitizeBoxContents(box.contents, warn, `${path}.contents`),
     whenEmpty: whenEmpty === 'keep' ? 'keep' : ''
   };
@@ -129,6 +146,7 @@ export function sanitizeRewardBoxes(raw, warn = () => {}, path = 'rewardBoxes') 
     const quantity = whole(row.quantity);
     out.push({
       tier: tierOf(row.tier),
+      kind: cleanLootBoxKind(row.kind),
       quantity: quantity === null ? 1 : Math.max(1, quantity),
       uuid: text(row.uuid),
       identifier: text(row.identifier),

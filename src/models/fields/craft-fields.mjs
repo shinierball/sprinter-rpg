@@ -1,6 +1,7 @@
 import { tagQueryField } from './tag-fields.mjs';
 import { damageModifiersField, asTriggersField, defenseModifiersField, rollModifiersField } from './modifier-fields.mjs';
 import { grantsField } from './grant-fields.mjs';
+import { requirementsField } from './requirement-fields.mjs';
 
 /**
  * One prize row of a loot box (`system.box.contents[]`, 7.3a). `kind` is a `CONFIG.COG.rowKinds.boxContents` id (item, spell,
@@ -34,6 +35,9 @@ function lootBoxRowField(fields) {
     as: new fields.StringField({ initial: '' }),
     // table: a dice formula for how many times to roll ('' = `quantity`)
     times: new fields.StringField({ initial: '' }),
+    // any kind: the row counts only for a party of at least / at most this many crawlers; 0 = no bound
+    partyMin: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
+    partyMax: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     label: new fields.StringField({ initial: '' })
   });
 }
@@ -46,6 +50,8 @@ function lootBoxRowField(fields) {
 export function lootBoxSchemaFields(fields) {
   return {
     tier: new fields.StringField({ initial: 'bronze' }),
+    // A `lootbox.<slug>` tag id ('' = a plain box of its tier); named in the entry, kept apart when stacking
+    kind: new fields.StringField({ initial: '' }),
     contents: new fields.ArrayField(lootBoxRowField(fields), { initial: [] }),
     // What an unfilled box does: '' = the tier's default contents; 'keep' = not spent, the GM is warned
     whenEmpty: new fields.StringField({ initial: '' })
@@ -79,7 +85,7 @@ export function lootBoxEntryField(fields, defaultImg) {
  * own `material.unsalvageable` tag also makes a line unsalvageable.
  * @param {object} fields foundry.data.fields
  */
-export function craftMaterialsField(fields) {
+function craftMaterialsField(fields) {
   return new fields.ArrayField(new fields.SchemaField({
     label: new fields.StringField({ initial: '' }),
     identifier: new fields.StringField({ initial: '' }),
@@ -103,6 +109,9 @@ export function enchantmentTemplateField(fields) {
     bonusLevel: new fields.NumberField({ integer: true, min: 0, initial: 1 }),
     skills: tagQueryField(fields, { nullable: true, initial: null }),
     tables: tagQueryField(fields, { nullable: true, initial: null }),
+    // The crafter's Skill Rank and table tier this step needs (0 = none). Short of either, Craft asks a Rule Break.
+    minSkillRank: new fields.NumberField({ integer: true, min: 0, nullable: false, initial: 0 }),
+    minTableTier: new fields.NumberField({ integer: true, min: 0, nullable: false, initial: 0 }),
     materials: craftMaterialsField(fields),
     rows: new fields.SchemaField({
       grants: grantsField(fields),
@@ -116,8 +125,83 @@ export function enchantmentTemplateField(fields) {
 }
 
 /**
+ * The crafting recipe of a blueprint loot item (`system.blueprint`), and of every recipe in a recipe book: one definition.
+ * @param {object} fields foundry.data.fields
+ */
+export function blueprintSchemaField(fields) {
+  return new fields.SchemaField({
+  // Engine flow, like rowScopeField: 'enchant' adds enchantments to a target, 'item' makes the output item
+  mode: new fields.StringField({ initial: 'enchant', choices: ['enchant', 'item'] }),
+  // item mode: the template item (dropped onto the sheet)
+  output: new fields.SchemaField({
+    uuid: new fields.StringField({ initial: '' }),
+    identifier: new fields.StringField({ initial: '' }),
+    name: new fields.StringField({ initial: '' })
+  }),
+  // Units made by one success
+  quantity: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
+  batchable: new fields.BooleanField({ initial: false }),
+  // The steps sum into one check
+  oneRoll: new fields.BooleanField({ initial: false }),
+  // enchant mode: the items it may go on (empty = any gear)
+  target: tagQueryField(fields),
+  // item mode: a size id gives a mundane base step; '' = none
+  size: new fields.StringField({ initial: '' }),
+  // Mundane step Difficulty override
+  dc: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null }),
+  // Misc. Junk beyond the size cost
+  junk: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
+  skills: tagQueryField(fields),
+  // `all`: each type is needed and the lowest tier applies; `any`: the best one
+  tables: tagQueryField(fields),
+  // The crafter's Skill Rank and table tier this blueprint needs (0 = none). Short of either, Craft asks a Rule Break.
+  minSkillRank: new fields.NumberField({ integer: true, min: 0, nullable: false, initial: 0 }),
+  minTableTier: new fields.NumberField({ integer: true, min: 0, nullable: false, initial: 0 }),
+  // The base step's materials
+  materials: craftMaterialsField(fields),
+  enchantments: new fields.ArrayField(enchantmentTemplateField(fields), { initial: [] })
+});
+}
+
+/**
+ * One recipe of a recipe book (`system.book.recipes[]`): what a blueprint item means (name, picture, identifier, tags,
+ * description and the blueprint), without the rest of a loot item. A blank `id` is allowed so a macro or an import never
+ * invalidates the whole book; the compiler and every write fill it.
+ * @param {object} fields foundry.data.fields
+ */
+function recipeEntryField(fields) {
+  return new fields.SchemaField({
+    id: new fields.StringField({ initial: '' }),
+    name: new fields.StringField({ initial: '' }),
+    img: new fields.StringField({ initial: '' }),
+    identifier: new fields.StringField({ initial: '' }),
+    tags: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+    description: new fields.HTMLField({ initial: '' }),
+    blueprint: blueprintSchemaField(fields),
+    visibility: new fields.SchemaField({
+      hidden: new fields.BooleanField({ initial: false }),
+      requires: requirementsField(fields),
+      seenBy: new fields.ArrayField(new fields.StringField(), { initial: [] })
+    })
+  });
+}
+
+/**
+ * The fields of a recipe book (a loot item's `system.book`). `discipline` is a `crafting.table.<type>` tag id, or '' for a
+ * mixed book; it is the default table query of a new recipe.
+ * @param {object} fields foundry.data.fields
+ */
+export function recipeBookSchemaFields(fields) {
+  return {
+    discipline: new fields.StringField({ initial: '' }),
+    recipes: new fields.ArrayField(recipeEntryField(fields), { initial: [] })
+  };
+}
+
+/**
  * What a gear or loot item has been enchanted with. The rows each entry wrote carry `enchantment: <id>`. `method` is
- * descriptive (craft, outcome, floor-sim, loot-box, gm).
+ * descriptive (craft, outcome, floor-sim, loot-box, gm), except `coat` (`COAT_METHOD`), which the enchantment count and Copy
+ * as blueprint skip; an `expiresAt` set means the entry ends on the dungeon clock.
  * @param {object} fields foundry.data.fields
  */
 export function enchantmentLedgerField(fields) {
@@ -128,9 +212,13 @@ export function enchantmentLedgerField(fields) {
     category: new fields.StringField({ initial: 'other', blank: false }),
     bonusLevel: new fields.NumberField({ integer: true, min: 0, initial: 1 }),
     method: new fields.StringField({ initial: 'craft' }),
+    // the world time this entry ends (the dungeon clock sweeps it); null means permanent
+    expiresAt: new fields.NumberField({ nullable: true, initial: null }),
     ruleBreak: new fields.BooleanField({ initial: false }),
     tags: new fields.ArrayField(new fields.StringField(), { initial: [] }),
     // 7.3 D15: a generated magic item's property the GM is still to finish (recorded with the table row's words, no rows)
-    pending: new fields.BooleanField({ initial: false })
+    pending: new fields.BooleanField({ initial: false }),
+    // The name the item had just before this enchantment renamed it; '' = this entry did not rename (the compendium sync keeps a renamed item's name)
+    renamedFrom: new fields.StringField({ initial: '' })
   }), { initial: [] });
 }

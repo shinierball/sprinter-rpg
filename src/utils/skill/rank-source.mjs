@@ -60,8 +60,8 @@ function namedCastRank(value) {
 
 /**
  * The Rank a spell is cast, rolled and displayed at: a Rank the cast names (`opts.castRank`, a scroll's written Rank,
- * core p. 99) when it is a positive whole number, else the highest of the spell's Modified Rank, its stored Rank and 1.
- * The fallback is deliberately not `actingRank` (no soft cap, no floor-ranked rule): every spell read of a Rank goes here.
+ * core p. 99) when it is a positive whole number, else the spell's derived Rank (see `derivedCastRank`). Every spell
+ * read of a Rank goes here.
  * @param {object} spell a spell item or an item-like object
  * @param {{ castRank?: number|string }} [opts] the cast's options
  * @returns {number}
@@ -69,8 +69,17 @@ function namedCastRank(value) {
 export function castRankOf(spell, opts = {}) {
   const named = namedCastRank(opts?.castRank);
   if (named) return named;
+  return derivedCastRank(spell);
+}
+
+/**
+ * The spell's derived Modified Rank when it has one (its owner's derivation: the soft cap below the Sixth Floor, a pet's
+ * Floor, gear and `rank_bonus` rows, negative ones included), else its stored Rank; at least 1.
+ */
+function derivedCastRank(spell) {
   const sys = spell?.system ?? {};
-  return Math.max(Number(sys.modifiedRank) || 0, Number(sys.rank) || 0, 1);
+  const derived = sys.modifiedRank === null || sys.modifiedRank === undefined || sys.modifiedRank === '' ? NaN : Number(sys.modifiedRank);
+  return Math.max(Number.isFinite(derived) ? derived : Number(sys.rank) || 0, 1);
 }
 
 /**

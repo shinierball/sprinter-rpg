@@ -1,0 +1,5 @@
+{{!-- The recipe creator's Materials page: the sheet's base material lines. One root. --}}
+<section class="cog-wb-page cog-rc-page" data-page="materials">
+  <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.RecipeCreator.Page.materials.Hint"}}</p>
+  {{> "systems/sprinter-rpg/templates/items/parts/craft-materials.hbs" materials=blueprint.materials materialsPath=blueprint.materialsPath}}
+</section>

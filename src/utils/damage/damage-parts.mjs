@@ -84,6 +84,7 @@ export function attackDamageDisplay(item, actor) {
  * @property {number} [statMod] the stat modifier inside `base` (0 when none or suppressed)
  * @property {number} [mult] the frozen multiplier for the type times the effect multiplier
  * @property {boolean} [crit] an extra Critical Hit base dice part: counted only by a Critical Hit apply
+ * @property {boolean} [roundEnd] a Rank die that lands at the end of the round: never in the hit, stamped on the target (12.19)
  * @property {string} [rowKey] the target row a standby part belongs to
  * @property {boolean} [standby] counts for a target only when its row matches that target
  */
@@ -105,6 +106,7 @@ export function cardPartOf(evaluatedPart) {
     out.mult = Number.isFinite(mult) ? mult : 1;
   }
   if (p.crit) out.crit = true;
+  if (p.roundEnd) out.roundEnd = true;
   if (p.standby) {
     out.standby = true;
     if (typeof p.rowKey === 'string' && p.rowKey) out.rowKey = p.rowKey;
@@ -121,14 +123,30 @@ export function cardPartOf(evaluatedPart) {
  * @returns {CardPart[]}
  */
 export function parseCardParts(raw, { crit = false } = {}) {
+  return readCardParts(raw).filter(p => !p.roundEnd && (crit || !p.crit));
+}
+
+/**
+ * The card's round-end parts (`roundEnd: true`, 12.19): the Rank dice that land at the end of the round, kept out of
+ * `parseCardParts`. Same sanitising: whole amounts of 0 or more and a type string.
+ * @param {string|Array<object>|null} raw
+ * @returns {CardPart[]}
+ */
+export function parseRoundEndParts(raw) {
+  return readCardParts(raw).filter(p => p.roundEnd).map(({ amount, ...rest }) => ({ ...rest, amount: Math.floor(amount) }));
+}
+
+/** Every part of `data-damage-parts` as `parseCardParts` reads one; [] on anything malformed. */
+function readCardParts(raw) {
   let data = raw;
   if (typeof raw === 'string') {
     try { data = JSON.parse(raw); } catch { return []; }
   }
   if (!Array.isArray(data)) return [];
-  return data.filter(p => p && typeof p === 'object' && (crit || !p.crit)).map(p => {
+  return data.filter(p => p && typeof p === 'object').map(p => {
     const out = { type: String(p.type || 'Physical'), amount: Math.max(0, Number(p.amount) || 0) };
     if (p.crit) out.crit = true;
+    if (p.roundEnd) out.roundEnd = true;
     if (p.base !== undefined && p.base !== null && p.base !== '' && Number.isFinite(Number(p.base))) {
       out.base = Number(p.base);
       out.statMod = Number(p.statMod) || 0;

@@ -8,6 +8,7 @@ import { resolveReachedRankBreaks, getItemRank } from '../../utils/skill/rank-br
 import { readFlag, withFlags } from '../../utils/flags.mjs';
 import { isMigrationWrite } from '../migrations/world-migration.mjs';
 import { registerRelayAction, requestRelay, isNoGmReason } from '../../utils/gm-relay.mjs';
+import { itemUsage } from '../../utils/tag/tag-mechanics.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { findActorToken } from '../../utils/combat/interrupts.mjs';
 import { getOrCreateLightMarker } from './light-marker.mjs';
@@ -333,7 +334,15 @@ registerRelayAction(RELAY_ACTION_CREATE_LIGHT_TOKEN, {
     const ownerToken = scene?.tokens?.get?.(payload?.ownerTokenId);
     // Everything but the ids is derived here from the documents.
     if (!item || !emitsLight(item) || !scene || !ownerToken) return null;
-    const doc = await createLightTokenOn(scene, actor, item, ownerToken, payload.consumed === true);
+    // The light goes beside the actor's own token, not any token on any scene (BB-S6).
+    if (ownerToken.actorId !== actor.id && ownerToken.actor?.uuid !== actor.uuid) return null;
+    // Only a used consumable burns on as its own torch; any other light is one token, and a second ask finds it lit.
+    const consumed = payload.consumed === true && (item.type === 'loot' || item.type === 'gear') && itemUsage(item) === 'consumable';
+    if (!consumed) {
+      const [existing] = litTokensForItem(item);
+      if (existing) return { tokenId: existing.id, uuid: existing.uuid };
+    }
+    const doc = await createLightTokenOn(scene, actor, item, ownerToken, consumed);
     return doc ? { tokenId: doc.id, uuid: doc.uuid } : null;
   }
 });

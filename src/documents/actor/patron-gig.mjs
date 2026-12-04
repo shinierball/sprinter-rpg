@@ -60,7 +60,7 @@ export async function performGig(actor, item, skill, { options } = {}) {
  * posted. A second payment asks a Rule Break. A patron since quit or dead is still paid.
  * @param {ChatMessage} message a skill check card whose record carries a patron ref of kind `gig`
  * @param {{ modifier?: number, dc?: number|null, options?: object }} [p] the GM's modifier (p. 316) and a pending card's Difficulty
- * @returns {Promise<{ ok: boolean, reason?: string, payout?: object }>}
+ * @returns {Promise<{ ok: boolean, reason?: string, payout?: object, ruleBreak?: boolean }>}
  */
 export async function payGig(message, { modifier = 0, dc = null, options } = {}) {
   if (!globalThis.game?.user?.isGM) return { ok: false, reason: 'gm-only' };
@@ -71,6 +71,7 @@ export async function payGig(message, { modifier = 0, dc = null, options } = {})
   const item = actor?.items.get(ref.itemId) ?? null;
   if (!actor || !item) return { ok: false, reason: 'no-patron' };
   const data = { patron: item.name, actor: actor.name };
+  let ruleBreak = false;
   if (gigPaidOf(message)) {
     const answer = await confirmRuleBreak({
       title: say('COG.Patron.Gig.Title', 'Gig'),
@@ -78,28 +79,31 @@ export async function payGig(message, { modifier = 0, dc = null, options } = {})
       options
     });
     if (!answer.confirmed) return { ok: false, reason: answer.refusal ?? 'cancelled' };
+    ruleBreak = true;
   }
   const eff = effectiveCheck(record);
   let outcome = eff.outcome;
   if (eff.pending) {
     if (dc === null || dc === undefined || dc === '' || !Number.isFinite(Number(dc))) return { ok: false, reason: 'no-difficulty' };
-    outcome = outcomeIdOf(eff.total, Math.max(0, Math.trunc(Number(dc))), record.d20);
+    outcome = outcomeIdOf(eff.total, Math.max(0, Math.trunc(Number(dc))), record.d20, record.naturals);
   }
   const payout = gigPayout({ rank: ref.rank, floor: effectiveFloor(actor), modifier, outcome });
   if (!payout) return { ok: false, reason: 'pending' };
   const gold = Number(actor.system?.currency?.gold) || 0;
   await actor.update({ 'system.currency.gold': gold + payout.net });
   await writePatronage(item, { earned: patronageOf(item).earned + payout.cut });
-  await message.update({ [flagPath(GIG_PAID_FLAG)]: { net: payout.net, gross: payout.gross, cut: payout.cut, outcome } });
+  await message.update({ [flagPath(GIG_PAID_FLAG)]: { net: payout.net, gross: payout.gross, cut: payout.cut, outcome, ...(ruleBreak ? { ruleBreak: true } : {}) } });
+  if (ruleBreak) await markRuleBreak(item);
   await postPatronCard(actor, {
     title: say('COG.Patron.Gig.CardTitle', 'Gig: {patron}', data),
     icon: 'fa-sack-dollar',
     audience: 'all',
+    ruleBreak,
     lines: [{
       text: say('COG.Patron.Gig.Paid', 'Gig paid: {gross} gold ({net} to {actor}, {cut} to {patron})', { ...data, gross: payout.gross, net: payout.net, cut: payout.cut })
         + ` ${COG_OUTCOME_CONFIG[outcome]?.label ?? outcome}.`
     }]
   });
   notify('info', say('COG.Patron.Gig.PaidNotice', '{patron}\'s gig paid {net} gold.', { ...data, net: payout.net }));
-  return { ok: true, payout };
+  return { ok: true, payout, ruleBreak };
 }

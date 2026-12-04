@@ -6,7 +6,7 @@ import {
 } from '../../data/rules/vehicle-rules.mjs';
 
 /**
- * TypeDataModel for Mounts and Vehicles.
+ * TypeDataModel for the `mount_vehicle` actor type, which is a vehicle. A mount is a pet with `details.isMount` (PetDataModel).
  * Encapsulates structural durability (10 Health Bar slots of `size` HP), carrying capacity (occupants), full Move,
  * natural damage resistance (DR), the kind (which skill drives it), the per-round drive state, and
  * owner/driver/occupant relationships (by actor UUID). A vehicle has no stats, mana, Evade, limbs, level or hotlist.

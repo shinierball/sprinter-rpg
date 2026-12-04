@@ -47,6 +47,7 @@ const TEXT = Object.freeze({
   'COG.TargetRows.NpcVsNpc.Band.compare': "a hit only if the attacker's Stat is higher",
   'COG.TargetRows.NpcVsNpc.Band.hit': 'a hit',
   'COG.TargetRows.NpcVsNpc.Band.amazing': 'an Amazing Success: the damage plus {bonus} (add it by hand)',
+  'COG.TargetRows.CriticalMiss': 'Natural {face}: automatic miss',
   'COG.TargetRows.Pvp.Evade': 'Evade vs {dc}',
   'COG.TargetRows.Pvp.Button': 'Roll Evade vs Attack ({dc})',
   'COG.TargetRows.Pvp.ButtonFree': 'Roll Evade vs Attack ({dc}): free, the attacker was forced'

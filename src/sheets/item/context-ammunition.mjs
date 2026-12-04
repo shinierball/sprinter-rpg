@@ -8,6 +8,7 @@ export function buildAmmunitionContext(context) {
   const block = context.system?.ammunition ?? {};
   context.ammunition = {
     query: buildQueryView(block.query, 'system.ammunition.query', QUERY_BUCKETS),
-    perAttack: Math.max(1, Math.floor(Number(block.perAttack) || 1))
+    perAttack: Math.max(1, Math.floor(Number(block.perAttack) || 1)),
+    magazine: Math.max(0, Math.floor(Number(block.magazine) || 0))
   };
 }

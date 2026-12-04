@@ -189,6 +189,7 @@ function situationOption(actor, o) {
   return {
     tag: o.tag, label: o.label, source: o.source, ...(rank !== undefined ? { rank } : {}), ...(rank !== undefined && carrier.id ? { carrierId: carrier.id } : {}), reads,
     ...(o.used !== undefined ? { used: o.used } : {}),
+    ...(o.markOn ? { markOn: o.markOn } : {}),
     // A line a `universal` tag offers (a stock reason) is not something this attacker's own gear gives them to choose
     stock: isUniversalTagSource(o.sourceRef)
   };
@@ -235,11 +236,12 @@ function maneuverNote(advantageFor, tag) {
  * @param {string} [opts.chosenSkill] the Skill the roll already uses (a damage roll from a card or macro): the effects offered are that Skill's
  * @param {object|null} [opts.facts] `readAttackFacts` result (hit mode): the stock reasons' detectors read it; null leaves every reason unknown
  * @param {Array<object>} [opts.extraSituations] pre-built, pre-ticked situation lines the caller adds after detection (the owed Evade Advantage)
+ * @param {{ foes: Array<{ ref: string, name: string, img: string }>, selected: string }} [opts.areaFoes] `areaFoeChoices` result: the targets an Area Attack judged on one foe may name (listed from two up)
  * @param {boolean} [opts.stockOpens] the `stockSituationsOpenWindow` setting: off, stock situation lines alone open the window only when detected
  * @returns {{ mode: string, isMob: boolean, attackName: string, effects: object[], maneuvers: object[], situations: object[],
  *   calledPlays: object[], plainFormula: string, aiFavorIfNone: number, hasOptions: boolean, optionFor: (id: string) => object }}
  */
-export function buildAttackOptions(actor, attackItem, context, { mode = 'hit', calledPlays = [], advantageFor = null, options: rollOptions = {}, skillOptions = [], defaultSkill = '', chosenSkill = '', facts = null, stockOpens = stockSituationsOpenWindow(), extraSituations = [] } = {}) {
+export function buildAttackOptions(actor, attackItem, context, { mode = 'hit', calledPlays = [], advantageFor = null, options: rollOptions = {}, skillOptions = [], defaultSkill = '', chosenSkill = '', facts = null, stockOpens = stockSituationsOpenWindow(), extraSituations = [], areaFoes = { foes: [], selected: '' } } = {}) {
   // A damage-mode model previews with the roll's own damage context, so building it reads the targets once.
   const damageContext = mode === 'damage' ? context : null;
   let effects = [];
@@ -271,6 +273,7 @@ export function buildAttackOptions(actor, attackItem, context, { mode = 'hit', c
     const found = detected.get(o.tag);
     o.detected = found?.state ?? DETECTED.unknown;
     o.note = found?.note ?? '';
+    if (found?.by === 'gm') o.gmSet = true;
   }
   const maneuvers = options.filter(o => isManeuverTag(o.tag)).map(o => ({ ...o, note: maneuverNote(advantageFor, o.tag) }));
   const situations = [...options.filter(o => !isManeuverTag(o.tag)), ...extraSituations];
@@ -295,9 +298,11 @@ export function buildAttackOptions(actor, attackItem, context, { mode = 'hit', c
     armedCameras,
     skills: mode === 'hit' ? skillChoiceRows(skillOptions) : [],
     defaultSkill: mode === 'hit' ? String(defaultSkill || '') : '',
+    areaFoes: mode === 'hit' && (areaFoes?.foes ?? []).length >= 2 ? areaFoes.foes : [],
+    areaFoeDefault: String(areaFoes?.selected ?? ''),
     get plainFormula() { return memo(this, 'plainFormula', () => previewFormula(actor, attackItem, 'none', damageContext)); },
     aiFavorIfNone,
-    hasOptions: (mode === 'hit' && skillOptions.length > 1) || effects.length > 0 || maneuvers.length > 0 || opening.length > 0 || pending.length > 0 || Boolean(armedCameras),
+    hasOptions: (mode === 'hit' && skillOptions.length > 1) || (mode === 'hit' && (areaFoes?.foes ?? []).length >= 2) || effects.length > 0 || maneuvers.length > 0 || opening.length > 0 || pending.length > 0 || Boolean(armedCameras),
     optionFor(id) {
       if (!cache.has(id)) cache.set(id, effectOption(actor, attackItem, id, damageContext));
       return cache.get(id);
@@ -416,8 +421,15 @@ export function choicesFlag(choices, model, { ruleBreak = false, reasons = [] } 
     cameras: choices.cameras || '',
     skill: choices.skill || '',
     ruleBreak: Boolean(ruleBreak),
-    reasons: [...reasons]
+    reasons: [...reasons],
+    overruled: overruledSituations(choices, model)
   };
+}
+
+/** The situations the GM set on this attack that the roller left unticked. */
+function overruledSituations(choices, model) {
+  const ticked = new Set(choices.situations);
+  return [...new Set(model.situations.filter(s => s?.gmSet === true && s.tag && !ticked.has(s.tag)).map(s => s.tag))];
 }
 
 /** The raw snapshot of the chosen attack options an attack or damage card stores (`attackChoices`); undefined when it has none. */

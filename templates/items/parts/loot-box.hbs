@@ -1,7 +1,7 @@
 {{!--
   The loot box part (7.3d, spec D5). Rendered by loot.hbs for lootType "box" only.
   Context: lootBox = buildLootBoxContext(...) (src/sheets/item/context-loot-box.mjs).
-  The tier select is a schema input (system.box.tier). Every other control is an action delegate with no name, so the form
+  The tier and kind selects are schema inputs (system.box.tier, system.box.kind). Every other control is an action delegate with no name, so the form
   harvester never meets the prize rows. A player sees the tier and "Sealed"; the rows are rendered for the GM only.
 --}}
 <details class="cog-collapsible-block cog-loot-box" open>
@@ -14,6 +14,12 @@
         <span class="cog-field-label">{{localize "COG.LootBoxSheet.Tier"}}</span>
         <select class="cog-field-input" name="system.box.tier">
           {{#each lootBox.tierOptions as |o|}}<option value="{{o.key}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-field-group flex-1">
+        <span class="cog-field-label" data-tooltip="{{localize 'COG.RewardBoxes.KindHint'}}">{{localize "COG.LootBoxSheet.BoxKind"}}</span>
+        <select class="cog-field-input" name="system.box.kind">
+          {{#each lootBox.kindOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
         </select>
       </div>
     </div>

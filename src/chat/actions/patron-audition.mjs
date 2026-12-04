@@ -2,6 +2,7 @@
  * The audition card buttons (core rulebook pp. 315-316): [Apply to audition] (`crawlerPatronAudition`, the roller's owner
  * or the GM), [+1 / -1 Popularity] (`crawlerPatronPopularity`, GM) and [Steady nerves] (`crawlerPatronSteady`, GM).
  */
+import { isAuthoredByGmOrOwnerOf } from '../chat-relay.mjs';
 import { applyAuditionCheck, setAuditionSteady } from '../../documents/actor/patron-audition.mjs';
 import { addPopularity } from '../../documents/actor/actor-popularity.mjs';
 import { say } from '../../documents/actor/vehicle-drive-common.mjs';
@@ -18,7 +19,7 @@ export async function handlePatronPopularity(event, button, message) {
   if (!globalThis.game?.user?.isGM) return null;
   const actor = await actorOf(button);
   const delta = Number(button.dataset?.delta) < 0 ? -1 : 1;
-  if (!actor) return null;
+  if (!isAuthoredByGmOrOwnerOf(message, actor)) return null;
   await addPopularity(actor, delta, say('COG.Patron.Audition.PopularityReason', 'Audition'));
   return delta;
 }
@@ -27,6 +28,7 @@ export async function handlePatronPopularity(event, button, message) {
 export async function handlePatronSteady(event, button, message) {
   if (!globalThis.game?.user?.isGM) return null;
   const actor = await actorOf(button);
-  const item = actor?.items.get(String(button.dataset?.itemId ?? ''));
+  if (!isAuthoredByGmOrOwnerOf(message, actor)) return null;
+  const item = actor.items.get(String(button.dataset?.itemId ?? ''));
   return item ? setAuditionSteady(actor, item) : null;
 }

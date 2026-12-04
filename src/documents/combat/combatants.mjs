@@ -24,6 +24,21 @@ export function canWriteCombatant(c) {
   return Boolean(c.isOwner ?? c.actor?.isOwner);
 }
 
+/**
+ * May this user change a combatant's action tracking (pips, counter, picker)? A GM may; a player needs
+ * ownership of the combatant's actor.
+ * @param {object|null} combatant
+ * @param {object|null} [user]
+ * @returns {boolean}
+ */
+export function canEditCombatantActions(combatant, user = globalThis.game?.user) {
+  if (!user || user.isGM) return true;
+  if (!combatant) return false;
+  if (typeof combatant.isOwner === 'boolean') return combatant.isOwner;
+  const actor = combatant.actor ?? globalThis.game?.actors?.get?.(combatant.actorId);
+  return Boolean(actor?.testUserPermission?.(user, 'OWNER'));
+}
+
 export function findCombatById(id) {
   const combats = globalThis.game?.combats;
   if (!combats || !id) return null;
@@ -57,6 +72,25 @@ export function combatantOfActor(combat, actor) {
 }
 
 /**
+ * The actor a combatant stands for. `Combatant#actor` is the token's own actor (an unlinked token's synthetic actor);
+ * when it is missing the world actor of `actorId` stands in (Foundry's own getter does the same once the token is
+ * gone). That stand-in is right for a read and for a linked actor, but an unlinked token's world actor is not the
+ * combatant: a combatant whose token is gone and whose world actor is not token-linked has no actor, so no write
+ * lands on the world actor.
+ * @param {object|null|undefined} combatant
+ * @returns {Actor|null}
+ */
+export function combatantActor(combatant) {
+  const own = combatant?.actor || null;
+  const world = () => (globalThis.game?.actors?.get ? globalThis.game.actors.get(combatant?.actorId) : null);
+  const actor = own || world();
+  if (!actor || !combatant) return actor ?? null;
+  const tokenGone = Boolean(combatant.tokenId) && !combatant.token;
+  if (tokenGone && !actor.isToken && actor.prototypeToken?.actorLink !== true) return null;
+  return actor;
+}
+
+/**
  * Determine if a combatant belongs to the Mob side (NPCs / Hostiles)
  * or the Crawler side (Crawlers, companion pets, allied vehicles).
  * @param {Combatant} combatant
@@ -64,7 +98,7 @@ export function combatantOfActor(combat, actor) {
  */
 export function isMobCombatant(combatant) {
   if (!combatant) return true;
-  const actor = combatant.actor || (globalThis.game?.actors?.get ? globalThis.game.actors.get(combatant.actorId) : null);
+  const actor = combatantActor(combatant);
   return isMobSide({ actor, token: combatant.token });
 }
 
@@ -78,4 +112,17 @@ export function activeCombatFor(actor) {
   if (!combat || !(Number(combat.round) >= 1)) return null;
   if (actor && !combatantOfActor(combat, actor)) return null;
   return { id: combat.id, round: Number(combat.round) };
+}
+
+/**
+ * Whether `actor` is a combatant of any started combat in the world (`round >= 1`), not only the viewed `game.combat`.
+ * The clock sweep runs on the active GM's client, whose viewed combat may be another scene's (12.30f).
+ * @returns {boolean}
+ */
+export function inRunningCombat(actor) {
+  if (activeCombatFor(actor)) return true;
+  for (const combat of globalThis.game?.combats ?? []) {
+    if (Number(combat?.round) >= 1 && combatantOfActor(combat, actor)) return true;
+  }
+  return false;
 }

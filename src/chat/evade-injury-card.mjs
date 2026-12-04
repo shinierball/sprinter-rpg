@@ -6,8 +6,10 @@
  */
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { withFlags, flagPath, readFlag } from '../utils/flags.mjs';
+import { ruleBreakBadgeHtml } from '../utils/rule-break-visibility.mjs';
 import { messageList } from '../utils/card/recent-cards.mjs';
 import { evadeAftermathText, evadeInjuryLines } from '../documents/actor/evade-aftermath.mjs';
+import { gmWhisper } from '../utils/owner-recipients.mjs';
 
 /** The flag on the Injury card: `{ combatId, lines, applied }`. */
 export const EVADE_INJURY_FLAG = 'evadeInjuries';
@@ -38,7 +40,7 @@ function renderEvadeInjuryCard(state) {
     const done = applied[line.id];
     const dead = line.dead ? `<div class="cog-card-note">${escapeAttr(text('Dead'))}</div>` : '';
     const control = done
-      ? `<span class="cog-state-badge">${escapeAttr(text('Landed', { name: done.name }))}</span>`
+      ? `<span class="cog-state-badge">${escapeAttr(text('Landed', { name: done.name }))}</span>${done.ruleBreak ? ` ${ruleBreakBadgeHtml()}` : ''}`
       : '';
     // An applied line shows what landed and no button (the action still asks a Rule Break if called for it again).
     const button = `<button type="button" class="cog-btn cog-btn-primary" data-action="${EVADE_INJURY_ACTION}" data-line-id="${escapeAttr(line.id)}" data-gm-only="true"><i class="fa-solid fa-bandage"></i> ${escapeAttr(text('Apply'))}</button>`;
@@ -79,7 +81,7 @@ export async function postEvadeInjuryCard(combat, { messages = globalThis.game?.
   const lines = evadeInjuryLines(combat, { messages }).filter((line) => !carded.has(line.id));
   if (!lines.length) return null;
   const state = { combatId: combat.id, lines, applied: {} };
-  const whisper = globalThis.ChatMessage.getWhisperRecipients?.('GM')?.map((u) => u.id);
+  const whisper = gmWhisper();
   return globalThis.ChatMessage.create(withFlags({
     speaker: { alias: text('Title') },
     content: renderEvadeInjuryCard(state),

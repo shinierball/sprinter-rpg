@@ -16,6 +16,7 @@ import { recordEvade, evadeCoveredFor } from '../../documents/combat-declaration
 import { COG_ACTION_TYPES } from '../../documents/combat/action-ledger.mjs';
 import { isOutOfRangeOnMessage, rangeText } from '../../utils/attack/attack-range.mjs';
 import { recordAttackTotal } from '../../utils/roll/check-assists.mjs';
+import { splashAdvantageFor, splashText } from '../../documents/actor/splash-advantage.mjs';
 import { parseMessageContent } from '../chat-relay.mjs';
 
 const crawlerOf = (token) => (token?.actor?.type === 'crawler' ? token.actor : null);
@@ -190,8 +191,12 @@ export async function handleRollEvade(event, button, message) {
       if (!blockGate.proceed) return;
       if (blockGate.ruleBreak) ruleBreak = true;
     }
+    // The Splash of an area attack: a victim standing in it Evades with Advantage; no area placed says so.
+    const splash = isArea && !opposed ? splashAdvantageFor({ attackCard, evader: crawler }) : null;
     const evadeMessage = await crawler.rollEvade({
       targetDC, attackTotal, attackerName, floor, isArea, attackMessageId, appliedBefore,
+      ...(splash?.labels.length ? { extraAdvantages: [splashText('COG.SplashAdvantage.Reason', { label: splash.labels[0] })] } : {}),
+      ...(splash?.unmeasured ? { splashNote: splashText('COG.SplashAdvantage.NotMeasured') } : {}),
       ...(ruleBreak ? { ruleBreak } : {}),
       actionBlockChecked: true,
       ...(kind === 'free' ? { freeEvade: true } : {}),

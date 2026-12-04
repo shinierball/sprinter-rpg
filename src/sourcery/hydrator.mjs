@@ -1,6 +1,6 @@
 /**
  * src/sourcery/hydrator.mjs
- * `hydrate(redactedSpec, block, options) -> spec`. Pure; never reads a number from a block.
+ * `hydrateWithReport(redactedSpec, block, options) -> { spec, … }`. Pure; never reads a number from a block.
  *
  * Rules:
  *  - Only paths in the kind's field map are written, and only when the path already exists in the spec. The
@@ -188,9 +188,4 @@ export function hydrateWithReport(spec, block, options = {}) {
     ...(nameKept ? { nameKept: true } : {})
   }).flags;
   return { spec: out, filled, emptiedNow, itemNames, itemsKept, skipped, verified, unverified, checks };
-}
-
-/** `hydrate(redactedSpec, block, options) -> spec`. */
-export function hydrate(spec, block, options = {}) {
-  return hydrateWithReport(spec, block, options).spec;
 }

@@ -6,6 +6,7 @@
 
 import { nextCameraChoice, armedCamera } from '../../utils/roll/cameras.mjs';
 import { rollSheetEvade } from '../../chat/actions/roll-evade.mjs';
+import { MOB_AUTO_FIELDS } from './context-core.mjs';
 
 /** Limb fields only a GM may change. */
 export const GM_ONLY_LIMB_FIELDS = Object.freeze([
@@ -83,6 +84,14 @@ export const coreActions = {
   async resetMobBars() {
     if (!this.isEditable) return;
     return this.actor.update({ 'system.attributes.hp.bars': null });
+  },
+
+  /** Return one of a mob's four automatic values (`data-field`: bars, hpPerBar, evadeBase, surpriseBase) to automatic. */
+  async resetMobAuto(event, target) {
+    if (!this.isEditable) return;
+    const field = MOB_AUTO_FIELDS[target.dataset.field];
+    if (!field) return;
+    return this.actor.update({ [field.path]: field.auto });
   },
 
   /** change: page 1 GM limb quick edit (`data-field` is one of GM_ONLY_LIMB_FIELDS). */

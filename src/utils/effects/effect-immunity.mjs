@@ -5,6 +5,7 @@
 import { buildRollContext } from '../roll/roll-context.mjs';
 import { evaluateRows } from '../roll/damage-modifiers.mjs';
 import { applyRowKind, getRowKind, kindOf } from '../row-kinds.mjs';
+import { rowSourceLabel } from './row-source-label.mjs';
 
 /** A line of `COG.Effects.Immune.<name>`; the English fallback when no language file is loaded. */
 export function immuneText(name, data, fallback) {
@@ -27,7 +28,7 @@ export function effectImmunityFor(actor, tags, { other = null } = {}) {
   for (const { source, row } of evaluateRows(actor, 'defenseModifiers', context)) {
     const def = getRowKind('defenseModifiers', kindOf('defenseModifiers', row));
     if (!def?.apply?.effect) continue;
-    applyRowKind('defenseModifiers', def, 'effect', acc, row, { actor, source, context, label: row.label || source.name || 'Immunity' });
+    applyRowKind('defenseModifiers', def, 'effect', acc, row, { actor, source, context, label: rowSourceLabel(row, source) || 'Immunity' });
   }
   return { immune: acc.length > 0, sources: [...new Set(acc.map(a => a.label))] };
 }

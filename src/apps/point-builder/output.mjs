@@ -37,6 +37,7 @@ export function notifyRuleBreakRefused(app, res) {
 
 /** One plain-text line for a reason from `buildBreakReasons`. */
 function breakReasonLine(reason) {
+  if (reason.id === 'dr') return localiseKey('COG.PointBuilder.CapBreakDr', { dr: reason.dr, cap: reason.cap });
   if (reason.id === 'passive') return localiseKey('COG.PointBuilder.CapBreakPassive', { ranks: reason.ranks, cap: reason.cap });
   const line = localiseKey('COG.PointBuilder.CapBreakOverBudget', { spent: reason.spent, budget: reason.budget });
   return reason.capped ? `${line} ${localiseKey('COG.PointBuilder.CapBreakDetriments', { earned: reason.earned, cap: reason.cap })}` : line;

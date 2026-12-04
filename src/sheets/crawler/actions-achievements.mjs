@@ -5,6 +5,7 @@
 import { rowItemId } from './dom.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { TROPHY_TIERS } from './context-achievements.mjs';
+import { TOP_TEN_PLACES } from '../../data/rules/top-ten.mjs';
 
 const TROPHY_TIER_IDS = TROPHY_TIERS.map(t => t.id);
 const EMPTY_BOSSES = Object.freeze(Object.fromEntries(TROPHY_TIER_IDS.map(id => [id, 0])));
@@ -127,11 +128,15 @@ export const achievementActions = {
   recordCrawlerKill() {
     if (!this.isEditable) return;
     const floor = this.actor.system?.details?.floor || 'Floor 1';
+    const t = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
+    const placeOptions = [{ value: '', label: '—', selected: true }];
+    for (let n = 1; n <= TOP_TEN_PLACES; n++) placeOptions.push({ value: n, label: t(`COG.TopTen.Place.${n}`) });
     return killDialog({
       title: 'Record Crawler Kill (PvP)',
       fields: [
         { label: 'Slain Crawler Name:', name: 'name', placeholder: 'e.g. Frank, Meatball' },
         { label: 'Crawler Number (Optional):', name: 'crawlerNumber', placeholder: 'e.g. #4091' },
+        { label: t('COG.TopTen.Label'), name: 'victimTopTen', options: placeOptions },
         { label: 'Floor:', name: 'floor', value: floor }
       ],
       icon: 'fa-solid fa-skull',
@@ -139,6 +144,7 @@ export const achievementActions = {
       onConfirm: async (f) => this.actor.recordCrawlerKill({
         name: f.name.value?.trim() || 'Rival Crawler',
         crawlerNumber: f.crawlerNumber.value?.trim() || '',
+        ...(f.victimTopTen.value ? { victimTopTen: f.victimTopTen.value } : {}),
         floor: f.floor.value?.trim() || 'Floor 1'
       })
     });

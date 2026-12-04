@@ -10,10 +10,11 @@
 import { flagPath, readFlag } from '../flags.mjs';
 import { CHECK_TAGS, OUTCOME_TAGS, isOutcomeTag, getTagsOf, getInterruptTriggersFromTags, isOfferedOnCheck, isOfferedBeforeCheck, calledAssistTrigger } from '../tag/tag-mechanics.mjs';
 import { matchesTagQuery, matchesTagQueryIgnoring } from '../tag/tag-query.mjs';
-import { COG_ROLL_OUTCOMES, attackHits, evaluateRollOutcome, extractD20Result, shiftDegree } from '../../documents/session/roll-outcomes.mjs';
+import { COG_ROLL_OUTCOMES, attackHits, evaluateRollOutcome, extractD20Result, isCriticalFailFace, isCriticalHitFace, isDefaultNaturals, sanitizeNaturals, shiftDegree } from '../../documents/session/roll-outcomes.mjs';
 import { maxOfDiceFormula } from './dice-max.mjs';
 import { sanitizePatronCheckRef } from '../patron/patron-check-ref.mjs';
 import { sanitizePetCheckRef } from '../pet/pet-check-ref.mjs';
+import { sanitizeObstacleCheckRef } from '../obstacle/obstacle-check-ref.mjs';
 import { DIFFICULTY_MODES, escalatingTiers } from '../../data/rules/difficulty-rules.mjs';
 import { sanitizePartyCheckRef } from './party-ref.mjs';
 
@@ -135,7 +136,7 @@ function sanitizeShifts(raw) {
 }
 
 /** The shifts applied to a degree, in order. A pending degree is never shifted. */
-function applyShifts(outcome, shifts) {
+export function applyShifts(outcome, shifts) {
   if (outcome === COG_ROLL_OUTCOMES.PENDING) return outcome;
   let id = outcome;
   for (const s of shifts) id = shiftDegree(id, s.steps, { failOnly: s.failOnly });
@@ -149,7 +150,10 @@ function sanitizeTarget(raw) {
     actorUuid: str(raw.actorUuid),
     name: str(raw.name),
     dc: numOrNull(raw.dc),
-    bonus: num(raw.bonus)
+    bonus: num(raw.bonus),
+    // A mob row re-judged by standing in the Splash (10.21d3): its Difficulty before the Splash moved it, kept so a second placement never shifts it twice.
+    ...(raw.splash === true ? { splash: true } : {}),
+    ...(numOrNull(raw.dcRolled) !== null ? { dcRolled: numOrNull(raw.dcRolled) } : {})
   };
 }
 
@@ -185,13 +189,15 @@ function sanitizeDifficulty(raw) {
   };
 }
 
-/** The contest reference a leg roll carries ({ messageId, legId, participantId }), or null (3.45). */
+/** The contest reference a leg roll carries ({ messageId, legId, participantId, moveMod? }), or null (3.45). `moveMod` is the Move Rate modifier the roll added. */
 function sanitizeContestRefRecord(raw) {
   if (!isPlain(raw)) return null;
   const messageId = str(raw.messageId);
   const legId = str(raw.legId);
   const participantId = str(raw.participantId);
-  return messageId || legId || participantId ? { messageId, legId, participantId } : null;
+  const moveMod = Number(raw.moveMod);
+  const hasMove = raw.moveMod !== null && raw.moveMod !== '' && typeof raw.moveMod !== 'boolean' && Number.isInteger(moveMod) && moveMod >= 0;
+  return messageId || legId || participantId ? { messageId, legId, participantId, ...(hasMove ? { moveMod } : {}) } : null;
 }
 
 /** The vehicle reference a vehicle check carries (3.44d), or null. The outcome is never stored: `effectiveCheck` derives it. */
@@ -254,12 +260,14 @@ function sanitizeRecord(raw) {
     targets: (Array.isArray(raw.targets) ? raw.targets : []).map(sanitizeTarget).filter(Boolean),
     hasDamage: raw.hasDamage === true,
     evade: sanitizeEvade(raw.evade),
+    naturals: sanitizeNaturals(raw.naturals),
     assists: sanitizeAssists(raw.assists),
     contest: sanitizeContestRefRecord(raw.contest),
     party: sanitizePartyCheckRef(raw.party),
     vehicle: sanitizeVehicleRefRecord(raw.vehicle),
     patron: sanitizePatronCheckRef(raw.patron),
     pet: sanitizePetCheckRef(raw.pet),
+    obstacle: sanitizeObstacleCheckRef(raw.obstacle),
     ...(raw.statOnly === true ? { statOnly: true } : {}),
     // The scatter direction rolled on this card (`rule.scatter`, 1d8), once
     ...(Number.isInteger(raw.scatterD8) && raw.scatterD8 >= 1 && raw.scatterD8 <= 8 ? { scatterD8: raw.scatterD8 } : {})
@@ -286,6 +294,7 @@ function sanitizeRecord(raw) {
  * @param {{ messageId?: string, legId?: string, participantId?: string }|null} [p.contest] the race or chase leg this check was rolled for (3.45)
  * @param {{ messageId?: string, participantId?: string }|null} [p.party] the party check card this check was rolled for
  * @param {{ vehicleUuid?: string, kind?: string, dc?: number|null, skill?: string, stat?: string, advantage?: boolean, rerollOf?: string, rerollKey?: string }|null} [p.vehicle] the vehicle this check was rolled for (3.44d)
+ * @param {{ kind?: string, checkId?: string, scope?: string, tokenUuid?: string, targetUuid?: string, victimUuid?: string, alter?: boolean, ruleBreak?: boolean }|null} [p.obstacle] the obstacle (a search, an avoid, a pick, a bash, a disarm) this check was rolled about; the GM's client settles it
  * @param {{ kind?: string, itemId?: string, skill?: string, rank?: number, dc?: number|null }|null} [p.patron] the patron item this check was rolled for, an audition or a gig (pp. 315-316)
  * @param {string} [p.itemUuid] the skill, weapon or spell rolled; '' for a stat check or an Evade
  * @param {number|null} [p.scene] the scene epoch when the check was rolled (the retry gate reads it)
@@ -296,8 +305,10 @@ function sanitizeRecord(raw) {
  * @param {object|null} [p.difficulty] how `dc` was reached (see `sanitizeDifficulty`)
  * @param {boolean} [p.statOnly] a skill card rolled as a Stat Check (no Rank): the kind stays `skill`, this marks it
  * @param {Iterable<string>} [p.contextTags] the roll's whole context tags (kept on a skill or Stat card only)
+ * @param {{ failMax?: number, hitMin?: number }|null} [p.naturals] the Critical Fail / Critical Hit range the roll was judged by; stored only when it is not the default
  */
-export function buildCheckRecord({ kind, roller, rollerTokenId = null, roll, combat = null, tags = [], targets = [], dc = null, hasDamage = false, evade = null, assists = [], contest = null, party = null, vehicle = null, patron = null, pet = null, itemUuid = '', scene = null, skillIdentifier = '', rollId = '', stat = '', floor = null, difficulty = null, statOnly = false, contextTags = [] } = {}) {
+export function buildCheckRecord({ kind, roller, rollerTokenId = null, roll, combat = null, tags = [], targets = [], dc = null, hasDamage = false, evade = null, assists = [], contest = null, party = null, vehicle = null, patron = null, pet = null, obstacle = null, itemUuid = '', scene = null, skillIdentifier = '', rollId = '', stat = '', floor = null, difficulty = null, statOnly = false, contextTags = [], naturals = null } = {}) {
+  const naturalsKept = sanitizeNaturals(naturals);
   const contextTagsKept = kind === 'skill' || kind === 'stat' ? sanitizeContextTags([...(contextTags ?? [])]) : [];
   const record = {
     v: CHECK_RECORD_VERSION,
@@ -332,7 +343,9 @@ export function buildCheckRecord({ kind, roller, rollerTokenId = null, roll, com
     vehicle: sanitizeVehicleRefRecord(vehicle),
     patron: sanitizePatronCheckRef(patron),
     pet: sanitizePetCheckRef(pet),
-    ...(statOnly === true ? { statOnly: true } : {})
+    obstacle: sanitizeObstacleCheckRef(obstacle),
+    ...(statOnly === true ? { statOnly: true } : {}),
+    ...(isDefaultNaturals(naturalsKept) ? {} : { naturals: naturalsKept })
   };
   for (const entry of sanitizeAssists(assists)) record.assists[entry.id] = entry;
   return record;
@@ -370,8 +383,8 @@ export function readCheckRecord(message) {
 // -- Outcomes -------------------------------------------------------------------------------------------------
 
 /** The degree of a d20 total against a Difficulty. `pending` without a DC, unless the face is a Natural 1 or 20. */
-export function outcomeIdOf(total, dc, d20) {
-  return evaluateRollOutcome({ total, d20Result: d20, targetDC: dc });
+export function outcomeIdOf(total, dc, d20, naturals = null) {
+  return evaluateRollOutcome({ total, d20Result: d20, targetDC: dc, naturals });
 }
 
 export function isSuccessOutcome(outcomeId) {
@@ -401,12 +414,16 @@ export function evadeAftermath({ total, dc, d20 = null } = {}) {
 
 /**
  * The book's Evade result for a total against the incoming DC (E6.4/E6.5): Equal succeeds, a Natural 1 always fails
- * and doubles, a Major Fail (short by 10 or more) adds the Floor, and only the highest degree counts.
+ * and doubles, a Major Fail (short by 10 or more) adds the Floor, and only the highest degree counts. With `attackExtras`
+ * false (an Evade against a trap, not a Mob's Attack) neither the Floor nor the doubling applies.
  * @returns {{ isEvaded: boolean, evadeOutcome: string, damageMultiplier: number, floorBonus: number, double: boolean, aftermath: { injury: string|null, advantage: string|null }, bannerText: string, bannerBg: string, bannerBorder: string }}
  */
-export function classifyEvade({ total, dc, d20 = null, isArea = false, areaOutcome = 'half', floor = 0 } = {}) {
+export function classifyEvade({ total, dc, d20 = null, isArea = false, areaOutcome = 'half', floor = 0, attackExtras = true } = {}) {
   const naturalOne = d20 === 1;
-  const isEvaded = !naturalOne && total >= dc;
+  // (pp. 60, 79): a Natural 20 is the single highest degree, so it evades whatever the total (the
+  // area outcome below still decides half or none) and, having evaded, never adds the Floor or doubles.
+  const naturalTwenty = d20 === 20;
+  const isEvaded = naturalTwenty || (!naturalOne && total >= dc);
   let evadeOutcome;
   let damageMultiplier = 1;
   let floorBonus = 0;
@@ -438,8 +455,9 @@ export function classifyEvade({ total, dc, d20 = null, isArea = false, areaOutco
     }
   } else {
     evadeOutcome = 'hit';
-    double = naturalOne;
-    if (!double && dc - total >= 10) floorBonus = Math.max(0, Math.floor(Number(floor) || 0));
+    // p. 80's extras (the Floor added on a Major Fail, double damage on a Natural 1) are for an Evade against a Mob's Attack; a trap's check turns them off
+    double = attackExtras && naturalOne;
+    if (attackExtras && !double && dc - total >= 10) floorBonus = Math.max(0, Math.floor(Number(floor) || 0));
     bannerText = 'EVADE FAILED — HIT TAKEN!';
     if (floorBonus > 0) bannerText += ` MAJOR FAIL: +${floorBonus} DAMAGE (FLOOR)`;
     if (double) bannerText += ' CRITICAL FAIL: DOUBLE DAMAGE';
@@ -469,15 +487,15 @@ export function effectiveCheck(record) {
   // `outcomeRolled` is the degree the roll earned; `outcomeBefore` and `outcome` carry the card's degree shifts (a shift never
   // changes a total or `isHit`).
   const judge = (before, dc) => {
-    const outcomeRolled = outcomeIdOf(rec.total + before + checkBonus, dc, rec.d20);
-    const outcomeBefore = applyShifts(outcomeIdOf(rec.total + before, dc, rec.d20), rec.shifts);
+    const outcomeRolled = outcomeIdOf(rec.total + before + checkBonus, dc, rec.d20, rec.naturals);
+    const outcomeBefore = applyShifts(outcomeIdOf(rec.total + before, dc, rec.d20, rec.naturals), rec.shifts);
     const outcome = applyShifts(outcomeRolled, rec.shifts);
     return { outcomeRolled, outcomeBefore, outcome, total: rec.total + before + checkBonus };
   };
   const targets = rec.targets.map((t) => {
     const j = judge(t.bonus, t.dc);
     // A Natural 1 always misses and a Natural 20 always hits, as the attack card does.
-    const isHit = t.dc !== null && attackHits(j.total, t.dc, rec.d20);
+    const isHit = t.dc !== null && attackHits(j.total, t.dc, rec.d20, rec.naturals);
     return { actorId: t.actorId, actorUuid: t.actorUuid, name: t.name, dc: t.dc, total: j.total, outcome: j.outcome, outcomeBefore: j.outcomeBefore, outcomeRolled: j.outcomeRolled, isHit };
   });
   const single = judge(0, rec.dc);
@@ -541,18 +559,19 @@ export function recordAttackTotal(message, defenderUuid = null) {
  * @param {number|null} [p.dc] a single-DC card's Difficulty
  * @param {{ dc?: number|null, bonus?: number }|null} [p.firstTarget] the first target's Difficulty and per-target bonus
  * @param {boolean} [p.hasDamage]
+ * @param {{ failMax?: number, hitMin?: number }|null} [p.naturals] the roll's Critical Fail / Hit range
  * @returns {'check'|'damage'|'none'|'unresolved'}
  */
-export function calledPlayDestination({ total, d20 = null, dc = null, firstTarget = null, hasDamage = false } = {}) {
+export function calledPlayDestination({ total, d20 = null, dc = null, firstTarget = null, hasDamage = false, naturals = null } = {}) {
   const target = isPlain(firstTarget) ? firstTarget : null;
   const targetDc = numOrNull(target?.dc) ?? numOrNull(dc);
   const face = numOrNull(d20);
   let succeeded;
-  if (face === 1) succeeded = false;
-  else if (targetDc === null) {
-    if (face !== 20) return 'unresolved';
-    succeeded = true;
-  } else succeeded = num(total) + num(target?.bonus) >= targetDc;
+  // A Natural 20 (or a Critical Hit range face) hits whatever the Evade (the face decides before the total is compared)
+  if (isCriticalFailFace(face, naturals)) succeeded = false;
+  else if (isCriticalHitFace(face, naturals)) succeeded = true;
+  else if (targetDc === null) return 'unresolved';
+  else succeeded = num(total) + num(target?.bonus) >= targetDc;
   if (!succeeded) return 'check';
   return hasDamage === true ? 'damage' : 'none';
 }

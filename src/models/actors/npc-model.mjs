@@ -1,4 +1,5 @@
 import { BaseActorDataModel } from './base-actor-model.mjs';
+import { merchantField } from '../fields/merchant-fields.mjs';
 
 /**
  * TypeDataModel for Non-Player Characters (NPCs) & Monsters.
@@ -22,7 +23,8 @@ export class NPCDataModel extends BaseActorDataModel {
         ...BaseActorDataModel.defineCharacterDetailsFields()
       }),
       gearSlots: BaseActorDataModel.defineGearSlotsField(),
-      currency: BaseActorDataModel.defineCurrencyField()
+      currency: BaseActorDataModel.defineCurrencyField(),
+      merchant: merchantField(fields)
     };
   }
 

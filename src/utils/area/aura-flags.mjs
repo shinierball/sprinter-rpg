@@ -4,6 +4,7 @@
  * (`sourceAura`); an aura's regions carry `isAura` and the same UUID. This module owns those words.
  */
 import { readFlag, withFlags, writeFlag } from '../flags.mjs';
+import { sourceLabel } from '../effects/row-source-label.mjs';
 
 const SOURCE_UUID = 'auraSourceUuid';
 const DEBUFF_REF = 'auraDebuffRef';
@@ -38,7 +39,7 @@ export function withAuraStamp(data, item, { debuffRef } = {}) {
   return withFlags(data, {
     [SOURCE_UUID]: item?.uuid || '',
     ...(debuffRef === undefined ? {} : { [DEBUFF_REF]: debuffRef }),
-    [SOURCE_NAME]: item?.name
+    [SOURCE_NAME]: sourceLabel(item)
   });
 }
 

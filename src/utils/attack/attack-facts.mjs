@@ -11,11 +11,12 @@ import { RANGED_ANY } from '../../data/tag-vocabulary.mjs';
 import { CHECK_TAGS } from '../tag/tag-mechanics.mjs';
 import { MELEE_ATTACK_ANY } from '../../data/rules/melee-attack.mjs';
 import { attackerTokenOf } from './attack-range.mjs';
-import { tokenGapFeet } from '../combat/interrupts.mjs';
+import { tokenEdgeFeet } from '../combat/interrupts.mjs';
 import { lightBandAt } from './scene-light.mjs';
+import { gmFacts } from './situation-marks.mjs';
 import { isMobSide } from '../combat/combat-sides.mjs';
 import { getItemAllTags } from '../../documents/active-tags.mjs';
-import { MELEE_REACH_FEET, REACH_WEAPON_FEET, REACH_TAGS } from '../../data/rules/attack-situation-rules.mjs';
+import { MELEE_REACH_FEET, REACH_WEAPON_FEET, WEAPON_PROP_REACH, WEAPON_GROUP_REACH, REACH_INCREMENT_FEET } from '../../data/rules/attack-situation-rules.mjs';
 
 /**
  * @typedef {object} AttackFacts
@@ -25,27 +26,35 @@ import { MELEE_REACH_FEET, REACH_WEAPON_FEET, REACH_TAGS } from '../../data/rule
  * @property {number|null} targetFeet null = cannot tell
  * @property {Array<{ feet: number, reach: number }>|null} threats null = cannot tell
  * @property {'bright'|'dim'|'dark'|null} targetLight
+ * @property {Map<string, { on: 'scene'|'target'|'attacker' }>} [gmSet] the situations the GM set that apply to this attack
+ * @property {'map'|'gm'|null} [targetLightFrom] where `targetLight` came from
  */
 
 const hasAny = (tags, list) => list.some((tag) => tags.has(tag));
 
 /** The default readers of the canvas; `opts.readers` replaces any of them (tests pass plain objects). */
 const defaultReaders = () => ({
-  gapFeet: tokenGapFeet,
+  gapFeet: tokenEdgeFeet,
   lightBandAt,
+  gmMarks: gmFacts,
   sceneTokens: () => globalThis.canvas?.tokens?.placeables ?? [],
   isGM: () => globalThis.game?.user?.isGM === true
 });
 
-/** How far an actor's melee reaches: 10 ft with an equipped weapon or an attack item that carries a Reach tag, else 5 ft. */
+/**
+ * How far an actor's melee reaches. One item reaches 5 ft, 10 ft in the Reach group, and one more 5 ft increment with the Reach property; an actor reaches as far as
+ * its longest equipped weapon or attack item.
+ */
 function reachOf(actor) {
   const carried = collectItemSources(actor).filter((item) => item.type === 'gear');
   const attacks = Array.from(actor?.items ?? []).filter((item) => item?.type === 'attack');
+  let reach = MELEE_REACH_FEET;
   for (const item of [...carried, ...attacks]) {
     const tags = item.allTags instanceof Set ? item.allTags : getItemAllTags(item);
-    if (hasAny(tags, REACH_TAGS)) return REACH_WEAPON_FEET;
+    const own = (tags.has(WEAPON_GROUP_REACH) ? REACH_WEAPON_FEET : MELEE_REACH_FEET) + (tags.has(WEAPON_PROP_REACH) ? REACH_INCREMENT_FEET : 0);
+    reach = Math.max(reach, own);
   }
-  return MELEE_REACH_FEET;
+  return reach;
 }
 
 const defeated = (token) => token?.combatant?.defeated === true || token?.document?.combatant?.defeated === true;
@@ -82,7 +91,7 @@ function safely(read, fallback) {
  * @param {object} item the attack, weapon, skill or spell
  * @param {object} context the roll's toHit RollContext (before situations)
  * @param {Array<{ actor: object, token?: object|null }>} targets `attackTargetEntries` result
- * @param {{ attackerToken?: object|null, readers?: object }} [opts] `readers` replaces the canvas readers (`gapFeet`, `sceneTokens`, `isGM`, `lightBandAt`) in tests
+ * @param {{ attackerToken?: object|null, readers?: object }} [opts] `readers` replaces the canvas readers (`gapFeet`, `sceneTokens`, `isGM`, `lightBandAt`, `gmMarks`) in tests
  * @returns {AttackFacts}
  */
 export function readAttackFacts(actor, item, context, targets, opts = {}) {
@@ -91,7 +100,7 @@ export function readAttackFacts(actor, item, context, targets, opts = {}) {
   const senses = safely(() => collectSenses(actor), { darkvision: 0, darkvisionUnlimited: false });
   const readers = { ...defaultReaders(), ...(opts.readers ?? {}) };
   const first = Array.isArray(targets) ? (targets.find((e) => e?.actor) ?? null) : null;
-  return {
+  const facts = {
     attacker: {
       size: actorSizeNumber(actor),
       unseen: safely(() => hasRuleFlag(actor, RULE_FLAGS.unseen), false),
@@ -114,5 +123,24 @@ export function readAttackFacts(actor, item, context, targets, opts = {}) {
     targetFeet: token && first?.token ? safely(() => finiteOrNull(readers.gapFeet(token, first.token)), null) : null,
     threats: token ? safely(() => readThreats(actor, token, readers), null) : null,
     targetLight: first?.token ? safely(() => readers.lightBandAt(first.token) ?? null, null) : null
+  };
+  return withGmMarks(facts, { token, first, readers });
+}
+
+/** The GM's marks folded into the facts: a light mark replaces the map's reading, an Unseen mark sets the unseen fact, every other mark is `gmSet`. */
+function withGmMarks(facts, { token, first, readers }) {
+  const scene = token?.document?.parent ?? first?.token?.document?.parent ?? globalThis.canvas?.scene ?? null;
+  const now = { combat: globalThis.game?.combat ?? null, combats: globalThis.game?.combats ?? null };
+  const gm = safely(() => readers.gmMarks({ scene, attackerToken: token?.document ?? token ?? null, targetToken: first?.token?.document ?? first?.token ?? null, now }), null);
+  const fromGm = Boolean(gm?.light);
+  const attackerUnseenFlag = facts.attacker.unseen;
+  const targetUnseenFlag = facts.target?.unseen === true;
+  return {
+    ...facts,
+    attacker: { ...facts.attacker, unseen: attackerUnseenFlag || gm?.attackerUnseen === true, unseenFrom: attackerUnseenFlag ? 'flag' : gm?.attackerUnseen ? 'gm' : null },
+    target: facts.target ? { ...facts.target, unseen: targetUnseenFlag || gm?.targetUnseen === true, unseenFrom: targetUnseenFlag ? 'flag' : gm?.targetUnseen ? 'gm' : null } : null,
+    targetLight: fromGm && facts.target ? gm.light : facts.targetLight,
+    targetLightFrom: fromGm && facts.target ? 'gm' : (facts.targetLight ? 'map' : null),
+    gmSet: gm?.gmSet instanceof Map ? gm.gmSet : new Map()
   };
 }

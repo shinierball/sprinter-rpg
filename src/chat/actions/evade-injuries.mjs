@@ -6,7 +6,7 @@
  */
 import { readFlag } from '../../utils/flags.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
-import { confirmRuleBreak } from '../../utils/rule-break.mjs';
+import { confirmRuleBreak, markRuleBreak } from '../../utils/rule-break.mjs';
 import { runKeyed } from '../../utils/keyed-queue.mjs';
 import { isGmAuthored } from '../chat-relay.mjs';
 import { isDead } from '../../documents/actor/dying.mjs';
@@ -18,7 +18,7 @@ const text = (key, data) => evadeAftermathText(`${KEY}.${key}`, data);
 const warn = (message) => globalThis.ui?.notifications?.warn?.(message);
 
 /** Land the lines `ids` name, in order; returns the new `applied` record. */
-async function landLines(lines, applied) {
+async function landLines(lines, applied, ruleBreak = false) {
   const next = { ...applied };
   for (const line of lines) {
     const actor = resolveActorByUuid(line.actorUuid);
@@ -31,7 +31,8 @@ async function landLines(lines, applied) {
       warn(text('NotLanded', { name: line.actorName }));
       continue;
     }
-    next[line.id] = { name: landed.name, at: Date.now() };
+    next[line.id] = { name: landed.name, at: Date.now(), ...(ruleBreak ? { ruleBreak: true } : {}) };
+    if (ruleBreak) await markRuleBreak(landed);
   }
   return next;
 }
@@ -43,6 +44,7 @@ async function applyNow(button, message) {
   const lineId = button?.dataset?.lineId ?? '';
   const applied = state.applied ?? {};
   let chosen;
+  let ruleBreak = false;
   if (lineId === EVADE_INJURY_ALL) {
     chosen = (state.lines ?? []).filter((line) => !applied[line.id] && !isDead(resolveActorByUuid(line.actorUuid)));
   } else {
@@ -55,11 +57,12 @@ async function applyNow(button, message) {
         reason: text('AlreadyReason')
       });
       if (!answer.confirmed) return;
+      ruleBreak = true;
     }
     chosen = [line];
   }
   if (!chosen.length) return;
-  const next = await landLines(chosen, applied);
+  const next = await landLines(chosen, applied, ruleBreak);
   await updateEvadeInjuryCard(message, { ...state, applied: next });
 }
 

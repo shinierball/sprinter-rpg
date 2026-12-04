@@ -2,7 +2,9 @@ import { conditionTagId, debuffIdentifier } from '../utils/identifier.mjs';
 import { isWeaponGear, getWieldMode } from '../utils/gear/wield-mode.mjs';
 import { hasOnHitDebuff, hasOnHitEffect, hasLifesteal, hasDispel } from '../utils/attack/on-hit.mjs';
 import { heritageTag, sanitizeHeritageId } from './rules/heritages.mjs';
-import { ARCHETYPE_TO_TAG, STAT_TO_TAG, POTION_LOOT_TYPE, POTION_TAG, damageTypeToElement, identityTag } from './tag-vocabulary.mjs';
+import { ARCHETYPE_TO_TAG, STAT_TO_TAG, POTION_LOOT_TYPE, POTION_TAG, AURA_DELIVERY_TAG, TRAP_LOOT_TYPE, TRAP_TAG, damageTypeToElement, identityTag } from './tag-vocabulary.mjs';
+import { isAuraSwitchedOn } from '../utils/area/aura-config.mjs';
+import { outcomeRestoreRounds } from '../utils/loot/outcome-defaults.mjs';
 import { getTagDefinition, resolveAreaShape } from './tag-definitions.mjs';
 import { getReachedRankBreaks } from '../utils/skill/rank-breaks.mjs';
 import { RANKED_ITEM_TYPES } from '../utils/document-types.mjs';
@@ -25,7 +27,7 @@ export const DERIVED_TAG_FIELDS = Object.freeze([
   'system.healing', 'system.ignoreDR', 'system.isArmorPiercing', 'system.critMultiplier', 'system.critMultiplierR5',
   'system.critMultiplierR15', 'system.onHit', 'system.fumbleDebuff', 'system.contest', 'system.isWeapon',
   'system.slot', 'system.wieldMode', 'system.wieldedOneHanded',
-  'system.tags', 'system.archetypes', 'system.area', 'system.delivery', 'system.durationConfig', 'system.tempBars',
+  'system.tags', 'system.archetypes', 'system.area', 'system.aura', 'system.delivery', 'system.durationConfig', 'system.tempBars',
   'system.light', 'system.outcomes', 'system.grants', 'system.spaceType', 'system.heritage', 'system.lootType'
 ]);
 
@@ -77,6 +79,8 @@ export function computeDerivedTags(item) {
 
   // A potion (9.8): the loot type is the structured field, the tag is what the rules read.
   if (type === 'loot' && lc(sys.lootType) === POTION_LOOT_TYPE) derived.add(POTION_TAG);
+  // A trap (the loot type is the structured field; crafting rows test the tag)
+  if (type === 'loot' && lc(sys.lootType) === TRAP_LOOT_TYPE) derived.add(TRAP_TAG);
 
   // Governing Stat
   const statVal = lc(sys.stat) || lc(sys.toHitStat);
@@ -189,11 +193,22 @@ export function computeDerivedTags(item) {
     if (conditionTag) derived.add(conditionTag);
   }
 
+  // A gear item with its aura on derives the aura delivery (its stored tags never carry it); the aura's reach is a circle
+  // around the wielder, so it adds no shape.* tag.
+  const gearAura = type === 'gear' && isAuraSwitchedOn({ type, system: sys });
+  if (gearAura) {
+    derived.add(AURA_DELIVERY_TAG);
+    derived.add('target.self');
+    const filter = lc(sys.aura.targetFilter);
+    if (filter === 'allies' || filter === 'enemies') derived.add(`target.${filter}`);
+  }
+
   // Items that inflict debuffs/conditions derive action.inflict_debuff
   const hasInflictDebuff = Boolean(
     hasOnHitDebuff(sys) ||
     sys.techniqueConfig?.debuffId ||
     (Array.isArray(sys.area?.inflictedDebuffs) && sys.area.inflictedDebuffs.length > 0) ||
+    (gearAura && Array.isArray(sys.aura.inflictedDebuffs) && sys.aura.inflictedDebuffs.length > 0) ||
     sys.contest?.onFailDebuff
   );
   if (hasInflictDebuff) {
@@ -305,6 +320,7 @@ export function computeDerivedTags(item) {
     if (outType === 'restore_resource' || outType === 'mana' || res === 'mana') {
       derived.add('action.restore');
       derived.add('resource.mana');
+      if (outcomeRestoreRounds(outcome) > 0) derived.add('duration.rounds');
     }
     if (outType === 'heal' || outType === 'heal_bars' || outcome.healBars) {
       derived.add('action.heal');

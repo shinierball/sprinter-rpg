@@ -15,7 +15,7 @@ import { isHiddenId } from '../content/visibility.mjs';
 export const KIND_OF_TYPE = Object.freeze({
   skill: 'skill', spell: 'spell', race: 'race', class: 'class', mob: 'mob', gear: 'gear', loot: 'gear',
   buff: 'buff', debuff: 'debuff', achievement: 'achievement', space_upgrade: 'space', deity: 'deity',
-  patron: 'patron'
+  patron: 'patron', kit: 'kit', boxKind: 'boxKind'
 });
 
 /** The books that have committed recipes (`src/content/sourcery/<id>.anchors.json`), in tie-break order. */
@@ -45,6 +45,12 @@ export const IMPORT_PACKS = Object.freeze([
   { pack: 'achievements', documentName: 'Item', category: 'achievements', kind: kindTag('achievement'), label: 'Achievements' }
 ]);
 
+/** The loadouts group of the canon: the book's sample kits, entries of the `creationLoadouts` catalog, written to a setting (not a pack). */
+const LOADOUT_CANON = Object.freeze({ pack: 'loadouts', documentName: null });
+
+/** The box-kinds group of the canon: the loot-box kinds a book's quest achievements name, tags of a registry, words only, written to a setting (not a pack). */
+const BOX_KIND_CANON = Object.freeze({ pack: 'boxKinds', documentName: null });
+
 /** The world compendiums holding the imported tables and the per-book table journals. */
 export const TABLE_PACK = Object.freeze({ pack: 'tables', documentName: 'RollTable', category: 'sourceryTables', kind: kindTag('rolltable'), label: 'Tables' });
 export const JOURNAL_PACK = Object.freeze({ pack: 'journals', documentName: 'JournalEntry', category: 'sourceryJournals', kind: kindTag('journal'), label: 'Table Journals' });
@@ -64,11 +70,13 @@ export const worldPackId = (pack) => `world.${worldPackName(pack)}`;
 /**
  * Compile the canon documents of the importable packs.
  * @param {object[]} packSpecs `PACK_SPECS`-shaped entries `{ pack, documentName, specs, delegate? }`
+ * @param {{ kits?: object[], boxKinds?: object[] }} [options] `kits`: the redacted sample kits; they join as the `loadouts` group (no pack, no documentName);
+ *   `boxKinds`: the redacted loot-box kinds, the `boxKinds` group
  * @returns {{ pack: string, documentName: string, docs: { id: string, type: string, kind: string|null, hidden: boolean, doc: object }[] }[]}
  *   `hidden`: a book document, written by the import only when its entry was found
  *   one entry per importable pack present in `packSpecs`
  */
-export function compileCanon(packSpecs) {
+export function compileCanon(packSpecs, { kits, boxKinds } = {}) {
   const out = [];
   for (const def of IMPORT_PACKS) {
     const entry = (packSpecs ?? []).find(e => e.pack === def.pack);
@@ -77,6 +85,18 @@ export function compileCanon(packSpecs) {
       id: doc._id, type: doc.type, kind: KIND_OF_TYPE[doc.type] ?? null, hidden: isHiddenId(doc._id), doc
     }));
     out.push({ pack: def.pack, documentName: def.documentName, docs });
+  }
+  if (Array.isArray(kits)) {
+    out.push({
+      ...LOADOUT_CANON,
+      docs: kits.map(doc => ({ id: doc.id, type: 'kit', kind: KIND_OF_TYPE.kit, hidden: isHiddenId(doc.id), doc }))
+    });
+  }
+  if (Array.isArray(boxKinds)) {
+    out.push({
+      ...BOX_KIND_CANON,
+      docs: boxKinds.map(doc => ({ id: doc.id, type: 'boxKind', kind: KIND_OF_TYPE.boxKind, hidden: isHiddenId(doc.id), doc }))
+    });
   }
   return out;
 }

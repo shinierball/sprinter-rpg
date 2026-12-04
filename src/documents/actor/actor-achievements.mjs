@@ -4,6 +4,7 @@ import { withFlags } from '../../utils/flags.mjs';
 import { COG_ACHIEVEMENT_TIERS } from '../../data/rules/achievement-tiers.mjs';
 import { lootBoxName } from './achievement-award.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
+import { topTenPlace } from '../../data/rules/top-ten.mjs';
 
 
 
@@ -57,7 +58,7 @@ export async function announceAchievement(actor, achievement) {
           <span class="cog-text-secondary" style="text-transform: uppercase; font-size: 11px;"><i class="fa-solid fa-gift"></i> Reward:</span>
           <span class="cog-text-success" style="font-weight: bold; font-size: 13px;">${escapeAttr(reward)}</span>
         </div>
-        ${(Array.isArray(sys.rewardBoxes) ? sys.rewardBoxes : []).map(row => `<div class="cog-text-secondary" style="font-size: 11px;"><i class="fa-solid fa-box-open"></i> ${Math.max(1, Number(row?.quantity) || 1)}x ${escapeAttr(row?.name || lootBoxName(row?.tier))}</div>`).join('')}
+        ${(Array.isArray(sys.rewardBoxes) ? sys.rewardBoxes : []).map(row => `<div class="cog-text-secondary" style="font-size: 11px;"><i class="fa-solid fa-box-open"></i> ${Math.max(1, Number(row?.quantity) || 1)}x ${escapeAttr(row?.name || lootBoxName(row?.tier, row?.kind))}</div>`).join('')}
         ${contents ? `<div class="cog-text-secondary" style="font-size: 11px; border-top: 1px solid var(--cog-panel-border); padding-top: 4px;"><strong>Contents:</strong> ${contents}</div>` : ''}
         ${sys.favor ? `<div class="cog-text-gold" style="font-size: 11px;"><i class="fa-solid fa-hand-sparkles"></i> AI Favor: +${escapeAttr(sys.favor)}</div>` : ''}
         ${sys.xp ? `<div class="cog-text-info" style="font-size: 11px;"><i class="fa-solid fa-bolt"></i> XP: +${escapeAttr(sys.xp)}</div>` : ''}
@@ -120,13 +121,18 @@ export function getBadgeSummary(actor) {
   const crawlerKills = Math.max(0, Number(trophies.crawlers?.count) || 0);
   const skulls = [];
   let textSkulls = '';
+  // A skull for a kill of a Top Ten crawler is gold (p. 18); entries saved before `victimTopTen` existed stay white
+  const goldSkulls = Array.isArray(trophies.crawlerLog)
+    ? Math.min(crawlerKills, trophies.crawlerLog.filter(entry => topTenPlace(entry?.victimTopTen) !== null).length)
+    : 0;
   for (let i = 0; i < crawlerKills; i++) {
+    const gold = i < goldSkulls;
     skulls.push({
-      label: 'Crawler Skull',
-      color: '#ecf0f1',
+      label: gold ? 'Gold Crawler Skull' : 'Crawler Skull',
+      color: gold ? 'var(--cog-skull-gold)' : '#ecf0f1',
       icon: 'fa-solid fa-skull',
-      class: 'crawler-skull',
-      title: 'Crawler Kill (Slain Crawler)'
+      class: gold ? 'crawler-skull crawler-skull-gold' : 'crawler-skull',
+      title: gold ? 'Crawler Kill (Top Ten Crawler)' : 'Crawler Kill (Slain Crawler)'
     });
     textSkulls += '💀';
   }
@@ -251,9 +257,10 @@ export async function recordBossKill(actor, { name = 'Unnamed Boss', tier = 'bro
  * @param {boolean} [params.announce=true] - Whether to post chat card
  * @param {string} [params.applicationId] - Damage application that caused the kill (for undo)
  * @param {string} [params.victimUuid] - UUID of the slain actor (for undo)
+ * @param {number|null} [params.victimTopTen] - The slain crawler's Top Ten place, when listed (the skull is gold)
  * @returns {Promise<object>} The recorded kill log entry
  */
-export async function recordCrawlerKill(actor, { name = 'Rival Crawler', crawlerNumber = '', floor = '', date = '', announce = true, applicationId = '', victimUuid = '' } = {}) {
+export async function recordCrawlerKill(actor, { name = 'Rival Crawler', crawlerNumber = '', floor = '', date = '', announce = true, applicationId = '', victimUuid = '', victimTopTen = null } = {}) {
   const trophies = structuredClone(actor.system?.trophies || {
     bosses: { bronze: 0, silver: 0, gold: 0, platinum: 0, legendary: 0, celestial: 0 },
     bossLog: [],
@@ -283,7 +290,8 @@ export async function recordCrawlerKill(actor, { name = 'Rival Crawler', crawler
     floor: killFloor,
     date: killDate,
     applicationId: String(applicationId || ''),
-    victimUuid: String(victimUuid || '')
+    victimUuid: String(victimUuid || ''),
+    victimTopTen: topTenPlace(victimTopTen)
   };
   trophies.crawlerLog.unshift(killEntry);
 

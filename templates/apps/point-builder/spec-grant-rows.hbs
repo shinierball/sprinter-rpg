@@ -12,7 +12,7 @@
         <div class="cog-entry-adder-row">
           {{#if (eq ../list "rankBonuses")}}
             {{#if row.negative}}
-              <span class="cog-entry-cost refund">{{localize "COG.PointBuilder.EarnsExtra" count=row.earns}}</span>
+              <span class="cog-entry-cost refund">{{#if row.pooled}}{{localize "COG.PointBuilder.EarnsExtraPooled"}}{{else}}{{localize "COG.PointBuilder.EarnsExtra" count=row.earns}}{{/if}}</span>
             {{else}}
               <select id="{{@root.rootId}}-{{../list}}-{{row.index}}-cost" data-change-action="setRowField" data-row-field="cost" title="{{localize 'COG.PointBuilder.RankBonusCost'}}">
                 {{#each row.costOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}

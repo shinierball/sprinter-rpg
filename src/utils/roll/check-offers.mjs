@@ -9,7 +9,7 @@
  * reroll replaces the roll; flat modifiers, bonus dice already rolled and assists stay.
  */
 import { readCheckRecord, calledPlayDestination } from './check-assists.mjs';
-import { d20ExpressionOf, extractD20Result } from '../../documents/session/roll-outcomes.mjs';
+import { d20ExpressionOf, extractD20Result, NATURAL_ONE } from '../../documents/session/roll-outcomes.mjs';
 
 /** The row key of the built-in AI Favor reroll offer (a gear row's key is never this). */
 export const AI_FAVOR_OFFER_KEY = 'ai-favor';
@@ -68,7 +68,7 @@ export function rerollEntryFrom({ record, checkRoll, rerollRoll, id, source, row
  */
 export function aiFavorReasons({ record, favor, applied = false } = {}) {
   const reasons = [];
-  if (record?.d20 === 1) reasons.push('natural-one');
+  if (record?.d20 === NATURAL_ONE) reasons.push('natural-one');
   if ((record?.rerolls ?? []).some((r) => r.source === 'ai_favor')) reasons.push('already-rerolled');
   if (!(Number(favor) >= AI_FAVOR_REROLL_COST)) reasons.push('no-favor');
   if (applied === true) reasons.push('applied');
@@ -112,7 +112,8 @@ export function rejudgedCalledPlays(record) {
     d20: record?.d20,
     dc: record?.dc,
     firstTarget: first ? { dc: first.dc, bonus: first.bonus } : null,
-    hasDamage: record?.hasDamage
+    hasDamage: record?.hasDamage,
+    naturals: record?.naturals
   });
   const out = {};
   for (const a of record?.assists ?? []) if (a.source === 'called_play') out[a.id] = dest;

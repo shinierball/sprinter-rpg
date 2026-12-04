@@ -1,12 +1,15 @@
 <section class="cog-item-body cog-item-body-gear">
 {{> "systems/sprinter-rpg/templates/items/parts/gear/basics.hbs"}}
+{{> "systems/sprinter-rpg/templates/items/parts/container-contents.hbs"}}
 {{#if isWeaponChecked}}
 {{> "systems/sprinter-rpg/templates/items/parts/gear/weapon.hbs"}}
 {{> "systems/sprinter-rpg/templates/items/parts/ammunition.hbs"}}
 {{/if}}
 {{> "systems/sprinter-rpg/templates/items/parts/gear/stat-bonuses.hbs"}}
 {{> "systems/sprinter-rpg/templates/items/parts/gear/skill-spell-grants.hbs"}}
+{{> "systems/sprinter-rpg/templates/items/parts/gear/area.hbs"}}
 {{> "systems/sprinter-rpg/templates/items/parts/aura.hbs" titleKey="COG.AuraSheet.GearTitle" emitsKey="COG.AuraSheet.GearEmits" configureKey="COG.AuraSheet.GearConfigure"}}
+{{> "systems/sprinter-rpg/templates/items/parts/requirement-rows.hbs" rr=requirementRows}}
 {{> "systems/sprinter-rpg/templates/items/parts/gear/ability.hbs"}}
 {{> "systems/sprinter-rpg/templates/items/parts/on-hit.hbs"}}
 

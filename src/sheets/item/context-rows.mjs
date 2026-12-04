@@ -8,7 +8,7 @@
  */
 import { describeRow } from '../../utils/item-describer/feature-describer.mjs';
 import { MAX_SNAPSHOT_TEXT, kindOf, rowKindOf } from '../../utils/row-kinds.mjs';
-import { buildQueryView, conditionBadges, rolesOfArray } from './context-query.mjs';
+import { buildQueryView, conditionBadges, rolesOfArray, DEFAULT_QUERY_ROLES } from './context-query.mjs';
 import { scaleView } from './context-scale.mjs';
 import { previewArray } from './row-preview.mjs';
 import { firstTargetActor } from '../../utils/roll/roll-context.mjs';
@@ -38,7 +38,7 @@ function rowView(arrayKey, row, idx, count, item, damageTypes, preview = null, a
   const kindId = kindOf(arrayKey, row);
   const ctx = { item, arrayKey, kindId, def: resolved.def, rowPath, damageTypes, availableDebuffs, availableBuffs };
   // A registered kind shows its own fields; a single-kind array shows all of the array's; an unregistered kind none.
-  const kindFields = resolved.def ? resolved.def.fields : [];
+  const kindFields = resolved.def ? resolved.def.fields.filter((f) => !resolved.def.fieldHidden?.(f, row)) : [];
   const names = [...kindFields, ...commonFieldNames(item, arrayKey)];
   const sfs = elementFieldsOf(item, arrayKey);
   const scale = sfs.scaleBy ? scaleView(arrayKey, row, rowPath, { item, def: resolved.def }) : null;
@@ -60,7 +60,7 @@ function rowView(arrayKey, row, idx, count, item, damageTypes, preview = null, a
     reads: describeRow(arrayKey, row).join('; '),
     scale,
     preview: dry,
-    condition: buildQueryView(row?.condition, `${rowPath}.condition`, queryBucketsAt(item, `${rowPath}.condition`) ?? ALL_BUCKETS, { roles: rolesOfArray(arrayKey) })
+    condition: buildQueryView(row?.condition, `${rowPath}.condition`, queryBucketsAt(item, `${rowPath}.condition`) ?? ALL_BUCKETS, { roles: rolesOfArray(arrayKey), defaultRole: DEFAULT_QUERY_ROLES[arrayKey] })
   };
 }
 

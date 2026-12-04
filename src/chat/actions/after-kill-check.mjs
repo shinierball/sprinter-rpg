@@ -6,8 +6,10 @@
  */
 import { AFTER_KILL_SITUATION } from '../../data/tag-vocabulary.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
-import { readFlag, flagPath } from '../../utils/flags.mjs';
+import { readFlag } from '../../utils/flags.mjs';
 import { skillStandIn } from '../../utils/skill/skill-stand-in.mjs';
+import { runKeyed } from '../../utils/keyed-queue.mjs';
+import { cardUseOf, confirmCardReuse, recordCardUse } from '../card-use.mjs';
 
 /** The flag an offer card carries: `{ actorUuid, skill, used }`. */
 export const AFTER_KILL_CHECK_FLAG = 'afterKillCheck';
@@ -23,10 +25,21 @@ function readAfterKillCheck(message) {
   return skill ? { actorUuid: r.actorUuid, skill, used: r.used === true } : null;
 }
 
+/** The record key of an after-kill offer on `flags.cardUsed` (one per card). */
+const AFTER_KILL_USE_KEY = 'after-kill';
+
 const warn = (text) => globalThis.ui?.notifications?.warn?.(`Sprinter RPG | ${text}`);
 
 /** `crawlerAfterKillCheck`: roll the offered skill for the holder. */
 export async function handleAfterKillCheck(event, button, message) {
+  return runKeyed(`card-use:${message?.id ?? ''}:${AFTER_KILL_USE_KEY}`, () => rollAfterKillOnce(button, message));
+}
+
+/**
+ * Roll the offered skill for the holder, recorded on the card where the clicker cannot write it (through the GM), and a card already rolled asks a
+ * Rule Break instead of rolling for nothing or refusing. Runs one press at a time per card.
+ */
+async function rollAfterKillOnce(button, message) {
   const offer = readAfterKillCheck(message);
   if (!offer) return null;
   const actor = resolveActorByUuid(offer.actorUuid);
@@ -35,18 +48,10 @@ export async function handleAfterKillCheck(event, button, message) {
     warn('Only the GM or the owner of the crawler can roll this check.');
     return null;
   }
-  if (offer.used) {
-    warn('This check was already rolled.');
-    return null;
-  }
   const skill = skillStandIn(actor, offer.skill);
   if (!skill) return null;
-  if (button) button.disabled = true;
-  // Mark the card before the roll, so a second click (here or on another client) is refused; the card may not be ours to update
-  try {
-    await message.update?.({ [flagPath(`${AFTER_KILL_CHECK_FLAG}.used`)]: true });
-  } catch {
-    // an unmarked card still has its button disabled on this client
-  }
+  const again = offer.used || cardUseOf(message, AFTER_KILL_USE_KEY) !== null;
+  if (again && !(await confirmCardReuse('roll'))) return null;
+  await recordCardUse(message, AFTER_KILL_USE_KEY, { actorUuid: offer.actorUuid, ruleBreak: again });
   return actor.rollSkill(skill, { situations: [AFTER_KILL_SITUATION], difficulty: { ...AFTER_KILL_DIFFICULTY } });
 }

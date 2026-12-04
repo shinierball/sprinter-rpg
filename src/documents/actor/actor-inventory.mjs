@@ -2,10 +2,12 @@ import { COGRaceClassApplier } from '../../data/race-class-applier.mjs';
 import { ruleSkillRank } from '../../utils/skill/rule-skills.mjs';
 
 /** Item appraisal (Determine Value): any Rank sorts the inventory by value; Rank 15 shows the gold value. */
-export const APPRAISAL_SORT_RANK = 1;
-export const APPRAISAL_VALUE_RANK = 15;
+const APPRAISAL_SORT_RANK = 1;
+const APPRAISAL_VALUE_RANK = 15;
 /** Rank 10 shows which loot box an item came from. */
 export const APPRAISAL_ORIGIN_RANK = 10;
+/** Rank 5 adds the history tab: an item's former owners and its uses. */
+const APPRAISAL_HISTORY_RANK = 5;
 
 
 /**
@@ -32,6 +34,15 @@ export function canDetermineValue(actor) {
  */
 export function canSeeItemOrigin(actor) {
   return getDetermineValueRank(actor) >= APPRAISAL_ORIGIN_RANK;
+}
+
+
+/**
+ * Whether the actor has reached Rank 5 in Determine Value to see the history tab (the GM sees it at any Rank; the sheet adds that).
+ * @returns {boolean}
+ */
+export function canSeeItemHistory(actor) {
+  return getDetermineValueRank(actor) >= APPRAISAL_HISTORY_RANK;
 }
 
 

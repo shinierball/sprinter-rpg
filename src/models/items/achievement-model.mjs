@@ -20,6 +20,8 @@ export class AchievementDataModel extends BaseItemDataModel {
       // at a GM-made template box. `name` is a display snapshot of the template. `reward` stays the human label.
       rewardBoxes: new fields.ArrayField(new fields.SchemaField({
         tier: new fields.StringField({ initial: 'bronze' }),
+        // A `lootbox.<slug>` tag id ('' = a plain box of the tier); names the generic box and keeps kinds from stacking
+        kind: new fields.StringField({ initial: '' }),
         quantity: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
         uuid: new fields.StringField({ initial: '' }),
         identifier: new fields.StringField({ initial: '' }),

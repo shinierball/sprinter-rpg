@@ -3,8 +3,9 @@
  * The book's Level 1 starter spells, unarmed packages and mana potion.
  * Entries reference bundled catalog documents by identifier or `_id` (looked up once in specs/skills.mjs, spells.mjs and
  * items.mjs); the provider registers them under the `cog` theme as the `creationLoadouts` catalog. The 18 starter
- * weapons are system data (src/data/creation-loadouts.mjs).
+ * weapons are system data (src/data/creation-loadouts.mjs). The book's four sample kits are redacted (book-kits.mjs).
  */
+import { COG_BOOK_KITS } from './book-kits.mjs';
 
 // A spell entry carries no name: `loadoutLabel` shows the name of the catalog spell it references.
 const spell = (id) => ({ id, slot: 'spell', spellIdentifier: id });
@@ -38,5 +39,9 @@ export const COG_CREATION_LOADOUTS = Object.freeze([
     id: 'dccskl0000000015', slot: 'unarmed', name: '', skillIdentifier: 'dccskl0000000015', effectIdentifier: 'toss',
     label: ''
   },
-  { id: 'normal-mana-potion', slot: 'potion', name: 'Normal Mana Potion', itemRef: 'dccitm0000000001' }
+  // The book's Mana Potion (core p. 217, list position 27): no name and no fallback, like a spell entry, so it is offered once an
+  // import restored the item and is labelled with the imported name (`loadoutLabel`).
+  { id: 'normal-mana-potion', slot: 'potion', name: '', itemRef: 'dccitm1000000027' },
+  // The book's sample kits, words emptied: offered only once an import restores them (`loadoutResolves`).
+  ...COG_BOOK_KITS
 ]);

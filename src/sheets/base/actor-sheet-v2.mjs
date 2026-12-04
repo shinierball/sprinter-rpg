@@ -1,6 +1,8 @@
 import { HandlebarsApplicationMixin, ActorSheetV2, getSortingHelpers } from '../../compat.mjs';
 import { COGSheetMixin } from './sheet-mixin.mjs';
 import { completeItemTransfer, refuseGmOnlyDrop } from './item-transfer.mjs';
+import { dropContainerTree } from '../../documents/item/container-moves.mjs';
+import { withGiverStamp } from '../../documents/item/item-history-record.mjs';
 
 const DEFAULT_SORT_DENSITY = 100000;
 
@@ -39,7 +41,10 @@ export class COGActorSheetV2 extends COGSheetMixin(HandlebarsApplicationMixin(Ac
     if (!this.actor.isOwner) return null;
     if (item.parent?.uuid === this.actor.uuid) return this._onSortItem(event, item);
     if (refuseGmOnlyDrop(item, this.actor)) return null;
-    const created = await this._onDropItemCreate(item.toObject(), event);
+    // A container from another actor comes with everything inside it (containers, 12.36)
+    const tree = await dropContainerTree(item, this.actor);
+    if (tree !== undefined) return tree;
+    const created = await this._onDropItemCreate(withGiverStamp(item.toObject(), item), event);
     if (created && (!Array.isArray(created) || created.length)) await completeItemTransfer(item, this.actor);
     return created;
   }

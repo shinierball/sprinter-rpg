@@ -5,7 +5,7 @@
  * Every block reads structured fields only (never a name, description or note to decide anything) and builds its text
  * from the helpers the roll and cast paths already use, so the summary never disagrees with the roll:
  *  - an owned item (`ctx.actor`) is described at the owner's Rank through `getSpellDamageData`, `getSkillDamageData`,
- *    `resolveSpellCost` (Mana after `manaCostModifiers` rows) and `healingBarsFor`; the NEXT Rank breaks follow;
+ *    `resolveSpellCost` (Mana after `manaCostModifiers` rows) and the heal grammar; the NEXT Rank breaks follow;
  *  - an unowned item is described at its own `rank` and lists every Rank break;
  *  - `ctx.rank` overrides the Rank in both cases.
  * The describer does no Rank math of its own: which breaks are reached comes from `resolveReachedRankBreaks`.
@@ -18,14 +18,15 @@ import {
 } from './shared.mjs';
 import { describeAttackLines } from './attack-lines.mjs';
 import { hotRoundsOf } from '../time/hot-rounds.mjs';
+import { auraConfigOf, auraRootOf, isAuraSwitchedOn } from '../area/aura-config.mjs';
 import { ADVANCEMENT_ROUTE_DEFS, routeLimit } from '../skill/advancement-routes.mjs';
 import { specialtyLabel } from '../skill/skill-specialty-options.mjs';
-import { rankBreakLine } from './rank-break-text.mjs';
+import { rankBreakLine, rankBreakHeld } from './rank-break-text.mjs';
 import { castRangeText } from '../attack/cast-range-text.mjs';
 import { getItemAllTags } from '../../documents/active-tags.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { RANK_BREAK_THRESHOLDS } from '../../data/tag-vocabulary.mjs';
-import { resolveReachedRankBreaks, getItemRank } from '../skill/rank-breaks.mjs';
+import { resolveReachedRankBreaks, getItemRank, rankBreakThresholdReader } from '../skill/rank-breaks.mjs';
 import { collectOnHitEffects } from '../attack/on-hit.mjs';
 import { rowRecipients } from '../effects/applied-buff.mjs';
 import { effectiveDuration, durationConfigText } from '../time/durations.mjs';
@@ -33,9 +34,12 @@ import { cooldownLabel, hasCooldown } from '../time/cooldowns.mjs';
 import { checkTypeLabel } from '../../data/rules/check-types.mjs';
 import { techniqueBandSummary, effectIdentifiers } from '../../documents/actor/actor-techniques.mjs';
 import { resolveSpellCost } from '../../documents/actor/spell-cast.mjs';
-import { healingBarsFor, cleanseListFor } from '../../documents/actor/use-card-parts.mjs';
+import { cleanseListFor } from '../../documents/actor/use-card-parts.mjs';
+import { parseHealFormula, healFormulaText, healFormulaRange } from '../damage/heal-formula.mjs';
+import { STAT_KEYS } from '../../models/actors/actor-derivation.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../tag/tag-behaviour.mjs';
 import { skillGroupLabel, spellRole, spellRoleLabel, PRIMARY_ATTACK_TAGS, isAuraItem } from '../tag/tag-mechanics.mjs';
+import { areaSystemAt } from '../area/area-geometry.mjs';
 
 const KEY = 'COG.ItemSummary.SpellSkill';
 
@@ -64,8 +68,15 @@ defineItemSummaryTemplates({
   [`${KEY}.CritFromRank`]: 'Critical Hit: {n}x base dice from Rank {rank}',
   [`${KEY}.Heal`]: 'Heals {bars} ({targets})',
   [`${KEY}.HealOverTime`]: 'Heals {bars} each round for {rounds} rounds ({targets})',
+  [`${KEY}.HealFull`]: 'Heals to full ({targets})',
+  [`${KEY}.HealFullOverTime`]: 'Heals to full each round for {rounds} rounds ({targets})',
+  [`${KEY}.HealRange`]: 'Heals {bars}: {min} to {max} slots ({targets})',
+  [`${KEY}.HealRangeOverTime`]: 'Heals {bars} each round for {rounds} rounds: {min} to {max} slots ({targets})',
+  [`${KEY}.HealRestShort`]: "Also gets a short rest's benefits",
+  [`${KEY}.HealUnreadable`]: 'Heal formula "{formula}" could not be read, so it heals nothing',
   [`${KEY}.Cleanse`]: 'Cleanses {list}',
   [`${KEY}.Delivery`]: 'Delivery: {label}',
+  [`${KEY}.AuraRadius`]: 'Aura: {feet} ft',
   [`${KEY}.AreaAffects`]: 'Affects {filter}',
   [`${KEY}.AreaPeriodic`]: 'Each round: {formula} damage',
   [`${KEY}.AreaPeriodicTyped`]: 'Each round: {formula} {type} damage',
@@ -78,7 +89,7 @@ defineItemSummaryTemplates({
   [`${KEY}.AreaImmune`]: 'Grants immunity to {list}',
   [`${KEY}.AreaAbsorb`]: 'Absorbs {element}',
   [`${KEY}.AreaEvade`]: '{n} to Evade',
-  [`${KEY}.AreaAttack`]: '{n} to attacks',
+  [`${KEY}.AreaAttack`]: '{n} to attacks for allies inside',
   [`${KEY}.AreaDamageBonus`]: '{n} damage',
   [`${KEY}.Lifesteal`]: 'Heals the attacker {heal} after the hit takes {min}+ slot(s)',
   [`${KEY}.DispelAll`]: 'Dispels the target\'s Buffs until combat ends',
@@ -87,6 +98,7 @@ defineItemSummaryTemplates({
   [`${KEY}.FumbleDebuff`]: 'On a fumble: {debuff}',
   [`${KEY}.OptionalEffects`]: 'Damage effects: {list}',
   [`${KEY}.AppliedBuff`]: 'Gives {buff} to {target}',
+  [`${KEY}.KeepsBuffs`]: "Keeps applied at this Skill's Rank while held: {list}",
   [`${KEY}.AppliedBuffWithin`]: 'Gives {buff} to {target} within {feet} ft',
   [`${KEY}.AppliedBuffFrom`]: 'From Rank {rank}: {text}',
   [`${KEY}.AppliedBuffUpTo`]: 'Up to Rank {rank}: {text}',
@@ -322,6 +334,11 @@ function describeDamage(item, ctx) {
   return out;
 }
 
+/**
+ * The heal lines: the formula as the heal grammar reads it at the Rank
+ * described (the highest reached break's formula replaces the item's), the range it rolls, `full` as "to full", and an
+ * unreadable formula said plainly.
+ */
 export function describeHealing(item, ctx) {
   const sys = sysOf(item);
   const h = isObj(sys.healing) ? sys.healing : {};
@@ -330,22 +347,29 @@ export function describeHealing(item, ctx) {
   const rank = rankOf(item, ctx);
   const actor = owner(ctx);
   const reached = resolveReachedRankBreaks(item, rank);
-  const formula = str(h.barsFormula) || '1';
-  let bars;
-  if (actor) {
-    try { bars = String(healingBarsFor(actor, formula, reached)); } catch { bars = ''; }
-  }
-  if (!bars) {
-    const bonus = Number(reached.healing?.barsBonus) || 0;
-    bars = bonus ? `${formula.toUpperCase()} ${bonus > 0 ? '+' : '-'} ${Math.abs(bonus)}` : formula.toUpperCase();
-  }
+  const parsed = parseHealFormula(reached.healing?.barsFormula || str(h.barsFormula) || '1');
   const targets = FILTERS[str(h.targetFilter)] || 'allies';
+  const bonus = Number(reached.healing?.barsBonus) || 0;
   const out = [];
   if (h.hasHealing || h.isHoT) {
-    out.push(itemLine('heal', h.isHoT
-      ? L('HealOverTime', { bars: healBarsText(bars), rounds: hotRoundsOf(h), targets })
-      : L('Heal', { bars: healBarsText(bars), targets }), 'system.healing'));
+    const path = 'system.healing';
+    if (!parsed.readable) out.push(itemLine('heal', L('HealUnreadable', { formula: parsed.raw }), path));
+    else if (parsed.full) out.push(itemLine('heal', h.isHoT ? L('HealFullOverTime', { rounds: hotRoundsOf(h), targets }) : L('HealFull', { targets }), path));
+    else {
+      const mods = actor ? Object.fromEntries(STAT_KEYS.map((stat) => [stat, Number(actor.system?.abilities?.[stat]?.mod) || 0])) : null;
+      const range = mods ? healFormulaRange(parsed, { mods, rank, bonus }) : null;
+      const text = `${healFormulaText(parsed, { rank })}${bonus ? ` ${bonus > 0 ? '+' : '-'} ${Math.abs(bonus)}` : ''}`;
+      if (range && range.min !== range.max) {
+        out.push(itemLine('heal', h.isHoT
+          ? L('HealRangeOverTime', { bars: healBarsText(text), rounds: hotRoundsOf(h), min: range.min, max: range.max, targets })
+          : L('HealRange', { bars: healBarsText(text), min: range.min, max: range.max, targets }), path));
+      } else {
+        const bars = range ? healBarsText(range.min) : healBarsText(text);
+        out.push(itemLine('heal', h.isHoT ? L('HealOverTime', { bars, rounds: hotRoundsOf(h), targets }) : L('Heal', { bars, targets }), path));
+      }
+    }
   }
+  if (reached.healing?.restBenefit === 'short') out.push(itemLine('heal', L('HealRestShort'), 'system.healing'));
   const names = cleanseListFor(sys, reached).map(conditionRefName);
   if (names.length) out.push(itemLine('heal', L('Cleanse', { list: names.join(', ') }), 'system.healing.cleanseDebuffs'));
   return out;
@@ -375,33 +399,37 @@ function describeDelivery(item) {
   return [...out, ...describeAreaEffects(item)];
 }
 
-/** What an item with `area.hasArea` does to those inside it (the aura engine's effects). Empty without the flag. */
+/** What an item with its aura or area switched on does to those inside it (the aura engine's effects). Empty while it is off. */
 export function describeAreaEffects(item) {
   const out = [];
-  const a = isObj(sysOf(item).area) ? sysOf(item).area : null;
-  if (!a?.hasArea) return out;
+  const root = auraRootOf(item);
+  const a = auraConfigOf(item);
+  if (!isAuraSwitchedOn(item)) return out;
+  const at = (field) => `system.${root}.${field}`;
+  // A gear aura is a circle around its wielder: the engine reads a radius of 0 as 5 feet.
+  if (root === 'aura') out.push(itemLine('area', L('AuraRadius', { feet: whole(a.radius) > 0 ? whole(a.radius) : 5 }), at('radius')));
   const filter = FILTERS[str(a.targetFilter)];
-  if (filter) out.push(itemLine('area', L('AreaAffects', { filter }), 'system.area.targetFilter'));
+  if (filter) out.push(itemLine('area', L('AreaAffects', { filter }), at('targetFilter')));
   if (a.hasPeriodicDamage && str(a.periodicDamageFormula)) {
     const type = str(a.periodicDamageType);
     const formula = str(a.periodicDamageFormula);
-    out.push(itemLine('area', type ? L('AreaPeriodicTyped', { formula, type }) : L('AreaPeriodic', { formula }), 'system.area.periodicDamageFormula'));
+    out.push(itemLine('area', type ? L('AreaPeriodicTyped', { formula, type }) : L('AreaPeriodic', { formula }), at('periodicDamageFormula')));
   }
   const names = (refs) => list(refs).map(conditionRefName).join(', ');
-  if (list(a.inflictedDebuffs).length) out.push(itemLine('area', L('AreaInflicts', { list: names(a.inflictedDebuffs) }), 'system.area.inflictedDebuffs'));
-  if (list(a.pulseConditions).length) out.push(itemLine('area', L('AreaPulse', { list: names(a.pulseConditions) }), 'system.area.pulseConditions'));
+  if (list(a.inflictedDebuffs).length) out.push(itemLine('area', L('AreaInflicts', { list: names(a.inflictedDebuffs) }), at('inflictedDebuffs')));
+  if (list(a.pulseConditions).length) out.push(itemLine('area', L('AreaPulse', { list: names(a.pulseConditions) }), at('pulseConditions')));
   const heal = whole(a.healingBars);
   if (heal || a.isHoT) {
-    out.push(itemLine('heal', a.isHoT ? L('AreaHealOverTime', { bars: healBarsText(heal), rounds: hotRoundsOf(a) }) : L('AreaHeal', { bars: healBarsText(heal) }), 'system.area.healingBars'));
+    out.push(itemLine('heal', a.isHoT ? L('AreaHealOverTime', { bars: healBarsText(heal), rounds: hotRoundsOf(a) }) : L('AreaHeal', { bars: healBarsText(heal) }), at('healingBars')));
   }
-  if (list(a.cleanseDebuffs).length) out.push(itemLine('heal', L('Cleanse', { list: names(a.cleanseDebuffs) }), 'system.area.cleanseDebuffs'));
-  if (list(a.grantedBuffs).length) out.push(itemLine('mod', L('AreaGrants', { list: list(a.grantedBuffs).map((b) => conditionName('buffs', b)).join(', ') }), 'system.area.grantedBuffs'));
-  if (list(a.grantedResistances).length) out.push(itemLine('mod', L('AreaResist', { list: list(a.grantedResistances).join(', ') }), 'system.area.grantedResistances'));
-  if (list(a.grantedImmunities).length) out.push(itemLine('mod', L('AreaImmune', { list: list(a.grantedImmunities).join(', ') }), 'system.area.grantedImmunities'));
-  if (str(a.absorbElement)) out.push(itemLine('mod', L('AreaAbsorb', { element: str(a.absorbElement) }), 'system.area.absorbElement'));
+  if (list(a.cleanseDebuffs).length) out.push(itemLine('heal', L('Cleanse', { list: names(a.cleanseDebuffs) }), at('cleanseDebuffs')));
+  if (list(a.grantedBuffs).length) out.push(itemLine('mod', L('AreaGrants', { list: list(a.grantedBuffs).map((b) => conditionName('buffs', b)).join(', ') }), at('grantedBuffs')));
+  if (list(a.grantedResistances).length) out.push(itemLine('mod', L('AreaResist', { list: list(a.grantedResistances).join(', ') }), at('grantedResistances')));
+  if (list(a.grantedImmunities).length) out.push(itemLine('mod', L('AreaImmune', { list: list(a.grantedImmunities).join(', ') }), at('grantedImmunities')));
+  if (str(a.absorbElement)) out.push(itemLine('mod', L('AreaAbsorb', { element: str(a.absorbElement) }), at('absorbElement')));
   for (const [field, key] of [['evadeBonus', 'AreaEvade'], ['attackBonus', 'AreaAttack'], ['damageBonus', 'AreaDamageBonus']]) {
     const n = Math.trunc(Number(a[field]) || 0);
-    if (n) out.push(itemLine('mod', L(key, { n: signed(n) }), `system.area.${field}`));
+    if (n) out.push(itemLine('mod', L(key, { n: signed(n) }), at(field)));
   }
   return out;
 }
@@ -411,7 +439,7 @@ function describeAttackSentences(item) {
   const sys = sysOf(item);
   const stand = {
     rangeFeet: sys.rangeFeet,
-    area: isObj(sys.area) && sys.area.hasArea ? sys.area : null,
+    area: isObj(sys.area) && areaSystemAt(item).area.hasArea ? sys.area : null,
     contest: sys.contest,
     onHit: sys.onHit
   };
@@ -465,6 +493,13 @@ async function describeAppliedBuffs(item) {
     out.push(itemLine('mod', text, 'system.appliedBuffs'));
   }
   return out;
+}
+
+/** The buffs a Skill keeps applied while it is held (`system.persistentBuffs`), at its own Rank. */
+function describeKeptBuffs(item, ctx) {
+  const refs = (Array.isArray(sysOf(item).persistentBuffs) ? sysOf(item).persistentBuffs : []).filter((r) => typeof r === 'string' && r.trim());
+  if (!refs.length) return [];
+  return [itemLine('mod', L('KeepsBuffs', { list: refs.map((r) => conditionName('buffs', r, ctx)).join(', ') }), 'system.persistentBuffs')];
 }
 
 // ---- timing -----------------------------------------------------------------------------------------------------
@@ -547,8 +582,9 @@ function describeAssist(item) {
 /** The tiers of an item with their Rank thresholds, ascending. */
 function tiersOf(sys) {
   const breaks = isObj(sys.rankBreaks) ? sys.rankBreaks : {};
+  const thresholdOf = rankBreakThresholdReader();
   return Object.entries(breaks)
-    .map(([key, tier]) => ({ key, tier, threshold: whole(tier?.rank) || RANK_BREAK_THRESHOLDS[key] || 0 }))
+    .map(([key, tier]) => ({ key, tier, threshold: thresholdOf(key, tier) }))
     .filter((e) => isObj(e.tier) && e.threshold > 0)
     .sort((a, b) => a.threshold - b.threshold);
 }
@@ -571,13 +607,24 @@ function describeRankBreaks(item, ctx) {
   const reachedKeys = new Set(resolveReachedRankBreaks(item, rank).reachedTiers.map((t) => t.key));
   const owned = Boolean(owner(ctx));
   const ownDamageType = normalizeBaseDamage(sys.baseDamage).damageType;
+  const durationUnit = effectiveDuration(item, { rank }).type;
+  // The Rank the owner holds, held or not: a break above the soft cap may be kept but not yet active.
+  const heldRank = Math.max(rank, Math.floor(Number(sys.rank)) || 0);
   const entries = [];
   for (const { key, tier, threshold } of tiersOf(sys)) {
     // An owner sees what is still to come ("At Rank") and what the reached breaks already give ("From Rank"); an
     // unowned item lists every break. A reached break leaves out its damage (the damage and Ignores DR lines above
     // already carry it), so each effect is described once.
+    const held = owned && rankBreakHeld(owner(ctx), threshold, heldRank);
     const isReached = owned && reachedKeys.has(key);
-    const entry = rankBreakLine(kind, { rank: threshold, tier, reached: isReached, legacy: legacyText(item, key), ownDamageType, rowPath: `system.rankBreaks.${key}` });
+    const entry = rankBreakLine(kind, { rank: threshold, tier, reached: isReached, held, legacy: legacyText(item, key), ownDamageType, durationUnit, rowPath: `system.rankBreaks.${key}` });
+    if (entry) entries.push(entry);
+  }
+  // A spell's legacy `upgrades` text for a tier with no break of its own (a map holds no empty default tiers) still lists.
+  const shownKeys = new Set(tiersOf(sys).map((e) => e.key));
+  for (const [key, threshold] of Object.entries(RANK_BREAK_THRESHOLDS)) {
+    const legacy = shownKeys.has(key) ? '' : legacyText(item, key);
+    const entry = legacy && rankBreakLine(kind, { rank: threshold, tier: null, reached: false, legacy, ownDamageType, rowPath: `system.rankBreaks.${key}` });
     if (entry) entries.push(entry);
   }
   // Rank damage parts the Rank has not reached yet are rank breaks too.
@@ -635,6 +682,7 @@ export const BLOCKS = Object.freeze([
   { id: 'spell-skill-riders', group: 'effect', applies: appliesTo(() => true), describe: describeRiders },
   { id: 'spell-skill-technique', group: 'effect', applies: appliesTo((i) => i.type === 'skill' && sysOf(i).isTechnique === true), describe: describeTechnique },
   { id: 'spell-skill-assist', group: 'effect', applies: appliesTo((i) => i.type === 'skill'), describe: describeAssist },
+  { id: 'spell-skill-kept-buffs', group: 'effect', applies: appliesTo((i) => i.type === 'skill'), describe: describeKeptBuffs },
   { id: 'spell-skill-applied-buffs', group: 'effect', applies: appliesTo(() => true), describe: describeAppliedBuffs },
   { id: 'spell-skill-duration', group: 'timing', applies: appliesTo(() => true), describe: describeDuration },
   { id: 'spell-skill-cooldown', group: 'timing', applies: appliesTo(() => true), describe: describeCooldown },

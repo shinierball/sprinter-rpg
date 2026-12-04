@@ -5,12 +5,16 @@ import { contentRegistry } from '../content/registry.mjs';
 import { recordedPicks } from '../utils/character/recorded-picks.mjs';
 import { readSourceStamp, sourceStampPatch } from '../utils/content-source.mjs';
 import { compendiumIdOf, compendiumLinkPatch, sourceUuidOf, syncedLinkPatch } from '../utils/compendium/link-flags.mjs';
+import './migrate-earthquake-source.mjs';
+import './migrate-achievement-examples-source.mjs';
+import './migrate-items-examples-source.mjs';
 import { withFlags } from '../utils/flags.mjs';
 import { syncedSourcery } from '../sourcery/redacted.mjs';
 import { firstScalar } from '../utils/first-scalar.mjs';
 import { catalogKindOfItemType } from '../content/registry/catalogs.mjs';
 import { RACE_CLASS_TYPES } from '../utils/document-types.mjs';
 import { tokenMustBeLinked } from '../documents/actor/token-link.mjs';
+import { bookContentUpdate, sourceSystemOf } from './sync-book-content.mjs';
 /**
  * Sprinter RPG - Compendium Synchronization Engine
  * Handles globally unique item/spell/class/race/buff/debuff idempotence and
@@ -90,93 +94,6 @@ export function stampCompendiumLink(data, def) {
   return data;
 }
 
-/**
- * Keep the owned item's charges in play: the current `value` and, for a charges timeline, the `nextAt` stamp of the
- * next charge on the clock. The timeline's authored `value`, `unit`, `scaleBy` and `amount` come from the compendium.
- * @param {object} merged the system data being built (mutated)
- * @param {object} existingSystem the owned item's system data
- */
-function keepChargesState(merged, existingSystem) {
-  const owned = existingSystem.charges;
-  if (owned?.value === undefined) return;
-  merged.charges = { ...(merged.charges || {}), value: owned.value };
-  if (owned.recharge?.nextAt !== undefined) {
-    merged.charges.recharge = { ...(merged.charges.recharge || {}), nextAt: owned.recharge.nextAt };
-  }
-}
-
-/**
- * Preserves actor-specific progression and state when syncing a compendium item.
- * @param {object} existingItem - The embedded item currently on the actor
- * @param {object} compendiumSystem - The system data from the compendium
- * @param {string} itemType - Item type (spell, gear, loot, skill, etc.)
- * @returns {object} Merged system data with actor progression preserved
- */
-function preserveItemActorState(existingItem, compendiumSystem, itemType) {
-  const merged = structuredClone(compendiumSystem || {});
-  const existingSystem = existingItem.system || {};
-
-  switch (itemType) {
-    case 'spell':
-      // Preserve actor-specific spell rank
-      if (existingSystem.rank !== undefined) {
-        merged.rank = existingSystem.rank;
-      }
-      break;
-
-    case 'gear':
-      // Preserve equipped state, quantity, and current charge value
-      if (existingSystem.equipped !== undefined) {
-        merged.equipped = existingSystem.equipped;
-      }
-      if (existingSystem.quantity !== undefined) {
-        merged.quantity = existingSystem.quantity;
-      }
-      if (existingSystem.slot !== undefined && existingSystem.slot !== '') {
-        merged.slot = existingSystem.slot;
-      }
-      keepChargesState(merged, existingSystem);
-      break;
-
-    case 'loot':
-      // Preserve inventory quantity and current charges
-      if (existingSystem.quantity !== undefined) {
-        merged.quantity = existingSystem.quantity;
-      }
-      keepChargesState(merged, existingSystem);
-      break;
-
-    case 'skill':
-      // Preserve skill rank and invested training hours
-      if (existingSystem.rank !== undefined) {
-        merged.rank = existingSystem.rank;
-      }
-      if (existingSystem.investedHours !== undefined) {
-        merged.investedHours = existingSystem.investedHours;
-      }
-      if (existingSystem.itemBonus !== undefined) {
-        merged.itemBonus = existingSystem.itemBonus;
-      }
-      if (existingSystem.boonBonus !== undefined) {
-        merged.boonBonus = existingSystem.boonBonus;
-      }
-      break;
-
-    case 'buff':
-    case 'debuff':
-      // Preserve active state or specific duration remaining if present
-      if (existingSystem.active !== undefined) {
-        merged.active = existingSystem.active;
-      }
-      break;
-
-    default:
-      break;
-  }
-
-  return merged;
-}
-
 /** An identifier from stored data: an array takes its first entry, a comma string its first part, then trimmed. */
 function sanitizeIdentifier(raw) {
   const val = firstScalar(raw);
@@ -219,13 +136,15 @@ export async function syncCompendiumItemToWorld(compendiumItem, options = {}) {
   const pack = compendiumItem.pack || compendiumItem.collection?.collection || options.pack || '';
   const uuid = compendiumItem.uuid || (pack ? `Compendium.${pack}.${id}` : null);
   const canonicalSourceId = uuid || (pack ? `Compendium.${pack}.${id}` : null);
+  // The book's stored source, never a prepared document: what the update, the catalog and the re-apply read
+  const bookDef = { _id: compendiumItem._id, id, type, name, img, system: sourceSystemOf(compendiumItem) };
 
   let actorsUpdated = 0;
   let itemsUpdated = 0;
   let worldItemsUpdated = 0;
 
   // The catalog the race/class appliers and the pickers read must hold the edit before any actor is re-applied
-  refreshCatalogEntry(compendiumItem);
+  refreshCatalogEntry(bookDef);
 
   // 1. Synchronize to all World Actors
   const actors = Array.from(globalThis.game?.actors || []);
@@ -250,16 +169,13 @@ export async function syncCompendiumItemToWorld(compendiumItem, options = {}) {
     // The picks the crawler made when this race or class was applied, read before the sync overwrites the embedded item
     const appliedFlag = RACE_CLASS_TYPES.includes(type) ? appliedRecordOf(actor, type) : null;
     const appliedItem = appliedFlag?.itemId ? matchingItems.find(item => (item.id || item._id) === appliedFlag.itemId) : null;
-    const embeddedBefore = appliedItem ? structuredCloneSafe(appliedItem.system?.toObject?.() ?? appliedItem.system) : null;
+    const embeddedBefore = appliedItem ? structuredCloneSafe(sourceSystemOf(appliedItem)) : null;
 
     if (matchingItems.length > 0) {
       actorsUpdated++;
       for (const item of matchingItems) {
-        const updatedSystem = preserveItemActorState(item, compendiumItem.system, type);
         const updatePayload = {
-          name,
-          img: img || item.img,
-          system: updatedSystem,
+          ...bookContentUpdate(item, bookDef, type),
           flags: syncedFlags(item, id, canonicalSourceId, compendiumItem)
         };
 
@@ -280,11 +196,11 @@ export async function syncCompendiumItemToWorld(compendiumItem, options = {}) {
       const apply = type === 'race' ? actor.applyRace : actor.applyClass;
       if (isApplied && typeof apply === 'function') {
         // The appliers resolve an identifier, never a name (names are placeholders before an import, CONTRIBUTING rule 2)
-        const identifier = sanitizeIdentifier(compendiumItem.system?.identifier);
+        const identifier = sanitizeIdentifier(bookDef.system?.identifier);
         if (identifier) {
           // The recorded picks go back as selections; one that no longer fits the updated item takes the default
           const { COGRaceClassApplier } = await import('./race-class-applier.mjs');
-          const picks = recordedPicks(embeddedBefore, compendiumItem, COGRaceClassApplier.detectChoices(compendiumItem));
+          const picks = recordedPicks(embeddedBefore, bookDef, COGRaceClassApplier.detectChoices(bookDef));
           await apply.call(actor, identifier, { interactive: false, ...picks });
         } else {
           console.warn(`Sprinter RPG | ${type} "${id}" has no identifier; ${actor.name ?? 'an actor'} was not re-applied`);
@@ -305,11 +221,8 @@ export async function syncCompendiumItemToWorld(compendiumItem, options = {}) {
       (canonicalSourceId && wItem._stats?.compendiumSource === canonicalSourceId);
 
     if (isMatch) {
-      const updatedSystem = structuredClone(compendiumItem.system || {});
       const updatePayload = {
-        name,
-        img: img || wItem.img,
-        system: updatedSystem,
+        ...bookContentUpdate(wItem, bookDef, type),
         flags: syncedFlags(wItem, id, canonicalSourceId, compendiumItem)
       };
 

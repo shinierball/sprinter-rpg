@@ -10,23 +10,25 @@ import { COGCombatMetrics } from '../combat-metrics.mjs';
 import { COGSessionEngine } from '../session/session-engine.mjs';
 import { isApplicationId, newApplicationId, snapshotHpPools, appendDamageUndoRecord } from '../../utils/damage/damage-undo.mjs';
 import { creditKill, awardKillPopularity, fireKillTriggers, killContextFor } from './kill-credit.mjs';
-import { onLethalDamage } from './transform-cues.mjs';
-import { isDying, tickDying, zeroHealthOutcome, ZERO_HEALTH } from './dying.mjs';
+import { onLethalDamage, onHealthThreshold } from './transform-cues.mjs';
+import { isDying, tickDying, dyingHitTicks, zeroHealthOutcome, ZERO_HEALTH } from './dying.mjs';
 import { noticePatronDeath } from './patron-notices.mjs';
 import { spendActivationUses, openAutoWindows } from './buff-activation.mjs';
-import { endEmptiedSource } from './duration-expiry.mjs';
+import { endEmptiedSource, settleAfterSlotLoss } from './duration-expiry.mjs';
+import { publicDebuffName } from '../../utils/effects/debuff-mask.mjs';
 import { collectDamageCaps } from '../../utils/roll/damage-modifiers.mjs';
 import { collectDamageReflections, collectDamageRetaliations, earnedReflections } from '../../utils/damage/damage-reflection.mjs';
 import {
-  hitFactors, targetDamageContexts, damageBucketsFor, typeEntriesFor, capEntries, totalDrFor, spendDr, spendHpPools, hpPoolUpdates, perTargetRecord
+  hitFactors, targetDamageContexts, damageBucketsFor, typeEntriesFor, capEntries, addDamageTaken, totalDrFor, spendDr, spendHpPools, hpPoolUpdates, perTargetRecord
 } from './damage-math.mjs';
+import { evadeFailDegree } from '../../utils/attack/evade-degrees.mjs';
 
 /**
  * Log the hit in the combat metrics (when an attacker or damage exists) and, if that did not log, in the session ledger.
  * @param {object} p
  * @returns {Promise<object|null>} the metrics call's result
  */
-async function recordDamageMetrics({ combat, attackerActor, targetActor, adjustedRaw, dr, actualDamage, attackName, attackType, appId }) {
+async function recordDamageMetrics({ combat, attackerActor, targetActor, adjustedRaw, dr, actualDamage, attackName, attackType, appId, lethal }) {
   // Record in combat metrics if attacker provided
   let loggedMetrics = null;
   if (attackerActor) {
@@ -40,7 +42,8 @@ async function recordDamageMetrics({ combat, attackerActor, targetActor, adjuste
       attackName,
       attackType,
       applicationId: appId,
-      targetUuid: targetActor.uuid ?? null
+      targetUuid: targetActor.uuid ?? null,
+      lethal
     });
   } else if (targetActor && actualDamage > 0) {
     loggedMetrics = await COGCombatMetrics.recordDamageTaken({
@@ -62,7 +65,8 @@ async function recordDamageMetrics({ combat, attackerActor, targetActor, adjuste
         actualDamage,
         attackName,
         type: attackType,
-        applicationId: appId
+        applicationId: appId,
+        lethal
       });
     } catch (_) {}
   }
@@ -116,7 +120,7 @@ function undoRecordOf({ appId, messageId, attackerActor, attackName, actualDamag
 }
 
 /** The result object of an application. */
-function damageResult({ appId, targetActor, adjustedRaw, dr, pools, hpPerBar, reflections, retaliations, damageType, damageBuckets, typeBreakdown, isImmune, isResistant, loggedMetrics, stageA, per, dying = null }) {
+function damageResult({ appId, targetActor, adjustedRaw, dr, pools, hpPerBar, reflections, retaliations, damageType, damageBuckets, typeBreakdown, isImmune, isResistant, loggedMetrics, stageA, per, dying = null, lethalNow = false }) {
   return {
     applicationId: appId,
     targetId: targetActor.id,
@@ -141,6 +145,7 @@ function damageResult({ appId, targetActor, adjustedRaw, dr, pools, hpPerBar, re
     tempBarsPassed: pools.passedDamage,
     actualDamage: pools.actualDamage,
     isLethal: pools.isLethal,
+    lethalNow,
     newHp: pools.newHp,
     tempRemaining: pools.tempRemaining,
     damageType,
@@ -176,6 +181,21 @@ async function endShieldSource(targetActor, before, pools) {
   if (!bars?.sourceUuid || !(bars.count > 0) || pools.tbCount !== 0 || !pools.hasTempBars) return null;
   if (!(await endEmptiedSource(targetActor, bars.sourceUuid))) return null;
   return { stage: 'defense', text: `${bars.source || 'The shield'} is spent and ends`.slice(0, 160) };
+}
+
+/**
+ * A hit that cost slots ends the items set to end on slot loss (Terrified).
+ * @returns {Promise<{ stage: string, text: string }[]>} one breakdown line per item ended
+ */
+async function endOnSlotLoss(targetActor, pools) {
+  if (!(pools.slotsLost >= 1)) return [];
+  const ended = await settleAfterSlotLoss(targetActor, pools.slotsLost);
+  return ended.map(item => ({ stage: 'defense', text: `${publicDebuffName(item)} ends (lost a slot)`.slice(0, 160) }));
+}
+
+/** The GM's Health card for a form row this hit reaches (see `onHealthThreshold`). */
+async function postHealthCue(targetActor, { before, after, appId }) {
+  await onHealthThreshold(targetActor, { before, after, max: Number(targetActor.system?.attributes?.hp?.max), appId });
 }
 
 export const COGDamage = {
@@ -222,10 +242,13 @@ export const COGDamage = {
    *   itself deals, so offers never chain)
    * @param {string|null} [params.applicationId=null] application id for damage undo (generated when absent)
    * @param {string|null} [params.messageId=null] chat message the application came from (informational)
+   * @param {((hit: { typeBreakdown: object, typedDamage: object }) => Promise<string[]>)|null} [params.resolveLethal=null] the hit's kill-rider refs, asked only when this hit puts a
+   *   crawler or mercenary at 0 (Dying); they travel in the downing record and land at the death. `lethalNow` in the result
+   *   says the target died at once, and the caller lands its kill riders then.
    * @returns {Promise<object>} `slotsLost` is the regular bars removed plus the temporary slots emptied by this application;
    *   `reflections` the target's `reflect` rows that number reaches (D4, Q164)
    */
-  async applyDamageToTarget({ targetActor, rawDamage, attackerActor = null, attackName = 'Attack', attackType = 'Melee', ignoreDR = false, multiplier = 1, combat = null, damageType = '', typedDamage = null, parts = null, rollContext = null, isCrit = false, targetRows = null, clickTargets = null, evade = null, amazing = null, spellBase = null, extraDr = 0, extraDrLabel = '', slotLoss = 0, intercepting = false, noTriggers = false, applicationId = null, messageId = null }) {
+  async applyDamageToTarget({ targetActor, rawDamage, attackerActor = null, attackName = 'Attack', attackType = 'Melee', ignoreDR = false, multiplier = 1, combat = null, damageType = '', typedDamage = null, parts = null, rollContext = null, isCrit = false, targetRows = null, clickTargets = null, evade = null, amazing = null, spellBase = null, extraDr = 0, extraDrLabel = '', slotLoss = 0, intercepting = false, noTriggers = false, applicationId = null, messageId = null, resolveLethal = null }) {
     if (!targetActor) return { error: 'No target actor' };
 
     // A `hit` window the previous hit spent closes before this hit reads the target's rows
@@ -233,8 +256,10 @@ export const COGDamage = {
     const appId = isApplicationId(applicationId) ? applicationId : newApplicationId();
     const before = snapshotHpPools(targetActor);
     const factors = hitFactors({ multiplier, evade, amazing, isCrit, slotLoss });
+    // A row naming an Evade degree is judged against this target's own Evade.
+    const evadeDegree = evadeFailDegree(evade);
     const contextsOf = () => targetDamageContexts({
-      targetActor, attackerActor, rollContext, isCrit, amazingOn: factors.amazingOn, targetRows, clickTargets, parts, intercepting
+      targetActor, attackerActor, rollContext, isCrit, amazingOn: factors.amazingOn, targetRows, clickTargets, parts, intercepting, evadeDegree
     });
     let contexts = contextsOf();
     // An `auto` window of the target opens at this hit, before its rows are read (a window opened has changed the context)
@@ -243,6 +268,7 @@ export const COGDamage = {
     const { damageBuckets } = damageBucketsFor({ parts: stageA.parts, slotMode: factors.slotMode, typedDamage, damageType, rawDamage });
     const types = typeEntriesFor(targetActor, { damageBuckets, factors, defenseContext });
     const capLine = factors.slotMode ? null : applySpellBaseCap(targetActor, types.entries, defenseContext, spellBase);
+    const takenLine = factors.slotMode ? null : addDamageTaken(types.entries, types.damageTaken);
     const { dr, antiPiercingDr, interruptDr } = totalDrFor(targetActor, { ignoreDR, slotMode: factors.slotMode, extraDr, conditionalDr: types.conditionalDr });
     const { typeBreakdown, totalAdjustedRaw, rawTotal } = spendDr(types.entries, dr);
 
@@ -263,6 +289,7 @@ export const COGDamage = {
       floorImmune: types.floorImmune, amazingImmune: types.amazingImmune, damageBuckets, healthBar: types.healthBar
     });
     if (capLine) per.lines.push(capLine);
+    if (takenLine) per.lines.push(takenLine);
     // A slot-loss application, a retaliation's own damage (`noTriggers`) and a hit with no other attacker earn no offers (no chain),
     // and a hit that cost no slot earns no reflection (D4, Q164). A retaliation needs only the touch, whatever it cost.
     // The undo record keeps the matching rows and the slots lost: the GM re-derives what an offer may do from it (3.56a).
@@ -276,28 +303,35 @@ export const COGDamage = {
     const record = (extra) => undoRecordOf({ appId, messageId, attackerActor, attackName, actualDamage: pools.actualDamage, per, before, after, reflect, retaliate, ...extra });
     // The death can come inside the update (Con Mod 0), so the record the credit reads is stored first
     if (deferred) await recordUndo(targetActor, record({ killTrophy: null }));
-    // A Dying actor who takes a slot's worth of damage loses a round of the countdown instead (R5, R11)
+    // A Dying actor who takes damage loses a round of the countdown instead (R5; Question 3037)
     const wasDying = isDying(targetActor);
-    const downing = deferred ? { attackerUuid: attackerActor?.uuid ?? null, applicationId: appId, attackTags: [...attackTags], combatId: combat?.id ?? '' } : null;
+    const lethalDebuffs = deferred && resolveLethal ? await resolveLethal({ typeBreakdown, typedDamage: damageBuckets }) : [];
+    const downing = deferred
+      ? { attackerUuid: attackerActor?.uuid ?? null, applicationId: appId, attackTags: [...attackTags], combatId: combat?.id ?? '', ...(lethalDebuffs.length ? { lethalDebuffs, attackName } : {}) }
+      : null;
     await targetActor.update(actorUpdates, { cogDamageHandled: true, ...(downing ? { cogDowning: downing } : {}) });
     const shieldLine = await endShieldSource(targetActor, before, pools);
     if (shieldLine) per.lines.push(shieldLine);
-    const dying = wasDying && pools.barsRemoved >= 1 ? await tickDying(targetActor, { cause: 'hit', applicationId: appId }) : null;
+    per.lines.push(...await endOnSlotLoss(targetActor, pools));
+    const ticks = dyingHitTicks({ slotMode: factors.slotMode, damage: totalAdjustedRaw, pools });
+    const dying = wasDying && ticks ? await tickDying(targetActor, { cause: 'hit', applicationId: appId }) : null;
     // A hit that cost HP or slots counts against the target's open `hit` windows.
     if (pools.actualDamage > 0 || pools.slotsLost > 0) await spendActivationUses(targetActor, [], { event: 'hit', tags: attackTags });
 
     const killTrophy = await creditKill(targetActor, attackerActor, { isLethal: lethalNow, appId, attackTags, combat });
-    const loggedMetrics = await recordDamageMetrics({ combat, attackerActor, targetActor, adjustedRaw, dr, actualDamage: pools.actualDamage, attackName, attackType, appId });
+    const loggedMetrics = await recordDamageMetrics({ combat, attackerActor, targetActor, adjustedRaw, dr, actualDamage: pools.actualDamage, attackName, attackType, appId, lethal: lethalNow });
     if (!deferred) {
       await recordUndo(targetActor, record({ killTrophy, lethal: lethalNow, dyingTicked: Boolean(dying), killContext: killContextFor(lethalNow, targetActor, attackerActor, attackTags) }));
     }
     await awardKillPopularity(targetActor, attackerActor, { isLethal: lethalNow, appId, attackTags, combat });
     await fireKillTriggers(targetActor, attackerActor, { isLethal: lethalNow, appId, attackTags, combat });
     await onLethalDamage(targetActor, { isLethal: pools.isLethal, appId });
+    // A form row set to a share of Health tells the GM when this hit reaches it
+    await postHealthCue(targetActor, { before: before.hp, after: after.hp, appId });
     await noticePatronDeath(targetActor, attackerActor, { isLethal: lethalNow });
     return damageResult({
       appId, targetActor, adjustedRaw, dr, pools, hpPerBar, reflections, retaliations, damageType, damageBuckets, typeBreakdown,
-      isImmune, isResistant: types.anyResistant, loggedMetrics, stageA, per, dying
+      isImmune, isResistant: types.anyResistant, loggedMetrics, stageA, per, dying, lethalNow
     });
   }
 };

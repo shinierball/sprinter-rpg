@@ -10,7 +10,10 @@ import { combatantOfActor } from '../combat/combatants.mjs';
 import { recordInterceptionOnDeclaration } from '../combat-declarations.mjs';
 import { withFlags } from '../../utils/flags.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
+import { gateUseInterrupt } from './cooldown-gate.mjs';
 import { actionBlockApplies, actionBlockLines } from './action-block.mjs';
+import { skillUseStandIns } from '../../utils/skill/skill-use.mjs';
+import { workingGear } from '../../utils/effects/gear-suppression.mjs';
 
 const INTERRUPT_ITEM_TYPES = ['spell', 'skill', 'gear', 'attack'];
 
@@ -130,8 +133,11 @@ export function getAvailableInterrupts(actor, options = {}) {
 
   // 1. Owned Items (Skills, Spells, Gear)
   const allItems = Array.from(actor.items ?? []);
+  // The uses a `skill_use` grant row gives (the Night Elf's shadow Taunt): taken when their bearer is attacked
+  const gear = workingGear(actor, allItems.filter((i) => i?.type === 'gear'), 'grantedAbilities');
+  const grantedUses = skillUseStandIns(actor, gear.filter((g) => g.system?.equipped));
 
-  for (const item of allItems) {
+  for (const item of [...allItems, ...grantedUses]) {
     if (!item || !item.system) continue;
     const sys = item.system;
     const type = item.type;
@@ -166,6 +172,8 @@ export function getAvailableInterrupts(actor, options = {}) {
 
     const icon = item.img || (type === 'spell' ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-bolt');
 
+    // A use is the bearer's own: offered when the bearer is attacked (`any`), whatever trigger the Skill itself names
+    const asUse = item.isSkillUse === true ? { triggers: ['any'], trigger: 'any', triggerLabel: 'Anytime' } : {};
     owned.push({
       id: `item:${item.id || item._id}`,
       itemId: item.id || item._id,
@@ -179,6 +187,7 @@ export function getAvailableInterrupts(actor, options = {}) {
       costDesc,
       manaCost,
       ...interruptInfo,
+      ...asUse,
       description: freeNote || sys.notes || htmlSnippet(sys.description),
       canUse,
       reasonCannotUse
@@ -260,6 +269,9 @@ export async function triggerInterrupt(actor, interruptOrId, options = {}) {
   }
 
   const isFree = Boolean(interrupt.isFree || interrupt.actionCost === 0);
+  // The cooldown of a use a grant row gives: a spent one asks a Rule Break (declined: nothing is spent)
+  const useGate = await gateUseInterrupt(actor, interrupt, options);
+  if (!useGate.proceed) return { success: false, declined: true, reason: 'cooldown' };
   // A Skill used as an interrupt is a use of it, in combat or not (combat.triggerInterrupt marks it there).
   if (interrupt.item?.type === 'skill') await actor.markSkillUsed?.(interrupt.item, { reason: 'interrupt' });
   // A healing potion is taken now, so its healing lands before the attack's damage is applied (9.8).
@@ -271,9 +283,6 @@ export async function triggerInterrupt(actor, interruptOrId, options = {}) {
     interrupterUuid: actor.uuid,
     interrupterTokenId: findActorToken(actor)?.id ?? ''
   });
-  // A Taunt or Catcher on a declared mob attack moves the attack to the interrupter (3.18).
-  await recordInterceptionOnDeclaration(interception, options.attackContext);
-
   // Post Interrupt Chat Message
   let message = null;
   if (globalThis.ChatMessage?.create) {
@@ -291,6 +300,10 @@ export async function triggerInterrupt(actor, interruptOrId, options = {}) {
       ...(interception ? { interception } : {})
     }));
   }
+
+  // A Taunt or Catcher on a declared mob attack moves the attack to the interrupter (3.18), once its card exists: a relayed
+  // move is checked against that card.
+  await recordInterceptionOnDeclaration(interception, options.attackContext);
 
   return {
     success: true,

@@ -55,10 +55,10 @@ function systemFields(item) {
   return item?.system?.constructor?.schema?.fields ?? {};
 }
 
-/** The system keys of every ArrayField whose element is a SchemaField (the merge targets), in schema order. */
+/** The system keys of every ArrayField whose element is a SchemaField (the merge targets), in schema order. A keyed map (`TypedObjectField`) is not one: its rows are addressed by key. */
 export function rowArrayKeys(item) {
   return Object.entries(systemFields(item))
-    .filter(([, field]) => field?.element?.fields && typeof field.element.fields === 'object')
+    .filter(([, field]) => field instanceof foundry.data.fields.ArrayField && field.element?.fields && typeof field.element.fields === 'object')
     .map(([key]) => key);
 }
 
@@ -69,7 +69,7 @@ export function rowArrayKeys(item) {
 export function objectRowArrayKeys(item) {
   const ObjectField = foundry.data.fields.ObjectField;
   return Object.entries(systemFields(item))
-    .filter(([, field]) => field?.element && (field.element.fields || field.element instanceof ObjectField))
+    .filter(([, field]) => field instanceof foundry.data.fields.ArrayField && field.element && (field.element.fields || field.element instanceof ObjectField))
     .map(([key]) => key);
 }
 

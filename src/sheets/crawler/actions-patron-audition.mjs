@@ -7,7 +7,7 @@ import { rowItem } from './dom.mjs';
 import { itemIdentifier } from '../../utils/identifier.mjs';
 import { PATRON_ATTITUDES, patronageOf } from '../../utils/patron/patronage-state.mjs';
 import { patronCriteriaHtml } from '../../documents/actor/patronage.mjs';
-import { auditionStartsOpposed, rollAuditionCheck, startAudition, undoAuditionCheck } from '../../documents/actor/patron-audition.mjs';
+import { auditionDialogDefault, rollAuditionCheck, startAudition, undoAuditionCheck } from '../../documents/actor/patron-audition.mjs';
 import { say } from '../../documents/actor/vehicle-drive-common.mjs';
 import { isPatronItem } from '../../utils/document-types.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
@@ -21,12 +21,12 @@ const patronItem = (sheet, target) => {
 
 /** The start dialog: attitude (Willing selected), the Difficulty and the criteria. Resolves `{ attitude, dc }` or null. */
 function startDialog(actor, item) {
-  const forced = auditionStartsOpposed(actor);
-  const options = PATRON_ATTITUDES.map((a) => `<option value="${escapeAttr(a)}"${a === (forced ? 'opposed' : 'willing') ? ' selected' : ''}>${escapeAttr(attitudeName(a))}</option>`).join('');
+  const { attitude: preselected, forced } = auditionDialogDefault(actor);
+  const options = PATRON_ATTITUDES.map((a) => `<option value="${escapeAttr(a)}"${a === preselected ? ' selected' : ''}>${escapeAttr(attitudeName(a))}</option>`).join('');
   const content = `
     <p>${escapeAttr(t('Start.Intro', 'Start {actor}\'s audition for {patron}. Three checks, each with a different Skill.', { actor: actor.name, patron: item.name }))}</p>
     ${forced ? `<p class="cog-text-muted">${escapeAttr(t('Start.Forced', 'They killed their last patron, so this audition starts Opposed.'))}</p>` : ''}
-    <label>${escapeAttr(t('Start.Attitude', 'Starting attitude'))} <select name="attitude"${forced ? ' disabled' : ''}>${options}</select></label>
+    <label>${escapeAttr(t('Start.Attitude', 'Starting attitude'))} <select name="attitude">${options}</select></label>
     <label>${escapeAttr(t('Difficulty', 'Difficulty'))} <input type="number" name="dc" min="0" step="1" value="" /></label>
     ${patronCriteriaHtml(actor, item)}`;
   return foundry.applications.api.DialogV2.wait({

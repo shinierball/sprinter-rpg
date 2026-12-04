@@ -56,6 +56,7 @@ export const RULE_FLAGS = Object.freeze({
   forfeitsAction: 'forfeits-action',
   noHealing: 'no-healing',
   noMove: 'no-move',
+  noStep: 'no-step',
   noCast: 'no-cast',
   onlyAttackMove: 'only-attack-move',
   universal: 'universal',
@@ -65,7 +66,11 @@ export const RULE_FLAGS = Object.freeze({
   scatter: 'scatter',
   scatterAimed: 'scatter-aimed',
   reload: 'reload',
-  extraAttack: 'extra-attack'
+  endlessAmmunition: 'endless-ammunition',
+  endlessBasicAmmunition: 'endless-basic-ammunition',
+  extraAttack: 'extra-attack',
+  areaEach: 'area-each',
+  trample: 'trample'
 });
 
 /** @type {Record<string, { id: string, label: string, hint: string }>} `CONFIG.COG.ruleFlags` is this same object. */
@@ -116,14 +121,19 @@ function seedFlags() {
   registerRuleFlag({ id: RULE_FLAGS.forfeitsAction, label: 'Forfeits the next Action', hint: 'A bearer with an Action left loses it (a slot is recorded) and the debuff ends; acting before it is forfeited is a Rule Break confirm.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.noHealing, label: 'Cannot be healed', hint: 'Healing the bearer is a Rule Break confirm; an automatic heal is skipped.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.noMove, label: 'Cannot take Move Actions', hint: 'A Move Action while carrying this is a Rule Break confirm (Evade and other Actions are unaffected).' }, { priority: 0 });
+  registerRuleFlag({ id: RULE_FLAGS.noStep, label: 'Cannot take the Step', hint: 'The token ruler counts no free Step for the bearer (a debuff that lasts until the next Action denies one Action\'s Step only).' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.noCast, label: 'Cannot cast Spells', hint: 'Casting a Spell while carrying this is a Rule Break confirm.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.onlyAttackMove, label: 'Only Attack and Move Actions', hint: 'Any Action other than an Attack or a Move while carrying this is a Rule Break confirm.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.mindControl, label: 'Mind control', hint: 'A spell carrying this takes control of its target; a buff whose immunity row names the tag (Clear Head) refuses it.' }, { priority: 0 });
-  registerRuleFlag({ id: RULE_FLAGS.immovable, label: 'Cannot be forcibly moved', hint: 'A push, pull or slide line on a damage card says the bearer cannot be moved that way; nothing is moved for it.' }, { priority: 0 });
+  registerRuleFlag({ id: RULE_FLAGS.immovable, label: 'Cannot be forcibly moved', hint: 'A push, pull or slide line on a damage card says the bearer cannot be moved that way, and its Move button asks a Rule Break.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.scatter, label: 'Scatters on a Fail', hint: 'A failed Check or Attack with it lands off target: the card gives a 1d8 direction and the feet missed by (core pp. 200-201).' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.scatterAimed, label: 'Chooses the scatter direction', hint: 'On a reached Rank Upgrade: the direction of a miss is chosen instead of rolled.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.reload, label: 'Needs a reload', hint: 'After a Major Fail or worse the weapon needs one Action to reload; attacking first asks a Rule Break (core pp. 181-182).' }, { priority: 0 });
+  registerRuleFlag({ id: RULE_FLAGS.endlessAmmunition, label: 'Takes no ammunition', hint: 'An Attack with the weapon asks for, spends and prints no ammunition, whatever its Skill takes (Toolkit p. 46).' }, { priority: 0 });
+  registerRuleFlag({ id: RULE_FLAGS.endlessBasicAmmunition, label: 'Never runs out of basic ammunition', hint: 'An Attack with basic ammunition spends no stack; a special stack (one with rows) can still be picked and is spent (core p. 635).' }, { priority: 0 });
+  registerRuleFlag({ id: RULE_FLAGS.areaEach, label: 'Judged against each creature', hint: "An Area Attack whose one roll is compared with every creature's own Evade, whatever the world's Area Attack targeting setting." }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.extraAttack, label: 'Free extra Attack', hint: 'On a reached Rank Upgrade: the Attack card offers one free extra Attack with Disadvantage.' }, { priority: 0 });
+  registerRuleFlag({ id: RULE_FLAGS.trample, label: 'Trample', hint: 'A pet attack carrying this rolls one d6 for each point of its bearer\'s size value, Bludgeoning, with no stat (core p. 233); a size change changes the dice.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.mountedOnly, label: 'Mounted use only', hint: 'A weapon made for use while mounted or driving; a vehicle\'s driver uses it without Disadvantage.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.selfDirected, label: 'Acts without commands', hint: 'A minion with this needs no command from its controller.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.commandCheck, label: 'Commanded with a check', hint: 'A minion with this takes an Action and an Unopposed handling check for each new command.' }, { priority: 0 });
@@ -317,12 +327,15 @@ const tagsOf = (item) => {
   return item.allTags instanceof Set ? item.allTags : getItemAllTags(item);
 };
 
+const grantedOf = (actor) => (Array.isArray(actor?.system?.grantedSkillSources) ? actor.system.grantedSkillSources : []);
+
 const itemsOf = (actor) => (Array.from(actor?.items ?? []));
 
 /**
  * The item sources of an actor, with no tag sources: equipped gear, active buffs, active debuffs (owned, and carried by
  * reference), skills, race, class, the active external buff slots, and the context item when it is not already there. Every owned spell is a source (E5.1):
  * a spell's rows are gated by `minRank`/`maxRank` on its Rank and by their own conditions, like a skill's.
+ * With the live flag on, the Skills the actor has only through a grant join too (`system.grantedSkillSources`, derived in the actor's prepare).
  */
 export function collectItemSources(actor, ctxItem = null) {
   const sources = [];
@@ -347,6 +360,7 @@ export function collectItemSources(actor, ctxItem = null) {
   for (const debuff of referencedDebuffSources(actor)) addSource(debuff);
   const activeBuffs = actor?.getActiveBuffs ? actor.getActiveBuffs() : [];
   for (const buff of activeBuffs) addSource(buff);
+  for (const src of grantedOf(actor)) addSource(src);
   // The context item when not already a source: an unequipped attack item with its own rows, or a spell that is not
   // an owned item (cast from a compendium entry).
   if (ctxItem && ctxItem.type !== 'skill') addSource(ctxItem);

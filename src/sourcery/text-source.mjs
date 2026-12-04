@@ -1,6 +1,6 @@
 /**
  * src/sourcery/text-source.mjs
- * The `TextSource` contract and an in-memory implementation.
+ * The `TextSource` contract and its item sanitiser (the in-memory source the tests use is `tests/helpers/memory-text-source.mjs`).
  *
  * A TextSource is anything with `pages(): AsyncIterable<{ page, items, height? }>`:
  *   - `page`   1-based page number, in ascending order.
@@ -40,17 +40,4 @@ export function sanitizePage(raw, fallbackPage) {
   const page = Number.isInteger(raw?.page) && raw.page > 0 ? raw.page : fallbackPage;
   const height = num(raw?.height) > 0 ? num(raw.height) : DEFAULT_PAGE_HEIGHT;
   return { page, items, height };
-}
-
-/** In-memory TextSource over `[{ page?, items, height? }]` (or a bare array of item arrays). */
-export class MemoryTextSource {
-  constructor(pages) {
-    this.list = (Array.isArray(pages) ? pages : []).map((p, i) => (Array.isArray(p) ? { page: i + 1, items: p } : { page: i + 1, ...p }));
-  }
-
-  get numPages() { return this.list.length; }
-
-  async* pages() {
-    for (const p of this.list) yield p;
-  }
 }

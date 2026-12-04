@@ -1,0 +1,83 @@
+{{!-- The merchant window. Context built in apps/merchant-app.mjs. Controls use data-action / data-change-action and carry no name attribute. --}}
+<div class="cog-merchant">
+  {{#if closed}}
+    <p class="cog-merchant-hint">{{closed}}</p>
+  {{else}}
+    <header class="cog-merchant-head">
+      {{#if traders.length}}
+        <select class="cog-merchant-trader" data-change-action="pickTrader" aria-label="{{localize 'COG.Merchant.Window.Trader'}}">
+          {{#each traders}}<option value="{{this.uuid}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}
+        </select>
+      {{/if}}
+      <span class="cog-merchant-chip" data-tooltip-text="{{goldTip}}"><i class="fa-solid fa-coins"></i> {{gold}}</span>
+      {{#if purseLabel}}<span class="cog-merchant-chip" data-tooltip-text="{{purseTip}}"><i class="fa-solid fa-sack-dollar"></i> {{purseLabel}}</span>{{/if}}
+      {{#if perksChip}}<span class="cog-merchant-chip" data-tooltip-text="{{perksTip}}"><i class="fa-solid fa-tags"></i> {{perksLabel}}</span>{{/if}}
+      {{#if markupChip}}<span class="cog-merchant-chip" data-tooltip-text="{{markupTip}}"><i class="fa-solid fa-arrow-trend-up"></i> {{markupLabel}}</span>{{/if}}
+      {{#if haggleChip}}<span class="cog-merchant-chip" data-tooltip-text="{{haggleChipTip}}"><i class="fa-solid fa-handshake"></i> {{haggleLabel}}</span>{{/if}}
+      {{#if canHaggle}}<button type="button" class="cog-btn cog-btn-secondary cog-merchant-haggle" data-action="haggle" data-tooltip-text="{{haggleTip}}">{{localize 'COG.Merchant.Window.Haggle'}}</button>{{/if}}
+      {{#if canEndVisit}}<button type="button" class="cog-btn cog-btn-secondary cog-merchant-end-visit" data-action="endVisit" data-tooltip-text="{{localize 'COG.Merchant.Window.EndVisitTip'}}">{{localize 'COG.Merchant.Window.EndVisit'}}</button>{{/if}}
+      {{#if isGM}}
+        <label class="cog-merchant-chip" data-tooltip-text="{{discountTip}}">
+          {{localize 'COG.Merchant.Window.Discount'}}
+          <input type="number" min="0" step="1" value="{{discount}}" data-change-action="setDiscount" />%
+        </label>
+        <label class="cog-merchant-chip" data-tooltip-text="{{saleBonusTip}}">
+          {{localize 'COG.Merchant.Window.SaleBonus'}}
+          <input type="number" min="0" step="1" value="{{saleBonus}}" data-change-action="setSaleBonus" />%
+        </label>
+      {{/if}}
+    </header>
+
+    {{#if visitors.length}}
+      <div class="cog-merchant-visitors">
+        <span class="cog-merchant-hint">{{alsoHere}}</span>
+        {{#each visitors}}<button type="button" class="cog-btn cog-btn-secondary" data-action="openVisitor" data-merchant-uuid="{{this.uuid}}" data-tooltip-text="{{../visitorTip}}">{{this.name}}</button>{{/each}}
+      </div>
+    {{/if}}
+
+    <nav class="cog-merchant-tabs">
+      <button type="button" class="cog-btn {{#if buyTab}}cog-btn-primary{{else}}cog-btn-secondary{{/if}}" data-action="setTab" data-tab="buy">{{localize 'COG.Merchant.Window.Buy'}}</button>
+      <button type="button" class="cog-btn {{#if sellTab}}cog-btn-primary{{else}}cog-btn-secondary{{/if}}" data-action="setTab" data-tab="sell">{{localize 'COG.Merchant.Window.Sell'}}</button>
+    </nav>
+
+    <div class="cog-merchant-list">
+      {{#each rows}}
+        <div class="cog-merchant-row {{#if this.disabled}}cog-merchant-row-off{{/if}}" {{#if this.rowTip}}data-tooltip-text="{{this.rowTip}}"{{/if}}>
+          {{#if this.img}}<img class="cog-merchant-icon cog-bg-icon-box" src="{{this.img}}" alt="" />{{else}}<span class="cog-merchant-icon"></span>{{/if}}
+          <span class="cog-merchant-name">{{this.name}}</span>
+          {{#if this.partial}}<span class="cog-state-badge" data-merchant-partial="true" data-tooltip-text="{{this.partialTip}}">{{localize 'COG.ItemValue.Partial'}}</span>{{/if}}
+          <span class="cog-merchant-qty">&times;{{this.qty}}</span>
+          <span class="cog-merchant-price" data-tooltip-text="{{this.priceTip}}">{{this.price}}g</span>
+          {{#if this.disabled}}
+            <span class="cog-merchant-add"></span>
+          {{else}}
+            <button type="button" class="cog-merchant-add" data-action="addLine" data-side="{{this.side}}" data-item-id="{{this.id}}" aria-label="{{localize 'COG.Merchant.Window.Add'}}">+</button>
+          {{/if}}
+        </div>
+      {{else}}
+        <p class="cog-merchant-hint">{{emptyText}}</p>
+      {{/each}}
+    </div>
+
+    <section class="cog-merchant-deal">
+      <h4 class="cog-merchant-deal-title">{{localize 'COG.Merchant.Window.Deal'}}</h4>
+      {{#each lines}}
+        <div class="cog-merchant-line">
+          <span class="cog-merchant-name" {{#if this.tip}}data-tooltip-text="{{this.tip}}"{{/if}}>{{this.name}}</span>
+          <input class="cog-merchant-small" type="number" min="1" step="1" value="{{this.qty}}" data-change-action="setQty" data-key="{{this.key}}" aria-label="{{localize 'COG.Merchant.Window.Quantity'}}" />
+          <span class="cog-merchant-total {{#if this.problem}}cog-merchant-problem{{/if}}" {{#if this.tip}}data-tooltip-text="{{this.tip}}"{{/if}}>
+            {{#if this.haggled}}<s>{{this.baseLabel}}</s> {{/if}}{{this.totalLabel}}
+          </span>
+          {{#if ../isGM}}
+            <input class="cog-merchant-small cog-merchant-deal-price" type="number" min="0" step="1" value="{{this.deal}}" placeholder="{{this.totalRaw}}" data-change-action="setDealPrice" data-key="{{this.key}}" data-tooltip-text="{{localize 'COG.Merchant.Window.DealPriceTip'}}" aria-label="{{localize 'COG.Merchant.Window.DealPrice'}}" />
+          {{/if}}
+          <button type="button" class="cog-merchant-remove" data-action="removeLine" data-key="{{this.key}}" aria-label="{{localize 'COG.Merchant.Window.Remove'}}">&times;</button>
+        </div>
+      {{/each}}
+      <footer class="cog-merchant-foot">
+        <span class="cog-merchant-chip cog-merchant-net" data-tooltip-text="{{netTip}}">{{netLabel}}</span>
+        <button type="button" class="cog-btn cog-btn-primary" data-action="confirm" {{#unless canConfirm}}disabled{{/unless}}>{{localize 'COG.Merchant.Window.Confirm'}}</button>
+      </footer>
+    </section>
+  {{/if}}
+</div>

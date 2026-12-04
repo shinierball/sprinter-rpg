@@ -65,4 +65,7 @@
       {{/if}}
     {{/each}}
   </div>
+  {{#if g.cooldownEditor}}
+    {{> "systems/sprinter-rpg/templates/items/parts/timing.hbs" timing=g.cooldownEditor}}
+  {{/if}}
 </div>

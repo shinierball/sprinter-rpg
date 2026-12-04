@@ -41,12 +41,13 @@ import { COG_ROLL_OUTCOMES, COG_OUTCOME_CONFIG } from '../documents/session/roll
 import { COGRapidBatchImportApp } from '../apps/rapid-batch-import.mjs';
 import { COGRapidTextParser } from '../apps/rapid-text-parser.mjs';
 import { openApplications } from '../compat.mjs';
+import { onCatalogChange } from './granted-skill-refresh.mjs';
 import { refreshOpenActorSheets } from '../utils/ui/related-sheets.mjs';
 import { COGCrawlerCreatorApp } from '../apps/crawler-creator.mjs';
 import { COGClassCreatorApp } from '../apps/class-creator.mjs';
 import { COGRaceCreatorApp } from '../apps/race-creator.mjs';
 import { COGMobCreatorV2App } from '../apps/mob-creator-v2/app.mjs';
-import { COGWeaponBuilderApp } from '../apps/weapon-builder/weapon-builder-app.mjs';
+import { COGItemBuilderApp } from '../apps/item-builder/item-builder-app.mjs';
 import { COGBasePointBuilderApp } from '../apps/base-point-builder.mjs';
 import { COGAchievementManagerApp } from '../apps/achievement-manager.mjs';
 import { COGFloorClockHUD } from '../apps/floor-clock-hud.mjs';
@@ -107,10 +108,20 @@ import { SEX_OPTIONS } from '../utils/tag/sex.mjs';
 import { VEHICLE_ROLES } from '../data/rules/vehicle-crew-rules.mjs';
 import { CONTEST_KINDS, CHASE_GROUND, CHALLENGE_DEGREES } from '../data/rules/contest-rules.mjs';
 import { PET_ATTITUDES, PET_CHECK_KINDS, PET_GUIDANCE, PET_ROLES } from '../data/rules/pet-rules.mjs';
+import {
+  TRAP_KINDS, TRAP_CONCEALMENT, LOCK_TIERS, LOCK_STATES, OBSTACLE_CHECKS, OBSTACLE_CHECK_KINDS,
+  registerTrapKind, registerConcealment, registerLockTier, registerObstacleCheck, registerObstacleCheckKind
+} from '../data/rules/obstacle-rules.mjs';
+import { SEARCH_ROWS, registerSearchRow } from '../utils/obstacle/search-rows.mjs';
+import { searchFromApi } from '../documents/obstacle/obstacle-detect.mjs';
+import { pickLockFromApi, bashFromApi } from '../documents/obstacle/door-locks.mjs';
 import { VEHICLE_KINDS, VEHICLE_CHECK_RESULTS, VEHICLE_CHECK_KINDS, VEHICLE_UPGRADE_KINDS, ROLL_PENALTIES } from '../data/rules/vehicle-rules.mjs';
 import { CHECK_TYPES } from '../data/rules/check-types.mjs';
 import { AREA_REGION_BUILDERS } from '../utils/area/region-shapes.mjs';
+import { AREA_FOOTPRINTS } from '../utils/area/area-geometry.mjs';
 import { ROW_KINDS, damagePartOf } from '../utils/row-kinds.mjs';
+import { VALUE_FACETS } from '../utils/value/value-facets.mjs';
+import { itemGoldValue } from '../documents/item/item-value.mjs';
 import { MOVE_MODES } from '../utils/row-kinds/vehicle.mjs';
 import { RULE_SKILL_DEFS, ruleSkillRank } from '../utils/skill/rule-skills.mjs';
 import { ADVANCEMENT_ROUTE_DEFS } from '../utils/skill/advancement-routes.mjs';
@@ -119,6 +130,7 @@ import { SITUATION_DETECTORS, registerSituationDetector } from '../utils/attack/
 import { RULE_FLAGS, RULE_FLAG_DEFS, hasRuleFlag, registerRuleFlag, getTagBehaviour, listBehaviourTags, tagBehaviourErrors } from '../utils/tag/tag-behaviour.mjs';
 import { registerSexOption } from '../utils/tag/sex.mjs';
 import { registerStepHandler } from '../data/floor-simulator/steps/index.mjs';
+import { registerWorkbenchPart, registerWorkbenchShape } from '../data/workbench/registry.mjs';
 import { onRenderChatMessage } from '../chat/render-chat-message.mjs';
 import { registerChatMessageHook } from '../chat/register-chat-hook.mjs';
 import { describeVocabulary } from '../utils/item-from-words/vocabulary.mjs';
@@ -131,11 +143,16 @@ import { COGDraftReviewApp } from '../apps/draft-review-app.mjs';
 import { createAndEditItem } from '../apps/item-create.mjs';
 import { COGItemSetupApp } from '../apps/item-setup-app.mjs';
 import { unpauseGame } from './pause.mjs';
+import { springTrapByUuid } from '../documents/obstacle/trap-spring.mjs';
+import { setMark, clearMark, clearMarks, marksInForce } from '../utils/attack/situation-marks.mjs';
+import { COGAttackSituationsApp } from '../apps/attack-situations-app.mjs';
 import { useBuffActivation, endBuffActivation } from '../documents/actor/buff-activation.mjs';
 import { addKnownDeity, startWorship, leaveWorship, setWorshipTier, writeBond, syncTierGifts } from '../documents/actor/worship.mjs';
 import { addPatronProspect, becomePatron, endPatronage, writePatronage, patronCriteriaFor } from '../documents/actor/patronage.mjs';
 import { findFloorTableData, loadFloorTableSnapshots } from '../data/floor-simulator/tables.mjs';
 import { RACE_CLASS_UNLOCK_FLOOR } from '../utils/character/race-class-floor.mjs';
+import { isContainer, contentsOf } from '../utils/gear/containers.mjs';
+import { moveIntoContainer, takeOutOfContainer } from '../documents/item/container-moves.mjs';
 import { DEFAULT_LIGHT } from '../documents/actor/light-source.mjs';
 import { DEFAULT_GEAR_CONTRIBUTIONS } from '../utils/effects/gear-suppression.mjs';
 
@@ -143,6 +160,10 @@ export function buildGameNamespace() {
   return {
     unpauseGame,
     activation: { use: useBuffActivation, end: endBuffActivation },
+    situations: { set: setMark, clear: clearMark, clearAll: clearMarks, inForce: marksInForce, open: (options) => COGAttackSituationsApp.open(options) },
+    // Traps, locks, hidden doors and caches: the registries a module adds content to
+    obstacles: { registerTrapKind, registerConcealment, registerLockTier, registerObstacleCheck, registerObstacleCheckKind, registerSearchRow, springTrap: springTrapByUuid, search: searchFromApi, pickLock: pickLockFromApi, bash: bashFromApi },
+    containers: { isContainer, contentsOf, moveInto: moveIntoContainer, takeOut: takeOutOfContainer },
     patron: { addPatronProspect, becomePatron, endPatronage, writePatronage, patronCriteriaFor },
     worship: { addKnownDeity, startWorship, leaveWorship, setWorshipTier, writeBond, syncTierGifts },
     COGActor,
@@ -191,6 +212,7 @@ export function buildGameNamespace() {
     onRenderChatMessage,
     registerChatMessageHook,
     createAndEditItem,
+    itemGoldValue,
     damagePartOf,
     // The PDF exporter loads pdf-lib, so it is imported when first used, as the crawler sheet does
     exportCrawlerToPdf: async (actor, options = {}) => (await import('../apps/pdf-exporter.mjs')).exportCrawlerToPdf(actor, options),
@@ -206,7 +228,8 @@ export function buildGameNamespace() {
       openReview: (options = {}) => new COGDraftReviewApp({ createItem: createAndEditItem, ...options }).render({ force: true })
     },
     openMobCreator: (options = {}) => COGMobCreatorV2App.open(options),
-    openWeaponBuilder: (options = {}) => COGWeaponBuilderApp.open(options),
+    openWeaponBuilder: (options = {}) => COGItemBuilderApp.open({ ...options, kind: 'weapon' }),
+    openItemBuilder: (options = {}) => COGItemBuilderApp.open(options),
     TagIndex,
     tags: tagIndex,
     hasRuleFlag,
@@ -214,6 +237,8 @@ export function buildGameNamespace() {
     registerSituationDetector,
     registerSexOption,
     registerStepHandler,
+    registerWorkbenchPart,
+    registerWorkbenchShape,
     registerRuleSkill: (def, opts) => contentRegistry.registerRuleSkill(def, opts),
     ruleSkillRank,
     RULE_FLAGS,
@@ -235,7 +260,7 @@ export function buildGameNamespace() {
         COGClassCreatorApp,
       COGRaceCreatorApp,
       COGMobCreatorV2App,
-      COGWeaponBuilderApp,
+      COGItemBuilderApp,
       COGBasePointBuilderApp,
       COGAchievementManagerApp,
       COGCombatArchiveApp,
@@ -336,8 +361,18 @@ export function buildConfigCOG() {
     vehicleCheckKinds: VEHICLE_CHECK_KINDS,
     vehicleUpgradeKinds: VEHICLE_UPGRADE_KINDS,
     rollPenalties: ROLL_PENALTIES,
+    trapKinds: TRAP_KINDS,
+    trapConcealment: TRAP_CONCEALMENT,
+    lockTiers: LOCK_TIERS,
+    lockStates: LOCK_STATES,
+    obstacleChecks: OBSTACLE_CHECKS,
+    obstacleCheckKinds: OBSTACLE_CHECK_KINDS,
+    searchRows: SEARCH_ROWS,
     areaRegionBuilders: AREA_REGION_BUILDERS,
+    // The spaces an area covers by region kind, which item worth prices (a module's region kind adds its own)
+    areaFootprints: AREA_FOOTPRINTS,
     rowKinds: ROW_KINDS,
+    valueFacets: VALUE_FACETS,
     ruleFlags: RULE_FLAG_DEFS,
     situationDetectors: SITUATION_DETECTORS,
     // What happens at 0% by actor type: 'dying', 'dead' or 'none' (dying.mjs; a module may add a type)
@@ -406,6 +441,7 @@ export function syncRegistryConfig() {
 export function afterSourceryCatalogs() {
   syncRegistryConfig();
   refreshOfferedContent();
+  onCatalogChange();
   refreshOpenActorSheets().catch((err) => {
     console.warn('Sprinter RPG | could not redraw open sheets after the catalog refresh:', err);
   });

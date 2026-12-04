@@ -1,5 +1,6 @@
 import { contentRegistry } from '../content/registry.mjs';
 import { COGStashApp } from '../apps/stash-app.mjs';
+import { containerOf } from '../utils/gear/containers.mjs';
 import { COGCraftingApp } from '../apps/crafting-app.mjs';
 import { COGGrindApp } from '../apps/grind-app.mjs';
 import { resolveTrainingRoomConfig, trainingAllowsSkill, trainingWindowLabel } from '../documents/actor/actor-spaces.mjs';
@@ -8,7 +9,7 @@ import { currentTimeContext } from '../documents/actor/dungeon-time.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { resolveActorByUuid } from '../utils/actor-uuid.mjs';
 import { unopenedBoxUnits } from '../documents/actor/loot-box-entries.mjs';
-import { removeCrawlerFromSpace, resolveSpace, spaceMembers, userOwnsActor, worldCrawlers, worldSpaces } from '../documents/actor/personal-space-links.mjs';
+import { removeCrawlerFromSpace, resolveSpace, spaceMembers, userOwnsActor, userRunsSpace, worldCrawlers, worldSpaces } from '../documents/actor/personal-space-links.mjs';
 import { joinedLinks, spaceGroup } from '../documents/actor/space-group.mjs';
 import { applyTableCoupon, buyTableTier, isCraftingTable, isStudio, tableCoupons } from '../documents/actor/crafting-tables.mjs';
 import { tableTierParts } from '../utils/item-describer/blocks-crafting.mjs';
@@ -17,11 +18,14 @@ import { tablePayer } from './item/actions-blueprint.mjs';
 import { detachSpaces, joinProblemLabel, joinSpace, mayDetachSpaces, mayJoinSpace } from '../documents/actor/space-join.mjs';
 import { sameParty } from '../utils/combat/party.mjs';
 import { roomOf, confirmRoomFor, stampTableRuleBreaks, confirmStudioFor, stampStudioRuleBreaks } from '../documents/actor/space-room.mjs';
-import { couponPriceFor, spaceRules } from '../data/rules/space-rank-rules.mjs';
+import { couponPriceFor, spaceRules, upgradeFloorProblem } from '../data/rules/space-rank-rules.mjs';
 import { buySpaceUpgrade, buyTable, rankUpSpace, spaceCoupons, spacePayers, tableTypeOptions } from '../documents/actor/space-purchases.mjs';
 import { COGActorSheetV2 } from './base/actor-sheet-v2.mjs';
 import { COGRaceClassApplier } from '../data/race-class-applier.mjs';
 import { isRuleBreak, ruleBreakReasonOf } from '../utils/rule-break.mjs';
+import { storefrontUpgradeOf } from '../documents/actor/trade-profile.mjs';
+import { changeListing, changeShopOpen, changeVisitor, shopContext } from './personal-space/context-shop.mjs';
+import { openMerchant, postShopCard } from '../documents/actor/merchant-trade.mjs';
 
 /**
  * Dedicated Sheet Controller for Personal Spaces in Sprinter RPG.
@@ -81,7 +85,15 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
       leaveSpace: COGPersonalSpaceSheet.#onLeaveSpace,
       openLootBoxes: COGPersonalSpaceSheet.#onOpenLootBoxes,
       joinSpace: COGPersonalSpaceSheet.#onJoinSpace,
-      detachSpace: COGPersonalSpaceSheet.#onDetachSpace
+      detachSpace: COGPersonalSpaceSheet.#onDetachSpace,
+      editUpgrade: COGPersonalSpaceSheet.#onEditUpgrade,
+      toggleListing: COGPersonalSpaceSheet.#onToggleListing,
+      toggleShopOpen: COGPersonalSpaceSheet.#onToggleShopOpen,
+      setListingPrice: COGPersonalSpaceSheet.#onSetListingPrice,
+      addVisitor: COGPersonalSpaceSheet.#onAddVisitor,
+      removeVisitor: COGPersonalSpaceSheet.#onRemoveVisitor,
+      postShopCard: COGPersonalSpaceSheet.#onPostShopCard,
+      openShop: COGPersonalSpaceSheet.#onOpenShop
     }
   };
 
@@ -95,6 +107,7 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
         { id: 'quests', label: 'Jobs & Quests', icon: 'fa-solid fa-clipboard-list' },
         { id: 'feed', label: 'Outside World', icon: 'fa-solid fa-satellite-dish' },
         { id: 'upgrades', label: 'Upgrades', icon: 'fa-solid fa-screwdriver-wrench' },
+        { id: 'shop', label: 'Shop', icon: 'fa-solid fa-store' },
         { id: 'barracks', label: 'Barracks', icon: 'fa-solid fa-person-military-pointing' },
         { id: 'settings', label: 'Settings', icon: 'fa-solid fa-gear' }
       ]
@@ -110,9 +123,17 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
     quests: tabPart('quests'),
     feed: tabPart('feed'),
     upgrades: tabPart('upgrades'),
+    shop: tabPart('shop'),
     barracks: tabPart('barracks'),
     settings: tabPart('settings')
   };
+
+  /** @override The Shop tab exists while the space has an enabled Storefront upgrade (a house rule). */
+  _getTabsConfig(group) {
+    const config = super._getTabsConfig(group);
+    if (!config || config.tabs.every((tab) => tab.id !== 'shop') || storefrontUpgradeOf(this.actor)) return config;
+    return { ...config, tabs: config.tabs.filter((tab) => tab.id !== 'shop') };
+  }
 
   async _prepareContext(options = {}) {
     const context = await super._prepareContext(options);
@@ -166,9 +187,11 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
     const allItems = Array.from(actor.items);
     // Installed space upgrades are not stashed items (they are listed on the Upgrades tab).
     const itemsList = allItems.filter(i => i.type !== 'space_upgrade');
+    // Containers (12.36): the vault lists roots only; what a container holds moves with it
+    const vaultRoots = itemsList.filter(i => !containerOf(i));
 
     context.stashedItems = {
-      all: itemsList,
+      all: vaultRoots,
       weapons: itemsList.filter(i => i.type === 'attack' || i.system?.isWeapon),
       gear: itemsList.filter(i => i.type === 'gear' && !i.system?.isWeapon),
       loot: itemsList.filter(i => i.type === 'loot')
@@ -203,6 +226,7 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
       .filter(i => i.type === 'space_upgrade' && i.system?.purchased !== false)
       .map(async i => ({
         id: i.system.identifier || i.id,
+        itemId: i.id,
         name: i.name,
         descriptionHtml: await enrichDescription(i),
         tier: i.system.tier,
@@ -213,8 +237,11 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
     context.installedUpgrades = installedList;
     context.purchase = this.#purchaseContext();
     context.groupUpgrades = await this.#groupUpgradesContext(tables.members, context.purchase.canPurchase);
+    // The Storefront (a house rule): below its floor the row says it needs a Rule Break
+    const floor = getCurrentFloor();
+    context.shop = shopContext(actor, { isGM: Boolean(user?.isGM) });
     context.availableUpgrades = contentRegistry.getSpaceUpgrades().filter(u => !installedIds.has(u.id))
-      .map(u => ({ ...u, buyLabel: this.#buyLabel(u.cost) }));
+      .map(u => ({ ...u, buyLabel: this.#buyLabel(u.cost), floorNote: this.#floorNote(upgradeFloorProblem(u, floor, spaceRules())) }));
 
     // Quests & Terminal
     context.quests = Array.isArray(sys.quests) ? sys.quests : [];
@@ -236,6 +263,7 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
       housedCount: housedTotal,
       isFull: housedTotal >= mercCapacity,
       hasBarracks: mercCapacity > 0,
+      pastBeds: housedTotal >= mercCapacity,
       discountPct: Number(sys.effectiveMercenaryDiscountPct ?? sys.mercenaryDiscountPct) || 0,
       mercenaries: housedMercs.map(m => ({
         id: m.id,
@@ -298,14 +326,14 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
   }
 
   /** The payer for a purchase: the chosen crawler, or null for a GM grant. `undefined` when this user has none to pay with. */
-  #payer() {
+  #payer({ quiet = false } = {}) {
     const user = globalThis.game?.user;
     const payers = spacePayers(this.actor, user);
     if (user?.isGM && this.#payerUuid === GM_GRANT) return null;
     const chosen = payers.find(c => c.uuid === this.#payerUuid) ?? payers[0];
     if (chosen) return chosen;
     if (user?.isGM) return null;
-    globalThis.ui?.notifications?.warn?.(globalThis.game?.i18n?.localize?.('COG.SpacePurchase.NoPayer') ?? 'No crawler to pay with.');
+    if (!quiet) globalThis.ui?.notifications?.warn?.(globalThis.game?.i18n?.localize?.('COG.SpacePurchase.NoPayer') ?? 'No crawler to pay with.');
     return undefined;
   }
 
@@ -381,6 +409,13 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
     return this.render();
   }
 
+  /** The catalog line "House rule: opens on Floor N" for an upgrade bought below its floor; '' when it has none. */
+  #floorNote(problem) {
+    const i18n = globalThis.game?.i18n;
+    if (!problem) return '';
+    return i18n?.has?.('COG.Storefront.Shop.FloorNote') && typeof i18n.format === 'function' ? i18n.format('COG.Storefront.Shop.FloorNote', { floor: problem.floor }) : `House rule: opens on Floor ${problem.floor}`;
+  }
+
   /** A catalog Buy button's text. */
   #buyLabel(cost) {
     const i18n = globalThis.game?.i18n;
@@ -393,7 +428,7 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
     const user = globalThis.game?.user;
     const i18n = globalThis.game?.i18n;
     const t = (key, data) => (i18n?.has?.(key) && typeof i18n.format === 'function' ? i18n.format(key, data) : key);
-    const payer = this.#payer();
+    const payer = this.#payer({ quiet: true });
     const payers = spacePayers(this.actor, user).map(c => ({ uuid: c.uuid, name: c.name, selected: payer === c }));
     if (user?.isGM) payers.push({ uuid: GM_GRANT, name: t('COG.SpacePurchase.GMGrant'), selected: payer === null });
     const rules = spaceRules();
@@ -576,12 +611,20 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
 
   /** Run one purchase for the chosen payer and show the sheet again. */
   async #purchase(buy) {
-    const payer = this.#payer();
-    if (payer === undefined) return;
-    const result = await buy(payer);
-    this.#reportPurchase(result);
+    if (this.#purchasing) return;
+    this.#purchasing = true;
+    try {
+      const payer = this.#payer();
+      if (payer === undefined) return;
+      this.#reportPurchase(await buy(payer));
+    } finally {
+      this.#purchasing = false;
+    }
     return this.render();
   }
+
+  /** The purchase in flight: a second click while it runs does nothing. */
+  #purchasing = false;
 
   static async #onBuyUpgrade(event, target) {
     const id = target.dataset.upgradeId;
@@ -593,7 +636,7 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
     await this.#purchase(payer => {
       const couponId = this.element?.querySelector('select.cog-rank-coupon')?.value;
       const coupon = couponId ? spaceCoupons(payer).find(c => c.id === couponId) : null;
-      return rankUpSpace(this.actor, payer, { coupon });
+      return rankUpSpace(this.actor, payer, { coupon, expectRank: Math.max(1, Math.trunc(Number(this.actor.system?.rank)) || 1) + 1 });
     });
   }
 
@@ -617,6 +660,56 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
 
   static async #onSetPayer(event, target) {
     this.#payerUuid = String(target?.value ?? '');
+    return this.render();
+  }
+
+  /** Open an installed upgrade's own sheet (where a Storefront's Open, rates, Buys and Haggling are set). */
+  static async #onEditUpgrade(event, target) {
+    this.actor.items.get(target.dataset.itemId ?? target.dataset.upgradeId)?.sheet?.render({ force: true });
+  }
+
+  /** Open or close the shop from its tab: the box's state is the new state. */
+  static async #onToggleShopOpen(event, target) {
+    if (!userRunsSpace(this.actor)) return;
+    await changeShopOpen(this.actor, target.checked === true);
+    return this.render();
+  }
+
+  /** Mark a stash item for sale, or take it off the counter. */
+  static async #onToggleListing(event, target) {
+    if (!userRunsSpace(this.actor)) return;
+    await changeListing(this.actor, target.dataset.itemId, { listed: target.checked === true });
+    return this.render();
+  }
+
+  /** Type a listing's price; blank sells at the automatic ask. */
+  static async #onSetListingPrice(event, target) {
+    if (!userRunsSpace(this.actor)) return;
+    await changeListing(this.actor, target.dataset.itemId, { price: target.value });
+    return this.render();
+  }
+
+  /** The GM lists an NPC merchant on the shop's market. */
+  static async #onAddVisitor() {
+    if (!globalThis.game?.user?.isGM) return;
+    const uuid = this.element?.querySelector('select.cog-visitor-pick')?.value;
+    if (uuid) await changeVisitor(this.actor, uuid, true);
+    return this.render();
+  }
+
+  /** Post the "Open for business" card: its Trade button opens the shop's window for anyone (the owner's player or the GM). */
+  static async #onPostShopCard() {
+    await postShopCard(this.actor);
+  }
+
+  /** Open the shop's merchant window for the current user. */
+  static async #onOpenShop() {
+    await openMerchant({ merchantUuid: this.actor.uuid });
+  }
+
+  static async #onRemoveVisitor(event, target) {
+    if (!globalThis.game?.user?.isGM) return;
+    await changeVisitor(this.actor, target.dataset.uuid, false);
     return this.render();
   }
 

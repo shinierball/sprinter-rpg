@@ -1,7 +1,9 @@
 /**
  * Cure chat buttons: cleanse debuff, mend injury, cure debuff.
  */
-import { applyCardEffect, registerChatApplier } from '../chat-relay.mjs';
+import { applyCardEffect, chatButtonIndex, registerChatApplier } from '../chat-relay.mjs';
+import { cardUseKey, pressCardButtonOnce } from '../card-use.mjs';
+import { publicDebuffName } from '../../utils/effects/debuff-mask.mjs';
 import { resolveTargetActors } from './targets.mjs';
 
 const base = (target) => ({ targetUuid: target.uuid, targetName: target.name });
@@ -14,7 +16,7 @@ async function cleanseDebuffOn(targetActor, params) {
   const removed = typeof targetActor.cleanseDebuff === 'function'
     ? await targetActor.cleanseDebuff(params.debuffName)
     : null;
-  return { ...base(targetActor), removed: removed ?? [], held: (removed?.held ?? []).map(a => a.name), supported: removed !== null };
+  return { ...base(targetActor), removed: removed ?? [], held: (removed?.held ?? []).map(a => publicDebuffName(a)), supported: removed !== null };
 }
 
 function parseMendInjury(button) {
@@ -32,7 +34,7 @@ function parseCureDebuff(button) {
 
 async function cureDebuffOn(targetActor, params) {
   const cured = typeof targetActor.cureDebuffs === 'function' ? await targetActor.cureDebuffs(params.filter) : null;
-  return { ...base(targetActor), held: (cured?.held ?? []).map(a => a.name) };
+  return { ...base(targetActor), held: (cured?.held ?? []).map(a => publicDebuffName(a)) };
 }
 
 registerChatApplier('crawlerCleanseDebuff', { parse: parseCleanseDebuff, apply: cleanseDebuffOn });
@@ -77,7 +79,8 @@ export async function handleMendInjury(event, button, message) {
     return;
   }
 
-  const { results } = await applyCardEffect('crawlerMendInjury', { message, button, params, targets: targetActors });
+  const run = () => applyCardEffect('crawlerMendInjury', { message, button, params, targets: targetActors });
+  const { results } = await pressCardButtonOnce(message, cardUseKey('mend', chatButtonIndex(button)), button, params.targetUuid, run);
   if (!results.length) return;
   ui.notifications?.info(`Sprinter RPG | Mended ${params.severity.toUpperCase()} injury for ${results.map(r => r.targetName).join(', ')}.`);
 }
@@ -97,7 +100,8 @@ export async function handleCureDebuff(event, button, message) {
     return;
   }
 
-  const { results } = await applyCardEffect('crawlerCureDebuff', { message, button, params, targets: targetActors });
+  const run = () => applyCardEffect('crawlerCureDebuff', { message, button, params, targets: targetActors });
+  const { results } = await pressCardButtonOnce(message, cardUseKey('cure', chatButtonIndex(button)), button, params.targetUuid, run);
   if (!results.length) return;
   const held = results.flatMap(r => r.held ?? []);
   ui.notifications?.info(`Sprinter RPG | Cured debuff (${params.filter.toUpperCase()}) for ${results.map(r => r.targetName).join(', ')}.`

@@ -12,7 +12,7 @@ const AREA_ZONES_ORDER = 160;
 COGCombat.registerCleanUpStep('area-zones', (combat, { round }) => pulseZones(combat, { round }), { order: AREA_ZONES_ORDER });
 
 export function registerAreaZoneHooks() {
-  Hooks.on('deleteRegion', (region) => onAreaRegionDeleted(region));
+  Hooks.on('deleteRegion', (region) => { void onAreaRegionDeleted(region); });
   // A migration write that moves a token is not a move into or out of a zone
   Hooks.on('moveToken', (tokenDoc, movement, operation) => (isMigrationWrite(operation) ? undefined : onZoneTokenMove(tokenDoc, movement)));
   Hooks.on('deleteCombat', (combat) => endCombatZones(combat));

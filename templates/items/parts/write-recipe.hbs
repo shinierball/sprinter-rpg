@@ -1,0 +1,6 @@
+{{!-- A potion the user's crawler holds: write its recipe into a recipe book. A data-action with no name attribute: nothing is saved on the potion. --}}
+{{#if writeRecipe}}
+<div class="cog-field-group cog-write-recipe">
+  <button type="button" class="cog-btn cog-dark cog-bg-header-fill cog-text-on-fill" data-action="writeRecipe" data-tooltip-text="{{writeRecipe.hint}}" aria-label="{{writeRecipe.hint}}"><i class="fa-solid fa-feather-pointed"></i> {{writeRecipe.label}}</button>
+</div>
+{{/if}}

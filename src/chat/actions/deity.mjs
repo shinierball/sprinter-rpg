@@ -12,10 +12,16 @@ import { settleFloorUses } from '../../utils/floor/floor-row-usage.mjs';
 import { useTagFor } from '../../data/tag-vocabulary.mjs';
 import { say, speakerOf } from '../../documents/actor/vehicle-drive-common.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { isAuthoredByGmOrOwnerOf } from '../chat-relay.mjs';
+import { runKeyed } from '../../utils/keyed-queue.mjs';
 
-/** The actor and its deity item a button names (`data-actor-uuid`, `data-item-id`); null when either is missing. */
-async function targetOf(button) {
+/**
+ * The actor and its deity item a button names (`data-actor-uuid`, `data-item-id`); null when either is missing or the card
+ * was not written by a GM or an owner of that actor (a made-up card naming someone else's crawler).
+ */
+async function targetOf(button, message) {
   const actor = await globalThis.fromUuid?.(String(button.dataset?.actorUuid ?? ''));
+  if (!isAuthoredByGmOrOwnerOf(message, actor)) return null;
   const deityItem = Array.from(actor?.items ?? []).find((item) => item.id === String(button.dataset?.itemId ?? ''));
   return actor && deityItem?.type === 'deity' ? { actor, deityItem } : null;
 }
@@ -27,7 +33,7 @@ async function targetOf(button) {
  */
 export async function handleDeityGift(event, button, message) {
   if (!globalThis.game?.user?.isGM) return null;
-  const target = await targetOf(button);
+  const target = await targetOf(button, message);
   if (!target) return null;
   return openDeityGift(target.actor, target.deityItem, String(button.dataset?.mode ?? ''), { filterTag: button.dataset?.filterTag ?? '' });
 }
@@ -35,14 +41,16 @@ export async function handleDeityGift(event, button, message) {
 /** [Apply]: the crawler falls from grace (the worship ends, the Fallen debuff is applied). */
 export async function handleDeityFallen(event, button, message) {
   if (!globalThis.game?.user?.isGM) return null;
-  const target = await targetOf(button);
-  return target ? applyFallen(target.actor, target.deityItem) : null;
+  const target = await targetOf(button, message);
+  if (!target) return null;
+  // one press at a time per deity: a second press waits for the first (and its confirm) and finds the worship already ended
+  return runKeyed(`deity-fallen:${target.deityItem.uuid ?? target.deityItem.id}`, () => applyFallen(target.actor, target.deityItem));
 }
 
 /** [Roll smite chance]: 1d100 to chat; the chance or less reads "smitten" (p. 163). The GM then grants the smite. */
 export async function handleDeitySmiteChance(event, button, message) {
   if (!globalThis.game?.user?.isGM) return null;
-  const target = await targetOf(button);
+  const target = await targetOf(button, message);
   if (!target) return null;
   const roll = await new Roll('1d100').evaluate();
   const smitten = roll.total <= FALLEN_SMITE_CHANCE_PERCENT;
@@ -63,7 +71,7 @@ const INFIDELS_KEY = 'worship-infidels';
 export async function handleDeityInfidels(event, button, message) {
   if (!globalThis.game?.user?.isGM) return null;
   const actor = await globalThis.fromUuid?.(String(button.dataset?.actorUuid ?? ''));
-  if (!actor) return null;
+  if (!isAuthoredByGmOrOwnerOf(message, actor)) return null;
   const tag = useTagFor(INFIDELS_KEY);
   const labels = new Map([[INFIDELS_KEY, say('COG.Deity.Obligations.InfidelsUsed', 'Death to the Infidels')]]);
   const settled = await settleFloorUses(actor, [tag], { labels });

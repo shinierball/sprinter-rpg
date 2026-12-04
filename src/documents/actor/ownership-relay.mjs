@@ -100,6 +100,9 @@ function sourceOwners(source) {
   return usersList().filter(u => u && !u.isGM && ownsActor(source, u));
 }
 
+/** The actor types `isLinkedTo` has a rule for: the only ones that are ever the target of a sync a non-owner asks for. */
+const LINKABLE_TYPES = new Set(['pet', 'mount_vehicle', 'mercenary', 'personal_space', 'marker']);
+
 /** True when `target` is a companion or space that points back at `source`. */
 function isLinkedTo(target, source) {
   const id = source?.id;
@@ -368,7 +371,7 @@ registerRelayAction(SYNC_ACTOR_OWNERSHIP, {
     const source = resolveActorByUuid(payload?.sourceUuid);
     if (!target || !source) return false;
     if (ownsActor(target, requester)) return true;
-    if (!ownsActor(source, requester)) return false;
+    if (!ownsActor(source, requester) || !LINKABLE_TYPES.has(target.type)) return false;
     return payload.revoke ? !isLinkedTo(target, source) : isLinkedTo(target, source);
   },
   apply: async (payload) => {

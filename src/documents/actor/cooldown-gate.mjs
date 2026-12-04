@@ -71,33 +71,34 @@ function waitOf(state) {
 }
 
 /**
- * A gear-granted spell: the first source whose cooldown is ready is used, else the one with the least time left.
- * The record lives on the gear under `grant.spell.<identifier>`, the cooldown is the grant row's own, and "per Rank"
- * reads the grant's rank. A granted spell with no grant source (an outcome-linked spell) has no cooldown of its own.
+ * A granted entry (a gear-granted spell, or a `skill_use` row's stand-in): the first source whose cooldown is ready is
+ * used, else the one with the least time left. The record lives on the carrier (the gear, the race, the class, the buff)
+ * under the source's key (`grant.spell.<identifier>`, `grant.skill_use.<identifier>`), the cooldown is the grant row's own,
+ * and "per Rank" reads the grant's rank. An entry with no grant source (an outcome-linked spell) has no cooldown of its own.
  * @param {object} actor
- * @param {object} spell the synthetic granted spell (`grantSources: [{ itemId, key, grantIndex, rank }]`)
+ * @param {object} entry the synthetic spell or skill (`grantSources: [{ itemId, key, grantIndex, rank }]`)
  * @param {{ options?: object }} [params]
  * @returns {Promise<CooldownGateResult>}
  */
-export async function gateGrantedSpellCooldown(actor, spell, { options = {} } = {}) {
+export async function gateGrantedCooldown(actor, entry, { options = {} } = {}) {
   const candidates = [];
-  for (const src of spell?.grantSources ?? []) {
-    const gear = actor?.items?.get(src.itemId);
-    if (!gear) continue;
-    const grantRow = Array.isArray(gear.system?.grants) ? gear.system.grants[src.grantIndex] ?? null : null;
-    const carrier = { ...spell, system: { ...spell.system, rank: src.rank, modifiedRank: src.rank } };
-    candidates.push({ gear, grantRow, carrier, key: src.key, rank: src.rank });
+  for (const src of entry?.grantSources ?? []) {
+    const holder = actor?.items?.get(src.itemId);
+    if (!holder) continue;
+    const grantRow = Array.isArray(holder.system?.grants) ? holder.system.grants[src.grantIndex] ?? null : null;
+    const carrier = { ...entry, system: { ...entry.system, rank: src.rank, modifiedRank: src.rank } };
+    candidates.push({ holder, grantRow, carrier, key: src.key, rank: src.rank });
   }
   if (!candidates.length) return NO_COOLDOWN();
 
   const now = currentTimeContext(actor);
   let best = null;
   for (const c of candidates) {
-    const spec = effectiveCooldown(spell, { grantRow: c.grantRow, rank: c.rank });
+    const spec = effectiveCooldown(entry, { grantRow: c.grantRow, rank: c.rank });
     let wait = 0;
     if (spec.unit) {
       const amount = timingAmount(spec, { actor, source: c.carrier, carrier: c.carrier, row: spec, context: { phase: 'use', item: c.carrier } });
-      const record = (c.gear.system?.useRecords ?? []).find(r => r?.key === c.key) ?? null;
+      const record = (c.holder.system?.useRecords ?? []).find(r => r?.key === c.key) ?? null;
       const state = cooldownState(spec, record, now, { amount });
       wait = state.ready ? 0 : waitOf(state);
     }
@@ -105,7 +106,22 @@ export async function gateGrantedSpellCooldown(actor, spell, { options = {} } = 
     if (wait === 0) break;
   }
   const { c } = best;
-  return gateItemCooldown(actor, spell, { key: c.key, grantRow: c.grantRow, carrier: c.carrier, holder: c.gear, rank: c.rank, options });
+  return gateItemCooldown(actor, entry, { key: c.key, grantRow: c.grantRow, carrier: c.carrier, holder: c.holder, rank: c.rank, options });
+}
+
+/**
+ * The cooldown of a use a grant row gives (`skill_use`) when it is taken as an interrupt: a spent one asks a Rule Break,
+ * and the record is written once the use goes ahead. Any other interrupt has no gate here.
+ * @param {object} actor
+ * @param {{ item?: object }} interrupt an entry of `getAvailableInterrupts`
+ * @param {{ ruleBreak?: boolean }} [options]
+ * @returns {Promise<CooldownGateResult>}
+ */
+export async function gateUseInterrupt(actor, interrupt, options = {}) {
+  if (!interrupt?.item?.grantSources?.length) return NO_COOLDOWN();
+  const gate = await gateGrantedCooldown(actor, interrupt.item, { options });
+  if (gate.proceed) await gate.commit();
+  return gate;
 }
 
 /**

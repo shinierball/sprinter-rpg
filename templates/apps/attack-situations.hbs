@@ -1,0 +1,82 @@
+<div class="cog-situations">
+  {{#if hasScene}}
+    <section class="cog-situations-section">
+      <h3 class="cog-situations-heading">{{sceneHeading}}</h3>
+      {{#each scene.lines}}
+        <div class="cog-situations-line">
+          <label class="cog-situations-pick" data-tooltip-text="{{tip}}">
+            <input type="checkbox" data-change-action="toggleLine" data-scope="{{scope}}" data-kind="{{kind}}" data-tag="{{tag}}" {{#if checked}}checked{{/if}} {{#if mixed}}data-mixed{{/if}} />
+            <span class="cog-situations-label">{{label}}</span>
+          </label>
+          <select class="cog-situations-until" aria-label="{{@root.text.Lasts}}" data-tooltip-text="{{@root.text.Lasts}}" data-change-action="setLifetime" data-scope="{{scope}}" data-kind="{{kind}}" data-tag="{{tag}}">
+            {{#each lifetimes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </div>
+      {{/each}}
+      <div class="cog-situations-line">
+        <span class="cog-situations-label">{{text.LightHeading}}</span>
+        <select class="cog-situations-light" aria-label="{{text.LightHeading}}" data-change-action="setLight" data-scope="{{scene.light.scope}}">
+          {{#each scene.light.options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+        <select class="cog-situations-until" aria-label="{{text.Lasts}}" data-tooltip-text="{{text.Lasts}}" data-change-action="setLifetime" data-scope="{{scene.light.scope}}" data-kind="{{scene.light.kind}}" data-tag="">
+          {{#each scene.light.lifetimes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+    </section>
+  {{else}}
+    <p class="cog-situations-empty">{{text.NoScene}}</p>
+  {{/if}}
+
+  {{#if tokens}}
+    <section class="cog-situations-section">
+      <h3 class="cog-situations-heading">{{tokensHeading}}</h3>
+      {{#each tokens.lines}}
+        <div class="cog-situations-line">
+          <label class="cog-situations-pick" data-tooltip-text="{{tip}}">
+            <input type="checkbox" data-change-action="toggleLine" data-scope="{{scope}}" data-kind="{{kind}}" data-tag="{{tag}}" {{#if checked}}checked{{/if}} {{#if mixed}}data-mixed{{/if}} />
+            <span class="cog-situations-label">{{label}}</span>
+          </label>
+          <select class="cog-situations-until" aria-label="{{@root.text.Lasts}}" data-tooltip-text="{{@root.text.Lasts}}" data-change-action="setLifetime" data-scope="{{scope}}" data-kind="{{kind}}" data-tag="{{tag}}">
+            {{#each lifetimes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </div>
+      {{/each}}
+      <div class="cog-situations-line">
+        <label class="cog-situations-pick" data-tooltip-text="{{tokens.unseen.tip}}">
+          <input type="checkbox" data-change-action="toggleLine" data-scope="{{tokens.unseen.scope}}" data-kind="{{tokens.unseen.kind}}" data-tag="" {{#if tokens.unseen.checked}}checked{{/if}} {{#if tokens.unseen.mixed}}data-mixed{{/if}} />
+          <span class="cog-situations-label">{{tokens.unseen.label}}</span>
+        </label>
+        <select class="cog-situations-until" aria-label="{{text.Lasts}}" data-tooltip-text="{{text.Lasts}}" data-change-action="setLifetime" data-scope="{{tokens.unseen.scope}}" data-kind="{{tokens.unseen.kind}}" data-tag="">
+          {{#each tokens.unseen.lifetimes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-situations-line">
+        <span class="cog-situations-label">{{text.LightHeading}}</span>
+        <select class="cog-situations-light" aria-label="{{text.LightHeading}}" data-change-action="setLight" data-scope="{{tokens.light.scope}}">
+          {{#each tokens.light.options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+        <select class="cog-situations-until" aria-label="{{text.Lasts}}" data-tooltip-text="{{text.Lasts}}" data-change-action="setLifetime" data-scope="{{tokens.light.scope}}" data-kind="{{tokens.light.kind}}" data-tag="">
+          {{#each tokens.light.lifetimes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+    </section>
+  {{else}}
+    <p class="cog-situations-empty">{{text.NoTokens}}</p>
+  {{/if}}
+
+  <section class="cog-situations-section">
+    <h3 class="cog-situations-heading">{{text.InForce}}</h3>
+    {{#if hasInForce}}
+      {{#each inForce}}
+        <div class="cog-situations-line cog-situations-row">
+          <span class="cog-situations-label">{{label}}</span>
+          <span class="cog-situations-where">{{name}} / {{until}}</span>
+          <button type="button" class="cog-situations-clear" data-action="clearOne" data-doc-id="{{docId}}" data-kind="{{kind}}" data-tag="{{tag}}" aria-label="{{@root.text.Clear}}" data-tooltip-text="{{@root.text.Clear}}"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      {{/each}}
+      <button type="button" class="cog-situations-clear-all" data-action="clearAll">{{text.ClearAll}}</button>
+    {{else}}
+      <p class="cog-situations-empty">{{text.NothingInForce}}</p>
+    {{/if}}
+  </section>
+</div>

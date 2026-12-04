@@ -46,7 +46,8 @@ import { findCrawlerScene, isInSafeRoom } from '../../utils/floor/safe-room.mjs'
 import {
   DEFAULT_LOOT_BOX_RANK, DEFAULT_LOOT_BOX_TIER, lootBoxTierDef, lootBoxTierRegistry
 } from '../../data/loot-box-tiers.mjs';
-import { sanitizeLootBox } from '../../data/loot-box-rows.mjs';
+import { sanitizeLootBox, inPartyBand, hasPartyBand } from '../../data/loot-box-rows.mjs';
+import { boxPartySize } from './loot-box-party.mjs';
 import { tomePayload } from '../../data/tome-payload.mjs';
 import { skillPotionPayload } from '../../data/skill-potion-payload.mjs';
 import { customItemPayload } from '../../data/custom-item-payload.mjs';
@@ -63,6 +64,7 @@ import { landItems } from '../../utils/content-source.mjs';
 import { RANKED_ITEM_TYPES, isInventoryItem } from '../../utils/document-types.mjs';
 import { withFlags } from '../../utils/flags.mjs';
 import { withLootBox, lootBoxOf, prerollOf, lootBoxOpenPatch, withLootBoxGmNote } from '../../utils/loot/loot-flags.mjs';
+import { gmWhisper } from '../../utils/owner-recipients.mjs';
 
 /** The one GM relay action of an open. */
 export const RELAY_ACTION_LOOT_BOX_OPEN = 'lootBoxOpen';
@@ -359,6 +361,8 @@ export function boxOpenServices({ actor = null, sources, rng, floor } = {}) {
 async function runRows(rows, ctx, answers = new Map()) {
   const acc = { prizes: [], warnings: [] };
   for (const [rowIndex, row] of rows.entries()) {
+    // A row banded to another party size is not a missing prize: skipped silently (its index stays, picks key on it)
+    if (ctx.party && !inPartyBand(row, ctx.party.size)) continue;
     const id = kindOf('boxContents', row);
     const def = getRowKind('boxContents', id);
     const handler = def?.apply?.boxOpen;
@@ -388,7 +392,7 @@ const givesSomething = (prizes) => prizes.some((p) => p?.type === 'item' || p?.t
  * generator tables, a homebrew tier with neither), a box kept sealed and a unit whose pick has no candidates
  * (`blocked`, the labels of those picks) are `empty`: not spent, the GM told. `answers` are the unit's picks by row index.
  */
-async function resolveUnit(actor, view, entry, { services, houseTables, answers, blocked = [] }) {
+async function resolveUnit(actor, view, entry, { services, houseTables, answers, blocked = [], party }) {
   const box = sanitizeLootBox(view.box);
   const tierDef = lootBoxTierDef(entry.tier);
   const where = { box: entry.name || view.name || '', actor: actor.name ?? '' };
@@ -400,9 +404,11 @@ async function resolveUnit(actor, view, entry, { services, houseTables, answers,
     };
   }
   let rows = box.contents;
+  const banded = hasPartyBand(rows);
   let defaulted = false;
   let kept = false;
-  if (!rows.length) {
+  // A box whose every row is banded away for this party opens as an empty box does
+  if (!rows.length || (party && !rows.some((row) => inPartyBand(row, party.size)))) {
     defaulted = true;
     if (box.whenEmpty === 'keep') {
       kept = true;
@@ -415,7 +421,7 @@ async function resolveUnit(actor, view, entry, { services, houseTables, answers,
       rows = defaultBoxContents(tierDef, { houseTableFound: houseTables.get(tierDef.id) });
     }
   }
-  const ctx = { actor, box: { itemId: view.id, name: entry.name, tier: tierDef.id }, tierDef, depth: 1, services };
+  const ctx = { actor, box: { itemId: view.id, name: entry.name, tier: tierDef.id }, tierDef, depth: 1, services, party: defaulted ? null : party };
   const acc = await runRows(rows, ctx, answers);
   const fromHouseTable = defaulted && rows[0]?.kind === 'table';
   const empty = defaulted && !fromHouseTable && !givesSomething(acc.prizes);
@@ -426,6 +432,10 @@ async function resolveUnit(actor, view, entry, { services, houseTables, answers,
     const gold = await runRows(defaultBoxGold(tierDef), ctx, new Map());
     acc.prizes.push(...gold.prizes);
     acc.warnings.push(...gold.warnings);
+  }
+  if (banded && party && !defaulted) {
+    acc.prizes.unshift({ type: 'line', text: boxText('COG.LootBoxOpen.PartyCounted', { size: party.size }) });
+    if (party.source === 'alone') acc.warnings.push(boxText('COG.LootBoxOpen.PartyAlone', { name: actor.name ?? '' }));
   }
   return { itemId: view.id, name: entry.name, tier: tierDef.id, unit: entry.unit, empty, prizes: acc.prizes, warnings: acc.warnings };
 }
@@ -495,7 +505,7 @@ async function postCards(actor, result, user) {
   }));
   const note = lootBoxGmNoteHtml(result.reveals, result.warnings);
   if (note) {
-    const whisper = ChatMessageClass.getWhisperRecipients?.('GM')?.map((u) => u.id) ?? [];
+    const whisper = gmWhisper();
     await ChatMessageClass.create(withLootBoxGmNote({ speaker, content: note, whisper }));
   }
   return card;
@@ -593,7 +603,7 @@ function askRow(choose, row, ctx) {
  * answered; any other is pending. The candidates of a row are computed once for every unit of its stack.
  * @returns {{ pending: object[], blocked: object[], answers: Map<string, Map<number, string>>, blockedUnits: Map<string, string[]> }}
  */
-function scanChoices(actor, plan, byId, choices, services) {
+function scanChoices(actor, plan, byId, choices, services, party) {
   const pending = [];
   const blocked = [];
   const answers = new Map();
@@ -606,12 +616,13 @@ function scanChoices(actor, plan, byId, choices, services) {
     if (!view) continue;
     const rows = sanitizeLootBox(view.box).contents;
     const tierDef = lootBoxTierDef(entry.tier);
-    const ctx = { actor, box: { itemId: view.id, name: entry.name, tier: tierDef.id }, tierDef, depth: 1, services, arrayKey: 'boxContents', stage: 'boxChoose' };
+    const ctx = { actor, box: { itemId: view.id, name: entry.name, tier: tierDef.id }, tierDef, depth: 1, services, party, arrayKey: 'boxContents', stage: 'boxChoose' };
     const unitKey = `${entry.itemId}:${entry.unit}`;
     const unitPending = [];
     const unitBlocked = [];
     const unitAnswers = new Map();
     for (const [rowIndex, row] of rows.entries()) {
+      if (!inPartyBand(row, party.size)) continue;
       const choose = getRowKind('boxContents', kindOf('boxContents', row))?.apply?.boxChoose;
       if (typeof choose !== 'function') continue;
       const rowKey = `${entry.itemId}:${rowIndex}`;
@@ -641,17 +652,29 @@ function scanChoices(actor, plan, byId, choices, services) {
   return { pending, blocked, answers, blockedUnits };
 }
 
-async function performNow(actor, request, user, { sources, rng, floor, now }) {
+/**
+ * Open the boxes a request names out of these views: the pick pre-scan, every unit rolled, the prizes created and the gold
+ * added in one write each, the cards posted. The held boxes are the crawler's own entries (`performNow` spends their units
+ * afterwards through `spend`); a cache's single view is not held, so it passes `spend: false` and nothing is spent.
+ * @param {Actor} actor the opener
+ * @param {object[]} views box views (`boxViews`, or one built from a placed box)
+ * @param {{ boxes?: Array<{ itemId: string, units?: number }>|null, ruleBreak?: boolean, choices?: Record<string, string> }} request
+ * @param {User|null} user the requesting user
+ * @param {{ sources?: object, rng?: *, floor?: number, now?: number, spend?: boolean }} [opts] `spend` false leaves the units alone
+ */
+export async function openBoxViews(actor, views, request, user, { sources, rng, floor, now, spend = true } = {}) {
   const ruleBreak = request?.ruleBreak === true;
   const base = { actorUuid: actor.uuid ?? '', actorName: actor.name ?? '', ruleBreak };
-  const { views, caps } = requestedBoxes(boxViews(actor), request);
-  const byId = new Map(views.map((view) => [view.id, view]));
-  const plan = planOpenOrder(views, lootBoxTierRegistry(), caps);
+  const { views: chosen, caps } = requestedBoxes(views, request);
+  const byId = new Map(chosen.map((view) => [view.id, view]));
+  const plan = planOpenOrder(chosen, lootBoxTierRegistry(), caps);
   if (!plan.length) return { ...base, error: 'no-boxes', reveals: [] };
 
   const services = boxOpenServices({ actor, sources, rng, floor });
+  // Read once, before any await: every row of every unit of this open sees the same party
+  const party = boxPartySize(actor);
   // The first pass: nothing is rolled, created or spent until every pick is answered.
-  const scan = scanChoices(actor, plan, byId, sanitizeLootBoxChoices(request?.choices), services);
+  const scan = scanChoices(actor, plan, byId, sanitizeLootBoxChoices(request?.choices), services, party);
   if (scan.pending.length) {
     for (const b of scan.blocked) {
       notify('warn', boxText('COG.LootBoxOpen.ChoiceEmptyWarn', { box: b.boxName, actor: actor.name ?? '', label: b.label || boxText('COG.LootBoxOpen.ChoiceDefaultLabel') }));
@@ -666,7 +689,7 @@ async function performNow(actor, request, user, { sources, rng, floor, now }) {
     if (!view) continue;
     const unitKey = `${entry.itemId}:${entry.unit}`;
     const blocked = (scan.blockedUnits.get(unitKey) ?? []).map((label) => label || boxText('COG.LootBoxOpen.ChoiceDefaultLabel'));
-    resolved.push(await resolveUnit(actor, view, entry, { services, houseTables, answers: scan.answers.get(unitKey), blocked }));
+    resolved.push(await resolveUnit(actor, view, entry, { services, houseTables, answers: scan.answers.get(unitKey), blocked, party }));
   }
   const openedAt = Number.isFinite(now) ? now : Date.now();
   const { creates, goldDelta, reveals } = foldPrizes(resolved, { openedAt });
@@ -706,13 +729,15 @@ async function performNow(actor, request, user, { sources, rng, floor, now }) {
     const current = Number(actor.system?.currency?.gold) || 0;
     await actor.update({ 'system.currency.gold': current + goldDelta });
   }
-  await spendUnits(actor, reveals, wonBoxes.map(prizeBoxEntry));
+  await spendUnits(actor, spend ? reveals : [], wonBoxes.map(prizeBoxEntry));
   for (const w of warnings) notify('warn', w);
 
   const result = { ...base, reveals, gold: goldDelta, warnings, openedAt };
   const card = await postCards(actor, result, user);
   return { ...result, messageId: card?.id ?? '' };
 }
+
+const performNow = (actor, request, user, opts) => openBoxViews(actor, boxViews(actor), request, user, opts);
 
 /**
  * GM side (the relay's apply, or a GM opener directly): pre-scan the picks, then resolve, write, spend, post the cards.
@@ -813,6 +838,31 @@ export function lootBoxChoicePickerSpec(actor, result, { stale = false } = {}) {
 const PICKER_ROUNDS = 2;
 
 /**
+ * Send a request that may answer `needs-choices` and, for an interactive opener, show the picker and send it again with the
+ * picks (a list that changed meanwhile is shown once more). The held boxes and a cache's box share it.
+ * @param {Actor} actor the opener
+ * @param {(body: object) => Promise<{ result?: object, failed?: object }>} ask sends one request to the GM
+ * @param {object} payload the first request
+ * @param {{ answers?: Record<string, string>, interactive?: boolean }} [options] `answers` the picks already known
+ * @returns {Promise<{ result?: object, failed?: object }>} `failed` holds what the caller returns as is
+ */
+export async function askWithPicks(actor, ask, payload, { answers = {}, interactive = true } = {}) {
+  let picks = answers;
+  let sent = await ask(payload);
+  if (sent.failed) return sent;
+  let result = sent.result;
+  for (let round = 0; round < PICKER_ROUNDS && result.error === 'needs-choices' && interactive; round += 1) {
+    const chosen = await promptChoicePicks(lootBoxChoicePickerSpec(actor, result, { stale: round > 0 }));
+    if (!chosen) return { failed: { error: 'cancelled' } };
+    picks = sanitizeLootBoxChoices({ ...picks, ...chosen });
+    sent = await ask({ ...payload, choices: picks });
+    if (sent.failed) return sent;
+    result = sent.result;
+  }
+  return { result };
+}
+
+/**
  * Open loot boxes: the safe-room check (a Rule Break confirm when not in one), the relay to the GM, then the show. When the
  * GM answers `needs-choices`, an interactive open shows the picker and asks again with the picks (cancel ends the open
  * with nothing spent); a list that changed meanwhile is shown once more. A non-interactive open returns the
@@ -847,7 +897,7 @@ export async function openLootBoxes(actor, ids = null, { scene, interactive = tr
     broke = true;
   }
   const payload = { actorUuid: actor.uuid, boxes: boxes.map((view) => ({ itemId: view.id, units: unitsOfView(view) })), ruleBreak: broke };
-  let answers = sanitizeLootBoxChoices(choices);
+  const answers = sanitizeLootBoxChoices(choices);
   if (boxesNeedChoices(boxes)) payload.choices = answers;
   const ask = async (body) => {
     const reply = await requestRelay(RELAY_ACTION_LOOT_BOX_OPEN, body);
@@ -855,17 +905,9 @@ export async function openLootBoxes(actor, ids = null, { scene, interactive = tr
     if (!isNoGmReason(reply?.reason)) notify('warn', boxText('COG.LootBoxOpen.Refused'));
     return { failed: { error: reply?.reason ?? 'error' } };
   };
-  let sent = await ask(payload);
+  const sent = await askWithPicks(actor, ask, payload, { answers, interactive });
   if (sent.failed) return sent.failed;
-  let result = sent.result;
-  for (let round = 0; round < PICKER_ROUNDS && result.error === 'needs-choices' && interactive; round += 1) {
-    const picks = await promptChoicePicks(lootBoxChoicePickerSpec(actor, result, { stale: round > 0 }));
-    if (!picks) return { error: 'cancelled' };
-    answers = sanitizeLootBoxChoices({ ...answers, ...picks });
-    sent = await ask({ ...payload, choices: answers });
-    if (sent.failed) return sent.failed;
-    result = sent.result;
-  }
+  const { result } = sent;
   if (result.error) {
     if (result.error === 'no-boxes') notify('info', boxText('COG.LootBoxOpen.NoBoxes', { name: actor.name ?? '' }));
     return result;

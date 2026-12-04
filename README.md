@@ -40,12 +40,13 @@ Importing again after an update can refresh the world items you already have, ma
 
 ## For module authors
 
-The rules this code is built to are in [`CONTRIBUTING.md`](https://github.com/shinierball/sprinter-rpg/blob/main/CONTRIBUTING.md). Four guides cover extending the system:
+The rules this code is built to are in [`CONTRIBUTING.md`](https://github.com/shinierball/sprinter-rpg/blob/main/CONTRIBUTING.md). Five guides cover extending the system:
 
 - [`docs/unified-tagging-system.md`](https://github.com/shinierball/sprinter-rpg/blob/main/docs/unified-tagging-system.md): tags, the way content is extended.
 - [`docs/content-themes.md`](https://github.com/shinierball/sprinter-rpg/blob/main/docs/content-themes.md): content themes, source stamps and badges.
 - [`docs/engine-extension.md`](https://github.com/shinierball/sprinter-rpg/blob/main/docs/engine-extension.md): the extension API.
 - [`docs/conditional-modifiers.md`](https://github.com/shinierball/sprinter-rpg/blob/main/docs/conditional-modifiers.md): the modifier row format.
+- [`docs/module-and-macro-api.md`](https://github.com/shinierball/sprinter-rpg/blob/main/docs/module-and-macro-api.md): what macros and modules may call (`game.cog`, `CONFIG.COG` and the content registry), and what stays stable between releases.
 
 Each release is also published here as one commit, `Release vX.Y.Z`. See [`CHANGELOG.md`](CHANGELOG.md) for what changed.
 

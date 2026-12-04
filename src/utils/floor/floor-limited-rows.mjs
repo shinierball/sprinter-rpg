@@ -18,6 +18,7 @@ import { confirmRuleBreak } from '../rule-break.mjs';
 import { getCurrentFloor } from '../../documents/actor/actor-environment.mjs';
 import { ADVANCEMENT_USAGE_FLAG } from './floor-row-usage.mjs';
 import { escapeAttr } from '../escape-attr.mjs';
+import { rowSourceLabel } from '../effects/row-source-label.mjs';
 
 const TEMPLATES = {
   'COG.Advancement.FloorRowTitle': 'Once Per Floor',
@@ -52,7 +53,7 @@ function findFloorLimitedRows(actor, skills) {
       .filter(e => e.matched || e.reason === 'floorLimit');
     for (const entry of candidates) {
       if (entry.row.usesPer !== 'floor') continue;
-      if (!byKey.has(entry.key)) byKey.set(entry.key, { ...entry, label: entry.row.label || entry.source?.name || 'Modifier', skills: [] });
+      if (!byKey.has(entry.key)) byKey.set(entry.key, { ...entry, label: rowSourceLabel(entry.row, entry.source) || 'Modifier', skills: [] });
       byKey.get(entry.key).skills.push(skill);
     }
   }

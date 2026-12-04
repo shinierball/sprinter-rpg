@@ -1,0 +1,17 @@
+{{!--
+  The Recipe window's header: the recipe's picture and name (the two schema inputs of the draft), the book it is in, and Craft.
+  The identifier and tags are in the tags part, the description in its own part, so no name appears twice.
+--}}
+<header class="cog-recipe-app-header">
+  <img class="cog-recipe-app-img cog-bg-icon-box" src="{{item.img}}" alt="" data-action="editImage" data-edit="img" data-tooltip-text="{{localize 'COG.RecipeBook.WindowImage'}}">
+  <div class="cog-recipe-app-title">
+    <input name="name" type="text" value="{{item.name}}" placeholder="{{localize 'COG.RecipeBook.Unnamed'}}" class="cog-field-input cog-recipe-app-name" aria-label="{{localize 'COG.RecipeBook.WindowName'}}">
+    <span class="cog-recipe-app-book cog-text-secondary">{{bookName}}</span>
+  </div>
+  {{#if secret}}
+    <div class="cog-recipe-app-secret" data-tooltip-text="{{secret.lines.[0]}}"><i class="fa-solid {{secret.icon}}"></i>{{#each secret.lines}}<span class="cog-recipe-app-chip">{{this}}</span>{{/each}}</div>
+  {{/if}}
+  {{#if canCraft}}
+    <button type="button" class="cog-recipe-btn" data-action="craftThisRecipe" data-tooltip-text="{{localize 'COG.RecipeBook.Craft'}}" aria-label="{{localize 'COG.RecipeBook.Craft'}}"><i class="fa-solid fa-hammer"></i></button>
+  {{/if}}
+</header>

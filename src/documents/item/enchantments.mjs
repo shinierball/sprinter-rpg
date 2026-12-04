@@ -10,8 +10,9 @@ import { rollTotalOf } from '../../utils/roll/roll-total-flag.mjs';
 import { confirmRuleBreak, getRuleBreakMode, RULE_BREAK_MODES, markRuleBreak } from '../../utils/rule-break.mjs';
 import { hasAsTrigger } from '../../utils/roll/amazing-success.mjs';
 import { craftText } from '../../utils/crafting/craft-text.mjs';
+import { craftGradeOf } from '../../utils/crafting/craft-flags.mjs';
 import {
-  ENCHANTMENT_ROW_ARRAYS, HAZARD_BREAKS_ON, HAZARD_ENCHANTMENTS, breakItemUpdate, buildEnchantmentWrite, enchantmentCount, sharesProperty, mundaneDifficulty, craftContextTags, sanitizeCraftRef
+  ENCHANTMENT_ROW_ARRAYS, HAZARD_BREAKS_ON, HAZARD_ENCHANTMENTS, breakItemUpdate, buildEnchantmentWrite, enchantmentCount, sharesProperty, mundaneDifficulty, craftContextTags, sanitizeCraftRef, isCraftSuccess
 } from '../../utils/crafting/crafting-engine.mjs';
 import { sanitizeEnchantmentTemplate } from '../../utils/loot/outcome-defaults.mjs';
 import { ITEM_STATE_TAGS } from '../../utils/tag/tag-mechanics.mjs';
@@ -23,11 +24,15 @@ import { buildRollContext } from '../../utils/roll/roll-context.mjs';
 import { collectCraftModifiers } from '../../utils/roll/damage-modifiers.mjs';
 import { decrementFloorTimer } from '../actor/actor-environment.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { checkRequirements } from '../../utils/character/requirements.mjs';
 import { bodyLimbsOf } from '../../utils/gear/body-fit.mjs';
 import { equipProblems, isSlotLimitProblem } from '../../utils/gear/equip-rules.mjs';
 import { takenOffByOf, takenOffByUpdate } from '../../utils/character/overlay-state.mjs';
 import { TATTOO_SLOT } from '../../utils/gear/gear-slots.mjs';
 import { registerGearEquipper } from '../actor/transform-fit.mjs';
+import { registerExpirySource, sweepActors } from '../actor/duration-expiry.mjs';
+import { isTimeExpired } from '../../utils/time/durations.mjs';
+import { rowSourceLabel } from '../../utils/effects/row-source-label.mjs';
 
 /** Enchantments one tattoo holds (core p. 228). */
 const TATTOO_MAX_ENCHANTMENTS = 1;
@@ -150,7 +155,7 @@ export async function applyEnchantment(item, template, { method = 'craft', ruleB
     }
   }
 
-  const { id: ledgerId, update } = buildEnchantmentWrite(sys, tpl, { method, ruleBreak: result.ruleBreak, asBreak, tags, name });
+  const { id: ledgerId, update } = buildEnchantmentWrite(sys, tpl, { method, ruleBreak: result.ruleBreak, asBreak, tags, name, previousName: item.name });
   await item.update(update);
   return { ...result, applied: true, ledgerId };
 }
@@ -176,9 +181,27 @@ export async function removeEnchantment(item, ledgerId) {
   return true;
 }
 
+/** The world-time sweep's source for timed ledger entries: every owned item with a ledger, each entry whose `expiresAt` is reached. */
+const timedEnchantmentSource = {
+  collect: (now) => sweepActors().flatMap((actor) => Array.from(actor.items ?? [])
+    .filter((item) => Array.isArray(item?.system?.enchantments))
+    .flatMap((item) => item.system.enchantments
+      .filter((entry) => isTimeExpired(entry, now))
+      .map((entry) => ({
+        label: rowSourceLabel(entry, item),
+        actorName: actor.name ?? '',
+        expire: () => removeEnchantment(item, entry.id)
+      }))))
+};
+
+/** Hook the timed enchantments into the world-time sweep. Once, from the ready hook. */
+export function registerEnchantmentExpiry() {
+  registerExpirySource('timed-enchantments', timedEnchantmentSource);
+}
+
 /**
  * What an owned item's equip asks a Rule Break about, in prompt order: the one list of equip checks. Body fit, then the gear slot
- * limits. Actors with no body (a vehicle) fit everything.
+ * limits, then the item's own `requirements`. Actors with no body (a vehicle) fit everything.
  * @param {Item} item
  * @returns {Array<{ reason: string, label: string }>}
  */
@@ -186,7 +209,21 @@ function equipFitProblems(item) {
   const actor = item?.actor;
   const limbs = bodyLimbsOf(actor);
   if (!limbs) return [];
-  return equipProblems(item, { items: actor.items, limbs });
+  const problems = equipProblems(item, { items: actor.items, limbs });
+  problems.push(...requirementProblems(item));
+  return problems;
+}
+
+/** The lines of the item's own unmet `requirements` rows, as equip problems. */
+function requirementProblems(item) {
+  return checkRequirements(item.actor, item).unmet.map((label) => ({ reason: 'requirement', label }));
+}
+
+/** The lang keys of the prompt the first problem opens. */
+function equipPromptKeys(problem) {
+  if (isSlotLimitProblem(problem)) return { title: 'COG.SlotLimit.Title', message: 'COG.SlotLimit.Message' };
+  if (problem?.reason === 'requirement') return { title: 'COG.Equip.RequirementTitle', message: 'COG.Equip.RequirementMessage' };
+  return { title: 'COG.Equip.FitTitle', message: 'COG.Equip.FitMessage' };
 }
 
 /**
@@ -198,10 +235,10 @@ function equipFitProblems(item) {
 async function confirmEquipFit(item, options = {}) {
   const problems = equipFitProblems(item);
   if (!problems.length) return { proceed: true, ruleBreak: false };
-  const slotFirst = isSlotLimitProblem(problems[0]);
+  const keys = equipPromptKeys(problems[0]);
   const res = await confirmRuleBreak({
-    title: loc(slotFirst ? 'COG.SlotLimit.Title' : 'COG.Equip.FitTitle'),
-    message: loc(slotFirst ? 'COG.SlotLimit.Message' : 'COG.Equip.FitMessage', { name: item.name, actor: item.actor.name, problem: problems[0].label }),
+    title: loc(keys.title),
+    message: loc(keys.message, { name: item.name, actor: item.actor.name, problem: problems[0].label }),
     detailLines: problems.length > 1 ? problems.map((problem) => problem.label) : [],
     options
   });
@@ -257,7 +294,9 @@ export async function setItemEquipped(item, value, options = {}) {
     ruleBreak = ruleBreak || fit.ruleBreak;
   }
   // A person's toggle is the last word on gear a body change took off: the record of who took it off goes (a refit never overrides it)
-  await item.update({ 'system.equipped': equip, ...(takenOffByOf(item) ? takenOffByUpdate('') : {}) });
+  // Worn means out of the container (12.36 D3)
+  const outOfContainer = equip && item.system?.containedIn ? { 'system.containedIn': '' } : {};
+  await item.update({ 'system.equipped': equip, ...outOfContainer, ...(takenOffByOf(item) ? takenOffByUpdate('') : {}) });
   if (ruleBreak) await markRuleBreak(item);
   return true;
 }
@@ -325,7 +364,9 @@ export async function repairItem(actor, item, { skill, options = {} } = {}) {
   if (!message) return { repaired: false, refusal: 'roll-declined', dc, ruleBreak };
   await decrementFloorTimer(hours, { actorUuid: actor.uuid });
   const total = Number(rollTotalOf(message) ?? message?.rolls?.[0]?.total);
-  const repaired = Number.isFinite(total) && total >= dc;
+  // The card's own grade (a Natural 20 succeeds, a Natural 1 fails) decides, as in `craft()`.
+  const grade = craftGradeOf(message);
+  const repaired = grade ? isCraftSuccess(grade.outcome) : Number.isFinite(total) && total >= dc;
   if (repaired) {
     const gone = new Set([ITEM_STATE_TAGS.broken, ITEM_STATE_TAGS.destroyed]);
     await item.update({ 'system.tags': tagsOf(item).filter((t) => !gone.has(t)) });

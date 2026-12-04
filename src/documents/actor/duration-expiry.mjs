@@ -1,10 +1,10 @@
 import { isActiveGM } from '../../utils/gm-relay.mjs';
 import { clearDispelsForCombat } from '../../utils/effects/dispel.mjs';
 import { isAuraItem } from '../../utils/tag/tag-mechanics.mjs';
-import { TIME_UNITS, timingAmount, amountRounds } from '../../utils/time/timing.mjs';
+import { SECONDS_UNIT, TIME_UNITS, timingAmount, amountRounds } from '../../utils/time/timing.mjs';
 import { REST_LEVELS } from '../../utils/time/rest-durations.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
-import { durationSpec, effectiveDuration, expiryStamp, isTimeExpired, tickRoundDuration } from '../../utils/time/durations.mjs';
+import { durationSpec, effectiveDuration, expiryStamp, isTimeExpired, tickRoundDuration, wholeRoundSeconds } from '../../utils/time/durations.mjs';
 import { currentTimeContext, getSceneEpoch, SCENE_EPOCH_REASONS } from './dungeon-time.mjs';
 import { auraRank } from './aura-effects.mjs';
 import { activeAurasOnScene } from './aura-pulse.mjs';
@@ -12,6 +12,8 @@ import { isDyingDebuff, die, sweepDyingClock, restampDyingClock } from './dying.
 import { isRankedItem } from '../../utils/document-types.mjs';
 import { appliedByOf } from '../../utils/effects/applied-buff.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { isMaskedDebuff, publicDebuffName } from '../../utils/effects/debuff-mask.mjs';
+import { langText } from '../../utils/lang-text.mjs';
 import { appliedInRound, durationsTickedRoundOf, markDurationsTicked } from '../../utils/time/duration-flags.mjs';
 
 /**
@@ -73,7 +75,9 @@ function durationStampPatch(item, now = currentTimeContext(item?.actor ?? null),
   if (floorPatch !== undefined) return floorPatch;
   const kind = TIME_UNITS[eff.type]?.kind;
   if (kind !== 'time' && kind !== 'rounds') return null;
-  const amount = timingAmount({ value: eff.value, unit: eff.type, scaleBy: eff.scaleBy }, { actor: item.actor ?? null, source: item }) + eff.bonus;
+  let amount = timingAmount({ value: eff.value, unit: eff.type, scaleBy: eff.scaleBy }, { actor: item.actor ?? null, source: item }) + eff.bonus;
+  // In combat a seconds effect lasts its whole rounds; outside combat it keeps its exact seconds.
+  if (eff.type === SECONDS_UNIT && now?.combat) amount = wholeRoundSeconds(amount);
   if (kind === 'time') {
     if (!fresh && Number.isFinite(cfg.expiresAt)) return null;
     return { 'system.durationConfig.expiresAt': expiryStamp({ ...cfg, type: eff.type }, now?.time ?? 0, { amount }) };
@@ -83,11 +87,23 @@ function durationStampPatch(item, now = currentTimeContext(item?.actor ?? null),
   return rounds > 0 ? { 'system.durationConfig.remainingRounds': rounds } : null;
 }
 
+/** The world time a debuff on an actor was suffered, for the timers that end it early (`debuff-timer-sweep.mjs`); null for anything else. */
+function startedAtPatch(item, now = currentTimeContext(item?.actor ?? null)) {
+  return item?.type === 'debuff' && item.actor ? { 'system.durationConfig.startedAt': now?.time ?? 0 } : null;
+}
+
+/** The stamp a fresh landing would set, written over the one the item has (a refreshed debuff starts its duration again). */
+export function restampPatch(item) {
+  const patch = { ...durationStampPatch(item, undefined, true), ...startedAtPatch(item) };
+  return Object.keys(patch).length ? patch : null;
+}
+
 /** `COGItem#_preCreate`: a new debuff, or a new item already active, is stamped. */
 export function stampOnCreate(item) {
   if (!isInForce(item)) return null;
-  const patch = durationStampPatch(item);
-  if (patch) item.updateSource(patch);
+  const patch = { ...durationStampPatch(item), ...startedAtPatch(item) };
+  if (!Object.keys(patch).length) return null;
+  item.updateSource(patch);
   return patch;
 }
 
@@ -192,9 +208,31 @@ export async function endEmptiedSource(actor, sourceUuid) {
   return true;
 }
 
+/**
+ * A damage application cost the actor Health Bar slots (regular bars removed plus temporary slots emptied): end every
+ * in-force item of theirs whose `durationConfig.endsOnSlotsLost` is reached (Terrified ends at 1), like any expiry: a debuff
+ * is deleted, a buff, spell or skill switched off. A paused debuff is left alone. The list is read before the first await,
+ * so an effect landed afterwards (a rider of the same hit) is not ended by it.
+ * @param {Actor} actor
+ * @param {number} slotsLost
+ * @returns {Promise<Item[]>} the items ended
+ */
+export async function settleAfterSlotLoss(actor, slotsLost) {
+  const lost = Number(slotsLost);
+  if (!actor || !(lost >= 1)) return [];
+  const ending = asArray(actor.items).filter((item) => {
+    const threshold = Number(item?.system?.durationConfig?.endsOnSlotsLost);
+    return threshold > 0 && threshold <= lost && isInForce(item) && !item.system?.paused;
+  });
+  for (const item of ending) await expireEffect(actor, item);
+  return ending;
+}
+
+const expiryText = langText({ 'COG.Debuff.Masked.Faded': 'An unknown debuff has faded.' });
+
 async function postExpiryCard(title, rows) {
   if (!rows.length || typeof ChatMessage === 'undefined' || typeof ChatMessage.create !== 'function') return;
-  const msgs = rows.map(e => `<li><strong>${escapeAttr(e.actorName)}</strong>: <em>${escapeAttr(e.itemName)}</em> has faded.</li>`).join('');
+  const msgs = rows.map(e => `<li><strong>${escapeAttr(e.actorName)}</strong>: ${e.masked ? escapeAttr(expiryText('COG.Debuff.Masked.Faded')) : `<em>${escapeAttr(e.itemName)}</em> has faded.`}</li>`).join('');
   await ChatMessage.create({
     speaker: { alias: 'Combat Clock' },
     content: `<div class="cog-chat-card cog-expiration-card"><header class="cog-card-header"><span class="cog-badge">[DURATION EXPIRED]</span><h3>${escapeAttr(title)}</h3></header><div class="cog-card-body"><ul>${msgs}</ul></div></div>`
@@ -202,7 +240,7 @@ async function postExpiryCard(title, rows) {
 }
 
 const expiredRow = (actor, item, extra = {}) => ({
-  actorId: actor.id, actorName: actor.name, itemId: item.id, itemName: item.name, itemType: item.type, ...extra
+  actorId: actor.id, actorName: actor.name, itemId: item.id, itemName: publicDebuffName(item), itemType: item.type, masked: isMaskedDebuff(item), ...extra
 });
 
 // ---- Round countdown ---------------------------------------------------------------------------------------

@@ -118,14 +118,14 @@ const SPELLS = [
     baseDamage: { dice: '1d4', stat: 'cha', damageType: 'Sonic' },
     tags: ['element.sonic', 'shape.cone', 'favored.bard'],
     area: { hasArea: true, shape: 'cone', radius: 15, targetFilter: 'enemies' },
-    rankBreaks: { rank10: { damageDice: '1d4', damageType: 'Sonic', debuff: 'wobbly-knees', debuffOn: 'crit' } },
+    rankBreaks: { rank10: { rank: 10, damageDice: '1d4', damageType: 'Sonic', debuff: 'wobbly-knees', debuffOn: 'crit' } },
     description: '<p>A 15-foot cone of the noise a microphone makes when it meets a speaker. 1d4 + Cha Sonic damage to every enemy in it. At Rank 10 a critical hit also gives them Wobbly Knees.</p>'
   }),
   spell(9, 'House Call', 'icons/svg/regen.svg', {
     identifier: 'house-call', stat: 'cha', manaCost: 3, range: 'Touch', checkType: 'passive',
     healing: { hasHealing: true, barsFormula: '1', targetFilter: 'allies' },
     tags: ['favored.cleric', 'favored.druid'],
-    rankBreaks: { rank5: { healing: { barsBonus: 1 } } },
+    rankBreaks: { rank5: { rank: 5, healing: { barsBonus: 1 } } },
     description: '<p>Touch someone and they regain 1 Health Bar. At Rank 5 it is 2. The visit is free; the paperwork is not.</p>'
   }),
   spell(10, 'Safety Curtain', 'icons/svg/shield.svg', {
@@ -300,7 +300,7 @@ const RACES = [
     heritage: 'alien',
     stats: { str: 10, dex: 10, con: 10, int: 10, cha: 10 },
     // Deliberately over budget: saving it asks for the creator's Rule Break confirmation, which records the flag. Every
-    // skill gets the bonus, owned or not (no `onlyIfOwned`), so it counts for untrained rolls too.
+    // skill the crawler has gets the bonus (no `onlyIfOwned`); an untrained skill is still untrained.
     ruleBreak: true,
     rankBonuses: [{ query: q(['kind.skill']), value: 10, cost: 4, label: 'Better at everything' }],
     skills: [fixed('Claw Swipe', 'slice-attack', 3)]

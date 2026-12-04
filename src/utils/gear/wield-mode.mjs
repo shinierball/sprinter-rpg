@@ -3,6 +3,9 @@
  * ZERO imports to prevent circular dependencies with tags.mjs and item models.
  */
 
+/** The `wieldMode` of a weapon that takes one hand; any other value is a long grip. */
+export const ONE_HANDED = 'one_handed';
+
 /** Whether a gear slot is one the item is held in (hands, holding), whatever the weapon flag says. */
 export function isHeldSlot(slot) {
   const id = typeof slot === 'string' ? slot.trim().toLowerCase() : '';
@@ -89,9 +92,9 @@ export function getWieldMode(sys, options = {}) {
   // 3. Flexible two-handed with disadvantage 1h
   if (sys?.wieldMode === 'two_handed_disadv_1h') {
     const isOneHanded = (options.wieldedOneHanded ?? sys?.wieldedOneHanded) === true;
-    return isOneHanded ? 'one_handed' : 'two_handed';
+    return isOneHanded ? ONE_HANDED : 'two_handed';
   }
 
   // 4. Default for weapons is one-handed
-  return 'one_handed';
+  return ONE_HANDED;
 }

@@ -8,7 +8,7 @@
  * (CONTRIBUTING §5). No control blocks anything: a half-filled row shows a chip (CONTRIBUTING rule 2).
  */
 import { getRowKind, kindOf, listRowKinds, rowKindErrors } from '../../utils/row-kinds.mjs';
-import { requirementRowErrors } from '../../models/items/requirement-validation.mjs';
+import { requirementRowErrors, REQUIREMENT_STATS } from '../../models/items/requirement-validation.mjs';
 import { summarizeRequirement } from '../../utils/character/requirements.mjs';
 import { offeredEntries } from '../../utils/content-source.mjs';
 import { identifierEntries, buildPickList } from './context-pick-list.mjs';
@@ -33,7 +33,13 @@ export function trimRequirementRow(row) {
   if (!def) return { ...source };
   const out = { kind: def.id };
   for (const field of def.fields ?? []) if (Object.hasOwn(source, field)) out[field] = source[field];
-  return out;
+  return startRequirementRow(out);
+}
+
+/** A Stat row with no stat yet starts on the first valid one (the blank row would fail validation and be dropped). */
+export function startRequirementRow(row) {
+  if (row?.kind !== 'stat' || REQUIREMENT_STATS.includes(row.stat)) return row;
+  return { ...row, stat: REQUIREMENT_STATS[0] };
 }
 
 /** The options pick list of a row: references into the kind's catalog. */

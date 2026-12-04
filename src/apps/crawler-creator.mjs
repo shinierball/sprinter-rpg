@@ -21,12 +21,13 @@ import { whenSourceryCatalogsSettled } from '../content/sourcery-content-provide
 import { getCOGStatModifier } from '../documents/actor.mjs';
 import { COGToolApp } from './tool-app.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
+import { isGmOnlyItem } from '../documents/actor/gm-only-items.mjs';
 import { withFlags } from '../utils/flags.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { langText } from '../utils/lang-text.mjs';
 import { rngPick } from '../utils/rng.mjs';
 import { requestRelay, registerRelayAction } from '../utils/gm-relay.mjs';
-import { confirmRuleBreak } from '../utils/rule-break.mjs';
+import { confirmRuleBreak, isRuleBreak, withRuleBreak } from '../utils/rule-break.mjs';
 import { floorLabel } from '../documents/actor/actor-environment.mjs';
 import { CREATOR_START_FLOORS, startLevelForFloor } from '../data/floor-arrivals.mjs';
 import { buildFloorArrivalCard } from '../chat/floor-arrival-card.mjs';
@@ -120,6 +121,8 @@ function creatorSpec(options = {}) {
     // Step 10 starting gear (core p. 113): the gear lines and the name the starting weapon takes
     startingGear: sanitizeStartingGear(options.startingGear),
     starterWeaponName: typeof options.starterWeaponName === 'string' ? options.starterWeaponName : '',
+    // The base damage dice a kit's weapon takes in place of its listed weapon's (core p. 115: a boffer sword rolls d4); '' keeps the listed weapon's
+    starterWeaponBaseDamage: typeof options.starterWeaponBaseDamage === 'string' ? options.starterWeaponBaseDamage : '',
 
     // Standard array assignments for stats
     stats: {
@@ -651,18 +654,13 @@ export class COGCrawlerCreatorApp extends COGToolApp {
     await this.render({ parts: this._withStages(['matrix', 'summary', 'footer']) });
   }
 
-  /** Exactly 2 skills per tier: a third pick is refused and the box unchecked. */
+  /** A tier's third pick is kept and Create asks the Rule Break (the stage-skills reason), not a block (CONTRIBUTING rule 2). */
   static async #onToggleSkill(event, target) {
     const tierKey = target.dataset.tier;
     const skillName = target.dataset.skill;
     const currentSkills = this.spec.tierSelections[tierKey]?.skills || [];
 
     if (target.checked) {
-      if (currentSkills.length >= STAGE_SKILL_PICKS) {
-        target.checked = false;
-        ui.notifications?.warn(`You may only pick ${STAGE_SKILL_PICKS} skills for this stage.`);
-        return;
-      }
       if (!currentSkills.includes(skillName)) currentSkills.push(skillName);
     } else {
       const idx = currentSkills.indexOf(skillName);
@@ -680,6 +678,7 @@ export class COGCrawlerCreatorApp extends COGToolApp {
 
   static #onSetStarterWeapon(event, target) {
     this.spec.starterWeapon = target.value;
+    this.spec.starterWeaponBaseDamage = '';
     return this.render({ parts: this._withStages(['loadout', 'gear', 'summary']) });
   }
 
@@ -738,6 +737,7 @@ export class COGCrawlerCreatorApp extends COGToolApp {
     if (this.spec.starterMode === 'weapon' && weaponLoadout) {
       this.spec.starterWeapon = weaponLoadout.id;
       this.spec.starterWeaponName = typeof kit.weapon.name === 'string' ? kit.weapon.name : '';
+      this.spec.starterWeaponBaseDamage = typeof kit.weapon.baseDamage === 'string' ? kit.weapon.baseDamage : '';
     } else if (kit.weapon) {
       ui.notifications?.info(gearText('COG.CrawlerCreator.Gear.KitWeaponSkipped', { kit: kit.name ?? kit.id }));
     }
@@ -838,6 +838,7 @@ export class COGCrawlerCreatorApp extends COGToolApp {
     this.spec.startingGear = sanitizeStartingGear(kit?.gear);
     const weaponLoadout = kit?.weapon ? findLoadout('weapon', kit.weapon.loadout) : null;
     this.spec.starterWeaponName = this.spec.starterMode === 'weapon' && weaponLoadout && typeof kit.weapon.name === 'string' ? kit.weapon.name : '';
+    this.spec.starterWeaponBaseDamage = this.spec.starterMode === 'weapon' && weaponLoadout && typeof kit.weapon.baseDamage === 'string' ? kit.weapon.baseDamage : '';
     if (this.spec.starterMode === 'weapon' && weaponLoadout) this.spec.starterWeapon = weaponLoadout.id;
     // A floor start rolls the rest too: every arrival's choices and dice, and a Race and Class
     if (this.staged) await this.controller.randomize();
@@ -857,6 +858,7 @@ export class COGCrawlerCreatorApp extends COGToolApp {
     this.spec.description = '';
     this.spec.startingGear = [];
     this.spec.starterWeaponName = '';
+    this.spec.starterWeaponBaseDamage = '';
     this._initializeDefaultSelections();
     this.controller.reset();
     await this.render();
@@ -1092,6 +1094,19 @@ export class COGCrawlerCreatorApp extends COGToolApp {
 
 export const RELAY_ACTION_CREATE_CRAWLER = 'createCrawlerActor';
 
+/**
+ * What the GM creates from a player's built crawler: the keys a creator writes, with the GM-only item kinds (an achievement, a
+ * loot box) left out and only this system's flags kept. A folder, an id or another module's flags never come through the relay.
+ */
+function relayedCrawlerPayload(payload) {
+  const kept = {};
+  for (const key of ['name', 'type', 'img', 'system', 'prototypeToken']) if (payload[key] !== undefined) kept[key] = payload[key];
+  if (payload.items !== undefined) kept.items = Array.from(payload.items ?? []).filter((item) => !isGmOnlyItem(item));
+  // The one actor flag a creator stamps is the Rule Break mark.
+  if (isRuleBreak(payload)) kept.flags = withRuleBreak({}).flags;
+  return kept;
+}
+
 registerRelayAction(RELAY_ACTION_CREATE_CRAWLER, {
   authorize: (payload, requester) => {
     return Boolean(requester?.id && typeof requester.id === 'string' && payload && payload.type === 'crawler');
@@ -1099,9 +1114,8 @@ registerRelayAction(RELAY_ACTION_CREATE_CRAWLER, {
   apply: async (payload, requester) => {
     // Ownership is derived on the GM from the socketlib caller; anything the client sent is discarded.
     const levels = globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS;
-    const { ownership: _sent, userId: _sentUserId, ...rest } = payload;
     payload = {
-      ...rest,
+      ...relayedCrawlerPayload(payload),
       ownership: { default: levels?.NONE ?? 0, [requester.id]: levels?.OWNER ?? 3 }
     };
     const ActorDoc = globalThis.CONFIG?.Actor?.documentClass ?? globalThis.Actor;

@@ -6,6 +6,7 @@ import { skipOptions } from '../../utils/attack/attack-options.mjs';
 import { attackText } from '../../utils/attack/attack-text.mjs';
 import { resolveCardSpell } from './cast-spell.mjs';
 import { castRankOption } from '../../utils/skill/rank-source.mjs';
+import { castOptionFromButton } from '../../utils/skill/cast-options.mjs';
 
 /**
  * @param {Event} event
@@ -25,5 +26,5 @@ export async function handleRollSpellAttack(event, button, message) {
     ui.notifications?.warn?.(attackText('COG.SpellCast.NotOwner', { name: actor.name }));
     return null;
   }
-  return actor.rollSpellAttack(spell, { ...skipOptions(event), castMessageId: message?.id, ...castRankOption(button) });
+  return actor.rollSpellAttack(spell, { ...skipOptions(event), castMessageId: message?.id, ...castRankOption(button), ...castOptionFromButton(button) });
 }

@@ -5,6 +5,9 @@
  */
 import { SYSTEM_ID } from '../../constants.mjs';
 import { langText } from '../lang-text.mjs';
+import { matchesTagQuery } from '../tag/tag-query.mjs';
+import { SURPRISE_CHECK_ANY } from '../tag/tag-mechanics.mjs';
+import { identityTag } from '../../data/tag-vocabulary.mjs';
 import { DIFFICULTY_MODES, wholeOrZero, escalatingTiers, opposedDifficulty, unopposedDifficulty, statCheckDifficulty } from '../../data/rules/difficulty-rules.mjs';
 
 /** English fallbacks of the `COG.Difficulty.*` keys in lang/en.json (the headless test world has no i18n). */
@@ -25,6 +28,8 @@ const TEXT = Object.freeze({
   FormulaStat: '10 + Floor {floor}',
   FormulaOpposed: '10 + {foe} {stat} {mod} + Floor {floor}',
   FormulaOpposedNoFoe: '10 + {mod} + Floor {floor}',
+  FormulaSurprise: '{foe} Surprise {base} + Floor {floor}',
+  SurpriseStat: 'Surprise',
   ShiftAdvantage: '+ {shift} Advantage',
   ShiftDisadvantage: '- {shift} Disadvantage',
   FlatPenalty: '- {flat} Check penalty',
@@ -58,6 +63,16 @@ export function reachedLineText(reached) {
   const last = reached[reached.length - 1];
   const list = reached.length > 1 ? `${reached.slice(0, -1).join(', ')} and ${last}` : String(last);
   return difficultyText('Reached', { tiers: list });
+}
+
+/** The `stat` word of an Opposed Difficulty worked from a mob's Surprise (its `mod` is the printed Surprise minus 10). */
+export const SURPRISE_STAT = 'surprise';
+
+/** Whether a check record is a Surprise check (core pp. 267, 271): Stealth, Ambush, or a Skill carrying `check.surprise`. */
+export function isSurpriseCheck({ tags = [], skillIdentifier = '' } = {}) {
+  const list = [...(Array.isArray(tags) ? tags : [])];
+  if (typeof skillIdentifier === 'string' && skillIdentifier) list.push(identityTag('skill', skillIdentifier));
+  return matchesTagQuery(list, { any: [...SURPRISE_CHECK_ANY] });
 }
 
 /** A fresh id that links a ledger entry to its chat card (the same id is stored on both). */
@@ -108,10 +123,10 @@ export function defaultModeFor(record) {
   return Array.isArray(record?.targets) && record.targets.length ? 'opposed' : 'unopposed';
 }
 
-/** Whether the GM may put a Difficulty on this card: not a contest leg, a party check member, vehicle, patron, pet or Evade card, nor a crafting check (`craftGrade` is the card's crafting grade, `craftGradeOf(message)`). */
+/** Whether the GM may put a Difficulty on this card: not a contest leg, a party check member, vehicle, patron, pet or Evade card, an obstacle check (the GM's settle decides it), nor a crafting check (`craftGrade` is the card's crafting grade, `craftGradeOf(message)`). */
 export function canSetDifficulty(record, craftGrade = null) {
   if (!record || !['skill', 'stat', 'attack', 'spell'].includes(record.kind)) return false;
-  if (record.contest || record.party || record.vehicle || record.patron || record.pet || record.evade) return false;
+  if (record.contest || record.party || record.vehicle || record.patron || record.pet || record.obstacle || record.evade) return false;
   return !craftGrade;
 }
 
@@ -133,7 +148,10 @@ export function difficultyLineText(difficulty) {
   if (difficulty.mode === 'stat') return `${head} · ${difficultyText('StatCheck')} (${difficultyText('FormulaStat', { floor })})`;
   const mod = difficulty.mod >= 0 ? `+${difficulty.mod}` : `${difficulty.mod}`;
   const stat = String(difficulty.stat || '').toUpperCase();
-  let formula = difficulty.foeName
+  const surprise = difficulty.stat === SURPRISE_STAT && difficulty.foeName;
+  let formula = surprise
+    ? difficultyText('FormulaSurprise', { foe: difficulty.foeName, base: difficulty.mod + 10, floor })
+    : difficulty.foeName
     ? difficultyText('FormulaOpposed', { foe: difficulty.foeName, stat, mod, floor })
     : difficultyText('FormulaOpposedNoFoe', { mod, floor });
   formula = formula.replace('  ', ' ');

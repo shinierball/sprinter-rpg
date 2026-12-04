@@ -104,6 +104,7 @@
     <label class="cog-checkbox-label"><input type="checkbox" data-change-action="setAttackField" data-path="ignoreDR" {{#if ignoreDR}}checked{{/if}} /> <span>{{localize 'COG.MobCreator.Attacks.ArmorPiercing'}}</span></label>
 
     {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=riders.picker}}
+    {{#if lock}}{{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=lock}}{{/if}}
     <div class="cog-mobv2-grid">
       <div class="cog-form-group">
         <label for="{{@root.rootId}}-attack-{{index}}-degree">{{localize 'COG.OnHitRiders.Degree'}}</label>
@@ -131,6 +132,12 @@
         <label for="{{@root.rootId}}-attack-{{index}}-modeslot">{{localize 'COG.OnHitRiders.ModeSlot'}}</label>
         <select id="{{@root.rootId}}-attack-{{index}}-modeslot" data-change-action="setAttackField" data-path="onHit.slotLoss.mode">
           {{#each riders.slotModeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-modelethal">{{localize 'COG.OnHitRiders.ModeLethal'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-modelethal" data-change-action="setAttackField" data-path="onHit.lethal.mode">
+          {{#each riders.lethalModeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
         </select>
       </div>
     </div>

@@ -3,11 +3,16 @@
  * each a copy in `spec.items`), the quick defensive traits (a resistance, an immunity or a damage multiplier) and the Mana the
  * mob has for its spells.
  */
-import { QUICK_TRAIT_TYPES } from '../../../data/mob-creator/draft.mjs';
+import { QUICK_TRAIT_TYPES, REACTION_TRAIT } from '../../../data/mob-creator/draft.mjs';
+import { subjectTag } from '../../../data/tag-vocabulary.mjs';
+import { listRowKinds, getRowKind } from '../../../utils/row-kinds.mjs';
+import { tagCatalog } from '../../../utils/tag/tag-list.mjs';
+import { buildPickList } from '../../../sheets/item/context-pick-list.mjs';
 import { describeItem, summaryText } from '../../../utils/item-describer/index.mjs';
 import { sourceBadge } from '../../../utils/content-source.mjs';
 import { readControl } from '../../crawler-creator/stage-context.mjs';
-import { damageTypeOptions, MAX_RANK, numberOptions, range } from './attacks.mjs';
+import { damageTypeOptions, numberOptions, range } from './attacks.mjs';
+import { SKILL_MAX_RANK } from '../../../utils/skill/rank-limits.mjs';
 import { createNew, openPicker } from '../picks.mjs';
 import { MOB_CREATOR_V2_FORM } from '../form.mjs';
 import { tr } from '../words.mjs';
@@ -18,10 +23,47 @@ const WORDS = 'COG.MobCreator.Abilities';
 const ABILITY_TYPES = Object.freeze(['buff', 'debuff']);
 
 /** The quick trait buttons, by type: the lang key of each. */
-const QUICK_ADD_KEYS = Object.freeze({ damageMultiplier: 'AddMultiplier', resistance: 'AddResistance', immunity: 'AddImmunity' });
+const QUICK_ADD_KEYS = Object.freeze({ damageMultiplier: 'AddMultiplier', resistance: 'AddResistance', immunity: 'AddImmunity', [REACTION_TRAIT]: 'AddReaction' });
 
 /** The index of the trait row a control belongs to (`data-index` on the row). */
 const traitIndex = (target) => Number(target?.closest?.(MOB_CREATOR_V2_FORM.rows.traits.card)?.dataset?.index);
+
+/** The condition picker of a reaction trait: the tags the other party must have, in three lists. */
+function reactionPicker(reaction, inputId) {
+  // A reaction names the other party, so each option is stored (and its chip resolved) as `subject.<tag>`.
+  const entries = tagCatalog().map((t) => ({ value: subjectTag(t.id), label: t.label }));
+  const condition = reaction.condition ?? {};
+  const list = (key, bucket, suffix) => ({ list: key, stored: condition[bucket], entries, groupLabel: tr(`${WORDS}.ReactionGroup${suffix}`), customLabel: tr(`${WORDS}.ReactionButton${suffix}`) });
+  return buildPickList({
+    label: tr(`${WORDS}.ReactionWhen`),
+    icon: 'fa-filter',
+    hint: tr(`${WORDS}.ReactionWhenHint`),
+    emptyText: tr(`${WORDS}.ReactionWhenEmpty`),
+    choose: tr(`${WORDS}.ReactionChoose`),
+    placeholder: tr(`${WORDS}.ReactionPlaceholder`),
+    inputId,
+    lists: [list('reactionAll', 'all', 'All'), list('reactionAny', 'any', 'Any'), list('reactionNone', 'none', 'None')]
+  });
+}
+
+/** The extra context of a reaction trait card: the kind select, the option select or value box its kind reads, and the condition. */
+function reactionCard(row, index, rootId) {
+  const reaction = row.reactions?.[0] ?? {};
+  const def = getRowKind('reactions', reaction.kind);
+  const choices = def?.option?.choices ?? [];
+  return {
+    isReaction: true,
+    kindOptions: listRowKinds('reactions').map((k) => ({ value: k.id, label: tr(k.label), selected: k.id === reaction.kind })),
+    hasOption: choices.length > 0,
+    optionLabel: def?.option ? tr(def.option.label) : '',
+    optionOptions: choices.map((id) => ({ value: id, label: def.option.labels?.[id] ? tr(def.option.labels[id]) : id, selected: id === reaction.option })),
+    hasValue: Boolean(def?.fields?.includes('value')),
+    value: reaction.value ?? 0,
+    label: reaction.label ?? '',
+    notoriety: reaction.notoriety ?? 0,
+    condition: reactionPicker(reaction, `${rootId}-trait-${index}-when-custom`)
+  };
+}
 
 /**
  * What each embedded item does, from the shared describer, by index in `spec.items` (the describer is async, so the window
@@ -51,7 +93,7 @@ function itemRow(draft, item, index, summaries) {
     badge: sourceBadge(item),
     readsAs: summaries[index] ?? '',
     ranked,
-    rankOptions: ranked ? numberOptions(range(0, MAX_RANK), Number(item.system?.rank) || 0) : [],
+    rankOptions: ranked ? numberOptions(range(0, SKILL_MAX_RANK), Number(item.system?.rank) || 0) : [],
     follows: draft.followRank.has(item),
     brought: weapon ? tr(`${WORDS}.BroughtBy`, { weapon: weapon.name }) : ''
   };
@@ -83,13 +125,15 @@ export const ABILITIES_STAGE = Object.freeze({
         group('spells', 'Spells', 'AddSpell', 'NewSpell', 'addSpell', 'newSpell', rowsOf(draft, summaries, (i) => i.type === 'spell')),
         group('skills', 'Skills', 'AddSkill', 'NewSkill', 'addSkill', 'newSkill', rowsOf(draft, summaries, (i) => i.type === 'skill'))
       ],
-      traits: draft.quickTraits().map(({ row, index }) => ({
-        index,
-        name: row.name,
-        isMultiplier: row.type === 'damageMultiplier',
-        multiplier: row.multiplier,
-        damageTypeOptions: damageTypeOptions(row.damageType)
-      })),
+      traits: draft.quickTraits().map(({ row, index }) => (row.type === REACTION_TRAIT
+        ? { index, name: row.name, ...reactionCard(row, index, rootId) }
+        : {
+            index,
+            name: row.name,
+            isMultiplier: row.type === 'damageMultiplier',
+            multiplier: row.multiplier,
+            damageTypeOptions: damageTypeOptions(row.damageType)
+          })),
       quickButtons: QUICK_TRAIT_TYPES.map((type) => ({ type, label: tr(`${WORDS}.${QUICK_ADD_KEYS[type]}`) })),
       mana: mana && { value: draft.spec.mana, note: mana.short ? tr(`${WORDS}.ManaShort`, { cost: mana.cost, mana: mana.mana }) : '' }
     };

@@ -6,6 +6,9 @@
  */
 import { firstScalar } from '../first-scalar.mjs';
 
+/** An effect formula written in Health Bars ("2 bars"): the engine reads it as Health, so a Mana formula must not be one. */
+export const BARS_EXPRESSION = /^(\d+)\s*bars?$/i;
+
 /** A finite number from a raw input, or null. Unwraps a one-item array and a comma list (GEMINI §4). */
 function finiteOrNull(raw) {
   const val = firstScalar(raw, null);

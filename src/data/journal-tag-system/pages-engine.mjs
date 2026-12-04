@@ -87,6 +87,8 @@ export const ENGINE_PAGES = [
       <tr><td><code>checkModifiers</code></td><td>Every roll of a skill, attacks included</td><td>self, subject, attacker</td></tr>
       <tr><td><code>craftModifiers</code></td><td>Crafting limits and speed-ups: a skill's highest bonus level, hours, batch minutes</td><td>self</td></tr>
       <tr><td><code>vehicleModifiers</code></td><td>A vehicle's Move: feet added or a multiplier, from its upgrades and buffs and its driver's skill Ranks</td><td>self</td></tr>
+      <tr><td><code>tradeModifiers</code></td><td>Trade perks: a percent off what is bought, a percent on what is sold, interest on held gold at each new floor</td><td>self</td></tr>
+      <tr><td><code>reactions</code></td><td>How a Mob or NPC regards a crawler: an attitude, a targeting lean, Advantage or Disadvantage on social checks, a price, a note for the GM. Only the social-check row changes a roll</td><td>self, subject</td></tr>
       <tr><td><code>boxContents</code></td><td>The prizes in a loot box (not a modifier row): no condition or scale</td><td>self</td></tr>
       <tr><td><code>magicProperties</code></td><td>The properties of a generated magic item, read from a rolled table row (not a modifier row, not stored on items)</td><td>self</td></tr>
       <tr><td><code>requirements</code></td><td>What a race or class needs before a crawler takes it (not a modifier row): rows joined with AND; an unmet row asks a Rule Break</td><td>self</td></tr>
@@ -130,7 +132,7 @@ export const ENGINE_PAGES = [
   </ul>
 
   <div class="cog-journal-callout cog-journal-callout-info">
-    <strong>Situations.</strong> The engine sets <code>situation.in_combat</code>, <code>situation.disadvantaged</code>, <code>situation.critical_hit</code>, <code>situation.amazing_success</code>, <code>situation.damage_effect</code>, <code>situation.specialty</code> (the item you make, or your target, carries the rolling skill's chosen specialty) <code>situation.same_size</code> and (on a defence row) <code>situation.intercepting</code>, a hit the holder caught for an ally, itself, and (on a heal row) <code>situation.single_target</code>, a heal that goes to one creature; rolls in a race, a chase or a skill challenge also carry <code>contest.race</code>, <code>contest.chase</code> or <code>contest.challenge</code>. Any other situation a row mentions (such as <code>situation.aiming</code>) appears as a toggle in the roll dialog. Press <strong>+ New situation</strong> in a condition editor to invent one for your table.
+    <strong>Situations.</strong> The engine sets <code>situation.in_combat</code>, <code>situation.disadvantaged</code>, <code>situation.critical_hit</code>, <code>situation.amazing_success</code>, <code>situation.damage_effect</code>, <code>situation.evade_major_fail</code> and <code>situation.evade_critical_fail</code> (a target's Evade failed by 10 or more, or was a Natural 1; damage and forced-movement rows only), <code>situation.specialty</code> (the item you make, or your target, carries the rolling skill's chosen specialty) <code>situation.same_size</code> and (on a defence row) <code>situation.intercepting</code>, a hit the holder caught for an ally, itself, and (on a heal row) <code>situation.single_target</code>, a heal that goes to one creature; rolls in a race, a chase or a skill challenge also carry <code>contest.race</code>, <code>contest.chase</code> or <code>contest.challenge</code>. Any other situation a row mentions (such as <code>situation.aiming</code>) appears as a toggle in the roll dialog. Press <strong>+ New situation</strong> in a condition editor to invent one for your table.
   </div>
 
   <h3>Once per Floor</h3>
@@ -213,7 +215,7 @@ scaled = number &times; (base + per &times; n), kept between min and max
       <tr><td><code>multiply</code></td><td>Each matching hit's damage is multiplied, for one damage type or all of it; &times;0 is a real zero.</td></tr>
       <tr><td><code>suppress_stat</code></td><td>The matching hits add no stat bonus to their damage, for one damage type or all of it.</td></tr>
       <tr><td><code>retype</code></td><td>Every part of the damage the row matches takes the row's damage type, so Resistance and Vulnerability see it.</td></tr>
-      <tr><td><code>forcedMove</code></td><td>A hit moves its target that many feet: the damage card says how far and which way (push away, pull toward, slide any way) and the Game Master moves the token. Two rows of one way: the farthest counts.</td></tr>
+      <tr><td><code>forcedMove</code></td><td>A hit moves its target that many feet: the damage card says how far and which way (push away, pull toward, slide any way) and a Move button on the line moves the token. Two rows of one way: the farthest counts. A condition on <code>situation.evade_major_fail</code> or <code>situation.evade_critical_fail</code> limits the row to a target whose Evade failed by 10 or more, or was a Natural 1.</td></tr>
       <tr><td><code>healAdd</code></td><td>A heal of the holder's Skill or Spell restores that many more Health Bar slots; a condition on <code>situation.single_target</code> limits it to a heal that goes to one creature.</td></tr>
     </tbody>
   </table>
@@ -236,6 +238,8 @@ scaled = number &times; (base + per &times; n), kept between min and max
       <tr><td><code>reflect</code></td><td>When one blow costs the holder at least this many Health Bar slots, the holder may make the attacker lose slots. A chance die makes it work only on a 1; Once per limits how often.</td></tr>
       <tr><td><code>paidDr</code></td><td>When the holder is hit, their player may spend AI Favor; each point buys the row's value in Damage Reduction against that one hit.</td></tr>
       <tr><td><code>retaliate</code></td><td>Every hit that lands and matches the row's condition lets the holder hit the attacker back for the row's dice plus its flat value. Once per limits how often.</td></tr>
+      <tr><td><code>damageTaken</code></td><td>Each hit on the holder deals that much more damage, once per hit, added before Damage Reduction and Vulnerability; a row that scales by Floor adds the Floor number.</td></tr>
+      <tr><td><code>forcedMoveResist</code></td><td>The holder is moved that many feet less by a push, pull or slide; a row that scales by Rank cuts one foot per Rank. Two rows: the largest counts.</td></tr>
       <tr><td><code>healthBarAdd</code></td><td>Each Health Bar slot holds that many more HP for the hit being judged; maximum Health is not raised.</td></tr>
       <tr><td><code>spellBaseCap</code></td><td>A matching spell hit is taken only down to that spell's Rank 1 base (its die and Stat Mod); DR then applies.</td></tr>
       <tr><td><code>healthBarScale</code></td><td>Each Health Bar slot holds that many times its HP: damage reaching the bar is divided by it.</td></tr>
@@ -252,6 +256,8 @@ scaled = number &times; (base + per &times; n), kept between min and max
       <tr><td><code>reroll</code></td><td>After the check is rolled, its roller may roll it again and keep the new result. On an item, the item's cooldown gates each use.</td></tr>
       <tr><td><code>degreeShift</code></td><td>After the check is rolled, its roller may move the result's degree by Value steps; a Fail never shifts past Near Miss into a success. On an item, the item's cooldown gates each use.</td></tr>
       <tr><td><code>waive</code></td><td>The roll penalty the option names does not apply to the matching rolls.</td></tr>
+      <tr><td><code>areaBonus</code></td><td>The holder's matching area attacks reach further: the option names what grows (Splash, radius, line length or width) and Value adds that many feet; an attack with no area shows the bonus as a line on its card. A Splash row with Advantage: a token standing in the placed Splash (not the core) Evades with Advantage.</td></tr>
+      <tr><td><code>declare</code></td><td>Adds nothing to the roll. The roll window offers the situations its condition names, such as a maneuver (Double Tap).</td></tr>
     </tbody>
   </table>
 
@@ -284,6 +290,28 @@ scaled = number &times; (base + per &times; n), kept between min and max
     </tbody>
   </table>
 
+  <h3>Trade (<code>tradeModifiers</code>)</h3>
+  <table class="cog-journal-table">
+    <thead><tr><th>Kind</th><th>In play</th></tr></thead>
+    <tbody>
+      <tr><td><code>discount</code></td><td>A whole percent off every line the holder buys from a merchant, added to the haggle and the GM's discount. A price stops at nothing.</td></tr>
+      <tr><td><code>saleBonus</code></td><td>A whole percent on the gold from every line the holder sells to a merchant, added to the haggle and the GM's sale bonus.</td></tr>
+      <tr><td><code>interest</code></td><td>A whole percent of the gold held, offered to the GM on a card when the floor goes up. The GM presses Pay for each crawler.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Reactions (<code>reactions</code>)</h3>
+  <table class="cog-journal-table">
+    <thead><tr><th>Kind</th><th>In play</th></tr></thead>
+    <tbody>
+      <tr><td><code>attitude</code></td><td>Where the one reacting stands toward the other party, on the patron ladder from Opposed to Enthusiastic. It is shown to the GM and changes no roll.</td></tr>
+      <tr><td><code>targeting</code></td><td>The one reacting is drawn to the other party (Enraged) or put off by it (Dissuaded). It is shown to the GM, who still picks the target.</td></tr>
+      <tr><td><code>check</code></td><td>The other party's non-attack social Skill Checks against the one reacting roll with Advantage or Disadvantage, shown as a ticked line in the roll dialog; unticking a Disadvantage line is a Rule Break.</td></tr>
+      <tr><td><code>price</code></td><td>A whole percent off what this merchant sells to the other party, pre-filled for the GM in the trade window.</td></tr>
+      <tr><td><code>note</code></td><td>A line for the GM, named by the row's label.</td></tr>
+    </tbody>
+  </table>
+
   <h3>Craft (<code>craftModifiers</code>)</h3>
   <table class="cog-journal-table">
     <thead><tr><th>Kind</th><th>In play</th></tr></thead>
@@ -298,6 +326,8 @@ scaled = number &times; (base + per &times; n), kept between min and max
       <tr><td><code>batchAny</code></td><td>A blueprint that is not a batch recipe can be made in a batch.</td></tr>
       <tr><td><code>unlockRecipes</code></td><td>A blueprint locked behind a recipe tag can be crafted; an empty condition unlocks every recipe.</td></tr>
       <tr><td><code>salvage</code></td><td>A failed step returns more materials, each tier moving the result one step better. A Critical Failure still breaks the item.</td></tr>
+      <tr><td><code>salvageCheck</code></td><td>After a failed craft the Skill carrying the row may be rolled Unopposed; it takes the row's minutes, and a Success keeps the row's share of each salvageable material, never less than Table 47 gave.</td></tr>
+      <tr><td><code>craftReroll</code></td><td>After a crafting Failure or Near Miss the check may be rolled again with Advantage for the row's extra minutes, and the new roll stands.</td></tr>
     </tbody>
   </table>
 
@@ -345,6 +375,7 @@ scaled = number &times; (base + per &times; n), kept between min and max
       <tr><td><code>worship</code></td><td>The crawler must worship a deity: a named one, one of a list, one matching tags, or any, at a minimum tier.</td></tr>
       <tr><td><code>noWorship</code></td><td>The crawler must worship no deity.</td></tr>
       <tr><td><code>patron</code></td><td>The crawler must have this patron, a patron item or a god: named, one of a list, matching tags, or any.</td></tr>
+      <tr><td><code>hasAction</code></td><td>The crawler must have an action matching a tag query: a Skill or Spell at Rank 1 or more, an attack item or gear (a gear's equip limit).</td></tr>
     </tbody>
   </table>
   <p>

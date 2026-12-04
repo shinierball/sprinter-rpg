@@ -12,7 +12,8 @@ import { sameParty } from '../../utils/combat/party.mjs';
 import { rankFromPoints, spaceRules } from '../../data/rules/space-rank-rules.mjs';
 import { canWriteSpace, crawlerDoc, crawlerRef, resolveSpace, spaceLinksCrawler, spaceListsRef, userOwnsActor } from './personal-space-links.mjs';
 import { joinedLinks, joinText, pastBookText, spaceGroup } from './space-group.mjs';
-import { confirmShortfall, payForSpace } from './space-purchases.mjs';
+import { runKeyed } from '../../utils/keyed-queue.mjs';
+import { confirmShortfall, payForSpace, spacePurchaseKey } from './space-purchases.mjs';
 
 /** The relay action a player's join or detach goes through when they cannot write the space. */
 const RELAY_ACTION_SPACE_LINK = 'spaceLink';
@@ -152,6 +153,23 @@ async function applyJoinOnGM(payload, requester) {
   return { ok: true, ruleBreak, paid: pay.paid };
 }
 
+/** Run `job` in the queues of both spaces (in a fixed order, so two joins the other way round cannot wait on each other). */
+function inJoinQueues(space, target, job) {
+  const [first, second] = [spacePurchaseKey(space), spacePurchaseKey(target)].sort();
+  return runKeyed(first, () => (second === first ? job() : runKeyed(second, job)));
+}
+
+/** A relayed join, one at a time per pair of spaces: spaces already in one group are refused (`grouped`) with nothing taken. */
+function applyJoinOnce(payload, requester) {
+  const space = resolveSpace(payload?.spaceUuid);
+  const target = resolveSpace(payload?.targetUuid);
+  if (!space || !target) return applyJoinOnGM(payload, requester);
+  return inJoinQueues(space, target, () => {
+    if (relayRefusal(payload, requester) === '' && inGroup(spaceGroup(space), target)) return { ok: false, reason: 'grouped' };
+    return applyJoinOnGM(payload, requester);
+  });
+}
+
 /**
  * A join from a client that cannot write the space: the shortfall question is asked here and nothing is taken; the GM
  * takes the connector price from the payer and records the break (`applyJoinOnGM`).
@@ -176,7 +194,7 @@ async function joinPaidOnGM(space, target, payer, ruleBreak, options) {
 registerRelayAction(RELAY_ACTION_SPACE_LINK, {
   authorize: (payload, requester) => !!requester && relayRefusal(payload, requester) === '',
   apply: async (payload, requester) => {
-    if (payload?.op === OPS.join) return applyJoinOnGM(payload, requester);
+    if (payload?.op === OPS.join) return applyJoinOnce(payload, requester);
     const reason = relayRefusal(payload, requester);
     if (reason) return { ok: false, reason };
     await writeDetach(resolveSpace(payload.spaceUuid), resolveSpace(payload.targetUuid));
@@ -214,7 +232,15 @@ async function writeLink(op, space, target, extra = {}) {
  * @param {{ ruleBreak?: boolean, interactive?: boolean }} [options]
  * @returns {Promise<{ ok: boolean, ruleBreak: boolean, paid: number, rank: number, reason?: string }>}
  */
-export async function joinSpace(space, target, payer, options = {}) {
+export function joinSpace(space, target, payer, options = {}) {
+  // A join this client writes runs in the queues of both spaces (a relayed one is queued on the GM)
+  if (space?.type === 'personal_space' && target?.type === 'personal_space' && canWriteSpace(space)) {
+    return inJoinQueues(space, target, () => joinSpaceNow(space, target, payer, options));
+  }
+  return joinSpaceNow(space, target, payer, options);
+}
+
+async function joinSpaceNow(space, target, payer, options = {}) {
   const mine = spaceGroup(space);
   const none = (reason) => ({ ok: false, ruleBreak: false, paid: 0, rank: mine.rank, reason });
   if (space?.type !== 'personal_space' || target?.type !== 'personal_space') return none('notSpace');

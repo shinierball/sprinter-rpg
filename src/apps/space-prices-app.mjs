@@ -1,6 +1,6 @@
 /**
  * Personal Space Prices (GM): the coupon price of a Rank Up (a default and one price per target rank), the join connector
- * price and the price of a new table. Saved to the world setting `spacePrices`, which `spaceRules()` reads over the data
+ * price, the price of a new table and the floor the Storefront opens on (a house rule). Saved to the world setting `spacePrices`, which `spaceRules()` reads over the data
  * defaults. Opened from a Configure Settings menu button.
  */
 import { COGToolApp } from './tool-app.mjs';
@@ -35,7 +35,7 @@ export class COGSpacePricesApp extends COGToolApp {
   constructor(options = {}) {
     super(options);
     this.options.window.title = t('COG.SpacePrices.Title');
-    /** The form as drafted ({ couponPrice, connectorPrice, newTablePrice, rows }), kept across the add and remove re-renders; null = from the rules. */
+    /** The form as drafted ({ couponPrice, connectorPrice, newTablePrice, storefrontFloor, rows }), kept across the add and remove re-renders; null = from the rules. */
     this.draft = null;
   }
 
@@ -47,12 +47,13 @@ export class COGSpacePricesApp extends COGToolApp {
       couponPrice: rules.couponPrice,
       connectorPrice: rules.connectorPrice,
       newTablePrice: rules.newTablePrice,
+      storefrontFloor: rules.storefrontFloor,
       rows: Object.entries(rules.couponPriceByRank).map(([rank, price]) => ({ rank: Number(rank), price })).sort((a, b) => a.rank - b.rank)
     };
     return Object.assign(context, this.draft);
   }
 
-  /** The fields as they stand on screen: { couponPrice, connectorPrice, newTablePrice, rows }. */
+  /** The fields as they stand on screen: { couponPrice, connectorPrice, newTablePrice, storefrontFloor, rows }. */
   #readForm() {
     const root = this.element;
     const price = (key) => readPrice(root?.querySelector(`[data-price="${key}"]`)?.value);
@@ -60,7 +61,7 @@ export class COGSpacePricesApp extends COGToolApp {
       rank: Math.trunc(Number(row.querySelector('[data-row-rank]')?.value)) || 0,
       price: readPrice(row.querySelector('[data-row-price]')?.value)
     }));
-    return { couponPrice: price('couponPrice'), connectorPrice: price('connectorPrice'), newTablePrice: price('newTablePrice'), rows };
+    return { couponPrice: price('couponPrice'), connectorPrice: price('connectorPrice'), newTablePrice: price('newTablePrice'), storefrontFloor: Math.max(1, readPrice(root?.querySelector('[data-price="storefrontFloor"]')?.value)), rows };
   }
 
   static async #onAddRow() {
@@ -84,7 +85,8 @@ export class COGSpacePricesApp extends COGToolApp {
       couponPrice: form.couponPrice,
       couponPriceByRank,
       connectorPrice: form.connectorPrice,
-      newTablePrice: form.newTablePrice
+      newTablePrice: form.newTablePrice,
+      storefrontFloor: form.storefrontFloor
     });
     this.draft = null;
     return this.close();

@@ -1,5 +1,5 @@
 /**
- * Gear auras: a gear item with an `area` block and an aura tag emits an aura from its wielder through
+ * Gear auras: a gear item with `aura.hasAura` set emits an aura from its wielder through
  * the same engine as a spell aura (`activateAura` / `deactivateAura`, membership, pulses and movement from 3.17).
  *
  * - Passive gear (no activated ability): the aura runs while the item is equipped.
@@ -8,15 +8,17 @@
  * - A gear aura has no round countdown ("while equipped"): `processRoundDurations` skips gear.
  * - Moving the item to another actor is a delete on the old holder (aura ends there) and a create on the new one.
  *
- * The aura tag (`delivery.aura`) tells an aura from an area weapon, whose `area` block describes a blast.
+ * The item's `aura` block holds the aura; its `area` block is only the shape of its attacks and uses, so an aura item's
+ * attacks are not area attacks. The `delivery.aura` tag is derived from `aura.hasAura`, never stored.
  */
+import { isAuraSwitchedOn } from '../../utils/area/aura-config.mjs';
 import { isAuraItem } from '../../utils/tag/tag-mechanics.mjs';
 import { isGearSuppressed } from '../../utils/effects/gear-suppression.mjs';
 import { isMigrationWrite } from '../migrations/world-migration.mjs';
 
 /** True for a gear item that can emit an aura. */
 export function isGearAura(item) {
-  return item?.type === 'gear' && Boolean(item.system?.area?.hasArea) && isAuraItem(item);
+  return item?.type === 'gear' && isAuraSwitchedOn(item);
 }
 
 /** True when the aura starts and stops with the item's activated ability instead of with equipping. */
@@ -82,4 +84,15 @@ export async function onGearAuraItemDelete(item, options, userId) {
   const holder = wielderOf(item);
   if (!holder || item?.type !== 'gear' || !item.system?.active || !ownUserChange(userId)) return null;
   return holder.deactivateAura(item, { itemDeleted: true });
+}
+
+/**
+ * `deleteItem` for a spell or skill aura (the gear case is `onGearAuraItemDelete`): a deleted active aura ends through
+ * `deactivateAura`, so its buffs, temporary bars and Region go with it. Returns nothing (a listener never returns a promise).
+ */
+export function onAuraItemDelete(item, options, userId) {
+  if (isMigrationWrite(options)) return;
+  const holder = wielderOf(item);
+  if (!holder || item?.type === 'gear' || !isAuraItem(item) || !item.system?.active || !ownUserChange(userId)) return;
+  void holder.deactivateAura(item, { itemDeleted: true });
 }

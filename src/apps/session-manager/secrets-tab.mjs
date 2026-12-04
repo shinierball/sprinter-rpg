@@ -25,7 +25,7 @@ function cureWindowLabel(item, floor) {
 /**
  * The rows of the tab: held secrets first (oldest first), then afflictions by carrier.
  * @returns {object[]} `{ key, kind: 'held'|'affliction', actorName, actorUuid, afflictionId, name, stage, landed,
- *   cue, window, note, canReveal, canChange, canCure }`
+ *   cue, window, note, canReveal, canLandUnknown, canChange, canCure }`
  */
 export function buildSecretRows() {
   const floor = getCurrentFloor();
@@ -42,6 +42,7 @@ export function buildSecretRows() {
     window: isAffliction(r.debuffData) ? cureWindowLabel(r.debuffData, floor) : '',
     note: r.note ?? '',
     canReveal: true,
+    canLandUnknown: true,
     canChange: isAffliction(r.debuffData),
     canCure: true
   }));
@@ -63,6 +64,7 @@ export function buildSecretRows() {
         window: cureWindowLabel(item, floor),
         note: readFlag(item, GM_NOTE_FLAG) ?? '',
         canReveal: false,
+        canLandUnknown: false,
         canChange: stage === 'pending',
         canCure: true
       });
@@ -90,6 +92,12 @@ export function openRowActor(key) {
 export async function revealRow(key) {
   const row = rowByKey(key);
   return row?.kind === 'held' ? Boolean(await reveal(row.key)) : false;
+}
+
+/** Land a held secret working but hidden from players (they see an unknown debuff). */
+export async function landUnknownRow(key) {
+  const row = rowByKey(key);
+  return row?.kind === 'held' && row.canLandUnknown ? Boolean(await reveal(row.key, { masked: true })) : false;
 }
 
 /** Change a row now: a held secret is created and fired; a pending affliction is fired (plain confirmation). */

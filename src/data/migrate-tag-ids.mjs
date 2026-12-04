@@ -8,53 +8,13 @@
  * when both exist. Registered at import (`tag-catalog.mjs`, which owns the ids, imports this file).
  */
 import { registerMigration } from '../utils/migrations/registry.mjs';
+import { renameDeep, roleRenamer } from '../utils/migrations/rename-deep.mjs';
 import { TAG_RENAME_MAP } from './tag-rename-map.mjs';
 
-const ROLE_PREFIXES = ['self.', 'subject.', 'attacker.'];
-
-const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-
-/** The new spelling of a stored string, or null when it is not an old id (role prefix allowed, nothing longer). */
-function renamedString(text) {
-  const role = ROLE_PREFIXES.find((prefix) => text.startsWith(prefix)) ?? '';
-  const bare = role ? text.slice(role.length) : text;
-  return Object.hasOwn(TAG_RENAME_MAP, bare) ? role + TAG_RENAME_MAP[bare] : null;
-}
-
-/**
- * Rename every old tag id inside a stored value. Returns the value itself when nothing in it changes, so a caller can tell.
- * @param {*} value
- * @returns {*}
- */
-function renameDeep(value) {
-  if (typeof value === 'string') return renamedString(value) ?? value;
-  if (Array.isArray(value)) {
-    const items = value.map(renameDeep);
-    const renamed = items.map((item, at) => item !== value[at]);
-    if (!renamed.some(Boolean)) return value;
-    // A renamed string that now repeats one the list already holds is the twin of a survivor: drop it, keep the survivor.
-    const kept = items.filter((item, at) => !(renamed[at] && typeof item === 'string'
-      && items.some((other, otherAt) => otherAt !== at && other === item && (!renamed[otherAt] || otherAt < at))));
-    return kept;
-  }
-  if (isRecord(value)) {
-    let changed = false;
-    const out = {};
-    for (const [key, inner] of Object.entries(value)) {
-      const newKey = renamedString(key) ?? key;
-      const newValue = renameDeep(inner);
-      if (newKey !== key || newValue !== inner) changed = true;
-      // The new key wins when the object holds both the old key and the new one.
-      if (newKey !== key && Object.hasOwn(value, newKey)) continue;
-      out[newKey] = newValue;
-    }
-    return changed ? out : value;
-  }
-  return value;
-}
+const renameTagId = roleRenamer(TAG_RENAME_MAP);
 
 /** A setting value converted, or the value itself when it holds no old id (the runner skips an unchanged one). */
-const renameSetting = (value) => ({ value: renameDeep(value) });
+const renameSetting = (value) => ({ value: renameDeep(value, renameTagId) });
 
 registerMigration({
   id: 'rename-tag-ids',
@@ -67,8 +27,8 @@ registerMigration({
     'tag:rule.mounted_only', 'tag:resource.hp-bars', 'tag:resource.temp-bars'
   ],
   documents: {
-    Item: (source) => renameDeep(source),
-    Actor: (source) => renameDeep(source)
+    Item: (source) => renameDeep(source, renameTagId),
+    Actor: (source) => renameDeep(source, renameTagId)
   },
   settings: {
     tagOverrides: renameSetting,

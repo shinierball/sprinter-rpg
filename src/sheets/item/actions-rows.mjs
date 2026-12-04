@@ -11,6 +11,7 @@
  */
 import { COGSkillManager } from '../../apps/skill-manager.mjs';
 import { ROW_ARRAYS } from '../../utils/row-kinds.mjs';
+import { startRequirementRow } from './context-requirements.mjs';
 import { hasSystemField, rowIndex, swapWithNeighbour, toArray } from './util.mjs';
 import { addGearGrant } from './gear-grants.mjs';
 import { startGrantRow } from './grant-row-fields.mjs';
@@ -63,10 +64,12 @@ function tableOf(target, item) {
     // `clean` fills every other field with its schema initial: a partial row written by `update` would stay partial.
     // An Add chip's `data-kind-key` names the kind of the new row (the requirement rows' chips); else the array's default.
     const element = item.system.constructor.schema.fields[key].element;
+    // A Stat row must start on a valid stat: the blank one fails the requirement validator and Foundry drops it.
+    const start = key === 'requirements' ? startRequirementRow : (row) => row;
     return {
       field: key,
       modifier: true,
-      blank: (host, control) => element.clean(kindField ? { [kindField]: control?.dataset?.kindKey || kind } : {})
+      blank: (host, control) => element.clean(start(kindField ? { [kindField]: control?.dataset?.kindKey || kind } : {}))
     };
   }
   throw new Error(`Item sheet: unknown row table "${key}"`);

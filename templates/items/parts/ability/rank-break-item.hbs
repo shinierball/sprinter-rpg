@@ -1,0 +1,21 @@
+{{!-- One rank break in the card list: a one-line header (Rank, text, badges, delete) and the fields below it. Context: an entry of buildRankBreakCards() with rankBreakAnyRank on. --}}
+<div class="cog-rank-break-item cog-bg-surface" data-rank-break-card="{{key}}" style="--cog-rb-tone: var(--cog-{{tone}});">
+  <div class="cog-rank-break-head">
+    <button type="button" class="cog-rank-break-toggle" data-action="toggleRankBreak" data-rank-break="{{key}}" aria-expanded="{{open}}" data-tooltip-text="{{localize "COG.AbilitySheet.RankBreaks.ShowHide"}}"><i class="fa-solid fa-chevron-right cog-chevron {{#if open}}cog-rank-break-open{{/if}}"></i></button>
+    <label class="cog-rank-break-rank cog-text-{{tone}}">
+      <i class="fa-solid {{icon}}"></i>
+      <span class="cog-rank-break-rank-label">{{localize "COG.AbilitySheet.RankBreaks.RankInput"}}</span>
+      <input type="number" min="1" name="system.rankBreaks.{{key}}.rank" value="{{rank}}" aria-label="{{localize "COG.AbilitySheet.RankBreaks.RankInput"}}" />
+    </label>
+    <span class="cog-rank-break-text" data-tooltip-text="{{headerText}}">{{headerText}}</span>
+    <span class="cog-rank-break-badges">
+      {{#each badges}}
+      <span class="cog-rank-break-badge" data-badge="{{id}}" data-tooltip-text="{{tooltip}}"><i class="fa-solid {{icon}}"></i><span class="cog-rank-break-badge-text">{{label}}</span></span>
+      {{/each}}
+    </span>
+    <button type="button" class="cog-rank-break-delete" data-action="deleteRankBreak" data-rank-break="{{key}}" data-tooltip-text="{{localize "COG.AbilitySheet.RankBreaks.Delete"}}" aria-label="{{localize "COG.AbilitySheet.RankBreaks.Delete"}}"><i class="fa-solid fa-trash"></i></button>
+  </div>
+  <div class="cog-rank-break-body" {{#unless open}}hidden{{/unless}}>
+{{> "systems/sprinter-rpg/templates/items/parts/ability/rank-break-card-body.hbs"}}
+  </div>
+</div>

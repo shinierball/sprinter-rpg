@@ -1,9 +1,11 @@
 import { getHpPerBar } from '../combat-metrics.mjs';
+import { appliedOnUseAttr } from '../../chat/card-use.mjs';
 import { cardSummary, CARD_PROFILES } from '../../utils/item-describer/card-summary.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { buffCardText } from '../../utils/card/buff-card-text.mjs';
-import { outcomeHealBars, outcomeRounds, outcomeRankBonus, outcomeStatValue, outcomeRestore, outcomeEnchantments, ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME } from '../../utils/loot/outcome-defaults.mjs';
+import { outcomeHealBars, outcomeRounds, outcomeRankBonus, outcomeStatValue, outcomeRestore, outcomeRestoreRounds, outcomeEnchantments, outcomeCoatBonus, outcomeCoatDebuff, ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME, COAT_WEAPON_OUTCOME } from '../../utils/loot/outcome-defaults.mjs';
 import { applyEnchantment } from './enchantments.mjs';
+import { coatWeapon, coatCardLine } from './weapon-coat.mjs';
 import { applyEnchantTableOutcome } from './enchant-table.mjs';
 import { applyRecharge, rechargeLine, rechargeTitle } from './recharge.mjs';
 import { normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
@@ -14,11 +16,15 @@ import { withFlags } from '../../utils/flags.mjs';
 import { landBuff } from '../actor/item-buffs.mjs';
 import { ruleBreakBadgeHtml } from '../../utils/rule-break-visibility.mjs';
 import { restoredValue } from '../../utils/damage/resource-restore.mjs';
+import { outcomeBuffRank, outcomeBuffDuration } from '../../utils/loot/outcome-buff.mjs';
 import { heldCureHtml } from '../actor/transform-cues.mjs';
 import { effectCardName } from '../../utils/character/transform-text.mjs';
 import { resolveOutcomeTarget } from './outcome-target.mjs';
 import { spellByIdentifier, learnSpellFromTome, scrollCastOptions } from './spell-tome.mjs';
 import { castRankDataAttr } from '../../utils/skill/rank-source.mjs';
+import { sourceLabel } from '../../utils/effects/row-source-label.mjs';
+import { publicDebuffName } from '../../utils/effects/debuff-mask.mjs';
+import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 
 /** The card line for what a spell tome did (`learnSpellFromTome`'s status); '' for a status it does not know. */
 function tomeStatusLine(learned) {
@@ -73,14 +79,16 @@ function outcomeEffects(outcomes) {
  * @param {Actor} actor
  * @param {Item} originItem
  * @param {boolean} [isMultiMode=false]
- * @param {{ enchantTarget?: Item|null, recipient?: Actor|null, recharge?: { target?: Item|null }|null }} [context] the equipped item an `enchant_item` outcome upgrades, picked by the caller; the crawler a potion is poured into, who takes every `self` outcome; the pick a `recharge` outcome refills (`{ target }`, a null target when nothing could take it), made by the caller (absent: the branch is skipped)
+ * @param {{ enchantTarget?: Item|null, recipient?: Actor|null, recharge?: { target?: Item|null }|null, coatTarget?: Item|null, coatRuleBreak?: boolean }} [context] the equipped item an `enchant_item` outcome upgrades, picked by the caller; the crawler a potion is poured into, who takes every `self` outcome; the pick a `recharge` outcome refills (`{ target }`, a null target when nothing could take it), made by the caller (absent: the branch is skipped); the weapon a `coat_weapon` outcome coats and whether that coat was a Rule Break (no `coatTarget`: the row falls to the generic Effect card)
  * @returns {Promise<object>}
  */
 export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMode = false, context = {}) {
-  const { targetActor, targetName, distLabel } =
-    resolveOutcomeTarget(actor, outcome.targetType || (isMultiMode ? 'self' : 'closest_mob'), context.recipient);
-
   const outType = String(outcome.type || '').toLowerCase().trim();
+  // A debuff or damage row aimed at a mob or target nobody is near lands on no one, not on the user.
+  const hostile = (outType === 'debuff' || outType === 'damage');
+  const { targetActor, targetName, distLabel } =
+    resolveOutcomeTarget(actor, outcome.targetType || (isMultiMode ? 'self' : 'closest_mob'), context.recipient, { fallbackToUser: !hostile });
+
   let outcomeHtml;
   let evaluatedDmg = 0;
   let damageType = '';
@@ -104,8 +112,8 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
     const appliedOnUse = Boolean(isMultiMode && targetActor);
     if (isMultiMode && targetActor) {
       // A row names its catalog buff by identifier, never by display name; an unreferenced row makes a plain buff.
-      const buffData = buffCopyData(buffIdentifier, { fallbackName: buffName, description: buffDesc });
-      await landBuff(targetActor, withFlags(buffData, { appliedBy: { messageId: '', sourceName: originItem?.name ?? buffName } }));
+      const buffData = buffCopyData(buffIdentifier, { fallbackName: buffName, description: buffDesc, rank: outcomeBuffRank(outcome), duration: outcomeBuffDuration(outcome) });
+      await landBuff(targetActor, withFlags(buffData, { appliedBy: { messageId: '', sourceName: sourceLabel(originItem, buffName) } }));
     }
 
     outcomeHtml = `
@@ -241,12 +249,42 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
   } else if (outType === 'restore_resource' || outType === 'restore_mana' || outType === 'mana' || outcome.resource === 'mana') {
     const resourceTarget = targetActor || actor;
     const resKey = (outcome.resource || 'mana').toLowerCase();
+    const overRounds = !outcomeRestore(outcome).full ? outcomeRestoreRounds(outcome) : 0;
+    let overHtml = '';
     let restoredAmount = 0;
     let oldVal;
     let maxVal = 10;
     let newVal = 10;
 
-    if (resKey === 'mana' && resourceTarget?.system?.attributes?.mana) {
+    if (overRounds > 0 && resKey === 'mana' && resourceTarget?.system?.attributes?.mana) {
+      const perRound = outcomeRestore(outcome).amount;
+      const buffName = outcome.name || originItem.name;
+      if (isMultiMode && typeof resourceTarget.applyManaOverTime === 'function') {
+        await resourceTarget.applyManaOverTime({ name: buffName, amount: perRound, rounds: overRounds });
+      }
+      overHtml = `
+      <div class="cog-scratch-outcome cog-outcome-mana cog-bg-info-tint" style="border-left: 4px solid var(--cog-info); padding: 8px 10px; margin: 8px 0; border-radius: 3px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h4 class="cog-text-info" style="margin: 0; font-size: 15px; font-weight: bold; text-transform: uppercase;">
+            <i class="fa-solid fa-bolt"></i> ${escapeAttr(outcome.name || 'Mana Restoration')}
+          </h4>
+          <span class="cog-badge cog-bg-info-fill cog-text-on-fill" style="font-size: 10px;">MANA</span>
+        </div>
+        <p style="margin: 4px 0; font-size: 12px;">
+          <strong>Recipient:</strong> <span class="cog-text-strong">${escapeAttr(targetName)}${distLabel}</span>
+        </p>
+        <div class="cog-text-info" style="font-size: 14px; font-weight: bold; margin: 4px 0;">
+          Mana over time: +${escapeAttr(perRound)} MP a round for ${escapeAttr(overRounds)} rounds
+        </div>
+        ${outcome.description ? `<p class="cog-text-secondary" style="margin: 4px 0; font-size: 12px;">${escapeAttr(outcome.description)}</p>` : ''}
+        <div style="margin-top: 8px;">
+          <button type="button" class="cog-apply-mana-btn cog-bg-info-fill cog-text-on-fill" data-action="crawlerApplyManaOverTime" data-mana="${escapeAttr(perRound)}" data-rounds="${escapeAttr(overRounds)}" data-name="${escapeAttr(buffName)}" data-target-uuid="${escapeAttr(resourceTarget?.uuid || '')}" style="border: none; padding: 4px 10px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; text-transform: uppercase; font-family: 'Oswald', sans-serif;">
+            <i class="fa-solid fa-bolt"></i> Apply Mana over time (+${escapeAttr(perRound)} MP/rnd)
+          </button>
+        </div>
+      </div>
+    `;
+    } else if (resKey === 'mana' && resourceTarget?.system?.attributes?.mana) {
       oldVal = Number(resourceTarget.system.attributes.mana.value) || 0;
       maxVal = Number(resourceTarget.system.attributes.mana.max) || 10;
       const restore = outcomeRestore(outcome);
@@ -259,7 +297,7 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
       }
     }
 
-    outcomeHtml = `
+    outcomeHtml = overHtml || `
       <div class="cog-scratch-outcome cog-outcome-mana cog-bg-info-tint" style="border-left: 4px solid var(--cog-info); padding: 8px 10px; margin: 8px 0; border-radius: 3px;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <h4 class="cog-text-info" style="margin: 0; font-size: 15px; font-weight: bold; text-transform: uppercase;">
@@ -288,7 +326,7 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
     if (isMultiMode && mendTarget && typeof mendTarget.mendInjury === 'function') {
       mended = await mendTarget.mendInjury(severity);
     }
-    const mendedLabel = mended.length ? `Mended: ${mended.map(m => m.name).join(', ')}` : `Mends ${severity.toUpperCase()} Injury`;
+    const mendedLabel = mended.length ? `Mended: ${mended.map(m => publicDebuffName(m)).join(', ')}` : (severity === 'worst' ? 'Mends the worst Injury (a Major, else a Minor)' : `Mends ${severity.toUpperCase()} Injury`);
 
     outcomeHtml = `
       <div class="cog-scratch-outcome cog-outcome-buff cog-bg-success-tint" style="border-left: 4px solid var(--cog-success); padding: 8px 10px; margin: 8px 0; border-radius: 3px;">
@@ -306,7 +344,7 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
         </div>
         ${outcome.description ? `<p class="cog-text-secondary" style="margin: 4px 0; font-size: 12px;">${escapeAttr(outcome.description)}</p>` : ''}
         <div style="margin-top: 8px;">
-          <button type="button" class="cog-mend-injury-btn cog-bg-success-fill cog-text-on-fill" data-action="crawlerMendInjury" data-severity="${escapeAttr(severity)}" data-target-uuid="${escapeAttr(targetActor?.uuid || '')}" style="border: none; padding: 4px 10px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; text-transform: uppercase; font-family: 'Oswald', sans-serif;">
+          <button type="button" class="cog-mend-injury-btn cog-bg-success-fill cog-text-on-fill" data-action="crawlerMendInjury"${appliedOnUseAttr(mended.length > 0)} data-severity="${escapeAttr(severity)}" data-target-uuid="${escapeAttr(targetActor?.uuid || '')}" style="border: none; padding: 4px 10px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; text-transform: uppercase; font-family: 'Oswald', sans-serif;">
             <i class="fa-solid fa-bandage"></i> Mend Injury (${escapeAttr(severity.toUpperCase())})
           </button>
         </div>
@@ -355,6 +393,20 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
         ${outcome.description ? `<p class="cog-text-secondary" style="margin: 4px 0; font-size: 12px;">${escapeAttr(outcome.description)}</p>` : ''}
       </div>
     `;
+  } else if (outType === COAT_WEAPON_OUTCOME && context.coatTarget) {
+    const identifier = outcomeCoatDebuff(outcome);
+    const bonusLevel = outcomeCoatBonus(outcome);
+    const { expiresAt } = await coatWeapon(context.coatTarget, { bonusLevel, identifier, label: originItem?.name ?? '', ruleBreak: context.coatRuleBreak === true });
+    outcomeHtml = `
+      <div class="cog-scratch-outcome cog-outcome-buff cog-bg-magic-tint" style="border-left: 4px solid var(--cog-magic); padding: 8px 10px; margin: 8px 0; border-radius: 3px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h4 class="cog-text-magic" style="margin: 0; font-size: 15px; font-weight: bold; text-transform: uppercase;">${escapeAttr(outcome.name || originItem?.name || 'Poison Coat')}</h4>
+          <span class="cog-badge cog-bg-magic-fill cog-text-on-fill" style="font-size: 10px;">COAT</span>
+        </div>
+        <div class="cog-text-magic" style="font-size: 13px; margin: 4px 0;">${coatCardLine(context.coatTarget, { identifier, bonusLevel, expiresAt })}</div>
+        ${outcome.description ? `<p class="cog-text-secondary" style="margin: 4px 0; font-size: 12px;">${escapeAttr(outcome.description)}</p>` : ''}
+      </div>
+    `;
   } else if (outType === 'cure_debuff') {
     const filter = outcome.debuffTarget || outcome.filter || 'all';
     const cureTarget = targetActor || actor;
@@ -362,7 +414,7 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
     if (isMultiMode && cureTarget && typeof cureTarget.cureDebuffs === 'function') {
       cured = await cureTarget.cureDebuffs(filter);
     }
-    const curedLabel = cured.length ? `Cured: ${cured.map(c => c.name).join(', ')}` : `Cures ${filter.toUpperCase()} Debuff(s)`;
+    const curedLabel = cured.length ? `Cured: ${cured.map(c => publicDebuffName(c)).join(', ')}` : `Cures ${filter.toUpperCase()} Debuff(s)`;
 
     outcomeHtml = `
       <div class="cog-scratch-outcome cog-outcome-buff cog-bg-info-tint" style="border-left: 4px solid var(--cog-info); padding: 8px 10px; margin: 8px 0; border-radius: 3px;">
@@ -381,7 +433,7 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
         ${heldCureHtml(cureTarget, cured.held)}
         ${outcome.description ? `<p class="cog-text-secondary" style="margin: 4px 0; font-size: 12px;">${escapeAttr(outcome.description)}</p>` : ''}
         <div style="margin-top: 8px;">
-          <button type="button" class="cog-cure-debuff-btn cog-bg-info-fill cog-text-on-fill" data-action="crawlerCureDebuff" data-filter="${escapeAttr(filter)}" data-target-uuid="${escapeAttr(targetActor?.uuid || '')}" style="border: none; padding: 4px 10px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; text-transform: uppercase; font-family: 'Oswald', sans-serif;">
+          <button type="button" class="cog-cure-debuff-btn cog-bg-info-fill cog-text-on-fill" data-action="crawlerCureDebuff"${appliedOnUseAttr(cured.length > 0)} data-filter="${escapeAttr(filter)}" data-target-uuid="${escapeAttr(targetActor?.uuid || '')}" style="border: none; padding: 4px 10px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; text-transform: uppercase; font-family: 'Oswald', sans-serif;">
             <i class="fa-solid fa-shield-virus"></i> Cure Debuff (${escapeAttr(filter.toUpperCase())})
           </button>
         </div>
@@ -414,7 +466,7 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
         </div>
         ${outcome.description ? `<p class="cog-text-secondary" style="margin: 4px 0; font-size: 12px;">${escapeAttr(outcome.description)}</p>` : ''}
         <div style="margin-top: 8px;">
-          <button type="button" class="cog-apply-skill-rank-btn cog-bg-warning-fill cog-text-on-fill" data-action="crawlerGrantSkillRank" data-skill-identifier="${escapeAttr(skillIdentifier)}" data-skill="${escapeAttr(skillName)}" data-bonus="${bonus}" data-target-uuid="${escapeAttr(targetActor?.uuid || '')}" style="border: none; padding: 4px 10px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; text-transform: uppercase; font-family: 'Oswald', sans-serif;">
+          <button type="button" class="cog-apply-skill-rank-btn cog-bg-warning-fill cog-text-on-fill" data-action="crawlerGrantSkillRank"${appliedOnUseAttr(Boolean(skillRes))} data-skill-identifier="${escapeAttr(skillIdentifier)}" data-skill="${escapeAttr(skillName)}" data-bonus="${bonus}" data-target-uuid="${escapeAttr(targetActor?.uuid || '')}" style="border: none; padding: 4px 10px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; text-transform: uppercase; font-family: 'Oswald', sans-serif;">
             <i class="fa-solid fa-book-bookmark"></i> Grant Skill Rank (+${bonus})
           </button>
         </div>
@@ -445,7 +497,7 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
         </div>
         ${outcome.description ? `<p class="cog-text-secondary" style="margin: 4px 0; font-size: 12px;">${escapeAttr(outcome.description)}</p>` : ''}
         <div style="margin-top: 8px;">
-          <button type="button" class="cog-apply-stat-btn cog-bg-warning-fill cog-text-on-fill" data-action="crawlerGrantStat" data-stat="${escapeAttr(stat)}" data-bonus="${bonus}" data-target-uuid="${escapeAttr(targetActor?.uuid || '')}" style="border: none; padding: 4px 10px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; text-transform: uppercase; font-family: 'Oswald', sans-serif;">
+          <button type="button" class="cog-apply-stat-btn cog-bg-warning-fill cog-text-on-fill" data-action="crawlerGrantStat"${appliedOnUseAttr(Boolean(statRes))} data-stat="${escapeAttr(stat)}" data-bonus="${bonus}" data-target-uuid="${escapeAttr(targetActor?.uuid || '')}" style="border: none; padding: 4px 10px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; text-transform: uppercase; font-family: 'Oswald', sans-serif;">
             <i class="fa-solid fa-arrow-up-right-dots"></i> Grant Stat Boost (+${bonus} ${escapeAttr(stat.toUpperCase())})
           </button>
         </div>
@@ -566,7 +618,8 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
     const parsedFormula = outcomeDamageFormula(actor, { ...outcome, damage: baseDamage });
     if (typeof Roll !== 'undefined') {
       try {
-        const dRoll = await (new Roll(parsedFormula)).evaluate();
+        // A row's formula may name the Floor (`2d12 + @floor`, the book's "+F").
+        const dRoll = await (new Roll(Roll.replaceFormulaData(parsedFormula, { floor: getCurrentFloor() }))).evaluate();
         evaluatedDmg = dRoll.total;
       } catch (_e) {
         evaluatedDmg = 1;

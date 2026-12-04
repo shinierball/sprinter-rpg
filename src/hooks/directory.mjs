@@ -15,7 +15,7 @@ import { COGMobCreatorV2App } from '../apps/mob-creator-v2/app.mjs';
 import { COGPetCreatorApp } from '../apps/pet-creator.mjs';
 import { COGItemSetupApp } from '../apps/item-setup-app.mjs';
 import { canCreateItems } from '../apps/item-create.mjs';
-import { COGWeaponBuilderApp } from '../apps/weapon-builder/weapon-builder-app.mjs';
+import { COGItemBuilderApp } from '../apps/item-builder/item-builder-app.mjs';
 import { isMarkerActor } from '../utils/area/marker.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 
@@ -80,9 +80,9 @@ export function injectItemDirectoryButtons(app, html) {
   const tagBtn = subButton('cog-open-tag-manager-btn cog-bg-info-tint cog-text-info', 'fa-solid fa-tags', 'Tag Taxonomy');
   onClick(tagBtn, () => COGTagManager.open());
 
-  const weaponLabel = globalThis.game?.i18n?.localize?.('COG.WeaponBuilder.Entry.Directory') ?? 'Advanced weapon';
-  const weaponBtn = subButton('cog-open-weapon-builder-btn cog-bg-header-fill cog-text-on-fill cog-dark', 'fa-solid fa-crosshairs', weaponLabel);
-  onClick(weaponBtn, () => COGWeaponBuilderApp.open());
+  const weaponLabel = globalThis.game?.i18n?.localize?.('COG.ItemBuilder.Entry.Directory') ?? 'Advanced item';
+  const weaponBtn = subButton('cog-open-weapon-builder-btn cog-bg-header-fill cog-text-on-fill cog-dark', 'fa-solid fa-sliders', weaponLabel);
+  onClick(weaponBtn, () => COGItemBuilderApp.open());
 
   const subBtnRow = createElement(root, '<div class="cog-sidebar-btn-row"></div>');
   subBtnRow.append(classBtn, raceBtn, tagBtn);

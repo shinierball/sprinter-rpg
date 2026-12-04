@@ -94,6 +94,25 @@ export const wordsBeforeColon = (line, n, last, skip = 0) => {
   return end >= last ? words.slice(end - last, end).join(' ') : '';
 };
 
+/**
+ * The `last` words that end `skip` words before the END of a line ('' when the line has too few words). What a `tail` selector
+ * keeps: a name the book prints at a fixed distance from the end of its sentence.
+ */
+const wordsBeforeEnd = (line, last, skip = 0) => {
+  const words = String(line ?? '').trim().split(/\s+/).filter(Boolean);
+  const end = words.length - skip;
+  return end >= last ? words.slice(end - last, end).join(' ') : '';
+};
+
+/**
+ * The `last` words that start `skip` words after the START of a line ('' when the line has too few words). What a `head`
+ * selector keeps: a name the book prints first, in front of a parenthesis of any length.
+ */
+const wordsFromStart = (line, last, skip = 0) => {
+  const words = String(line ?? '').trim().split(/\s+/).filter(Boolean);
+  return words.length >= skip + last ? words.slice(skip, skip + last).join(' ') : '';
+};
+
 /** The text after the `n`th colon of a line (the part a `stat` selector with `after` keeps), trimmed; '' when the line has fewer colons. */
 export const afterColon = (line, n) => String(line ?? '').split(':').slice(n).join(':').trim();
 
@@ -137,7 +156,7 @@ export function applyPicks(block, picks = []) {
     const k = byKey.get(p.into) ?? { lines: [], append: false };
     if (i >= 0) {
       const line = linesFor(block, listOf(p))[i];
-      const text = p.lead ? leadLabel(line) : p.last ? wordsBeforeColon(line, p.after, p.last, p.skip) : p.after ? afterColon(line, p.after) : line;
+      const text = p.lead ? leadLabel(line) : p.tail ? wordsBeforeEnd(line, p.last, p.skip) : p.head ? wordsFromStart(line, p.last, p.skip) : p.last ? wordsBeforeColon(line, p.after, p.last, p.skip) : p.after ? afterColon(line, p.after) : line;
       // A `stat` line whose colon is missing yields nothing: the field stays empty and flagged, never the whole stat line.
       if (text) k.lines.push(text); else report[report.length - 1].matched = false;
     }

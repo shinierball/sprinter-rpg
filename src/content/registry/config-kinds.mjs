@@ -12,6 +12,7 @@
 import { COG_TAGS } from '../../data/tag-catalog.mjs';
 import { TAG_MAP, notifyTagDefinitionsChanged } from '../../data/tag-definitions.mjs';
 import { TAG_NAMESPACES } from '../../data/tag-vocabulary.mjs';
+import { cleanTagPrice } from '../../data/rules/tag-price.mjs';
 import { BOSS_TIERS, TIER_TAG_PREFIX } from '../../data/mob-creation-rules.mjs';
 import { CREATURE_SIZES, registerSize as registerCreatureSize, sizeDefProblem } from '../../data/sizes.mjs';
 import { VEHICLE_KINDS, registerVehicleKind as registerVehicleKindRule, vehicleKindProblem } from '../../data/rules/vehicle-rules.mjs';
@@ -187,7 +188,7 @@ export function resetConfigKinds(reg) {
  * Register a tag directly into the system tag registry and TagIndex.
  * @param {object} reg
  * @param {object} tagDef - { id: string, label: string, namespace: string, description?: string, descriptive?: boolean,
- *   rows?: object, flags?: string[] }. `descriptive: true` marks a tag that carries no rows or flags: the system applies
+ *   rows?: object, flags?: string[], price?: object }. `descriptive: true` marks a tag that carries no rows or flags: the system applies
  *   nothing for it; a requirement or query may still match it like any tag. Its `description` is the rules text the
  *   sheet shows. `rows` / `flags` give the tag behaviour.
  * @param {{ priority?: number }} [opts] a higher priority replaces an existing definition of the id (core is 0,
@@ -197,6 +198,14 @@ export function resetConfigKinds(reg) {
 export function registerTag(reg, tagDef, { priority = 10 } = {}) {
   if (!tagDef?.id) return false;
   tagDef = { ...tagDef, descriptive: tagDef.descriptive === true };
+  if (tagDef.price !== undefined) {
+    const price = cleanTagPrice(tagDef.price);
+    if (price) tagDef.price = price;
+    else {
+      console.warn(`Sprinter RPG | Tag "${tagDef.id}" has a price block that is not usable (it needs "on" and a numeric "level" or "buildPoints"); the price is ignored.`);
+      delete tagDef.price;
+    }
+  }
   const idx = Array.isArray(COG_TAGS) ? COG_TAGS.findIndex(t => t.id === tagDef.id) : -1;
   if (idx !== -1) {
     if ((reg._tagPriorities.get(tagDef.id) ?? 0) >= priority) {

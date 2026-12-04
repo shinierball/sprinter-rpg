@@ -17,6 +17,7 @@ import { landItems } from '../utils/content-source.mjs';
 import { isEffectItem } from '../utils/document-types.mjs';
 import { appliedFlagKey, isStartingItem } from '../utils/character/race-class-flags.mjs';
 import { writeFlag } from '../utils/flags.mjs';
+import './migrate-shadow-taunt-use.mjs';
 
 /** The cooldown a merged skill row carries: the row's own when it has one, else the catalog skill's, else none. */
 const pickCooldown = (own, fallback) => (normalizeTiming(own).unit ? own : (normalizeTiming(fallback).unit ? fallback : { value: 0, unit: '' }));

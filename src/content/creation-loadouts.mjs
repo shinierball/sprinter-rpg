@@ -3,7 +3,8 @@
  * Reader for the Level 1 starter loadout options.
  *
  * - weapon: the 18 system weapons, with registered `weapon` entries merged in (a registered id replaces, a new id is appended).
- * - spell / unarmed / potion / kit: the registered entries of that slot (a kit fills the Step 10 gear lines); when no provider registered anything for the slot,
+ * - spell / unarmed / potion / kit: the registered entries of that slot (a kit fills the Step 10 gear lines; its `weapon` may carry a
+ *   `baseDamage` dice string, `1d4`, that the starter weapon item rolls in place of its listed weapon's, core p. 115); when no provider registered anything for the slot,
  *   the system example for that slot (each copy marked `baseline: true`).
  *
  * References resolve by id (never by name): a spell, unarmed skill or potion is a copy of the catalog document with that
@@ -26,10 +27,12 @@ function registeredEntries(slot) {
 }
 
 /**
- * Whether a registered spell, unarmed or potion entry can be given: it has an embedded `fallback`, or every document it
- * references is in the catalog (a book entry resolves only after an import).
+ * Whether a registered entry can be given. A kit can when it is not redacted or unresolved. A spell, unarmed or potion entry can
+ * when it has an embedded `fallback`, or every document it references is in the catalog (a book entry resolves only after an import).
  */
 function loadoutResolves(slot, entry) {
+  // A book kit is offered once an import filled its words: a redacted or unresolved entry has none.
+  if (slot === 'kit' && (isRedacted(entry) || isUnresolved(entry))) return false;
   if (entry.fallback && typeof entry.fallback === 'object') return true;
   if (slot === 'spell') return Boolean(findCatalogEntry('spells', entry.spellIdentifier ?? entry.id));
   if (slot === 'unarmed') return [entry.skillIdentifier, entry.effectIdentifier].every(ref => typeof ref === 'string' && ref && findCatalogEntry('skills', ref));
@@ -142,6 +145,10 @@ export function loadoutLabel(entry) {
   if (entry?.slot === 'spell') {
     const spellName = findCatalogEntry('spells', entry.spellIdentifier ?? entry.id)?.name;
     if (spellName) return spellName;
+  }
+  if (entry?.slot === 'potion') {
+    const itemName = findCatalogEntry('items', entry.itemRef)?.name;
+    if (itemName) return itemName;
   }
   const names = [entry?.skillIdentifier, entry?.effectIdentifier]
     .map(ref => (typeof ref === 'string' && ref ? findCatalogEntry('skills', ref)?.name : ''))

@@ -22,6 +22,7 @@ import { readCheckRecord, effectiveCheck, isSuccessOutcome, checkRecordPath, MAX
 import { afterRollOffers, offerByKey } from '../../utils/roll/after-roll.mjs';
 import { rerollEntryFrom, isCurrentCard, rerollFormula, aiFavorReasons, rejudgedCalledPlays, AI_FAVOR_OFFER_KEY, AI_FAVOR_REROLL_COST } from '../../utils/roll/check-offers.mjs';
 import { checkOfferText } from '../../utils/roll/check-offer-text.mjs';
+import { ABILITIES } from '../../utils/ui/field-options.mjs';
 import { d20ExpressionOf } from '../session/roll-outcomes.mjs';
 import { OUTCOME_TAGS } from '../../utils/tag/tag-mechanics.mjs';
 import { vehicleCheckSetup, vehicleCheckKeys, withVehicleSources } from '../../utils/vehicle/vehicle-check.mjs';
@@ -41,10 +42,11 @@ import { ingestVehicleCheckNow } from './vehicle-checks.mjs';
 import { userOwnsActor } from './personal-space-links.mjs';
 import { awardPopularityForRoll } from './actor-popularity.mjs';
 import { CHECK_CONTEXT_FLAG } from './check-reroll-stamp.mjs';
+import { outcomeEffectOffers, landOutcomeEffect, askOutcomeBuffCap } from './event-triggers.mjs';
 
 const CHECK_OFFER_RELAY = 'checkOffer';
 const CHECK_REROLL_FLAG = 'checkReroll';
-const OPS = Object.freeze(['reroll', 'shift', 'useItem']);
+const OPS = Object.freeze(['reroll', 'shift', 'useItem', 'outcomeEffect']);
 /** Message ids and row keys become flag values and keys; anything else could address another path. */
 const ENTRY_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -105,10 +107,10 @@ function aiFavorOffer(info) {
 
 /**
  * What a check card knows: the record and its derived check, the roller, the vehicle a vehicle check names, the offers the
- * roller's rows make now and whether the card is the roller's current one. Shared by the card's render and by every click
+ * roller's rows make now, the side effects of the card's outcome (`outcomeEffects`) and whether the card is the roller's current one. Shared by the card's render and by every click
  * handler, which recompute it (nothing is trusted from the DOM). Null for a message with no check record.
  * @param {object} message
- * @returns {{ message: object, record: object, eff: object, roller: object|null, vehicle: object|null, outcome: string|null, context: object|null, offers: object[], current: boolean }|null}
+ * @returns {{ message: object, record: object, eff: object, roller: object|null, vehicle: object|null, outcome: string|null, context: object|null, offers: object[], outcomeEffects: object[], current: boolean }|null}
  */
 export function checkCardInfo(message) {
   const record = readCheckRecord(message);
@@ -119,7 +121,7 @@ export function checkCardInfo(message) {
   const vehicleActor = ref ? resolveActorByUuid(ref.vehicleUuid) : null;
   const vehicle = vehicleActor?.type === 'mount_vehicle' ? vehicleActor : null;
   const outcome = eff.pending ? null : eff.outcome;
-  const info = { message, record, eff, roller, vehicle, outcome, context: null, offers: [], current: false };
+  const info = { message, record, eff, roller, vehicle, outcome, context: null, offers: [], outcomeEffects: [], current: false };
   // A mob has no offers; a vehicle check whose vehicle is gone cannot match the vehicle's gear.
   if (!roller || roller.type === 'mob' || (ref && !vehicle)) return info;
   const def = ref ? VEHICLE_CHECK_KINDS[ref.kind] : null;
@@ -133,6 +135,7 @@ export function checkCardInfo(message) {
   const context = offerContext({ message, record, roller, outcome, ref, setup });
   if (context) {
     info.context = context;
+    info.outcomeEffects = outcomeEffectOffers(info);
     const used = [...record.offersUsed, ...record.shifts.map((s) => s.rowKey)];
     info.offers = afterRollOffers(roller, context, { extraSources: setup?.extraSources ?? [], outcome: outcome ?? '', used })
       // A shift needs a degree to move, and on a vehicle check only Table 6 has one that matters.
@@ -165,9 +168,22 @@ async function embarkAfterReroll(info, rolled) {
 }
 
 
-/** A name for the check on a reroll card: the skill, weapon or spell rolled, else the Stat, else the kind. */
-export function checkNameOf(record) {
-  return globalThis.fromUuidSync?.(record.itemUuid || '')?.name || record.stat || record.kind;
+/** What a record kind is called when no item on the record still resolves. */
+const KIND_NAMES = Object.freeze({ evade: 'Evade', attack: 'Attack', spell: 'Spell', skill: 'Skill check', stat: 'Stat check' });
+
+/** The kinds a stat names: a Stat check, and a Skill check whose Skill no longer resolves. An Evade also records its stat
+ *  (Dex), but people call it an Evade. */
+const STAT_NAMED_KINDS = new Set(['stat', 'skill']);
+
+/** A name for the check: the skill, weapon or spell rolled, else the Stat, else the kind. */
+const checkNameOf = (record) => globalThis.fromUuidSync?.(record.itemUuid || '')?.name || record.stat || record.kind;
+
+/** A check's words for people: its item's name, else its stat's name (`str` reads Strength) for the kinds a stat names, else its kind's. */
+export function checkLabelOf(record) {
+  const name = checkNameOf(record);
+  const fromStat = Boolean(record.stat) && name === record.stat;
+  if (name === record.kind || (fromStat && !STAT_NAMED_KINDS.has(record.kind))) return KIND_NAMES[record.kind] ?? record.kind;
+  return ABILITIES[name] ?? name;
 }
 
 /**
@@ -175,22 +191,22 @@ export function checkNameOf(record) {
  * small card spoken by the roller (the original card's whisper and blind are copied, so a private roll stays private).
  * The card is the trust source `writeCheckReroll` reads; nothing is written to the check here.
  * @param {NonNullable<ReturnType<typeof checkCardInfo>>} info
- * @param {{ source: 'ai_favor'|'row', rowKey: string, ruleBreak?: boolean, reasons?: string[] }} meta
+ * @param {{ source: 'ai_favor'|'row', rowKey: string, sourceName?: string, ruleBreak?: boolean, reasons?: string[] }} meta
  * @returns {Promise<object|null>} the reroll card, or null when the check has no d20 to roll
  */
-async function rollCheckReroll(info, { source, rowKey, ruleBreak = false, reasons = [] }) {
+async function rollCheckReroll(info, { source, rowKey, sourceName = '', ruleBreak = false, reasons = [] }) {
   const { message, record, roller } = info;
   const formula = rerollFormula(record, d20ExpressionOf(message.rolls?.[0]));
   if (!formula || !globalThis.Roll) return null;
   const roll = await new globalThis.Roll(formula).evaluate();
-  const flavor = checkOfferText('RerollCardFlavor', { name: roller.name, check: checkNameOf(record), source: source === 'row' ? rowKey : source });
+  const flavor = checkOfferText('RerollCardFlavor', { name: roller.name, check: checkLabelOf(record), source: source === 'row' ? sourceName || checkOfferText('SourceRow') : checkOfferText('SourceAiFavor') });
   const card = await roll.toMessage(withFlags({
     speaker: globalThis.ChatMessage?.getSpeaker?.({ actor: roller }) ?? { alias: roller.name },
     flavor: `${escapeAttr(flavor)}${ruleBreak ? ruleBreakBadgeHtml() : ''}`,
     whisper: Array.isArray(message.whisper) ? [...message.whisper] : [],
     blind: message.blind === true
   }, { [CHECK_REROLL_FLAG]: { checkMessageId: message.id, source, rowKey, ruleBreak, reasons }, ...(ruleBreak ? { ruleBreak: true } : {}) }));
-  awardPopularityForRoll(roller, roll, { context: info.context ?? undefined }).catch(() => {});
+  awardPopularityForRoll(roller, roll, { context: info.context ?? undefined, naturals: record.naturals }).catch(() => {});
   return card ?? null;
 }
 
@@ -237,7 +253,7 @@ async function writeCheckReroll(payload = {}) {
   // A crafting check's tier follows the new total.
   const craft = craftGradeOf(checkMessage);
   if (craft && typeof craft === 'object' && Number.isFinite(Number(craft.dc))) {
-    const graded = craftOutcome({ total: entry.total, d20: entry.d20, dc: Number(craft.dc) });
+    const graded = craftOutcome({ total: entry.total, d20: entry.d20, dc: Number(craft.dc), naturals: record.naturals });
     Object.assign(update, craftRegradeUpdate(graded));
   }
   await checkMessage.update(update);
@@ -318,10 +334,30 @@ async function writeCheckItemUse(payload) {
   return { ok: true };
 }
 
+/**
+ * Land one `checkOutcome` row of the card on its roller and record it on the card. Re-reads the card and its offers on the
+ * writer; a row that already landed needs the Rule Break the clicking client asked (`payload.ruleBreak`).
+ * @param {{ checkMessageId: string, rowKey: string, ruleBreak?: boolean }} payload
+ */
+async function writeOutcomeEffect(payload = {}) {
+  const message = messageById(str(payload.checkMessageId));
+  if (!message) return { ok: false, reason: 'missing' };
+  if (!canModifyMessage(message)) return { ok: false, reason: 'forbidden' };
+  const info = checkCardInfo(message);
+  const offer = info?.outcomeEffects.find((o) => o.rowKey === str(payload.rowKey) && !o.stale);
+  if (!offer) return { ok: false, reason: 'no-offer' };
+  if (offer.applied && payload.ruleBreak !== true) return { ok: false, reason: 'applied' };
+  const update = await landOutcomeEffect(info, offer, { ruleBreak: offer.applied && payload.ruleBreak === true, capConfirmed: payload.capConfirmed === true });
+  if (!update) return { ok: false, reason: 'not-landed' };
+  await message.update(update);
+  return { ok: true };
+}
+
 const WRITERS = Object.freeze({
   reroll: (payload) => writeCheckReroll(payload),
   shift: (payload) => writeCheckShift(payload),
-  useItem: (payload) => writeCheckItemUse(payload)
+  useItem: (payload) => writeCheckItemUse(payload),
+  outcomeEffect: (payload) => writeOutcomeEffect(payload)
 });
 
 /** The roller's owner (or the GM) may ask; a reroll also needs its card to be that user's own. */
@@ -347,8 +383,8 @@ registerRelayAction(CHECK_OFFER_RELAY, {
 /**
  * Ask for one write: locally when this client may write it (a GM; a card's author for the card's own ops), else through
  * the GM relay. Only ids go in the payload; anything else is dropped.
- * @param {'reroll'|'shift'|'useItem'} op
- * @param {{ checkMessageId: string, rerollMessageId?: string, rowKey?: string, itemId?: string }} data
+ * @param {'reroll'|'shift'|'useItem'|'outcomeEffect'} op
+ * @param {{ checkMessageId: string, rerollMessageId?: string, rowKey?: string, itemId?: string, ruleBreak?: boolean }} data
  * @returns {Promise<{ ok: boolean, reason?: string }>}
  */
 async function requestCheckOffer(op, data = {}) {
@@ -356,6 +392,7 @@ async function requestCheckOffer(op, data = {}) {
   if (op === 'reroll') clean.rerollMessageId = str(data.rerollMessageId);
   else clean.rowKey = str(data.rowKey);
   if (op === 'useItem') clean.itemId = str(data.itemId);
+  if (op === 'outcomeEffect') { clean.ruleBreak = data.ruleBreak === true; clean.capConfirmed = data.capConfirmed === true; }
   const user = globalThis.game?.user;
   const card = messageById(clean.checkMessageId);
   const local = user?.isGM || (op !== 'useItem' && card && canModifyMessage(card));
@@ -385,7 +422,7 @@ async function spendAiFavorReroll(info, options) {
     });
     if (!answer.confirmed) return { ok: false, reason: 'declined' };
   }
-  const spent = await addAiFavor(roller, -AI_FAVOR_REROLL_COST, checkOfferText('LedgerReason', { check: checkNameOf(record) }), { ruleBreak: true });
+  const spent = await addAiFavor(roller, -AI_FAVOR_REROLL_COST, checkOfferText('LedgerReason', { check: checkLabelOf(record) }), { ruleBreak: true });
   return spent ? { ok: true, ruleBreak: reasons.length > 0 } : { ok: false, reason: 'not-spent' };
 }
 
@@ -429,7 +466,7 @@ export async function useCheckOffer(message, rowKey, options = {}) {
   }
   if (shifting) return requestCheckOffer('shift', { checkMessageId: message.id, rowKey: offer.rowKey });
   const rerollCard = await rollCheckReroll(info, {
-    source: aiFavor ? 'ai_favor' : 'row', rowKey: offer.rowKey, ruleBreak, reasons: aiFavor ? offer.reasons : []
+    source: aiFavor ? 'ai_favor' : 'row', rowKey: offer.rowKey, sourceName: offer.sourceName, ruleBreak, reasons: aiFavor ? offer.reasons : []
   });
   if (!rerollCard?.id) return { ok: false, reason: 'no-roll' };
   const reply = await requestCheckOffer('reroll', { checkMessageId: message.id, rerollMessageId: rerollCard.id });
@@ -439,4 +476,33 @@ export async function useCheckOffer(message, rowKey, options = {}) {
   }
   if (info.vehicle && info.record.vehicle?.kind === 'board') await embarkAfterReroll(info, message);
   return { ok: true, message: rerollCard };
+}
+
+/**
+ * Apply one side effect of a check card's outcome (a `checkOutcome` row) to the roller. One that already landed on this card
+ * asks a Rule Break first; declining lands nothing.
+ * @param {object} message the check card
+ * @param {string} rowKey the offer's row key
+ * @param {{ interactive?: boolean, ruleBreak?: boolean }} [options] go to the Rule Break confirm
+ * @returns {Promise<{ ok: boolean, reason?: string }>}
+ */
+export async function useOutcomeEffect(message, rowKey, options = {}) {
+  const info = checkCardInfo(message);
+  if (!info?.roller) return { ok: false, reason: 'no-card' };
+  if (!userOwnsActor(info.roller, globalThis.game?.user)) return { ok: false, reason: 'forbidden' };
+  const offer = info.outcomeEffects.find((o) => o.rowKey === str(rowKey) && !o.stale);
+  if (!offer) return { ok: false, reason: 'no-offer' };
+  let ruleBreak = false;
+  if (offer.applied) {
+    const why = checkOfferText('Reason.applied');
+    const answer = await confirmRuleBreak({ title: checkOfferText('OutcomeRuleBreakTitle'), message: `${why} ${checkOfferText('OutcomeAnyway')}`, reason: why, options });
+    if (!answer.confirmed) return { ok: false, reason: 'declined' };
+    ruleBreak = true;
+  }
+  // a Buff at its stack cap: the Rule Break is asked here, of the clicking user, before the relay (the GM's client cannot ask)
+  const cap = await askOutcomeBuffCap(info.roller, offer, options);
+  if (cap.atCap && !cap.confirmed) return { ok: false, reason: 'declined' };
+  const reply = await requestCheckOffer('outcomeEffect', { checkMessageId: message.id, rowKey: offer.rowKey, ruleBreak, capConfirmed: cap.confirmed });
+  if (!reply.ok && !isNoGmReason(reply.reason)) notify('warn', checkOfferText('OutcomeRefused', { reason: reply.reason }));
+  return reply;
 }

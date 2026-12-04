@@ -8,7 +8,7 @@
  * (`rollPenalties`). Then the arithmetic of the vehicle rules. Nothing here blocks anything (CONTRIBUTING rule 2).
  */
 import { COG_ROLL_OUTCOMES } from '../../documents/session/roll-outcomes.mjs';
-import { matchesTagQuery, normalizeTagList } from '../../utils/tag/tag-query.mjs';
+import { isNonEmptyTagQuery, matchesTagQuery, normalizeTagList } from '../../utils/tag/tag-query.mjs';
 import { VEHICLE_TAGS } from '../tag-vocabulary.mjs';
 import { addWaivableRollPenalty } from '../../utils/row-kinds.mjs';
 import { firstScalar } from '../../utils/first-scalar.mjs';
@@ -118,7 +118,7 @@ export function vehicleKindOptions(selectedId) {
  */
 export function operateQueryFor(vehicleSystem) {
   const own = vehicleSystem?.operateSkills;
-  if (isPlainObject(own) && Object.keys(own).length) return own;
+  if (isPlainObject(own) && isNonEmptyTagQuery(own)) return own;
   return vehicleKindInfo(vehicleSystem?.kind).skills;
 }
 

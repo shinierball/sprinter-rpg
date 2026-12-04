@@ -36,13 +36,14 @@ export function critDiceParts(parts, sets) {
 }
 
 /**
- * What a damage card shows and totals: the parts without the Critical Hit dice, unless the roll is a Critical Hit.
+ * What a damage card shows and totals: the parts without the Critical Hit dice, unless the roll is a Critical Hit, and
+ * never the round-end Rank dice (they land at the round's end, 12.19).
  * @param {Array<object>} parts
  * @param {boolean} isCrit
  * @returns {Array<object>}
  */
 export function cardShownParts(parts, isCrit) {
-  return (Array.isArray(parts) ? parts : []).filter(p => isCrit || !p?.crit);
+  return (Array.isArray(parts) ? parts : []).filter(p => (isCrit || !p?.crit) && !p?.roundEnd);
 }
 
 /** The roll subject's total of the Critical Hit parts (the sub-button's and the note's amount). */

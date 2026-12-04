@@ -6,10 +6,12 @@
  */
 import { flagPath, readFlag, withFlags } from '../../utils/flags.mjs';
 import { collectDamageModifiers, multiplierFor, getActiveModifierSources } from '../../utils/roll/damage-modifiers.mjs';
+import { maxOfDiceFormula } from '../../utils/roll/dice-max.mjs';
 import { buildRollContext } from '../../utils/roll/roll-context.mjs';
 import { resolveActorByUuid, findTokenByActorUuid } from '../../utils/actor-uuid.mjs';
 import { actorSizeNumber } from '../../data/sizes.mjs';
-import { vehicleDamageCardHtml, vehicleButtonHtml, mobRamBannerHtml } from '../../utils/vehicle/vehicle-damage-card.mjs';
+import { plainDamageCardHtml, damageCardButtonHtml } from '../../utils/damage/plain-damage-card.mjs';
+import { mobRamBannerHtml } from '../../utils/vehicle/vehicle-damage-card.mjs';
 import { VEHICLE_TAGS } from '../../data/tag-vocabulary.mjs';
 import { isSuccessOutcome } from '../../utils/roll/check-assists.mjs';
 import { withVehicleSources } from '../../utils/vehicle/vehicle-check.mjs';
@@ -78,6 +80,35 @@ async function rollAddParts(parts) {
   return out;
 }
 
+/** The ram's dice and its damage rows, read from the documents: what rolls it and what bounds it. */
+function ramDamageSetup(vehicle, driver, target) {
+  const size = actorSizeNumber(vehicle);
+  const dice = ramDice({ size, currentMove: wholeFeet(vehicle.system?.drive?.currentMove) });
+  const roller = driver ?? vehicle;
+  const base = buildRollContext({
+    actor: roller, phase: 'damage', tags: [RAM_TAG, vehicleKindTag(vehicle.system?.kind)], other: target ?? null
+  });
+  // The vehicle's own rows are already the roller's when it rams without a driver; add them only for a driver.
+  const context = withVehicleSources(base, { extraSources: driver ? getActiveModifierSources(vehicle) : [] });
+  const dmod = collectDamageModifiers(roller, context, { primaryType: 'Physical' });
+  return { dice, roller, context, dmod };
+}
+
+/**
+ * The most a ram of this vehicle could deal now: every die at its highest, through the same rows and multipliers the roll uses.
+ * The GM bounds a card's recorded damage with it, since the card is written by the rammer's own client.
+ * @returns {number}
+ */
+function ramDamageCap(vehicle, driver, target) {
+  const { dice, dmod } = ramDamageSetup(vehicle, driver, target);
+  const parts = [{ type: 'Physical', max: dice * 6 }, ...dmod.addParts.map((part) => {
+    const flat = (Number(part.value) || 0) + (part.stat ? Number(part.statMod) || 0 : 0);
+    const diceMax = part.dice ? (maxOfDiceFormula(part.dice) ?? Infinity) : 0;
+    return { type: part.type || 'Physical', max: flat + diceMax };
+  })];
+  return parts.reduce((sum, p) => sum + Math.max(0, Math.floor(p.max * multiplierFor(dmod.multipliers, p.type))), 0);
+}
+
 /**
  * Roll a ram's damage and post its card: (size + speed / 10) d6, plus the damage rows of the driver and of the vehicle's
  * installed gear and buffs read in a damage context tagged `vehicle.check.ram` (a Ram bumper, "+F when ramming"). The type is
@@ -90,15 +121,7 @@ async function rollAddParts(parts) {
  */
 export async function rollRamDamage(vehicle, driver, target) {
   if (vehicle?.type !== 'mount_vehicle') return null;
-  const size = actorSizeNumber(vehicle);
-  const dice = ramDice({ size, currentMove: wholeFeet(vehicle.system?.drive?.currentMove) });
-  const roller = driver ?? vehicle;
-  const base = buildRollContext({
-    actor: roller, phase: 'damage', tags: [RAM_TAG, vehicleKindTag(vehicle.system?.kind)], other: target ?? null
-  });
-  // The vehicle's own rows are already the roller's when it rams without a driver; add them only for a driver.
-  const context = withVehicleSources(base, { extraSources: driver ? getActiveModifierSources(vehicle) : [] });
-  const dmod = collectDamageModifiers(roller, context, { primaryType: 'Physical' });
+  const { dice, roller, context, dmod } = ramDamageSetup(vehicle, driver, target);
   const baseRoll = dice > 0 ? await new Roll(`${dice}d6`).evaluate() : null;
   const added = await rollAddParts(dmod.addParts);
   const parts = [
@@ -110,8 +133,8 @@ export async function rollRamDamage(vehicle, driver, target) {
   });
   const total = parts.reduce((sum, p) => sum + p.finalDamage, 0);
   const title = say('COG.VehicleRam.CardTitle', '{name} rams {target}: Ram Damage', { name: vehicle.name ?? '', target: target?.name ?? '' });
-  const content = vehicleDamageCardHtml({
-    attackerUuid: roller.uuid, itemName: 'Ram', title, parts, rollContext: { ...context, appliedRowKeys: dmod.appliedKeys },
+  const content = plainDamageCardHtml({
+    attackerUuid: roller.uuid, attackType: 'vehicle', itemName: 'Ram', title, parts, rollContext: { ...context, appliedRowKeys: dmod.appliedKeys },
     extraButtons: [{ label: say('COG.VehicleRam.ApplyCollision', 'Apply collision'), action: 'crawlerVehicleCollision', data: { 'vehicle-uuid': vehicle.uuid } }]
   });
   return globalThis.ChatMessage.create(withFlags({
@@ -135,13 +158,13 @@ async function postMobRam(vehicle, mob, target, { headOn }) {
   let evade = '';
   if (target.type === 'mount_vehicle') {
     if (driver) {
-      evade = vehicleButtonHtml(say('COG.Vehicle.Evade.Button', 'Driver: evade with a Driving check') + ` (${dc})`, 'crawlerVehicleEvade',
+      evade = damageCardButtonHtml(say('COG.Vehicle.Evade.Button', 'Driver: evade with a Driving check') + ` (${dc})`, 'crawlerVehicleEvade',
         { 'vehicle-uuid': target.uuid, 'driver-uuid': driver.uuid, 'target-dc': dc, ram: 'true' }, { className: 'cog-vehicle-evade-btn' });
     }
   } else {
     evade = evadeButtonHtml(mob, null, floor, { targetDC: dc, rollContext: context, isArea: false });
   }
-  const damage = vehicleButtonHtml(say('COG.VehicleRam.RollDamage', 'Roll ram damage'), 'crawlerVehicleRamDamage', {}, { className: 'cog-attack-roll-btn' });
+  const damage = damageCardButtonHtml(say('COG.VehicleRam.RollDamage', 'Roll ram damage'), 'crawlerVehicleRamDamage', {}, { className: 'cog-attack-roll-btn' });
   const content = mobRamBannerHtml({ driverName: mob.name, vehicleName: vehicle.name, targetName: target.name, dc }) + evade + damage;
   return globalThis.ChatMessage.create(withFlags({
     speaker: speakerOf(mob),
@@ -234,7 +257,8 @@ export async function applyCollision(vehicle, payload) {
   const targetIsVehicle = target?.type === 'mount_vehicle';
   const aboard = occupantsOf(vehicle);
   const targetAboard = targetIsVehicle ? occupantsOf(target) : [];
-  const damage = Math.max(0, Math.trunc(Number(ram.damage)) || 0);
+  // The card is the rammer's own: the GM deals no more than the vehicle's documents allow.
+  const damage = Math.min(Math.max(0, Math.trunc(Number(ram.damage)) || 0), ramDamageCap(vehicle, driver, target));
   const collision = ramCollision({
     damage, ramSize: actorSizeNumber(vehicle), targetSize: target ? actorSizeNumber(target) : actorSizeNumber(vehicle),
     ramDr: drOf(vehicle), occupantDrs: aboard.map(drOf), targetIsVehicle, targetDr: drOf(target), targetOccupantDrs: targetAboard.map(drOf)
@@ -273,8 +297,8 @@ export async function applyCollision(vehicle, payload) {
  */
 export async function postExplosionPrompt(vehicle) {
   const content = `<div class="cog-chat-card cog-vehicle-explosion-prompt"><strong>${escapeAttr(say('COG.VehicleExplosion.AtZero', '{name} is at 0%.', { name: vehicle.name ?? '' }))}</strong>`
-    + `<div>${vehicleButtonHtml(say('COG.VehicleExplosion.Explode', 'Explode'), 'crawlerVehicleExplode', { 'vehicle-uuid': vehicle.uuid })}`
-    + ` ${vehicleButtonHtml(say('COG.VehicleExplosion.NotNow', 'Not this time'), 'crawlerVehicleExplodeDismiss', {})}</div></div>`;
+    + `<div>${damageCardButtonHtml(say('COG.VehicleExplosion.Explode', 'Explode'), 'crawlerVehicleExplode', { 'vehicle-uuid': vehicle.uuid })}`
+    + ` ${damageCardButtonHtml(say('COG.VehicleExplosion.NotNow', 'Not this time'), 'crawlerVehicleExplodeDismiss', {})}</div></div>`;
   return globalThis.ChatMessage.create(withFlags({
     speaker: speakerOf(vehicle), whisper: gmWhisper(), content
   }, { [RAM_FLAGS.explosion]: { vehicleUuid: vehicle.uuid } }));
@@ -308,8 +332,8 @@ export async function explodeVehicle(vehicle, { messageId = '' } = {}) {
     }
   }
   const type = spec.type.charAt(0).toUpperCase() + spec.type.slice(1);
-  const content = vehicleDamageCardHtml({
-    attackerUuid: vehicle.uuid, itemName: 'Explosion', title: say('COG.VehicleExplosion.CardTitle', '{name} explodes', { name: vehicle.name ?? '' }),
+  const content = plainDamageCardHtml({
+    attackerUuid: vehicle.uuid, attackType: 'vehicle', itemName: 'Explosion', title: say('COG.VehicleExplosion.CardTitle', '{name} explodes', { name: vehicle.name ?? '' }),
     parts: [{ type, finalDamage: total, baseTotal: total, formula: spec.formula }], rollContext: context,
     notes: aboard.length ? [say('COG.VehicleExplosion.Aboard', 'Aboard: {names}', { names: aboard.map((a) => a.name).join(', ') })] : []
   });

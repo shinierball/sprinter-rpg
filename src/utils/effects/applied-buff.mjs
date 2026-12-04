@@ -7,6 +7,7 @@ import { matchesTagQuery } from '../tag/tag-query.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { readFlag, withFlags } from '../flags.mjs';
 import { tagCatalog } from '../tag/tag-list.mjs';
+import { sourceLabel } from './row-source-label.mjs';
 
 /**
  * A buff a Skill or spell applies to people (`system.appliedBuffs`): which rows are in force at a Rank, the Rank and
@@ -19,6 +20,14 @@ export const ITEM_BUFF_SLOT = 'cog-item-buff-slot';
 
 /** How a target tag's recipients are found. Each is code (gathering from the scene), so the list is closed. */
 const BUFF_GATHERS = Object.freeze(['self', 'chosen', 'party', 'allies', 'everyone']);
+
+/** Gathers that look at everyone near the caster: with no reach they gather the caster only (`gatherBuffRecipients`). */
+const REACH_GATHERS = Object.freeze(['allies', 'everyone']);
+
+/** Whether a gather needs a Within distance to reach anyone but the caster. */
+export function gatherNeedsReach(gather) {
+  return REACH_GATHERS.includes(gather);
+}
 
 const SELF_SPEC = Object.freeze({ gather: 'self', where: null, label: 'Self Only' });
 
@@ -143,19 +152,24 @@ export function stackCapOf(buffData) {
  * Item data of a catalog buff, in force. By identifier, never by name; an identifier the catalog does not have makes
  * a plain buff named `fallbackName`.
  * @param {string} identifier
- * @param {{ fallbackName?: string, description?: string }} [opts]
+ * @param {{ fallbackName?: string, description?: string, rank?: number, duration?: { type: string, value: number }|null }} [opts]
+ *   `rank` (above 0) is stamped as the copy's Rank; `duration` (a known unit and an amount) replaces the buff's own length
  * @returns {object} item creation data
  */
-export function buffCopyData(identifier, { fallbackName = 'Buff', description = '' } = {}) {
+export function buffCopyData(identifier, { fallbackName = 'Buff', description = '', rank = 0, duration = null } = {}) {
   const match = findConditionEntry('buffs', identifier);
-  if (!match) return { name: fallbackName, type: 'buff', img: 'icons/svg/aura.svg', system: { description, active: true } };
-  return carrySourceStamp({
-    name: match.name,
-    type: 'buff',
-    img: match.img || 'icons/svg/aura.svg',
-    // An item applied to someone is in force: a buff model defaults to inactive, which would skip its modifiers and its duration stamp
-    system: { ...structuredClone(match.system || {}), active: true }
-  }, match);
+  const data = !match
+    ? { name: fallbackName, type: 'buff', img: 'icons/svg/aura.svg', system: { description, active: true } }
+    : carrySourceStamp({
+      name: match.name,
+      type: 'buff',
+      img: match.img || 'icons/svg/aura.svg',
+      // An item applied to someone is in force: a buff model defaults to inactive, which would skip its modifiers and its duration stamp
+      system: { ...structuredClone(match.system || {}), active: true }
+    }, match);
+  if (rank > 0) data.system.rank = rank;
+  if (duration) data.system.durationConfig = { ...(data.system.durationConfig ?? {}), type: duration.type, value: duration.value };
+  return data;
 }
 
 /**
@@ -186,7 +200,7 @@ export function buildAppliedBuff(holder, item, { index, row }, { rank, messageId
     ...(duration ? { durationConfig: { ...(data.system.durationConfig ?? {}), ...duration } } : {})
   };
   return withFlags(data, {
-    appliedBy: { messageId, row: index, sourceUuid: item?.uuid ?? '', sourceName: item?.name ?? '', casterUuid: holder?.uuid ?? '' }
+    appliedBy: { messageId, row: index, sourceUuid: item?.uuid ?? '', sourceName: sourceLabel(item), casterUuid: holder?.uuid ?? '' }
   });
 }
 

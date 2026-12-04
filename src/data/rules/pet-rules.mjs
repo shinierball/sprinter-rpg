@@ -7,6 +7,7 @@ import { firstScalar } from '../../utils/first-scalar.mjs';
 import { PET_TAGS, VEHICLE_TAGS } from '../tag-vocabulary.mjs';
 import { registerRollPenalty } from './vehicle-rules.mjs';
 import { opposedDifficulty, unopposedDifficulty } from './difficulty-rules.mjs';
+import { getSizeInfo, sizesInOrder } from '../sizes.mjs';
 import { COG_ROLL_OUTCOMES } from '../../documents/session/roll-outcomes.mjs';
 
 /** A pet's Health Bar slots never pass this number, however many Levels it gains (core book p. 231). */
@@ -26,6 +27,30 @@ export const BASE_PET = Object.freeze({
 
 /** A dedicated mount's base (core book p. 232): Large, Move 30, Step 10. */
 export const BASE_MOUNT = Object.freeze({ size: 'large', move: 30, step: 10 });
+
+/** A dedicated mount is this many registered sizes above its rider (core book p. 156: one size bigger than the crawler). */
+const MOUNT_SIZE_STEPS_ABOVE_RIDER = 1;
+
+/**
+ * The size id a mount for this rider has: `MOUNT_SIZE_STEPS_ABOVE_RIDER` registered sizes above the rider's; the largest
+ * registered size stays the largest. A rider size that is not registered reads as Medium.
+ * @param {*} riderSize a size id or number
+ * @returns {string}
+ */
+export function mountSizeFor(riderSize) {
+  const order = sizesInOrder();
+  const at = order.findIndex((s) => s.id === getSizeInfo(riderSize).id);
+  return order[Math.min(order.length - 1, Math.max(0, at) + MOUNT_SIZE_STEPS_ABOVE_RIDER)].id;
+}
+
+/** The Trample attack's die and damage type (core book p. 233): one d6 per point of the mount's size value, Bludgeoning. */
+const TRAMPLE_DIE = 'd6';
+export const TRAMPLE_DAMAGE_TYPE = 'Bludgeoning';
+
+/** The Trample dice of a mount of this size value, such as `5d6` for Large; at least one die. */
+export function trampleDice(sizeValue) {
+  return `${Math.max(1, whole(sizeValue, 1))}${TRAMPLE_DIE}`;
+}
 
 /**
  * A pet's attitude toward its handler (core book p. 229), each with its rank on the ladder from Hostile to Bonded. The registry

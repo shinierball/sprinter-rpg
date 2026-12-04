@@ -14,6 +14,7 @@ import { COGToolApp } from './tool-app.mjs';
 import { contentRegistry } from '../content/registry.mjs';
 import { COGRaceClassApplier } from '../data/race-class-applier.mjs';
 import { resolveActor } from '../documents/actor.mjs';
+import { getCOGStatModifier } from '../documents/actor/actor-constants.mjs';
 import { syncActorOwnership } from '../documents/actor/ownership-relay.mjs';
 import { userOwnsActor } from '../documents/actor/personal-space-links.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
@@ -31,6 +32,8 @@ const TPL = `${SYSTEM_PATH}/templates/apps/mercenary-guild`;
 
 /** The flag that stamps an enlisted actor with the id of the catalog mercenary it came from. */
 const CATALOG_ID = 'catalogId';
+/** The score a card (and a hired freelancer) falls back to when none is given: the schema's initial 10, Table 20 +4. */
+const DEFAULT_SCORE = 10;
 
 /** The id a catalog mercenary is registered under; stamped on enlisted actors as the `catalogId` flag. */
 const catalogMercId = (cat) => cat.id || cat._id || cat.name;
@@ -383,6 +386,8 @@ export class COGMercenaryGuildApp extends COGToolApp {
     const details = sys.details || {};
     const abilities = sys.abilities || {};
     const attributes = sys.attributes || {};
+    // The card shows Table 20 of the score it holds: the prepared enhanced score of a world mercenary, the spec's of a catalog entry
+    const modOf = (stat) => getCOGStatModifier(Number(abilities[stat]?.value) || DEFAULT_SCORE);
 
     const employerIds = Array.isArray(details.employerIds) ? details.employerIds : [];
     const employers = [];
@@ -441,11 +446,11 @@ export class COGMercenaryGuildApp extends COGToolApp {
       },
       evade: Number(attributes.evade?.total) || 4,
       dr: Number(attributes.dr?.total) || 0,
-      str: Number(abilities.str?.mod) || 4,
-      int: Number(abilities.int?.mod) || 4,
-      con: Number(abilities.con?.mod) || 4,
-      dex: Number(abilities.dex?.mod) || 4,
-      cha: Number(abilities.cha?.mod) || 4,
+      str: modOf('str'),
+      int: modOf('int'),
+      con: modOf('con'),
+      dex: modOf('dex'),
+      cha: modOf('cha'),
       special: details.special || '',
       notes: details.notes || '',
       weapons: weapons.map(w => w.name),
@@ -680,11 +685,11 @@ export class COGMercenaryGuildApp extends COGToolApp {
       img: data.img || 'icons/svg/mystery-man.svg',
       system: {
         abilities: {
-          str: { value: Number(data.str) || 10, unenhanced: Number(data.str) || 10, mod: 4 },
-          int: { value: Number(data.int) || 10, unenhanced: Number(data.int) || 10, mod: 4 },
-          con: { value: Number(data.con) || 10, unenhanced: Number(data.con) || 10, mod: 4 },
-          dex: { value: Number(data.dex) || 10, unenhanced: Number(data.dex) || 10, mod: 4 },
-          cha: { value: Number(data.cha) || 10, unenhanced: Number(data.cha) || 10, mod: 4 }
+          str: { value: Number(data.str) || 10, unenhanced: Number(data.str) || 10 },
+          int: { value: Number(data.int) || 10, unenhanced: Number(data.int) || 10 },
+          con: { value: Number(data.con) || 10, unenhanced: Number(data.con) || 10 },
+          dex: { value: Number(data.dex) || 10, unenhanced: Number(data.dex) || 10 },
+          cha: { value: Number(data.cha) || 10, unenhanced: Number(data.cha) || 10 }
         },
         details: {
           level,

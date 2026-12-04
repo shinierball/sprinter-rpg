@@ -13,12 +13,16 @@ import { firstScalar } from '../../utils/first-scalar.mjs';
 import { isEmptyQuery, queryParts } from '../../utils/crafting/craft-materials.mjs';
 import { matchesTagQuery } from '../../utils/tag/tag-query.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
+import { hasRuleFlag, RULE_FLAGS } from '../../utils/tag/tag-behaviour.mjs';
 import { getUsedForm, USED_FORM_NONE } from '../../data/rules/used-forms.mjs';
+import { getActiveModifierSources } from '../../utils/roll/damage-modifiers.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { spendConsumableUnit } from '../actor/used-items.mjs';
 import { pickOwnedItem } from './item-pick.mjs';
 
 const PICK_FLAG = 'ammunitionPick';
+/** The picker option, and the remembered pick, that mean "fire the weapon's own basic ammunition" (never a Foundry id). */
+const ENDLESS_BASIC_PICK = 'endless-basic';
 
 const TEXT = Object.freeze({
   'COG.Ammunition.Line': 'Ammunition: {name} ({left} left)',
@@ -28,7 +32,11 @@ const TEXT = Object.freeze({
   'COG.Ammunition.PickLabel': 'Ammunition',
   'COG.Ammunition.PickOk': 'Use',
   'COG.Ammunition.PickNote': '({n} left)',
-  'COG.Ammunition.Readout': 'Ammo {n}'
+  'COG.Ammunition.Readout': 'Ammo {n}',
+  'COG.Ammunition.EndlessLine': 'Ammunition: basic (endless)',
+  'COG.Ammunition.EndlessPick': 'Basic (endless)',
+  'COG.Ammunition.ReadoutEndless': 'Ammo ∞',
+  'COG.Ammunition.ReadoutEndlessSpecial': 'Ammo ∞ (+{n} special)'
 });
 
 /** An ammunition string by its `COG.Ammunition.<key>` lang key (English fallback without a catalogue). */
@@ -92,13 +100,120 @@ function leavesForm(stack) {
   return id !== USED_FORM_NONE && getUsedForm(id) !== null;
 }
 
-/** The Attack card's ammunition line for the stack an Attack spent from (`spent` is the gate's `spent`). */
-export function ammunitionLineHtml({ name, left }) {
-  return `<div class="cog-ammunition-line" style="margin-top: 6px; font-size: 11px;"><i class="fa-solid fa-arrow-up-long"></i> ${escapeAttr(ammunitionText('COG.Ammunition.Line', { name, left }))}</div>`;
+const plainCopy = (value) => JSON.parse(JSON.stringify(value ?? null));
+
+/**
+ * The rows of a stack that join the Attack that spent it: its damage rows, its Attack-only to-hit rows and its on-hit
+ * block, as plain copies. Null when the stack carries none (a basic stack).
+ * @param {object} stack the spent gear or loot stack
+ * @returns {{ name: string, damageModifiers: object[], attackModifiers: object[], onHit: object }|null}
+ */
+function ammunitionRider(stack) {
+  const system = stack?.system ?? {};
+  const damageModifiers = Array.isArray(system.damageModifiers) ? plainCopy([...system.damageModifiers]) : [];
+  const attackModifiers = Array.isArray(system.attackModifiers) ? plainCopy([...system.attackModifiers]) : [];
+  const onHit = plainCopy(system.onHit) ?? {};
+  const hasDebuff = (onHit.debuffs?.length ?? 0) > 0;
+  if (!damageModifiers.length && !attackModifiers.length && !hasDebuff) return null;
+  return { name: String(stack?.name ?? ''), damageModifiers, attackModifiers, onHit };
+}
+
+/**
+ * The item-like row source a card's `ammunition` flag makes: owner-wide rows (it is not weapon gear), so they match the
+ * Attack it was fired in.
+ * @param {{ itemId?: string, rider?: object }|null} flag
+ * @returns {{ id: string, type: string, name: string, system: object }|null}
+ */
+export function riderSource(flag) {
+  const rider = flag?.rider;
+  if (!rider || typeof rider !== 'object') return null;
+  return {
+    id: String(flag.itemId ?? ''),
+    type: 'gear',
+    name: String(rider.name ?? ''),
+    system: { damageModifiers: rider.damageModifiers ?? [], attackModifiers: rider.attackModifiers ?? [], onHit: rider.onHit ?? {} }
+  };
+}
+
+/** Whether the actor's own row sources already include this item (worn gear rides every Attack), so a rider would count twice. */
+const ridesAlready = (actor, itemId) => Boolean(itemId) && getActiveModifierSources(actor, null, { tagSources: false }).some((source) => source.id === itemId);
+
+/**
+ * The rider row source of an attack card: none without a card, a flag, a rider, or when the attacker has
+ * that stack equipped (its rows already ride every Attack as worn gear).
+ * @param {object|null} message the attack card
+ * @param {object} actor the attacker
+ * @returns {object|null}
+ */
+export function ammunitionRiderOf(message, actor) {
+  const flag = readFlag(message, 'ammunition');
+  const source = riderSource(flag);
+  if (!source) return null;
+  return ridesAlready(actor, source.id) ? null : source;
+}
+
+/** A stack is special when it carries a rider (a row to ride the Attack); one with none is basic. */
+const isSpecialAmmunition = (stack) => ammunitionRider(stack) !== null;
+
+/**
+ * How a weapon's ammunition is endless, from the rule tags on the weapon and on the Skill it is rolled with (not the
+ * attacker's buffs): 'all' (it takes no ammunition), 'basic' (basic ammunition is never spent, special is), or ''.
+ * @param {object} attackItem the gear weapon, or the Skill used alone
+ * @param {object|null} hitSkill the Skill the gear weapon is rolled with
+ * @returns {'' | 'all' | 'basic'}
+ */
+function endlessModeOf(attackItem, hitSkill) {
+  const tags = new Set([...getItemAllTags(attackItem), ...getItemAllTags(hitSkill)]);
+  if (hasRuleFlag(tags, RULE_FLAGS.endlessAmmunition)) return 'all';
+  return hasRuleFlag(tags, RULE_FLAGS.endlessBasicAmmunition) ? 'basic' : '';
+}
+
+/** The Attack card's ammunition line for the stack an Attack spent from (`spent` is the gate's `spent`), or for basic ammunition. */
+export function ammunitionLineHtml({ name, left, endless = false }) {
+  const text = endless ? ammunitionText('COG.Ammunition.EndlessLine') : ammunitionText('COG.Ammunition.Line', { name, left });
+  return `<div class="cog-ammunition-line" style="margin-top: 6px; font-size: 11px;"><i class="fa-solid fa-arrow-up-long"></i> ${escapeAttr(text)}</div>`;
 }
 
 /** The gate result of an Attack that takes no ammunition: nothing asked, spent or printed. */
-const noAmmunition = () => ({ proceed: true, flags: {}, spent: null, commit: async () => {} });
+const noAmmunition = () => ({ proceed: true, flags: {}, spent: null, rider: null, commit: async () => {} });
+
+/** The gate result of a shot that spends `units` of `stack` (spent by `commit`, after the card has posted). */
+function spendFrom(actor, stack, units) {
+  const left = quantityOf(stack) - units;
+  const rider = ammunitionRider(stack);
+  return {
+    proceed: true,
+    flags: { ammunition: { itemId: stack.id, units, ...(rider ? { rider } : {}) } },
+    spent: { name: stack.name, left },
+    // A stack whose rows already ride the Attack as worn gear is not read twice by the to-hit.
+    rider: ridesAlready(actor, stack.id) ? null : rider,
+    commit: () => spendConsumableUnit(stack, actor, { quantity: quantityOf(stack), units, leaveForm: leavesForm(stack) })
+  };
+}
+
+/** The gate result of a shot of basic ammunition from an endless-basic weapon: nothing spent, the card says so. */
+const basicShot = () => ({ ...noAmmunition(), flags: { ammunition: { itemId: '', units: 0, endless: true } }, spent: { name: '', left: 0, endless: true } });
+
+/**
+ * The gate of a weapon whose basic ammunition never runs out (core p. 635): basic stacks are never offered or spent. With
+ * no special stack the shot is basic; with one or more the attacker is asked every time, "Basic (endless)" first.
+ */
+async function gateEndlessBasic(actor, attackItem, specials, need) {
+  if (!specials.length) return basicShot();
+  const remembered = lastAmmunitionPick(attackItem);
+  const basic = { id: ENDLESS_BASIC_PICK, name: ammunitionText('COG.Ammunition.EndlessPick') };
+  const choice = await pickOwnedItem(actor, {
+    candidates: [{ item: basic, note: '' }, ...specials.map((item) => ({ item, note: ammunitionText('COG.Ammunition.PickNote', { n: quantityOf(item) }) }))],
+    title: ammunitionText('COG.Ammunition.PickTitle', { name: attackItem.name }),
+    label: ammunitionText('COG.Ammunition.PickLabel'),
+    okLabel: ammunitionText('COG.Ammunition.PickOk'),
+    selectedId: remembered === ENDLESS_BASIC_PICK || specials.some((item) => item.id === remembered) ? remembered : null
+  });
+  if (!choice) return { ...noAmmunition(), proceed: false };
+  const shot = choice.id === ENDLESS_BASIC_PICK ? basicShot() : spendFrom(actor, choice, need.perAttack);
+  const commit = shot.commit;
+  return { ...shot, commit: async () => { await commit(); if (choice.id !== remembered) await rememberAmmunitionPick(attackItem, choice.id); } };
+}
 
 /**
  * The gate of an Attack with a weapon that takes ammunition. Picks the stack (asking when several match, the last pick
@@ -108,12 +223,15 @@ const noAmmunition = () => ({ proceed: true, flags: {}, spent: null, commit: asy
  * @param {object} attackItem the gear weapon, or the Skill used alone
  * @param {object|null} hitSkill the Skill the gear weapon is rolled with
  * @param {{ options?: object }} [params] the attack's options (`ruleBreak`, `interactive`)
- * @returns {Promise<{ proceed: boolean, flags: object, spent: { name: string, left: number }|null, commit: () => Promise<void> }>}
+ * @returns {Promise<{ proceed: boolean, flags: object, spent: { name: string, left: number }|null, rider: object|null, commit: () => Promise<void> }>}
  */
 export async function gateAmmunition(actor, attackItem, hitSkill, { options = {} } = {}) {
+  const endless = endlessModeOf(attackItem, hitSkill);
+  if (endless === 'all') return noAmmunition();
   const need = ammunitionNeedOf(attackItem, hitSkill);
   if (!need) return noAmmunition();
   const stacks = ammunitionStacks(actor, need);
+  if (endless === 'basic') return gateEndlessBasic(actor, attackItem, stacks.filter(isSpecialAmmunition), need);
   if (!stacks.length) {
     const verdict = await confirmRuleBreak({
       title: ammunitionText('COG.Ammunition.GateTitle'),
@@ -136,17 +254,9 @@ export async function gateAmmunition(actor, attackItem, hitSkill, { options = {}
     if (!stack) return { ...noAmmunition(), proceed: false };
     asked = true;
   }
-  const units = need.perAttack;
-  const left = quantityOf(stack) - units;
-  return {
-    proceed: true,
-    flags: { ammunition: { itemId: stack.id, units } },
-    spent: { name: stack.name, left },
-    commit: async () => {
-      await spendConsumableUnit(stack, actor, { quantity: quantityOf(stack), units, leaveForm: leavesForm(stack) });
-      if (asked && stack.id !== remembered) await rememberAmmunitionPick(attackItem, stack.id);
-    }
-  };
+  const shot = spendFrom(actor, stack, need.perAttack);
+  const commit = shot.commit;
+  return { ...shot, commit: async () => { await commit(); if (asked && stack.id !== remembered) await rememberAmmunitionPick(attackItem, stack.id); } };
 }
 
 /**
@@ -158,8 +268,19 @@ export async function gateAmmunition(actor, attackItem, hitSkill, { options = {}
  * @returns {string}
  */
 export function ammunitionReadout(actor, item, hitSkill = null) {
+  const mode = endlessModeOf(item, hitSkill);
+  if (mode === 'all') return '';
   const need = ammunitionNeedOf(item, hitSkill);
   if (!need) return '';
-  const total = ammunitionStacks(actor, { ...need, perAttack: 1 }).reduce((sum, stack) => sum + quantityOf(stack), 0);
-  return ammunitionText('COG.Ammunition.Readout', { n: total });
+  const stacks = ammunitionStacks(actor, { ...need, perAttack: 1 });
+  if (mode === 'basic') {
+    const special = stacks.filter(isSpecialAmmunition).reduce((sum, stack) => sum + quantityOf(stack), 0);
+    return ammunitionText(special ? 'COG.Ammunition.ReadoutEndlessSpecial' : 'COG.Ammunition.ReadoutEndless', { n: special });
+  }
+  return ammunitionText('COG.Ammunition.Readout', { n: stacks.reduce((sum, stack) => sum + quantityOf(stack), 0) });
+}
+
+/** The units one Attack with this weapon fires: its ammunition need's `perAttack`, else 1 (a weapon that takes none). */
+export function ammunitionUnitsOf(attackItem, hitSkill = null) {
+  return ammunitionNeedOf(attackItem, hitSkill)?.perAttack ?? 1;
 }

@@ -2,8 +2,7 @@
  * Condition item data: the one place a condition reference (`condition.<id>`, a debuff identifier, an item id)
  * becomes debuff item data. A leaf module so `applyCondition` and the aura/zone debuff builder can both use it.
  */
-import { catalogEntries, conditionRefTag, conditionRefTagId, conditionMatcher } from '../../content/catalog-lookup.mjs';
-import { contentRegistry } from '../../content/registry.mjs';
+import { conditionRefTag, conditionRefTagId, findDebuffDefinition } from '../../content/catalog-lookup.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { withFlags } from '../../utils/flags.mjs';
 import { carrySourceStamp } from '../../utils/content-source.mjs';
@@ -38,10 +37,7 @@ export const withInflictedBy = (data, options, tagId) => withFlags(data, {
 export function conditionItemData(ref, options = {}) {
   const tagId = conditionRefTagId(ref);
   const slug = tagId.replace(/^condition\./, '');
-  const same = conditionMatcher(ref);
-
-  let match = catalogEntries('debuffs').find(same) ?? contentRegistry.listReferences('debuffs').find(same);
-  if (!match && typeof game !== 'undefined' && game.items) match = game.items.find(i => i.type === 'debuff' && same(i));
+  const match = findDebuffDefinition(ref);
 
   if (match) {
     return carrySourceStamp(withInflictedBy({

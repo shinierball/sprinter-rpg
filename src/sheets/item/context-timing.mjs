@@ -56,7 +56,7 @@ export function unitOptions(use, current) {
  * @param {Array} [params.tagOptions] tag picker options for scalars with a `where` query
  * @param {string} [params.label] heading text
  * @returns {{ use: string, label: string, valueName: string, value: number, unitName: string, unit: {options: object[]}, scale: object|null,
- *   endsWithCombat: {name: string, checked: boolean}|null, readout: string }}
+ *   endsWithCombat: {name: string, checked: boolean}|null, endsOnSlotsLost: {name: string, value: number}|null, readout: string }}
  */
 export function timingEditorView({ path, spec, use, item, tagOptions = [], label = '' }) {
   const stored = spec && typeof spec === 'object' ? spec : {};
@@ -75,6 +75,7 @@ export function timingEditorView({ path, spec, use, item, tagOptions = [], label
     scale,
     tagOptions,
     endsWithCombat: use === 'duration' ? { name: `${path}.endsWithCombat`, checked: Boolean(stored.endsWithCombat) } : null,
+    endsOnSlotsLost: use === 'duration' && Object.hasOwn(stored, 'endsOnSlotsLost') ? { name: `${path}.endsOnSlotsLost`, value: Math.max(0, Math.trunc(Number(stored.endsOnSlotsLost)) || 0) } : null,
     readout: formatTiming({ value: norm.value, unit: norm.unit, scaleBy: norm.scaleBy }, { use })
   };
 }

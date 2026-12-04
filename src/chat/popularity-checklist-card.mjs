@@ -8,6 +8,7 @@ import { withFlags } from '../utils/flags.mjs';
 import { ruleBreakBadgeHtml } from '../utils/rule-break-visibility.mjs';
 import { withRuleBreak } from '../utils/rule-break.mjs';
 import { lootBoxTierDef } from '../data/loot-box-tiers.mjs';
+import { gmWhisper } from '../utils/owner-recipients.mjs';
 
 /** The flag on the summary card: `{ id }`, the id of the applied record it summarises. */
 export const POPULARITY_CHECKLIST_CARD_FLAG = 'popularityChecklist';
@@ -161,7 +162,7 @@ export async function postDueCard(moment, detail = {}) {
     <div class="cog-card-body"><p>${escapeAttr(what)}</p>
     <div class="cog-card-actions"><button type="button" class="cog-btn cog-btn-primary" data-action="${POPULARITY_CHECKLIST_OPEN_ACTION}" data-gm-only="true"><i class="fa-solid fa-clipboard-check"></i> ${escapeAttr(checklistText(`${KEY}.Due.Open`))}</button></div></div>
   </div>`;
-  const whisper = globalThis.ChatMessage.getWhisperRecipients?.('GM')?.map((u) => u.id);
+  const whisper = gmWhisper();
   return globalThis.ChatMessage.create(withFlags({
     speaker: { alias: checklistText(`${KEY}.Due.Title`) },
     content,

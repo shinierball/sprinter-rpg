@@ -18,6 +18,7 @@ import { buildRollContext, extendContext } from '../../utils/roll/roll-context.m
 import { cameraNoteHtml } from '../../utils/roll/cameras.mjs';
 import { extractD20Result } from '../session/roll-outcomes.mjs';
 import { restCooldownUpdates } from './cooldown-gate.mjs';
+import { clearedTriesUpdates, publicDebuffName } from '../../utils/effects/debuff-mask.mjs';
 import { mergeItemUpdates, restRechargeUpdates } from './charge-recharge.mjs';
 import { getRecoveryMultiplier, resolveRecoverySituations, scaleRecovery } from '../../utils/roll/narrow-modifiers.mjs';
 import { isFatigueDebuff, restLevelOf, clearedOnRest } from '../../utils/time/rest-durations.mjs';
@@ -28,6 +29,7 @@ import {
   dismissSkillAura, gateSkillUse, skillRankParts, earlySkillMessage, prepareSkillCheck,
   rollSkillCheckDice, skillUseParts, skillCardTailHtml, postSkillCheckMessage
 } from './skill-roll.mjs';
+import { skillUseNoteHtml } from './skill-roll-card.mjs';
 import { applyCondition } from './actor-conditions.mjs';
 import { postRestCues } from './transform-cue-events.mjs';
 import { recordGrind, grindLogOf } from './grind-log.mjs';
@@ -122,10 +124,10 @@ export async function rollSkill(actor, skillItem, options = {}) {
   const check = await prepareSkillCheck(actor, skillItem, options, { rank, rangeGate: gates.rangeGate });
   // Every check, trained or not, runs the same stages; an untrained one at net Disadvantage only changes the dice and flavor (3.54)
   const { roll, flavorText, rollId } = await rollSkillCheckDice(actor, skillItem, options, { check, rank });
-  const { hasDmg, dmgBtnHtml, auraHtml, healHtml, tempBarsHtml, aoeBtnHtml, rangeHtml, buffHtml, buffFlags } = await skillUseParts(actor, skillItem, options, { check, rank, auraData, roll });
-  const tailHtml = skillCardTailHtml(rangeHtml, gates.rangeGate.outOfRange, dmgBtnHtml, aoeBtnHtml, auraHtml, healHtml, tempBarsHtml, buffHtml);
-  const message = await postSkillCheckMessage(actor, skillItem, options, { check, gates, roll, hasDmg, buffFlags, rollId }, `${flavorText}${cameraNoteHtml(check.camera.choice)}`, tailHtml);
-  await fireUseTriggers(actor, skillItem, { context: check.rollContext, roll, options });
+  const { hasDmg, dmgBtnHtml, auraHtml, healHtml, healRolls, tempBarsHtml, aoeBtnHtml, rangeHtml, buffHtml, buffFlags } = await skillUseParts(actor, skillItem, options, { check, rank, auraData, roll });
+  const tailHtml = skillCardTailHtml(rangeHtml, gates.rangeGate.outOfRange, dmgBtnHtml, aoeBtnHtml, auraHtml, healHtml, tempBarsHtml, buffHtml, skillUseNoteHtml(skillItem));
+  const message = await postSkillCheckMessage(actor, skillItem, options, { check, gates, roll, hasDmg, buffFlags, rollId, healRolls }, `${flavorText}${cameraNoteHtml(check.camera.choice)}`, tailHtml);
+  await fireUseTriggers(actor, skillItem, { context: check.rollContext, roll, options, naturals: check.naturals });
   return message;
 }
 
@@ -144,7 +146,8 @@ export async function increaseSkillRank(actor, ref, delta = 1, { label = '', opt
   const existing = getSkillByIdentifier(actor, identifier);
 
   if (existing) {
-    const oldRank = Number(existing.system?.rank) || 1;
+    // An owned Skill stored at Rank 0 gains from 0 (a gain of one is Rank 1).
+    const oldRank = Number(existing.system?.rank) || 0;
     const newRank = oldRank + delta;
     const gate = await confirmMagicGain(actor, existing, newRank, options);
     if (!gate.ok) return { skill: existing, oldRank, previousRank: oldRank, newRank: oldRank, isNew: false, declined: true };
@@ -221,6 +224,20 @@ export async function increaseUnenhancedStat(actor, stat, delta = 1, options = {
 }
 
 /**
+ * The rest card's Health line: the slots the rest actually restored (a partly refilled slot counts as one) and the HP,
+ * or that Health was already full.
+ * @param {number} gained HP the rest restored
+ * @param {number} hpPerBar HP in one Health Bar slot
+ * @returns {string}
+ */
+function regainedHealthText(gained, hpPerBar) {
+  const hp = Math.max(0, gained);
+  if (hp === 0) return 'Health already full (+0 HP)';
+  const slots = Math.ceil(hp / Math.max(1, hpPerBar));
+  return `Regained ${slots} Health Bar slot${slots === 1 ? '' : 's'} (+${hp} HP)`;
+}
+
+/**
  * Perform resting for this crawler.
  * Supports all official Sprinter RPG rest durations:
  * - '1hour': 1 hour of non-combat rest -> 1 Health Bar slot (+hpPerBar HP) & 5 Mana recovered.
@@ -272,7 +289,7 @@ export async function rest(actor, restType = 'long', options = {}) {
     const manaAmount = scaleRecovery(5, manaRecovery.multiplier);
     newMana = restoredValue(currentMana, manaAmount, maxMana);
 
-    hpDesc = `Regained 1 Health Bar slot (+${Math.max(0, newHP - currentHP)} HP)`;
+    hpDesc = regainedHealthText(newHP - currentHP, hpPerBar);
     manaDesc = `Recovered +${Math.max(0, newMana - currentMana)} Mana${manaRecovery.breakdown.length ? ` ${manaRecovery.breakdown.map(b => `[${b}]`).join(' ')}` : ''}`;
 
   } else if (normType === 'short' || normType === '2hour' || normType === '2h') {
@@ -286,7 +303,7 @@ export async function rest(actor, restType = 'long', options = {}) {
     const manaGain = scaleRecovery(Math.floor(maxMana / 2), manaRecovery.multiplier);
     newMana = restoredValue(currentMana, manaGain, maxMana);
 
-    hpDesc = `Regained 5 Health Bar slots (+${Math.max(0, newHP - currentHP)} HP)`;
+    hpDesc = regainedHealthText(newHP - currentHP, hpPerBar);
     manaDesc = `Recovered half Mana rounded down (+${Math.max(0, newMana - currentMana)} Mana)${manaRecovery.breakdown.length ? ` ${manaRecovery.breakdown.map(b => `[${b}]`).join(' ')}` : ''}`;
 
     // Clear debuffs whose structured duration ends at a short rest (e.g. Minor Injury)
@@ -304,7 +321,7 @@ export async function rest(actor, restType = 'long', options = {}) {
     newHP = Math.max(currentHP, maxHP);
     newMana = Math.max(currentMana, maxMana);
 
-    hpDesc = `All 10 Health Bars restored to 100% (+${Math.max(0, newHP - currentHP)} HP)`;
+    hpDesc = newHP > currentHP ? `All 10 Health Bars restored to 100% (+${newHP - currentHP} HP)` : regainedHealthText(0, hpPerBar);
     manaDesc = `Mana fully refilled to maximum (+${Math.max(0, newMana - currentMana)} Mana)`;
 
     // Clear Fatigued and every debuff whose structured duration ends at a short or long rest
@@ -319,7 +336,7 @@ export async function rest(actor, restType = 'long', options = {}) {
     newHP = Math.max(currentHP, maxHP);
     newMana = Math.max(currentMana, maxMana);
 
-    hpDesc = `All 10 Health Bars restored to 100% (+${Math.max(0, newHP - currentHP)} HP)`;
+    hpDesc = newHP > currentHP ? `All 10 Health Bars restored to 100% (+${newHP - currentHP} HP)` : regainedHealthText(0, hpPerBar);
     manaDesc = `Mana fully refilled to maximum (+${Math.max(0, newMana - currentMana)} Mana)`;
 
     // Recover from injuries: clears Fatigued, every `injury.*` debuff and every debuff that ends at any rest
@@ -347,6 +364,9 @@ export async function rest(actor, restType = 'long', options = {}) {
   const restLevel = isHourRest ? 0 : restLevelOf(normType);
   const cooldownResets = mergeItemUpdates(restCooldownUpdates(actor, restLevel), restRechargeUpdates(actor, restLevel));
   if (cooldownResets.length) await actor.updateEmbeddedDocuments('Item', cooldownResets);
+  // A Short or Long Rest lets every healer try to work out a hidden debuff again
+  const triesCleared = isHourRest ? [] : clearedTriesUpdates(allDebuffs);
+  if (triesCleared.length) await actor.updateEmbeddedDocuments('Item', triesCleared);
   await expireRestEffects(actor, isHourRest ? 0 : restLevelOf(normType));
 
   // A rest takes its hours off the dungeon clock only when asked (the rest dialog's checkbox, ticked by default), so a
@@ -363,7 +383,7 @@ export async function rest(actor, restType = 'long', options = {}) {
   const fatigueCleared = clearedConditions.filter(c => isFatigueDebuff(c)).length;
 
   if (!options.silent) {
-    const conditionLines = clearedConditions.map(c => `<li>Cleared: <strong>${escapeAttr(c.name)}</strong></li>`).join('');
+    const conditionLines = clearedConditions.map(c => `<li>Cleared: <strong>${escapeAttr(publicDebuffName(c))}</strong></li>`).join('');
     const card = `
       <div class="cog-chat-card cog-rest-card cog-bg-window cog-text-strong" style="border: 2px solid ${color}; border-radius: 6px; padding: 12px; font-family: 'Oswald', sans-serif;">
         <div class="cog-bg-dyn cog-text-on-fill" style="--cog-bg-dyn: ${color}; text-transform: uppercase; font-size: 11px; letter-spacing: 1.5px; padding: 5px 8px; border-radius: 3px; font-weight: bold; text-align: center; margin-bottom: 8px;">
@@ -606,7 +626,10 @@ export async function executePartyGrindSession(partyActors, options = {}) {
   let newFloorTimer = previousFloorTimer;
   if (options.decrementFloorTimer !== false) {
     const timerActor = crawlers.find(a => a?.isOwner) || crawlers[0];
-    newFloorTimer = await decrementFloorTimer(nonBonusHours, { actorUuid: timerActor?.uuid });
+    newFloorTimer = await decrementFloorTimer(nonBonusHours, {
+      actorUuid: timerActor?.uuid,
+      ...(options.clockActors ? { actorUuids: options.clockActors.map((a) => a?.uuid) } : {})
+    });
     for (const crawler of crawlers) await recordGrind(crawler, nonBonusHours);
   }
 

@@ -305,7 +305,16 @@ export async function applyItemBuffs(message, rowIndex, { options = {} } = {}) {
       if (!verdict.confirmed) { result.skipped.push(actor); continue; }
       second = true;
     }
-    relayed.push({ actor, ruleBreak: flagged || second });
+    // The stack's cap is asked here too: the GM's relay has no one to ask, so the answer travels with the target
+    let capConfirmed = false;
+    const state = buffStackState(actor, buffData);
+    if (state?.full) {
+      const text = stackCapText(actor, buffData, state);
+      const verdict = await confirmRuleBreak({ title: text.title, message: text.message, reason: text.reason, options });
+      if (!verdict.confirmed) { result.skipped.push(actor); continue; }
+      capConfirmed = true;
+    }
+    relayed.push({ actor, ruleBreak: flagged || second, capConfirmed });
   }
 
   const recorded = local.length > 0 ? await recordItemBuffApplied(message, rowIndex, local) : true;
@@ -314,11 +323,14 @@ export async function applyItemBuffs(message, rowIndex, { options = {} } = {}) {
     const res = await requestRelay(ITEM_BUFF_RELAY, {
       messageId: message.id,
       rowIndex,
-      targets: relayed.map(({ actor, ruleBreak }) => ({ uuid: actor.uuid, ruleBreak })),
+      targets: relayed.map(({ actor, ruleBreak, capConfirmed }) => ({ uuid: actor.uuid, ruleBreak, ...(capConfirmed ? { capConfirmed: true } : {}) })),
       landed: recorded ? [] : local.map((a) => a.uuid)
     }, { direct: false });
-    if (res.ok) result.applied.push(...relayed.map((r) => r.actor));
-    else {
+    if (res.ok) {
+      // Only the actors the GM says it landed a copy on count as applied; one it declined (a cap nobody confirmed) is skipped
+      const landedUuids = new Set(Array.isArray(res.result?.landed) ? res.result.landed : relayed.map((r) => r.actor.uuid));
+      for (const { actor } of relayed) (landedUuids.has(actor.uuid) ? result.applied : result.skipped).push(actor);
+    } else {
       result.failed.push(...relayed.map((r) => r.actor));
       if (!isNoGmReason(res.reason)) warn(`Sprinter RPG | The GM did not apply ${buffData.name}.`);
     }
@@ -399,7 +411,7 @@ registerRelayAction(ITEM_BUFF_RELAY, {
     const party = spec.gather === 'party' ? partyMembers(holder) : null;
     const incoming = incomingEffectTags({ item, buff: buffData });
     const landed = [];
-    for (const { uuid, ruleBreak } of p.targets) {
+    for (const { uuid, ruleBreak, capConfirmed } of p.targets) {
       const actor = resolveActorByUuid(uuid);
       if (!actor) continue;
       // The GM never refuses on a reason: it marks the copy when its own data finds one
@@ -408,7 +420,7 @@ registerRelayAction(ITEM_BUFF_RELAY, {
       }, { spec, reach: 0, measured: false });
       const outsideParty = party !== null && !party.some((m) => sameActor(m, actor));
       const flagged = ruleBreak === true || own.length > 0 || outsideParty;
-      const res = await landBuff(actor, buffData, { options: { ruleBreak: true, interactive: false, stampRuleBreak: flagged } });
+      const res = await landBuff(actor, buffData, { options: { ruleBreak: true, interactive: false, stampRuleBreak: flagged, capConfirmed: capConfirmed === true } });
       if (res.action !== 'declined') landed.push(actor);
     }
     await recordItemBuffApplied(message, p.rowIndex, [...p.landed.map(resolveActorByUuid).filter(Boolean), ...landed]);

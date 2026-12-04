@@ -18,6 +18,7 @@ export const COMBAT_ROUND_TEXT = Object.freeze({
   'COG.ZonePulse.Condition': '+{condition}',
   'COG.ZonePulse.Ended': '{zone} fades',
   'COG.ZonePulse.Placed': 'Area placed: {name}',
+  'COG.ZonePulse.LineLengthRolled': 'Line length {formula}: rolled {feet} ft.',
   'COG.ZonePulse.PlacedRounds': 'Lasts {rounds} round(s); it pulses at each Clean Up.',
   'COG.ZonePulse.PlacedUntilDismissed': 'Lasts until dismissed; it pulses at each Clean Up.',
   'COG.ZonePulse.PlacedMarker': 'Marks the area; it clears at the end of the round.',

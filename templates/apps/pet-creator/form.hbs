@@ -16,7 +16,14 @@
       </div>
       <div class="cog-form-group">
         <label>Creature Type</label>
-        <input type="text" class="cog-field-input" data-change-action="setField" data-prop="creatureType" value="{{spec.creatureType}}" placeholder="Beast" />
+        <select class="cog-field-input" data-change-action="setCreatureType">
+          {{#each creatureTypeOptions}}
+            <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+          {{/each}}
+        </select>
+        {{#if typedCreatureType}}
+          <input type="text" class="cog-field-input" data-change-action="setField" data-prop="creatureType" value="{{spec.creatureType}}" placeholder="Beast" />
+        {{/if}}
       </div>
       <div class="cog-form-group">
         <label>Attitude</label>
@@ -41,6 +48,15 @@
           <span>Does not level; Large, Move 30 unless you pick a size</span>
         </label>
       </div>
+      {{#if spec.isMount}}
+        <div class="cog-form-group cog-span-2">
+          <label>Trample</label>
+          <label class="cog-checkbox-label">
+            <input type="checkbox" data-change-action="setField" data-prop="trample" {{#if spec.trample}}checked{{/if}} />
+            <span>Adds a Trample attack: one d6 for each point of its size, Bludgeoning</span>
+          </label>
+        </div>
+      {{/if}}
     </div>
     <p class="cog-label-hint">A new pet starts at Level 1 with the base stats. Roles, Levels and links are set on its sheet afterwards.</p>
     <div class="cog-form-actions">

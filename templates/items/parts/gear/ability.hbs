@@ -33,6 +33,10 @@
               {{/each}}
             </select>
           </div>
+          <div class="cog-field-group small">
+            <span class="cog-field-label">{{localize "COG.GearSheet.Ability.SpellRank"}}</span>
+            <input class="cog-field-input" type="number" name="system.spellRank" value="{{system.spellRank}}" min="0" step="1" title="{{localize 'COG.GearSheet.Ability.SpellRankTip'}}" />
+          </div>
         </div>
         <div class="cog-field-row" style="margin-bottom: 6px;">
           <div class="cog-field-group">
@@ -123,6 +127,7 @@
                       <select class="cog-field-input" name="system.outcomes.{{idx}}.injurySeverity" style="width: 100%; font-size: 11px;">
                         <option value="minor" {{#if (eq out.injurySeverity "minor")}}selected{{/if}}>{{localize "COG.GearSheet.Ability.MinorInjury"}}</option>
                         <option value="major" {{#if (eq out.injurySeverity "major")}}selected{{/if}}>{{localize "COG.GearSheet.Ability.MajorInjury"}}</option>
+                        <option value="worst" {{#if (eq out.injurySeverity "worst")}}selected{{/if}}>{{localize "COG.GearSheet.Ability.WorstInjury"}}</option>
                         <option value="all" {{#if (eq out.injurySeverity "all")}}selected{{/if}}>{{localize "COG.GearSheet.Ability.AllInjuries"}}</option>
                       </select>
                     {{else if (eq out.type "cure_debuff")}}
@@ -162,6 +167,7 @@
                           <option value="{{bOpt.value}}" {{#if bOpt.selected}}selected{{/if}}>{{bOpt.label}}</option>
                         {{/each}}
                       </select> {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=out.buffBadge}}
+                  {{> "systems/sprinter-rpg/templates/items/parts/outcome-buff-grant.hbs" out=out idx=idx}}
                     {{else if (eq out.type "debuff")}}
                       <select class="cog-field-input" data-change-action="selectOutcomeDebuff" data-index="{{idx}}" name="system.outcomes.{{idx}}.debuffIdentifier" style="width: 100%; font-size: 11px;">
                         <option value="">{{localize "COG.GearSheet.Ability.ChooseDebuff"}}</option>

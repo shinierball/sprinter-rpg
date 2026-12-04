@@ -13,11 +13,11 @@ export const COG_MERCENARIES = [
     img: "icons/svg/shield.svg",
     system: {
       abilities: {
-        str: { value: 16, unenhanced: 16, mod: 4 },
-        int: { value: 8, unenhanced: 8, mod: 3 },
-        con: { value: 18, unenhanced: 18, mod: 4 },
-        dex: { value: 10, unenhanced: 10, mod: 4 },
-        cha: { value: 12, unenhanced: 12, mod: 4 }
+        str: { value: 16, unenhanced: 16 },
+        int: { value: 8, unenhanced: 8 },
+        con: { value: 18, unenhanced: 18 },
+        dex: { value: 10, unenhanced: 10 },
+        cha: { value: 12, unenhanced: 12 }
       },
       attributes: {
         hp: { value: 40, max: 40 },
@@ -101,11 +101,11 @@ export const COG_MERCENARIES = [
     system: {
       tags: ["creature.elf"],
       abilities: {
-        str: { value: 8, unenhanced: 8, mod: 3 },
-        int: { value: 18, unenhanced: 18, mod: 4 },
-        con: { value: 10, unenhanced: 10, mod: 4 },
-        dex: { value: 14, unenhanced: 14, mod: 4 },
-        cha: { value: 12, unenhanced: 12, mod: 4 }
+        str: { value: 8, unenhanced: 8 },
+        int: { value: 18, unenhanced: 18 },
+        con: { value: 10, unenhanced: 10 },
+        dex: { value: 14, unenhanced: 14 },
+        cha: { value: 12, unenhanced: 12 }
       },
       attributes: {
         hp: { value: 40, max: 40 },
@@ -186,11 +186,11 @@ export const COG_MERCENARIES = [
     img: "icons/magic/light/hand-sparks-glow-yellow.webp",
     system: {
       abilities: {
-        str: { value: 12, unenhanced: 12, mod: 4 },
-        int: { value: 14, unenhanced: 14, mod: 4 },
-        con: { value: 14, unenhanced: 14, mod: 4 },
-        dex: { value: 10, unenhanced: 10, mod: 4 },
-        cha: { value: 16, unenhanced: 16, mod: 4 }
+        str: { value: 12, unenhanced: 12 },
+        int: { value: 14, unenhanced: 14 },
+        con: { value: 14, unenhanced: 14 },
+        dex: { value: 10, unenhanced: 10 },
+        cha: { value: 16, unenhanced: 16 }
       },
       attributes: {
         hp: { value: 40, max: 40 },
@@ -266,11 +266,11 @@ export const COG_MERCENARIES = [
     img: "icons/svg/sword.svg",
     system: {
       abilities: {
-        str: { value: 8, unenhanced: 8, mod: 3 },
-        int: { value: 14, unenhanced: 14, mod: 4 },
-        con: { value: 12, unenhanced: 12, mod: 4 },
-        dex: { value: 18, unenhanced: 18, mod: 4 },
-        cha: { value: 8, unenhanced: 8, mod: 3 }
+        str: { value: 8, unenhanced: 8 },
+        int: { value: 14, unenhanced: 14 },
+        con: { value: 12, unenhanced: 12 },
+        dex: { value: 18, unenhanced: 18 },
+        cha: { value: 8, unenhanced: 8 }
       },
       attributes: {
         hp: { value: 40, max: 40 },
@@ -346,11 +346,11 @@ export const COG_MERCENARIES = [
     img: "icons/svg/sword.svg",
     system: {
       abilities: {
-        str: { value: 22, unenhanced: 22, mod: 5 },
-        int: { value: 6, unenhanced: 6, mod: 3 },
-        con: { value: 20, unenhanced: 20, mod: 5 },
-        dex: { value: 12, unenhanced: 12, mod: 4 },
-        cha: { value: 8, unenhanced: 8, mod: 3 }
+        str: { value: 22, unenhanced: 22 },
+        int: { value: 6, unenhanced: 6 },
+        con: { value: 20, unenhanced: 20 },
+        dex: { value: 12, unenhanced: 12 },
+        cha: { value: 8, unenhanced: 8 }
       },
       attributes: {
         hp: { value: 50, max: 50 },
@@ -418,11 +418,11 @@ export const COG_MERCENARIES = [
     img: "icons/svg/target.svg",
     system: {
       abilities: {
-        str: { value: 12, unenhanced: 12, mod: 4 },
-        int: { value: 10, unenhanced: 10, mod: 4 },
-        con: { value: 12, unenhanced: 12, mod: 4 },
-        dex: { value: 18, unenhanced: 18, mod: 4 },
-        cha: { value: 10, unenhanced: 10, mod: 4 }
+        str: { value: 12, unenhanced: 12 },
+        int: { value: 10, unenhanced: 10 },
+        con: { value: 12, unenhanced: 12 },
+        dex: { value: 18, unenhanced: 18 },
+        cha: { value: 10, unenhanced: 10 }
       },
       attributes: {
         hp: { value: 40, max: 40 },

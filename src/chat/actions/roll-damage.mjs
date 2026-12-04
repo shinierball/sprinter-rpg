@@ -3,7 +3,9 @@
  */
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { castRankOption } from '../../utils/skill/rank-source.mjs';
+import { castOptionFromButton } from '../../utils/skill/cast-options.mjs';
 import { parseRollContext, setContextCrit } from '../../utils/roll/roll-context.mjs';
+import { isCriticalHitFace } from '../../documents/session/roll-outcomes.mjs';
 import { attackRecordOf } from '../../utils/roll/check-assists.mjs';
 import { gateFailedCheckDamage } from '../../documents/actor/check-damage-gate.mjs';
 
@@ -17,7 +19,7 @@ import { gateFailedCheckDamage } from '../../documents/actor/check-damage-gate.m
 function skillCheckCrit(rollContext, message) {
   if (!rollContext) return rollContext;
   const record = attackRecordOf(message);
-  return record?.kind === 'skill' ? setContextCrit(rollContext, record.d20 === 20) : rollContext;
+  return record?.kind === 'skill' ? setContextCrit(rollContext, isCriticalHitFace(record.d20, record.naturals)) : rollContext;
 }
 
 /**
@@ -33,7 +35,7 @@ function rollContextOptions(button, message) {
   // A rerolled attack's crit follows the card's current d20, not the face baked into the button when it was rolled.
   if (rollContext) {
     const record = attackRecordOf(message);
-    if (record) rollContext = setContextCrit(rollContext, record.d20 === 20);
+    if (record) rollContext = setContextCrit(rollContext, isCriticalHitFace(record.d20, record.naturals));
   }
   rollContext = skillCheckCrit(rollContext, message);
   // The damage card remembers the attack message it answers, so its apply can find each target's Evade (E6.3).
@@ -56,7 +58,7 @@ export async function handleRollSpellDamage(event, button, message) {
   const spell = actor.items?.get(spellId)
     || (CONFIG.COG?.spells || []).find(s => s._id === spellId || s.id === spellId);
   if (spell && typeof actor.rollSpellDamage === 'function') {
-    return actor.rollSpellDamage(spell, { ...rollContextOptions(button, message), ...castRankOption(button) });
+    return actor.rollSpellDamage(spell, { ...rollContextOptions(button, message), ...castRankOption(button), ...castOptionFromButton(button) });
   }
   return null;
 }

@@ -6,6 +6,7 @@
  */
 import { evaluateRows } from './damage-modifiers.mjs';
 import { resolveSituations, buildRollContext } from './roll-context.mjs';
+import { rowSourceLabel } from '../effects/row-source-label.mjs';
 
 const STATS = ['str', 'dex', 'con', 'int', 'cha'];
 
@@ -33,13 +34,13 @@ export function computeManaCost(actor, baseCost, context) {
     const value = Number(row.value) || 0;
     if (value === 0) continue;
     added += value;
-    breakdown.push(`${row.label || source.name || 'Mana cost'} (${value >= 0 ? '+' : ''}${value}${scale ? `, ${scale.note}` : ''})`);
+    breakdown.push(`${rowSourceLabel(row, source) || 'Mana cost'} (${value >= 0 ? '+' : ''}${value}${scale ? `, ${scale.note}` : ''})`);
   }
   for (const { source, row, scale } of matches.filter(m => m.row.mode === 'multiply')) {
     const factor = Number(row.multiplier);
     if (!Number.isFinite(factor) || factor === 1) continue;
     multiplier *= factor;
-    breakdown.push(`${row.label || source.name || 'Mana cost'} (x${factor}${scale ? `, ${scale.note}` : ''})`);
+    breakdown.push(`${rowSourceLabel(row, source) || 'Mana cost'} (x${factor}${scale ? `, ${scale.note}` : ''})`);
   }
   const cost = Math.max(0, roundUp((base + added) * multiplier));
   return { cost, base, added, multiplier, breakdown };
@@ -74,7 +75,7 @@ export function getRecoveryMultiplier(actor, resource, context) {
     const factor = Number(row.multiplier);
     if (!Number.isFinite(factor) || factor === 1) continue;
     multiplier *= factor;
-    breakdown.push(`${row.label || source.name || 'Recovery'} (x${factor}${scale ? `, ${scale.note}` : ''})`);
+    breakdown.push(`${rowSourceLabel(row, source) || 'Recovery'} (x${factor}${scale ? `, ${scale.note}` : ''})`);
   }
   return { multiplier, breakdown };
 }
@@ -117,7 +118,7 @@ export function resolveStatSubstitution(actor, scope, stat, context, { skip: ski
     if (row.optional && skip.has(key)) continue;
     const mod = modOf(actor, row.to);
     if (!best.substituted || mod > best.mod) {
-      best = { stat: row.to, mod, substituted: true, label: row.label || source.name || 'Stat substitution', key, optional: Boolean(row.optional) };
+      best = { stat: row.to, mod, substituted: true, label: rowSourceLabel(row, source) || 'Stat substitution', key, optional: Boolean(row.optional) };
     }
   }
   return best;

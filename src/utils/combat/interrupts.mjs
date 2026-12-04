@@ -6,18 +6,19 @@
  * (see INTERRUPT_TRIGGERS in tag-mechanics.mjs); no ids, names or notes are read.
  */
 import { isMobSide } from './combat-sides.mjs';
-import { isCombatantOfActor } from '../../documents/combat/combatants.mjs';
+import { isCombatantOfActor, combatantActor } from '../../documents/combat/combatants.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../tag/tag-behaviour.mjs';
 import {
   getTagsOf, isOfferedOnAttack, isOfferedOnCheck, isOfferedOnMove, MOVE_EVENTS, TOUCH_REACH_FEET, OFFER_ROLES, isAreaTagSet
 } from '../tag/tag-mechanics.mjs';
 import { resolveActorByUuid } from '../actor-uuid.mjs';
-import { attackHits, evaluateRollOutcome, COG_ROLL_OUTCOMES } from '../../documents/session/roll-outcomes.mjs';
+import { attackHits, evaluateRollOutcome, isCriticalFailFace, isCriticalHitFace, COG_ROLL_OUTCOMES } from '../../documents/session/roll-outcomes.mjs';
 import { effectiveCheck, getAssistSpec, assistOfferMatches } from '../roll/check-assists.mjs';
 import { mobAttackText } from './declared-attacks.mjs';
 import { readFlags } from '../flags.mjs';
 import { MAX_EVADE_SCAN } from '../attack/evade-link.mjs';
 import { escapeAttr } from '../escape-attr.mjs';
+import { centreAtPosition } from './movement-position.mjs';
 
 /** Largest "+N DR" an interrupt record can carry (a sanity cap on hand-entered numbers). */
 const MAX_DR_BONUS = 1000;
@@ -32,15 +33,15 @@ const ATTACK_OUTCOME_LABELS = Object.freeze({
  * so the card's words and the `outcome.*` tags agree); `outcomeId` is its result.
  * @returns {{ isHit: boolean, diff: number, outcome: string, outcomeId: string }}
  */
-export function classifyAttackOutcome(total, dc, d20Face = null) {
+export function classifyAttackOutcome(total, dc, d20Face = null, naturals = null) {
   // A Natural 1 misses at any total and a Natural 20 hits at any total (the book's combat example).
-  const isHit = attackHits(total, dc, d20Face);
+  const isHit = attackHits(total, dc, d20Face, naturals);
   const diff = total - dc;
-  const outcomeId = evaluateRollOutcome({ total, d20Result: d20Face, targetDC: dc });
+  const outcomeId = evaluateRollOutcome({ total, d20Result: d20Face, targetDC: dc, naturals });
   let outcome = isHit ? 'Hit' : 'Miss';
-  if (d20Face === 20) {
+  if (isCriticalHitFace(d20Face, naturals)) {
     outcome = 'Critical Hit';
-  } else if (d20Face === 1) {
+  } else if (isCriticalFailFace(d20Face, naturals)) {
     outcome = 'Critical Miss';
   } else if (diff >= 10) {
     outcome = ATTACK_OUTCOME_LABELS[COG_ROLL_OUTCOMES.AMAZING_SUCCESS];
@@ -67,6 +68,14 @@ function getPlaceables() {
 function lookupActor(id) {
   if (!id) return null;
   return resolveActorByUuid(id) || (typeof globalThis.game?.actors?.get === 'function' ? globalThis.game.actors.get(id) : null);
+}
+
+/**
+ * The actor of a combatant row in an interrupt scan: `combatantActor`, so an unlinked token's own actor wins and a
+ * combatant whose token is gone does not resolve to the token's world actor.
+ */
+function combatantSide(c) {
+  return combatantActor(c);
 }
 
 /**
@@ -110,16 +119,50 @@ function sceneUnitFeet() {
 }
 
 /**
- * Edge-to-edge feet between two token placeables: the centre distance minus half of each token's extra width
- * (a token `width` squares wide reaches `(width - 1) / 2` squares past a 1-square token's edge). Two adjacent
- * 1-square tokens are 5 ft apart; a 1-square and a 2-square token side by side are 5 ft apart. Never below 0; null
- * when `measureTokenFeet` cannot tell.
+ * A token's footprint for the edge-to-edge measure: its centre in pixels and its width and height in grid squares.
+ * Reads a placeable (`center`, `document.width/height`) or an object `footprintAt` made.
  */
-export function tokenGapFeet(a, b) {
-  const centres = measureTokenFeet(a, b);
-  if (centres === null) return null;
-  const extraSquares = (Math.max((Number(a?.document?.width) || 1) - 1, 0) + Math.max((Number(b?.document?.width) || 1) - 1, 0)) / 2;
-  return Math.max(0, centres - extraSquares * sceneUnitFeet());
+function footprintOf(tok) {
+  const center = tok?.center;
+  if (!center) return null;
+  const w = tok.footprint?.w ?? tok.document?.width ?? tok.width;
+  const h = tok.footprint?.h ?? tok.document?.height ?? tok.height;
+  return { center, w: Math.max(Number(w) || 1, 1), h: Math.max(Number(h) || 1, 1) };
+}
+
+/** A token document's footprint at a top-left pixel position (one centre helper: `centreAtPosition`). */
+function footprintAt(tokenDoc, pos) {
+  const size = Number(globalThis.canvas?.grid?.size) || 50;
+  return {
+    center: centreAtPosition(tokenDoc, pos, size),
+    footprint: { w: Number(tokenDoc?.width) || 1, h: Number(tokenDoc?.height) || 1 }
+  };
+}
+
+/** The nearest cell columns (or rows) of two spans `[lo, lo + len)` in squares: the facing cells, or a shared one when they overlap. */
+function facingCells(loA, lenA, loB, lenB) {
+  if (loB >= loA + lenA) return [loA + lenA - 1, loB];
+  if (loA >= loB + lenB) return [loA, loB + lenB - 1];
+  const shared = Math.max(loA, loB);
+  return [shared, shared];
+}
+
+/**
+ * Feet between two tokens edge to edge: the grid measure between the two nearest cells of their footprints, so
+ * touching tokens of any size are one square (5 ft) apart and overlapping ones 0. Null when `measureTokenFeet` cannot tell.
+ * @param {object} a a token placeable or a `footprintAt` result
+ * @param {object} b
+ */
+export function tokenEdgeFeet(a, b) {
+  const fa = footprintOf(a);
+  const fb = footprintOf(b);
+  if (!fa || !fb) return null;
+  const size = Number(globalThis.canvas?.grid?.size) || 50;
+  const lo = (f, axis, len) => (f.center[axis] - (len * size) / 2) / size;
+  const [ax, bx] = facingCells(lo(fa, 'x', fa.w), fa.w, lo(fb, 'x', fb.w), fb.w);
+  const [ay, by] = facingCells(lo(fa, 'y', fa.h), fa.h, lo(fb, 'y', fb.h), fb.h);
+  const point = (col, row) => ({ center: { x: (col + 0.5) * size, y: (row + 0.5) * size } });
+  return measureTokenFeet(point(ax, ay), point(bx, by));
 }
 
 function findCombatantFor(combatants, { tokenId = null, actor = null }) {
@@ -156,7 +199,7 @@ export function sameSideCombatants(actor, combat, { tokenId = null, combatant = 
     if (!c || c.defeated || c === own || excludeCombatants.includes(c)) continue;
     if (!own && c.actorId === actor.id) continue;
     if (excludeActorIds.includes(c.actorId)) continue;
-    const ally = resolveActorByUuid(c.actorUuid || c.actorId) || c.actor || lookupActor(c.actorId);
+    const ally = combatantSide(c);
     if (!ally) continue;
     if (isMobSide({ actor: ally, token: c.token }) !== side) continue;
     out.push({ combatant: c, actor: ally, token: findActorToken(ally, { combatant: c }) });
@@ -194,7 +237,7 @@ export function collectCheckAssistOffers({ record, eff = null, combat = null } =
       const match = assistOfferMatches(spec.when, effective);
       if (!match.show) continue;
       if (int.range && !int.range.unlimited) {
-        const d = measureTokenFeet(allyTok, rollerTok);
+        const d = tokenEdgeFeet(allyTok, rollerTok);
         if (d !== null && d > int.range.reach) continue;
       }
       const actions = typeof combat.getCombatantActions === 'function' ? combat.getCombatantActions(c) : null;
@@ -220,13 +263,6 @@ export function collectCheckAssistOffers({ record, eff = null, combat = null } =
   return offers;
 }
 
-/** A token's centre at a top-left pixel position (grid squares wide from the document), as `measureTokenFeet` reads it. */
-function centreAt(tokenDoc, pos) {
-  const size = Number(globalThis.canvas?.grid?.size) || 50;
-  const span = (Number(tokenDoc?.width) || 1) * size;
-  return { center: { x: Number(pos?.x) + span / 2, y: Number(pos?.y) + span / 2 } };
-}
-
 /**
  * The offers a foe's move earns: every opposite-side combatant in the combat holding an interrupt with a
  * `move` trigger, offered `leave` when the mover was within its reach before and is not now (Attack of Opportunity)
@@ -245,21 +281,21 @@ export function collectMoveInterruptOffers({ moverToken, origin, destination = n
   const moverCbt = findCombatantFor(combatants, { tokenId: moverToken.id, actor: moverActor });
   if (!moverCbt || moverCbt.defeated) return [];
   const after = destination
-    ? centreAt(moverToken, destination)
+    ? footprintAt(moverToken, destination)
     : (moverToken.object ?? findActorToken(moverActor, { tokenId: moverToken.id }));
   if (!after?.center) return [];
-  const before = centreAt(moverToken, origin);
+  const before = footprintAt(moverToken, origin);
   const moverSide = isMobSide({ actor: moverActor, token: moverToken });
   const offers = [];
   for (const c of combatants) {
     if (!c || c.defeated || c === moverCbt) continue;
-    const holder = resolveActorByUuid(c.actorUuid || c.actorId) || c.actor || lookupActor(c.actorId);
+    const holder = combatantSide(c);
     if (!holder || isMobSide({ actor: holder, token: c.token }) === moverSide) continue;
     const holderTok = findActorToken(holder, { combatant: c });
     if (!holderTok) continue;
     const interrupts = typeof holder.getAvailableInterrupts === 'function' ? holder.getAvailableInterrupts() : [];
-    const dBefore = measureTokenFeet(holderTok, before);
-    const dAfter = measureTokenFeet(holderTok, after);
+    const dBefore = tokenEdgeFeet(holderTok, before);
+    const dAfter = tokenEdgeFeet(holderTok, after);
     if (dBefore === null || dAfter === null) continue;
     for (const int of interrupts) {
       if (!int?.item) continue;
@@ -326,7 +362,6 @@ export function collectInterruptOffers({ attacker, targetResults, combat = null,
     // Target role: the attacked actor's own interrupts
     const defInterrupts = typeof defender.getAvailableInterrupts === 'function' ? defender.getAvailableInterrupts() : [];
     for (const int of defInterrupts) {
-      if (int.canUse === false) continue;
       if (!isOfferedOnAttack(int.triggers, { role: OFFER_ROLES.TARGET, isHit: tr.isHit })) continue;
       if (!attackFilter(int)) continue;
       offers.push(makeOffer(OFFER_ROLES.TARGET, defender, defCbt?.id, int));
@@ -346,12 +381,11 @@ export function collectInterruptOffers({ attacker, targetResults, combat = null,
     for (const { combatant: c, actor: ally, token: allyTok } of allies) {
       const allyInterrupts = typeof ally.getAvailableInterrupts === 'function' ? ally.getAvailableInterrupts() : [];
       for (const int of allyInterrupts) {
-        if (int.canUse === false) continue;
         if (!isOfferedOnAttack(int.triggers, { role: OFFER_ROLES.ALLY, isHit: tr.isHit })) continue;
         if (!attackFilter(int)) continue;
         if (int.range && !int.range.unlimited) {
           const origin = int.range.from === 'attacker' ? atkTok : defTok;
-          const d = measureTokenFeet(allyTok, origin);
+          const d = tokenEdgeFeet(allyTok, origin);
           if (d !== null && d > int.range.reach) continue;
         }
         offers.push(makeOffer(OFFER_ROLES.ALLY, ally, c.id, int));
@@ -407,7 +441,7 @@ export function resolveInterception({ interrupter, interrupt, attackContext = nu
     const targetDC = typeof interrupter.getEvadeTargetDC === 'function'
       ? interrupter.getEvadeTargetDC(floor)
       : 10 + (interrupter.system?.abilities?.dex?.mod ?? 0) + floor;
-    const { isHit, outcome } = classifyAttackOutcome(attackTotal, targetDC, attackContext.d20Face ?? null);
+    const { isHit, outcome } = classifyAttackOutcome(attackTotal, targetDC, attackContext.d20Face ?? null, attackContext.naturals ?? null);
     return { ...base, targetDC, isHit, outcome, ...(attackContext.isArea === true ? { isArea: true } : {}) };
   }
   return { ...base, targetDC: null, isHit: true, outcome: 'Hit' };
@@ -531,4 +565,60 @@ export function interruptCardHtml(interrupt, actorName, targetName = '', isFree 
         ${interceptionHtml}
       </div>
     `;
+}
+
+/** Every `data-*` value of an offer button (camel-cased names); a value the offer does not carry is the empty string, which the click handlers read as absent. */
+const NO_OFFER_ATTRS = Object.freeze({
+  actorUuid: '', combatantId: '', interruptId: '', targetName: '', defenderId: '', defenderUuid: '', defenderTokenId: '',
+  attackerUuid: '', attackTotal: '', floor: '', d20: '', canUse: '', reason: '', role: ''
+});
+
+/**
+ * The chat block of interrupt offers, one button per offer (the attack card's prompts and the movement offers share it).
+ * Every value reaches the markup through `escapeAttr`; the layout lives in `.cog-interrupt-offers` (styles/chat.css), so
+ * the name wraps and the cost and effect detail sits under it.
+ * @param {{ offers: Array<{ attrs: Record<string, unknown>, label: string, detail?: string, icon?: string, isFree?: boolean }>, headRight?: string, lead?: string, note?: string }} spec
+ *   `attrs` maps a key of `NO_OFFER_ATTRS` to the button's `data-*` value; `lead` (bold) and `note` make the plain line under the title.
+ * @returns {string}
+ */
+export function interruptOffersHtml({ offers, headRight = '', lead = '', note = '' }) {
+  const buttons = offers.map(o => {
+    const a = { ...NO_OFFER_ATTRS, ...o.attrs };
+    const freeBadge = o.isFree ? '<span class="cog-interrupt-offer-free cog-bg-success-fill cog-text-on-fill">FREE</span>' : '';
+    const detail = o.detail ? `<span class="cog-interrupt-offer-detail cog-text-warning">${escapeAttr(o.detail)}</span>` : '';
+    return `
+      <button type="button" class="cog-trigger-interrupt-btn cog-interrupt-offer cog-dark cog-bg-header-fill cog-text-on-fill" data-action="crawlerTriggerInterrupt"
+        data-actor-uuid="${escapeAttr(a.actorUuid)}"
+        data-combatant-id="${escapeAttr(a.combatantId)}"
+        data-interrupt-id="${escapeAttr(a.interruptId)}"
+        data-target-name="${escapeAttr(a.targetName)}"
+        data-defender-id="${escapeAttr(a.defenderId)}"
+        data-defender-uuid="${escapeAttr(a.defenderUuid)}"
+        data-defender-token-id="${escapeAttr(a.defenderTokenId)}"
+        data-attacker-uuid="${escapeAttr(a.attackerUuid)}"
+        data-attack-total="${escapeAttr(a.attackTotal)}"
+        data-floor="${escapeAttr(a.floor)}"
+        data-d20="${escapeAttr(a.d20)}"
+        data-can-use="${escapeAttr(a.canUse)}"
+        data-reason="${escapeAttr(a.reason)}"
+        data-role="${escapeAttr(a.role)}">
+        <span class="cog-interrupt-offer-name">
+          <i class="${escapeAttr(o.icon || 'fa-solid fa-bolt')} cog-text-warning"></i>
+          <span class="cog-interrupt-offer-label">${escapeAttr(o.label)}</span>
+          ${freeBadge}
+        </span>
+        ${detail}
+      </button>`;
+  }).join('');
+  const right = headRight ? `<span class="cog-interrupt-offers-hint cog-text-secondary">${escapeAttr(headRight)}</span>` : '';
+  const noteHtml = lead || note ? `<div class="cog-interrupt-offers-note cog-text"><strong>${escapeAttr(lead)}</strong> ${escapeAttr(note)}</div>` : '';
+  return `
+    <div class="cog-interrupt-prompts-container cog-interrupt-offers cog-bg-warning-tint">
+      <div class="cog-interrupt-offers-head cog-text-warning">
+        <span><i class="fa-solid fa-bolt"></i> Interrupt Opportunities</span>
+        ${right}
+      </div>
+      ${noteHtml}
+      ${buttons}
+    </div>`;
 }

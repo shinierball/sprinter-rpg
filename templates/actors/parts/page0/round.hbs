@@ -1,0 +1,18 @@
+{{!-- Page 0 round strip: Actions this round, a pet's guidance, a minion's state. Controls are data-actions only. --}}
+<section class="cog-p0-sec cog-p0-round" aria-label="Round">
+<div class="cog-p0-sechead"><span>{{pageZero.round.label}}</span>{{#if pageZero.round.attacked}}<small>attacked</small>{{/if}}{{#if pageZero.round.budget}}<small>{{pageZero.round.budget}}</small>{{/if}}</div>
+{{#if pageZero.round.guidance}}
+<div class="cog-p0-standing is-{{pageZero.round.guidance.state}}">
+  <span class="cog-p0-badge">{{pageZero.round.guidance.badge}}</span>
+  <span class="cog-p0-rule" data-tooltip-text="{{pageZero.round.guidance.label}}: {{pageZero.round.guidance.rule}}">{{pageZero.round.guidance.label}}: {{pageZero.round.guidance.rule}}</span>
+  {{#if pageZero.round.guidance.canGuide}}<button type="button" class="cog-p0-act" data-action="pageZeroGuide">Guide</button>{{/if}}
+</div>
+{{/if}}
+{{#if pageZero.round.minion}}
+<div class="cog-p0-standing is-{{pageZero.round.minion.state}}">
+  <span class="cog-p0-badge">{{pageZero.round.minion.badge}}</span>
+  <span class="cog-p0-rule" data-tooltip-text="{{pageZero.round.minion.label}}">{{pageZero.round.minion.label}}</span>
+  {{#if pageZero.round.minion.canCommand}}<button type="button" class="cog-p0-act" data-action="pageZeroCommand">Command</button>{{/if}}
+</div>
+{{/if}}
+</section>

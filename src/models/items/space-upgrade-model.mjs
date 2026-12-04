@@ -1,5 +1,6 @@
 import { BaseItemDataModel } from './base-item-model.mjs';
 import { tagQueryField } from '../fields/tag-fields.mjs';
+import { storefrontField } from '../fields/merchant-fields.mjs';
 import { craftModifiersField, rollModifiersField } from '../fields/modifier-fields.mjs';
 
 /**
@@ -53,6 +54,8 @@ export class SpaceUpgradeDataModel extends BaseItemDataModel {
         enabled: new fields.BooleanField({ initial: false }),
         tableTypeTag: new fields.StringField({ initial: '' })
       }),
+      // A storefront (house rule): the owner's stash items on sale to other crawlers
+      storefront: storefrontField(fields),
       craftingTable: new fields.SchemaField({
         enabled: new fields.BooleanField({ initial: false }),
         tableTypeTag: new fields.StringField({ initial: '' }),

@@ -5,14 +5,17 @@
  */
 import { identifierOptions } from '../../utils/ui/identifier-options.mjs';
 import { localiseKey as loc } from '../../utils/lang-text.mjs';
-import { pickOptions } from '../../utils/ui/field-options.mjs';
-import { buffTargetTags, rowRecipients } from '../../utils/effects/applied-buff.mjs';
+import { pickOptions, statOptions } from '../../utils/ui/field-options.mjs';
+import { buffTargetTags, rowRecipients, gatherNeedsReach } from '../../utils/effects/applied-buff.mjs';
 import { effectiveDuration, durationConfigText } from '../../utils/time/durations.mjs';
 import { BUFF_REPEAT_MODES } from '../../models/items/buff-model.mjs';
 
 
-/** What a blank "Within" means for a target: the item's own Range for one chosen creature, no limit for the rest. */
-const rangeHintKey = (gather) => (gather === 'chosen' ? 'COG.AppliedBuffs.Sheet.WithinHintOne' : 'COG.AppliedBuffs.Sheet.WithinHintOther');
+/** What a blank "Within" means for a target: the item's own Range for one chosen creature, the caster alone for allies and everyone, no limit for the rest. */
+function rangeHintKey(gather) {
+  if (gather === 'chosen') return 'COG.AppliedBuffs.Sheet.WithinHintOne';
+  return gatherNeedsReach(gather) ? 'COG.AppliedBuffs.Sheet.WithinHintReach' : 'COG.AppliedBuffs.Sheet.WithinHintOther';
+}
 
 /** The Target select: every tag with a recipients block; a stored tag with none stays as its own selected option (the check says it acts as Self). */
 function targetOptions(current) {
@@ -58,8 +61,9 @@ export function buildAppliedBuffsContext(context, item) {
   };
 }
 
-/** The buff sheet's "When applied again" select (the "Applied at Rank" input needs no options). */
+/** The buff sheet's "When applied again" select and the Stat select of its heal cadence (the "Applied at Rank" input needs no options). */
 export function buildBuffAppliedContext(context, item) {
+  context.healingFastOptions = statOptions(item.system?.healingCadence?.fastAtStat, { blankLabel: loc('COG.Buff.Sheet.HealingFastNever') });
   context.repeatModeOptions = pickOptions(
     BUFF_REPEAT_MODES.map((id) => ({ id, label: loc(`COG.Buff.Sheet.RepeatMode.${id}`) })),
     item.system?.repeat?.mode

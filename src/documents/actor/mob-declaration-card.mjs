@@ -86,7 +86,9 @@ export function mobDeclarationFlags(attacker, item, targetResults) {
       actorName: tr.actorName,
       targetDC: tr.targetDC,
       // An NPC against NPC row (core p. 83) keeps its comparison: a miss is not a hit.
-      ...(tr.npcVsNpc ? { isHit: tr.isHit === true, diff: tr.diff, outcome: tr.outcome, npcVsNpc: tr.npcVsNpc } : { isHit: true, diff: 0, outcome: 'Auto-Hit' })
+      // A row judged on the chosen foe's roll (core p. 83) keeps that verdict too.
+      ...(tr.npcVsNpc ? { isHit: tr.isHit === true, diff: tr.diff, outcome: tr.outcome, npcVsNpc: tr.npcVsNpc }
+        : (tr.areaJudged ? { isHit: tr.isHit === true, diff: tr.diff, outcome: tr.outcome, areaJudged: true } : { isHit: true, diff: 0, outcome: 'Auto-Hit' }))
     }))
   };
 }

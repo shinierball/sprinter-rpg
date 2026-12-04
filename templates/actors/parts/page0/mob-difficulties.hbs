@@ -1,0 +1,4 @@
+{{!-- Page 0, mob: the Difficulties its crawlers roll against. Read-only tiles, like DR. --}}
+{{#each pageZero.mobDifficulties.tiles as |tile|}}
+<div class="cog-p0-tile is-wide is-difficulty is-{{tile.key}}"{{#if tile.tip}} data-tooltip-text="{{tile.tip}}"{{/if}}><span class="cog-p0-lbl">{{tile.label}}</span><b>{{tile.value}}</b></div>
+{{/each}}

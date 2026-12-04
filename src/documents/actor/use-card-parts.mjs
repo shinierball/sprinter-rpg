@@ -4,10 +4,13 @@
  * cleanse list. Every function takes the actor first and never uses `this`.
  */
 import { withFlags } from '../../utils/flags.mjs';
+import { parseHealFormula, healRollFormula, healFormulaText } from '../../utils/damage/heal-formula.mjs';
+import { STAT_KEYS } from '../../models/actors/actor-derivation.mjs';
 import { tempBarBaseSlots, tempBarHpPerSlot, tempBarPassTag } from '../../utils/damage/temp-bars.mjs';
 import { startTimedEffect } from './duration-expiry.mjs';
 import { absorbElementOf } from './aura-effects.mjs';
 import { resolveAreaGeometry, areaReach } from '../../utils/area/area-geometry.mjs';
+import { collectAreaBonus } from '../../utils/area/area-bonus.mjs';
 import { evaluateRows } from '../../utils/roll/damage-modifiers.mjs';
 import { buildRollContext } from '../../utils/roll/roll-context.mjs';
 import { ENGINE_SITUATIONS } from '../../data/tag-vocabulary.mjs';
@@ -18,6 +21,7 @@ import { durationConfigText } from '../../utils/time/durations.mjs';
 import { buffCardText } from '../../utils/card/buff-card-text.mjs';
 import { cardSummary, OMIT_ALL } from '../../utils/item-describer/card-summary.mjs';
 import { ITEM_BUFF_SLOT, appliedBuffRowsAt, buildAppliedBuff, rowRecipients } from '../../utils/effects/applied-buff.mjs';
+import { rowSourceLabel } from '../../utils/effects/row-source-label.mjs';
 
 /**
  * The `ChatMessage.create` data posted when an active aura is cast again and so dismissed.
@@ -150,9 +154,11 @@ export function damageSourcesPreviewHtml(parts, { wrapperStyle }) {
  * @returns {string}
  */
 export function areaTemplateButtonHtml(actor, item, { rank, idKind, wrapperStyle }) {
-  const geo = resolveAreaGeometry(item, { rank });
+  const geo = resolveAreaGeometry(item, { rank, extra: collectAreaBonus(actor, item) });
   const areaShape = geo?.shape || 'burst';
   const effectiveRadius = (geo && (areaReach(geo) || geo.length || geo.distance)) || 5;
+  // A rolled length is not known until the button is used: the label names the dice, the roll is told on the placed card
+  const sizeLabel = geo?.lengthFormula && geo.size === 'length' ? geo.lengthFormula : effectiveRadius;
   const lineLength = geo?.length || 0;
   const lineWidth = geo?.width || 0;
   const itemId = item.id || item._id || '';
@@ -162,43 +168,44 @@ export function areaTemplateButtonHtml(actor, item, { rank, idKind, wrapperStyle
   return `
         <div style="${escapeAttr(wrapperStyle)}">
           <button type="button" class="cog-btn place-aoe-template-btn cog-bg-warning-fill cog-text-on-fill" data-action="crawlerPlaceTemplate" data-item-uuid="${escapeAttr(item.uuid || '')}" ${idAttrsHtml} data-actor-uuid="${escapeAttr(actor.uuid)}" data-radius="${escapeAttr(effectiveRadius)}" data-shape="${escapeAttr(areaShape)}" data-line-length="${escapeAttr(lineLength)}" data-line-width="${escapeAttr(lineWidth)}" style="width: 100%; border: 1px solid var(--cog-warning-fill); border-radius: 4px; padding: 6px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-primary, sans-serif); font-size: 12px;">
-            <i class="fa-solid fa-bullseye"></i> Place Area of Effect (${escapeAttr(effectiveRadius)}ft ${escapeAttr(areaShape)})
+            <i class="fa-solid fa-bullseye"></i> Place Area of Effect (${escapeAttr(sizeLabel)}ft ${escapeAttr(areaShape)})
           </button>
         </div>
       `;
 }
 
 /**
- * Health bars a healing item restores: its `barsFormula` (a number, or `+`-joined numbers and ability names, minimum 1)
- * plus the reached rank-break bonus.
+ * The card lines of the owner's `areaBonus` rows that match an attack with no measurable area (nothing to draw, so the bonus
+ * is only told): one line per row. '' when no row matches or the attack has an area (its button carries the bonus).
  * @param {Actor} actor
- * @param {*} formulaRaw the formula, or the caller's default when the item has none
- * @param {object} resolvedBreaks `resolveReachedRankBreaks(item, rank)`
- * @returns {number}
+ * @param {Item} item
+ * @returns {string}
  */
-export function healingBarsFor(actor, formulaRaw, resolvedBreaks) {
-  let barsToHeal;
-  const formula = formulaRaw.toString().trim().toLowerCase();
-  if (/^\d+$/.test(formula)) {
-    barsToHeal = parseInt(formula, 10);
-  } else {
-    let calculated = 0;
-    const tokens = formula.split('+').map(t => t.trim());
-    for (const t of tokens) {
-      if (/^\d+$/.test(t)) {
-        calculated += parseInt(t, 10);
-      } else if (['con', 'int', 'cha', 'str', 'dex'].includes(t)) {
-        calculated += Number(actor.system?.abilities?.[t]?.mod) || 0;
-      }
-    }
-    barsToHeal = Math.max(1, calculated);
-  }
+export function areaBonusLinesHtml(actor, item) {
+  if (resolveAreaGeometry(item)) return '';
+  const { lines } = collectAreaBonus(actor, item);
+  return lines.map((line) => `<div class="cog-area-bonus-line" style="margin-top: 4px; font-size: 11px;">${escapeAttr(line)}</div>`).join('');
+}
 
-  // Add cumulative healing bonuses from rank breaks
-  if (resolvedBreaks.healing?.barsBonus) {
-    barsToHeal += resolvedBreaks.healing.barsBonus;
-  }
-  return barsToHeal;
+/**
+ * Roll a healing item's slots: the highest reached rank break's formula when it has one, else the
+ * item's own (`'1'` when blank), through the heal grammar (`heal-formula.mjs`) and a Foundry `Roll`. The reached breaks'
+ * `barsBonus` is part of the roll; a readable heal is at least 1 slot. `healBonusSlots` is the caller's.
+ * @param {Actor} actor
+ * @param {Item} item the healing Skill or Spell
+ * @param {{ rank: number, resolvedBreaks: object }} use the acting Rank, and `resolveReachedRankBreaks(item, rank)`
+ * @returns {Promise<{ readable: boolean, full: boolean, formula: string, roll: Roll|null, bars: number, text: string, raw: string }>}
+ *   `bars` is 0 for `full` (resolved at the target) and for an unreadable formula; `text` is the formula as a card reads it
+ */
+export async function rollHealing(actor, item, { rank, resolvedBreaks }) {
+  const raw = resolvedBreaks?.healing?.barsFormula || item.system?.healing?.barsFormula || '1';
+  const parsed = parseHealFormula(raw);
+  const text = healFormulaText(parsed, { rank });
+  if (!parsed.readable || parsed.full) return { readable: parsed.readable, full: parsed.full, formula: '', roll: null, bars: 0, text, raw: parsed.raw };
+  const mods = Object.fromEntries(STAT_KEYS.map((stat) => [stat, Number(actor.system?.abilities?.[stat]?.mod) || 0]));
+  const formula = healRollFormula(parsed, { mods, rank, bonus: resolvedBreaks?.healing?.barsBonus });
+  const roll = await new Roll(formula).evaluate();
+  return { readable: true, full: false, formula, roll, bars: Math.max(1, Number(roll.total) || 0), text, raw: parsed.raw };
 }
 
 /**
@@ -215,7 +222,7 @@ export function healBonusSlots(actor, item, { singleTarget = false } = {}) {
   const acc = { slots: 0, sources: [] };
   for (const { source, row, key } of evaluateRows(actor, 'damageModifiers', context)) {
     const def = getRowKind('damageModifiers', kindOf('damageModifiers', row));
-    if (def?.apply?.heal) applyRowKind('damageModifiers', def, 'heal', acc, row, { actor, source, rowKey: key, context, tags: context.tags, label: row.label || source?.name || '' });
+    if (def?.apply?.heal) applyRowKind('damageModifiers', def, 'heal', acc, row, { actor, source, rowKey: key, context, tags: context.tags, label: rowSourceLabel(row, source) });
   }
   return acc.slots;
 }

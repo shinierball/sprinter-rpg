@@ -1,0 +1,17 @@
+{{!-- The gold value input while the worth is worked out: the GM types a price or leaves it blank; a player sees the worth. --}}
+{{#if isGM}}
+  <input class="cog-field-input cog-bd-warning-fill" type="number" name="system.value" value="{{itemValue.typed}}" min="0" placeholder="{{itemValue.placeholder}}" data-tooltip-text="{{itemValue.tooltip}}" style="font-weight: bold;" />
+  {{#if itemValue.setByHand}}
+    <span class="cog-state-badge" data-item-by-hand="value">{{localize 'COG.ItemValue.SetByHand'}}</span>
+    <button type="button" data-action="resetItemValue" data-tooltip-text="{{localize 'COG.ItemValue.AutoTip'}}" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">{{localize 'COG.ItemValue.Auto'}}</button>
+  {{else}}
+    <span class="cog-state-badge" data-item-by-hand="auto">{{localize 'COG.ItemValue.Automatic'}}</span>
+  {{/if}}
+  {{#if itemValue.partial}}<span class="cog-state-badge" data-item-partial="true" data-tooltip-text="{{localize 'COG.ItemValue.PartialTip'}} {{itemValue.unpriced}}">{{localize 'COG.ItemValue.Partial'}}</span>{{/if}}
+{{else}}
+  {{#if canSeeItemValue}}
+    <input class="cog-field-input cog-bg-surface-alt cog-text" type="number" value="{{itemValue.shown}}" disabled readonly title="{{localize 'COG.GearSheet.Basics.GoldInspectedTip'}}" style="cursor: not-allowed;" />
+  {{else}}
+    <input class="cog-field-input cog-bg-surface-muted cog-text-muted" type="text" value="???" disabled readonly title="{{localize 'COG.GearSheet.Basics.GoldHiddenTip'}}" style="text-align: center; font-style: italic; cursor: not-allowed;" />
+  {{/if}}
+{{/if}}

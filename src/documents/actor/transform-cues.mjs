@@ -5,6 +5,8 @@
  * victim: only a person pressing Change does (a transformation never fires on its own). Two cues post:
  *  - `apply`: right after the affliction lands, to the GM and the carrier's owners;
  *  - `death`: when damage takes the carrier to 0 Health, to the GM only, once per lethal application.
+ * A form row with an `atHealth` percent posts its own GM-only card when damage takes the carrier down to that share of
+ * its Health (`onHealthThreshold`), whatever cue the affliction names.
  * `rest` and `floor` post too: `rest` to the GM and the owners after a long
  * rest, `floor` to the GM when the current floor changes (transform-cue-events.mjs calls them).
  *
@@ -13,17 +15,19 @@
  */
 import { writeTransformState } from '../../utils/character/overlay-state.mjs';
 import { transformText } from '../../utils/character/transform-text.mjs';
+import { isMaskedDebuff } from '../../utils/effects/debuff-mask.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { registerRelayAction, dispatchRelay, getActiveGM } from '../../utils/gm-relay.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
-import { afflictionStage, transformState, cueOf, isAffliction, formEntries } from '../../utils/character/transform-rules.mjs';
+import { afflictionStage, transformState, cueOf, isAffliction, formEntries, takesRaceForm, healthRowsReached } from '../../utils/character/transform-rules.mjs';
+import { gmWhisper } from '../../utils/owner-recipients.mjs';
 
 const idOf = (doc) => doc?.id ?? doc?._id ?? '';
 
 /** User ids of the GMs, or of the GMs and the actor's owners. `null` when a GM-only card has nobody to go to. */
 function viewerIds(actor, { gmOnly }) {
   const me = globalThis.game?.user;
-  let gms = (globalThis.ChatMessage?.getWhisperRecipients?.('GM') ?? []).map((u) => u.id).filter(Boolean);
+  let gms = gmWhisper();
   if (!gms.length && me?.isGM) gms = [me.id];
   if (gmOnly) return gms.length ? gms : null;
   const owners = Array.from(globalThis.game?.users ?? [])
@@ -31,6 +35,9 @@ function viewerIds(actor, { gmOnly }) {
     .map((u) => u.id);
   return [...new Set([...gms, ...owners])];
 }
+
+/** Who is told of a pending affliction: the GM and the owners, or the GM alone while the affliction is hidden. `null` when a GM-only card has no GM. */
+const cueViewers = (actor, affliction) => viewerIds(actor, { gmOnly: isMaskedDebuff(affliction) });
 
 /** The Change button: `data-action` is the chat action, the rest names the carrier and the affliction. */
 function changeButton(actor, affliction) {
@@ -42,7 +49,7 @@ const cardOf = (kind, lines, button) => `<div class="cog-chat-card cog-transform
 
 function cardLines(actor, affliction, key) {
   const lines = [transformText(key, { actor: actor.name, affliction: affliction.name })];
-  if (formEntries(affliction).length && actor.type !== 'crawler') lines.push(transformText('COG.TransformCard.NoRace'));
+  if (formEntries(affliction).length && actor.type !== 'crawler' && !takesRaceForm(actor)) lines.push(transformText('COG.TransformCard.NoRace'));
   return lines;
 }
 
@@ -76,7 +83,8 @@ export async function postCueCard(actor, { kind, lines, buttons = [], secretId =
 const POSTERS = {
   /** Landing: the GM and the owners; Change is offered to whoever can write the actor. */
   async apply(actor, affliction) {
-    const whisper = viewerIds(actor, { gmOnly: false });
+    const whisper = cueViewers(actor, affliction);
+    if (!whisper) return null;
     return post(actor, cardOf('apply', cardLines(actor, affliction, 'COG.TransformCard.Landed'), changeButton(actor, affliction)), whisper);
   },
 
@@ -94,7 +102,8 @@ const POSTERS = {
 
   /** After a long or full-day rest: the GM and the owners, like the landing card. */
   async rest(actor, affliction) {
-    const whisper = viewerIds(actor, { gmOnly: false });
+    const whisper = cueViewers(actor, affliction);
+    if (!whisper) return null;
     return post(actor, cardOf('rest', cardLines(actor, affliction, 'COG.TransformCard.RestStill'), changeButton(actor, affliction)), whisper);
   },
 
@@ -156,26 +165,91 @@ async function postLethalCards(actor, appId) {
   return posted;
 }
 
+/** The most health-card records one affliction keeps (the oldest go first). */
+const HEALTH_CARD_RECORDS = 40;
+
+/** The button a health card offers: Change while the affliction is pending, Change form to the row once it has changed. */
+function healthButton(actor, affliction, index, form) {
+  if (afflictionStage(affliction) === 'pending') return changeButton(actor, affliction);
+  const label = transformText('COG.TransformCard.ChangeForm', { actor: actor.name, form: form.label || transformText('COG.TransformCard.NewForm') });
+  return `<button type="button" class="cog-transform-change-btn" data-action="crawlerSwitchForm" data-target-uuid="${escapeAttr(actor.uuid ?? '')}" data-affliction-id="${escapeAttr(idOf(affliction))}" data-form-index="${escapeAttr(String(index))}">${escapeAttr(label)}</button>`;
+}
+
+/** The health cards for each form row of each affliction of the actor that this fall reaches, on the client that posts GM-only cards. */
+async function postHealthCards(actor, { before, after, max, appId }) {
+  const whisper = viewerIds(actor, { gmOnly: true });
+  if (!whisper) return 0;
+  let posted = 0;
+  try {
+    for (const item of Array.from(actor.items ?? [])) {
+      if (!isAffliction(item)) continue;
+      const forms = formEntries(item);
+      for (const index of healthRowsReached(forms, before, after, max)) {
+        const state = transformState(item);
+        const recorded = state.healthCards ?? [];
+        if (appId && recorded.some((c) => c.appId === appId && c.row === index)) continue;
+        // The form already in force is not offered again
+        if (afflictionStage(item) === 'changed' && state.formIndex === index) continue;
+        const form = forms[index];
+        const lines = [transformText('COG.TransformCard.Health', { actor: actor.name, percent: form.atHealth, form: form.label || transformText('COG.TransformCard.NewForm') })];
+        const message = await post(actor, cardOf('health', lines, healthButton(actor, item, index, form)), whisper);
+        if (!message) continue;
+        posted += 1;
+        if (appId) await writeTransformState(item, { ...state, healthCards: [...recorded, { appId, row: index }].slice(-HEALTH_CARD_RECORDS) });
+      }
+    }
+  } catch (err) {
+    console.warn('Sprinter RPG | The Health transformation card failed:', err);
+  }
+  return posted;
+}
+
+/**
+ * Damage took the carrier from `before` to `after` Health: post the GM-only card of each form row whose `atHealth` that
+ * reaches, once per application and row. Never changes the victim and never throws into the pipeline.
+ * @param {Actor} actor
+ * @param {{ before: number, after: number, max: number, appId?: string }} state
+ * @returns {Promise<number>} how many cards were posted on this client (a player's client posts none)
+ */
+export async function onHealthThreshold(actor, { before, after, max, appId = '' } = {}) {
+  if (!actor || !(Number(after) < Number(before))) return 0;
+  const state = { before: Number(before), after: Number(after), max: Number(max), appId: String(appId ?? '') };
+  if (globalThis.game?.user?.isGM) return postHealthCards(actor, state);
+  if (!getActiveGM()) return 0;
+  try {
+    await dispatchRelay(GM_CARDS_RELAY, { kind: 'health', actorUuid: actor.uuid, ...state });
+  } catch (err) {
+    console.warn('Sprinter RPG | The Health transformation card request failed:', err);
+  }
+  return 0;
+}
+
 const GM_CARDS_RELAY = 'transformGmCards';
 
-// The GM's client re-derives the afflictions from the actor; a request carries only ids. Authorised for a GM or an owner,
-// and a lethal card only for an actor at 0 Health.
+// The GM's client re-derives the afflictions from the actor; a request carries only ids and the Health figures of one
+// application. Authorised for a GM or an owner, and a lethal card only for an actor at 0 Health (a Health card only
+// reminds the GM, and never changes anyone).
 registerRelayAction(GM_CARDS_RELAY, {
   authorize: (payload, user) => {
     const actor = resolveActorByUuid(payload?.actorUuid);
     if (!actor) return false;
     if (!user?.isGM && !actor.testUserPermission?.(user, 'OWNER')) return false;
+    if (payload?.kind === 'health') return [payload.before, payload.after, payload.max].every((n) => Number.isFinite(Number(n)));
     return payload?.kind === 'lethal' && Number(actor.system?.attributes?.hp?.value) <= 0;
   },
   apply: async (payload) => {
-    await postLethalCards(resolveActorByUuid(payload.actorUuid), String(payload.appId ?? ''));
+    const actor = resolveActorByUuid(payload.actorUuid);
+    const appId = String(payload.appId ?? '');
+    if (payload.kind === 'health') await postHealthCards(actor, { before: Number(payload.before), after: Number(payload.after), max: Number(payload.max), appId });
+    else await postLethalCards(actor, appId);
     return true;
   }
 });
 
 /**
- * The GM-only card for a secret debuff that landed and is held GM-side (7.1f): Reveal creates it on the carrier, Keep
- * secret leaves it in the store. Nobody but the GMs is told. `held` is the pending record (only its name is used).
+ * The GM-only card for a secret debuff that landed and is held GM-side (7.1f): Reveal creates it on the carrier, Land
+ * unknown creates it hidden from players (offered while hiding by hand is on), Keep secret leaves it in the store.
+ * Nobody but the GMs is told. `held` is the pending record (only its name is used).
  * @param {Actor} actor
  * @param {{ name?: string }} held
  * @param {string} secretId the pending-store record id
@@ -187,8 +261,9 @@ export async function postSecretCard(actor, held, secretId) {
   const data = { actor: actor.name, affliction: held?.name ?? '' };
   const attrs = `data-secret-id="${escapeAttr(secretId)}"`;
   const reveal = `<button type="button" class="cog-transform-reveal-btn" data-action="crawlerRevealSecret" ${attrs}>${escapeAttr(transformText('COG.TransformCard.Reveal', data))}</button>`;
+  const unknown = `<button type="button" class="cog-transform-land-unknown-btn" data-action="crawlerLandUnknownSecret" ${attrs}>${escapeAttr(transformText('COG.TransformCard.LandUnknown', data))}</button>`;
   const keep = `<button type="button" class="cog-transform-keep-btn" data-action="crawlerKeepSecret" ${attrs}>${escapeAttr(transformText('COG.TransformCard.Keep', data))}</button>`;
-  return post(actor, cardOf('secret', [transformText('COG.TransformCard.Secret', data)], reveal + keep), whisper);
+  return post(actor, cardOf('secret', [transformText('COG.TransformCard.Secret', data)], reveal + unknown + keep), whisper);
 }
 
 /**

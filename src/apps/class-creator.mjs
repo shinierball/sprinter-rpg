@@ -14,7 +14,7 @@
  */
 
 import { COGBasePointBuilderApp } from './base-point-builder.mjs';
-import { pointBuildBenefits, pointBuildDetriments, pointBuildPresets } from '../content/point-build.mjs';
+import { pointBuildBenefits, pointBuildDetriments, pointBuildPresets, pickerEntries } from '../content/point-build.mjs';
 import { COG_BENEFIT_TIERS, COG_DETRIMENT_TIERS } from '../data/rules/point-build-tiers.mjs';
 import { findCatalogEntry } from '../content/catalog-lookup.mjs';
 import { offeredEntries } from '../utils/content-source.mjs';
@@ -138,7 +138,7 @@ export class COGClassCreatorApp extends COGBasePointBuilderApp {
         continue;
       }
 
-      const allItems = pointBuildBenefits().filter(b => b.tier === tierKey);
+      const allItems = pickerEntries(pointBuildBenefits()).filter(b => b.tier === tierKey);
       const matchedItems = allItems.filter(b => {
         if (!search) return true;
         return (
@@ -166,7 +166,7 @@ export class COGClassCreatorApp extends COGBasePointBuilderApp {
     // Filtered Detriment Tiers
     const detrimentTiers = [];
     for (const [detTierKey, detMeta] of Object.entries(COG_DETRIMENT_TIERS)) {
-      const allDetItems = pointBuildDetriments().filter(d => d.tier === detTierKey);
+      const allDetItems = pickerEntries(pointBuildDetriments()).filter(d => d.tier === detTierKey);
       const matchedDetItems = allDetItems.filter(d => {
         if (!search) return true;
         return (
@@ -269,6 +269,8 @@ export class COGClassCreatorApp extends COGBasePointBuilderApp {
     this.spec.selectedDetriments = [];
     this.spec.customBenefits = [];
     this.spec.customDetriments = [];
+    this.spec.statPools = [];
+    this.spec.rankBonuses = [];
   }
 
   /** Archetype pills multi-select; at least one stays selected. */

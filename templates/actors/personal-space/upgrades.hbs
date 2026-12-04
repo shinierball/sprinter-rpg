@@ -93,6 +93,7 @@
             <span class="cog-bg-surface-strong cog-text-secondary" style="font-size: 10px; padding: 2px 6px; border-radius: 3px;">Tier {{up.tier}}</span>
           </div>
           <div class="cog-text-secondary" style="font-size: 11px; margin-top: 2px;">{{up.description}}</div>
+          {{#if up.floorNote}}<div class="cog-text-warning" style="font-size: 11px; margin-top: 2px;"><i class="fa-solid fa-triangle-exclamation"></i> {{up.floorNote}}</div>{{/if}}
         </div>
         <button class="cog-bg-success-fill cog-text-on-fill" type="button" data-action="buyUpgrade" data-upgrade-id="{{up.id}}" style="border: 1px solid var(--cog-success-fill); border-radius: 3px; padding: 6px 12px; font-size: 11px; font-weight: bold; cursor: pointer; text-transform: uppercase; font-family: 'Oswald', sans-serif; white-space: nowrap;">
           {{up.buyLabel}}

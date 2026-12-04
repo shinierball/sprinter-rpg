@@ -23,6 +23,7 @@ const PREVIEW_PHASES = Object.freeze({
   checkModifiers: 'check',
   craftModifiers: 'check',
   vehicleModifiers: 'vehicle',
+  tradeModifiers: 'check',
   manaCostModifiers: 'manaCost',
   recoveryModifiers: 'recovery',
   popularityTriggers: 'popularity',

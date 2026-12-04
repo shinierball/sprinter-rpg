@@ -21,28 +21,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 12,
-          "unenhanced": 12,
-          "mod": 4
+          "unenhanced": 12
         },
         "dex": {
           "value": 11,
-          "unenhanced": 11,
-          "mod": 4
+          "unenhanced": 11
         },
         "con": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "int": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         },
         "cha": {
           "value": 8,
-          "unenhanced": 8,
-          "mod": 3
+          "unenhanced": 8
         }
       },
       "attributes": {
@@ -358,28 +353,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -521,28 +511,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -627,7 +612,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "1d8",
-            "stat": "str",
+            "stat": "none",
             "damageType": "Piercing"
           },
           "effects": "",
@@ -709,28 +694,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "cha": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         }
       },
       "attributes": {
@@ -1039,28 +1019,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 8,
-          "unenhanced": 8,
-          "mod": 3
+          "unenhanced": 8
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 11,
-          "unenhanced": 11,
-          "mod": 4
+          "unenhanced": 11
         },
         "cha": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         }
       },
       "attributes": {
@@ -1300,28 +1275,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 15,
-          "unenhanced": 15,
-          "mod": 4
+          "unenhanced": 15
         },
         "dex": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         },
         "con": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "int": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         },
         "cha": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         }
       },
       "attributes": {
@@ -1501,28 +1471,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         }
       },
       "attributes": {
@@ -1687,28 +1652,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "con": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -1882,28 +1842,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -2072,28 +2027,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "dex": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "con": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "int": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "cha": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         }
       },
       "attributes": {
@@ -2409,28 +2359,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -2615,28 +2560,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "dex": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -2825,28 +2765,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         }
       },
       "attributes": {
@@ -2912,6 +2847,21 @@ export const COG_MOBS = [
             "damageType": "Bludgeoning"
           },
           "effects": "On an Evade Major Fail or worse, the crawler is pushed 15ft.",
+          "damageModifiers": [
+            {
+              "label": "",
+              "mode": "forcedMove",
+              "option": "push",
+              "value": 15,
+              "condition": {
+                "all": [
+                  "situation.evade_major_fail"
+                ],
+                "any": [],
+                "none": []
+              }
+            }
+          ],
           "ignoreDR": false,
           "tags": [
             "action.attack",
@@ -3046,28 +2996,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "cha": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         }
       },
       "attributes": {
@@ -3290,28 +3235,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         }
       },
       "attributes": {
@@ -3488,28 +3428,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "int": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "cha": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         }
       },
       "attributes": {
@@ -3698,28 +3633,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "con": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -3851,28 +3781,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "dex": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "con": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -4004,28 +3929,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 11,
-          "unenhanced": 11,
-          "mod": 4
+          "unenhanced": 11
         },
         "con": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -4201,28 +4121,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "int": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -4428,28 +4343,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "cha": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         }
       },
       "attributes": {
@@ -4667,28 +4577,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         }
       },
       "attributes": {
@@ -4832,28 +4737,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -4924,7 +4824,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
-          "hitDifficulty": 12,
+          "hitDifficulty": 11,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0000051"
@@ -4985,28 +4885,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -5066,7 +4961,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "1d8",
-            "stat": "str",
+            "stat": "dex",
             "damageType": "Fire"
           },
           "effects": "",
@@ -5085,6 +4980,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0002401"
@@ -5145,28 +5041,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "dex": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "con": {
           "value": 50,
-          "unenhanced": 50,
-          "mod": 6
+          "unenhanced": 50
         },
         "int": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -5247,6 +5138,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0002501"
@@ -5258,6 +5150,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "str",
           "toHitRank": 0,
+          "hitDifficulty": 15,
           "baseDamage": {
             "dice": "2d10",
             "stat": "str",
@@ -5344,28 +5237,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 11,
-          "unenhanced": 11,
-          "mod": 4
+          "unenhanced": 11
         },
         "dex": {
           "value": 11,
-          "unenhanced": 11,
-          "mod": 4
+          "unenhanced": 11
         },
         "con": {
           "value": 11,
-          "unenhanced": 11,
-          "mod": 4
+          "unenhanced": 11
         },
         "int": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "cha": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         }
       },
       "attributes": {
@@ -5438,6 +5326,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.fire"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 30,
           "area": {
             "hasArea": true,
@@ -5476,6 +5365,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0002602"
@@ -5537,28 +5427,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "con": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -5637,6 +5522,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0002701"
@@ -5659,6 +5545,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0002702"
@@ -5720,28 +5607,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "dex": {
           "value": 9,
-          "unenhanced": 9,
-          "mod": 3
+          "unenhanced": 9
         },
         "con": {
           "value": 100,
-          "unenhanced": 100,
-          "mod": 7
+          "unenhanced": 100
         },
         "int": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -5822,6 +5704,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 15,
           "rangeFeet": 15
         },
         "_id": "dccatkmob0002801"
@@ -5835,7 +5718,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "0",
-            "stat": "int",
+            "stat": "none",
             "damageType": "Psychic"
           },
           "effects": "",
@@ -5846,6 +5729,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 15,
           "rangeFeet": 100,
           "area": {
             "hasArea": true,
@@ -5891,6 +5775,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 15,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0002803"
@@ -5974,28 +5859,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -6065,6 +5945,7 @@ export const COG_MOBS = [
             "element.bludgeoning",
             "rule.no-redirect"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0002901"
@@ -6125,28 +6006,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "cha": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         }
       },
       "attributes": {
@@ -6215,6 +6091,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003001"
@@ -6275,28 +6152,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -6365,6 +6237,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003101"
@@ -6394,6 +6267,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 20,
           "area": {
             "hasArea": true,
@@ -6460,28 +6334,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -6560,6 +6429,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003201"
@@ -6583,6 +6453,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003202"
@@ -6643,28 +6514,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -6736,6 +6602,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003301"
@@ -6749,7 +6616,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "1d8",
-            "stat": "dex",
+            "stat": "str",
             "damageType": "Piercing"
           },
           "effects": "",
@@ -6768,6 +6635,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003302"
@@ -6829,28 +6697,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 11,
-          "unenhanced": 11,
-          "mod": 4
+          "unenhanced": 11
         },
         "dex": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "cha": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         }
       },
       "attributes": {
@@ -6916,11 +6779,27 @@ export const COG_MOBS = [
             "damageType": "Bludgeoning"
           },
           "effects": "On Evade Major Fail or worse, crawler is pushed 15ft.",
+          "damageModifiers": [
+            {
+              "label": "",
+              "mode": "forcedMove",
+              "option": "push",
+              "value": 15,
+              "condition": {
+                "all": [
+                  "situation.evade_major_fail"
+                ],
+                "any": [],
+                "none": []
+              }
+            }
+          ],
           "ignoreDR": false,
           "tags": [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 15,
           "rangeFeet": 200
         },
         "_id": "dccatkmob0003401"
@@ -6943,6 +6822,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 15,
           "rangeFeet": 90,
           "area": {
             "hasArea": true,
@@ -6973,6 +6853,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 10
         },
         "_id": "dccatkmob0003403"
@@ -6984,6 +6865,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "str",
           "toHitRank": 0,
+          "hitDifficulty": 13,
           "baseDamage": {
             "dice": "1d6",
             "stat": "str",
@@ -7011,6 +6893,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "int",
           "toHitRank": 0,
+          "hitDifficulty": 15,
           "baseDamage": {
             "dice": "1d8",
             "stat": "int",
@@ -7088,28 +6971,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         },
         "dex": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -7178,6 +7056,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003501"
@@ -7191,7 +7070,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "1d4",
-            "stat": "str",
+            "stat": "con",
             "damageType": "Piercing"
           },
           "effects": "",
@@ -7200,6 +7079,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 11,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003502"
@@ -7211,6 +7091,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "con",
           "toHitRank": 0,
+          "hitDifficulty": 11,
           "baseDamage": {
             "dice": "1d6",
             "stat": "con",
@@ -7292,28 +7173,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "dex": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -7395,6 +7271,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003601"
@@ -7427,6 +7304,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 11,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003602"
@@ -7485,28 +7363,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -7566,7 +7439,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "2d6",
-            "stat": "int",
+            "stat": "str",
             "damageType": "Psychic"
           },
           "effects": "Wakes Fatigued.",
@@ -7585,6 +7458,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003701"
@@ -7668,28 +7542,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -7760,6 +7629,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.fire"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003801"
@@ -7809,28 +7679,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -7911,6 +7776,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0003901"
@@ -7944,6 +7810,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 50
         },
         "_id": "dccatkmob0003902"
@@ -8004,28 +7871,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -8087,7 +7949,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "1d6",
-            "stat": "dex",
+            "stat": "str",
             "damageType": "Piercing"
           },
           "effects": "",
@@ -8106,6 +7968,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0004001"
@@ -8167,28 +8030,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "con": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -8269,6 +8127,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0004101"
@@ -8301,6 +8160,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0004102"
@@ -8361,28 +8221,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "int": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -8451,6 +8306,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 11,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0004201"
@@ -8512,28 +8368,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "dex": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -8593,7 +8444,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "2d8",
-            "stat": "dex",
+            "stat": "none",
             "damageType": "Bludgeoning"
           },
           "effects": "Unstable Bombs table.",
@@ -8602,6 +8453,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 60,
           "area": {
             "hasArea": true,
@@ -8621,7 +8473,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "1d6",
-            "stat": "dex",
+            "stat": "none",
             "damageType": "Bludgeoning"
           },
           "effects": "",
@@ -8630,6 +8482,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 40,
           "area": {
             "hasArea": true,
@@ -8720,28 +8573,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -8810,6 +8658,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.slashing"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0004401"
@@ -8842,6 +8691,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0004402"
@@ -8902,28 +8752,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "cha": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         }
       },
       "attributes": {
@@ -9005,6 +8850,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 50
         },
         "_id": "dccatkmob0004501"
@@ -9136,28 +8982,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 12,
-          "unenhanced": 12,
-          "mod": 4
+          "unenhanced": 12
         },
         "con": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "int": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "cha": {
           "value": 11,
-          "unenhanced": 11,
-          "mod": 4
+          "unenhanced": 11
         }
       },
       "attributes": {
@@ -9219,7 +9060,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "2d6",
-            "stat": "cha",
+            "stat": "str",
             "damageType": "Psychic"
           },
           "effects": "Requires drumsticks.",
@@ -9238,6 +9079,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0004601"
@@ -9249,9 +9091,10 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "cha",
           "toHitRank": 0,
+          "hitDifficulty": 13,
           "baseDamage": {
             "dice": "1d6",
-            "stat": "cha",
+            "stat": "str",
             "damageType": "Sonic"
           },
           "effects": "Requires drumsticks.",
@@ -9308,6 +9151,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0004603"
@@ -9381,28 +9225,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "dex": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "con": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -9483,6 +9322,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0004701"
@@ -9505,6 +9345,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 11,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0004702"
@@ -9565,28 +9406,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 12,
-          "unenhanced": 12,
-          "mod": 4
+          "unenhanced": 12
         },
         "dex": {
           "value": 9,
-          "unenhanced": 9,
-          "mod": 3
+          "unenhanced": 9
         },
         "con": {
           "value": 11,
-          "unenhanced": 11,
-          "mod": 4
+          "unenhanced": 11
         },
         "int": {
           "value": 8,
-          "unenhanced": 8,
-          "mod": 3
+          "unenhanced": 8
         },
         "cha": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         }
       },
       "attributes": {
@@ -9658,6 +9494,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 10
         },
         "_id": "dccatkmob0004801"
@@ -9669,6 +9506,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "str",
           "toHitRank": 0,
+          "hitDifficulty": 13,
           "baseDamage": {
             "dice": "1d8",
             "stat": "str",
@@ -9698,7 +9536,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "1d6",
-            "stat": "str",
+            "stat": "dex",
             "damageType": "Bludgeoning"
           },
           "effects": "",
@@ -9707,6 +9545,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 60
         },
         "_id": "dccatkmob0004803"
@@ -9791,28 +9630,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -9891,6 +9725,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 50
         },
         "_id": "dccatkmob0004901"
@@ -9951,28 +9786,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 25,
-          "unenhanced": 25,
-          "mod": 5
+          "unenhanced": 25
         },
         "dex": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "con": {
           "value": 15,
-          "unenhanced": 15,
-          "mod": 4
+          "unenhanced": 15
         },
         "int": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         },
         "cha": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         }
       },
       "attributes": {
@@ -10044,6 +9874,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 15,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0005001"
@@ -10062,11 +9893,27 @@ export const COG_MOBS = [
             "damageType": "Bludgeoning"
           },
           "effects": "On Evade Major Fail or worse, crawler is pushed back 10ft.",
+          "damageModifiers": [
+            {
+              "label": "",
+              "mode": "forcedMove",
+              "option": "push",
+              "value": 10,
+              "condition": {
+                "all": [
+                  "situation.evade_major_fail"
+                ],
+                "any": [],
+                "none": []
+              }
+            }
+          ],
           "ignoreDR": false,
           "tags": [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 10,
           "rangeFeet": 50
         },
         "_id": "dccatkmob0005002"
@@ -10127,28 +9974,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -10217,6 +10059,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 10
         },
         "_id": "dccatkmob0005101"
@@ -10239,6 +10082,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0005102"
@@ -10250,6 +10094,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "dex",
           "toHitRank": 0,
+          "hitDifficulty": 11,
           "baseDamage": {
             "dice": "1d4",
             "stat": "cha",
@@ -10326,28 +10171,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -10416,9 +10256,43 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 10
         },
         "_id": "dccatkmob0005201"
+      },
+      {
+        "name": "Bite",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "str",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "1d6",
+            "stat": "str",
+            "damageType": "Piercing"
+          },
+          "effects": "On an Evade Major Fail or worse, the target takes 1d6+F Poison at the end of each round until the combat ends.",
+          "ignoreDR": false,
+          "onHit": {
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [
+                "dccdeb1100000001"
+              ]
+            }
+          },
+          "tags": [
+            "action.attack",
+            "element.piercing",
+            "action.inflict_debuff",
+            "trigger.on_hit"
+          ],
+          "hitDifficulty": 14,
+          "rangeFeet": 5
+        },
+        "_id": "dccatkmob0005203"
       },
       {
         "name": "Crossbow",
@@ -10429,7 +10303,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "2d8",
-            "stat": "dex",
+            "stat": "none",
             "damageType": "Piercing"
           },
           "effects": "",
@@ -10438,6 +10312,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 50
         },
         "_id": "dccatkmob0005202"
@@ -10498,28 +10373,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "dex": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         },
         "con": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 15,
-          "unenhanced": 15,
-          "mod": 4
+          "unenhanced": 15
         }
       },
       "attributes": {
@@ -10579,6 +10449,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "str",
           "toHitRank": 0,
+          "hitDifficulty": 14,
           "baseDamage": {
             "dice": "2d4",
             "stat": "str",
@@ -10645,6 +10516,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 15,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0005303"
@@ -10658,7 +10530,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "3d6",
-            "stat": "con",
+            "stat": "dex",
             "damageType": "Poison"
           },
           "effects": "",
@@ -10677,6 +10549,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0005304"
@@ -10690,7 +10563,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "0",
-            "stat": "cha",
+            "stat": "none",
             "damageType": "Psychic"
           },
           "effects": "Free Cha Stat Check; on Fail, spends next Action attacking an ally.",
@@ -10699,7 +10572,15 @@ export const COG_MOBS = [
             "action.attack",
             "element.psychic"
           ],
-          "rangeFeet": 50
+          "hitDifficulty": 14,
+          "rangeFeet": 50,
+          "contest": {
+            "hasContest": true,
+            "contestType": "dc",
+            "targetStat": "cha",
+            "customDC": 14,
+            "onFailNotes": "Spends next Action attacking an ally."
+          }
         },
         "_id": "dccatkmob0005305"
       },
@@ -10809,28 +10690,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -10899,6 +10775,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0005401"
@@ -10931,6 +10808,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0005402"
@@ -10991,28 +10869,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -11083,6 +10956,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0005501"
@@ -11094,6 +10968,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "int",
           "toHitRank": 0,
+          "hitDifficulty": 12,
           "baseDamage": {
             "dice": "1d4",
             "stat": "int",
@@ -11170,28 +11045,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "dex": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "con": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "int": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -11252,7 +11122,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "3d4",
-            "stat": "dex",
+            "stat": "int",
             "damageType": "Slashing"
           },
           "effects": "",
@@ -11271,6 +11141,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0005601"
@@ -11285,7 +11156,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "3d6",
-            "stat": "str",
+            "stat": "int",
             "damageType": "Bludgeoning"
           },
           "effects": "",
@@ -11294,6 +11165,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0005602"
@@ -11355,28 +11227,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 8,
-          "unenhanced": 8,
-          "mod": 3
+          "unenhanced": 8
         },
         "cha": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         }
       },
       "attributes": {
@@ -11446,6 +11313,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.psychic"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0005701"
@@ -11457,9 +11325,10 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "int",
           "toHitRank": 0,
+          "hitDifficulty": 13,
           "baseDamage": {
             "dice": "0",
-            "stat": "int",
+            "stat": "none",
             "damageType": "Psychic"
           },
           "effects": "The Debuff deals 1d6+F Psychic per round and is stackable.",
@@ -11491,6 +11360,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "dex",
           "toHitRank": 0,
+          "hitDifficulty": 12,
           "baseDamage": {
             "dice": "1d6",
             "stat": "int",
@@ -11621,28 +11491,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -11714,6 +11579,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.slashing"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0005801"
@@ -11728,7 +11594,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "1d4",
-            "stat": "dex",
+            "stat": "str",
             "damageType": "Psychic"
           },
           "effects": "",
@@ -11747,6 +11613,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 11,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0005802"
@@ -11807,28 +11674,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "dex": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "con": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "int": {
           "value": 8,
-          "unenhanced": 8,
-          "mod": 3
+          "unenhanced": 8
         },
         "cha": {
           "value": 8,
-          "unenhanced": 8,
-          "mod": 3
+          "unenhanced": 8
         }
       },
       "attributes": {
@@ -11900,6 +11762,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0005901"
@@ -11913,7 +11776,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "2d8",
-            "stat": "str",
+            "stat": "int",
             "damageType": "Bludgeoning"
           },
           "effects": "",
@@ -11922,6 +11785,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0005902"
@@ -11933,9 +11797,10 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "dex",
           "toHitRank": 0,
+          "hitDifficulty": 13,
           "baseDamage": {
             "dice": "2d6",
-            "stat": "str",
+            "stat": "int",
             "damageType": "Bludgeoning"
           },
           "effects": "Cars suddenly materialize and speed along a straight path.",
@@ -12022,28 +11887,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 8,
-          "unenhanced": 8,
-          "mod": 3
+          "unenhanced": 8
         },
         "dex": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         },
         "con": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "int": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -12103,7 +11963,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "2d4",
-            "stat": "str",
+            "stat": "dex",
             "damageType": "Fire"
           },
           "effects": "",
@@ -12122,6 +11982,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 20,
           "area": {
             "hasArea": true,
@@ -12161,6 +12022,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 10
         },
         "_id": "dccatkmob0006002"
@@ -12222,28 +12084,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "dex": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "con": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "int": {
           "value": 55,
-          "unenhanced": 55,
-          "mod": 6
+          "unenhanced": 55
         },
         "cha": {
           "value": 25,
-          "unenhanced": 25,
-          "mod": 5
+          "unenhanced": 25
         }
       },
       "attributes": {
@@ -12325,6 +12182,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 15,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0006101"
@@ -12347,6 +12205,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.necrotic"
           ],
+          "hitDifficulty": 15,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0006102"
@@ -12360,7 +12219,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "0",
-            "stat": "int",
+            "stat": "none",
             "damageType": "Psychic"
           },
           "effects": "",
@@ -12371,6 +12230,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 16,
           "rangeFeet": 50,
           "area": {
             "hasArea": true,
@@ -12491,28 +12351,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 136,
-          "unenhanced": 136,
-          "mod": 7
+          "unenhanced": 136
         },
         "dex": {
           "value": 15,
-          "unenhanced": 15,
-          "mod": 4
+          "unenhanced": 15
         },
         "con": {
           "value": 66,
-          "unenhanced": 66,
-          "mod": 6
+          "unenhanced": 66
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 66,
-          "unenhanced": 66,
-          "mod": 6
+          "unenhanced": 66
         }
       },
       "attributes": {
@@ -12583,6 +12438,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.slashing"
           ],
+          "hitDifficulty": 17,
           "rangeFeet": 10
         },
         "_id": "dccatkmob0006201"
@@ -12594,9 +12450,10 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "cha",
           "toHitRank": 0,
+          "hitDifficulty": 15,
           "baseDamage": {
             "dice": "0",
-            "stat": "cha",
+            "stat": "none",
             "damageType": "Sonic"
           },
           "effects": "",
@@ -12677,28 +12534,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "dex": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "con": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "int": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "cha": {
           "value": 21,
-          "unenhanced": 21,
-          "mod": 5
+          "unenhanced": 21
         }
       },
       "attributes": {
@@ -12779,6 +12631,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 15,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0006301"
@@ -12811,6 +12664,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 15,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0006302"
@@ -12835,6 +12689,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 15,
           "rangeFeet": 5,
           "contest": {
             "hasContest": true,
@@ -12853,6 +12708,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "int",
           "toHitRank": 0,
+          "hitDifficulty": 15,
           "baseDamage": {
             "dice": "2d10",
             "stat": "int",
@@ -12986,28 +12842,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 14,
-          "unenhanced": 14,
-          "mod": 4
+          "unenhanced": 14
         },
         "dex": {
           "value": 20,
-          "unenhanced": 20,
-          "mod": 5
+          "unenhanced": 20
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "cha": {
           "value": 11,
-          "unenhanced": 11,
-          "mod": 4
+          "unenhanced": 11
         }
       },
       "attributes": {
@@ -13090,6 +12941,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0006401"
@@ -13112,6 +12964,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.slashing"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0006402"
@@ -13125,7 +12978,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "2d4",
-            "stat": "cha",
+            "stat": "con",
             "damageType": "Sonic"
           },
           "effects": "",
@@ -13144,6 +12997,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 60
         },
         "_id": "dccatkmob0006403"
@@ -13204,28 +13058,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "con": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -13306,6 +13155,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0006501"
@@ -13354,28 +13204,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -13435,9 +13280,10 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "dex",
           "toHitRank": 0,
+          "hitDifficulty": 11,
           "baseDamage": {
             "dice": "1d4",
-            "stat": "con",
+            "stat": "dex",
             "damageType": "Force"
           },
           "effects": "Line of Sight range.",
@@ -13477,6 +13323,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 11,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0006602"
@@ -13562,28 +13409,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -13643,6 +13485,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "con",
           "toHitRank": 0,
+          "hitDifficulty": 13,
           "baseDamage": {
             "dice": "1d4",
             "stat": "con",
@@ -13691,6 +13534,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.slashing"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0006702"
@@ -13751,28 +13595,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -13834,7 +13673,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "0",
-            "stat": "dex",
+            "stat": "none",
             "damageType": "Physical"
           },
           "effects": "On Evade Fail, attaches to crawler.",
@@ -13842,6 +13681,7 @@ export const COG_MOBS = [
           "tags": [
             "action.attack"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0006801"
@@ -13853,6 +13693,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "dex",
           "toHitRank": 0,
+          "hitDifficulty": 13,
           "baseDamage": {
             "dice": "1d6",
             "stat": "con",
@@ -13921,28 +13762,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -14011,6 +13847,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 10
         },
         "_id": "dccatkmob0006901"
@@ -14043,6 +13880,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0006902"
@@ -14104,28 +13942,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "con": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -14196,6 +14029,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 11,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0007001"
@@ -14209,7 +14043,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "1d4",
-            "stat": "con",
+            "stat": "str",
             "damageType": "Poison"
           },
           "effects": "",
@@ -14228,6 +14062,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 11,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0007002"
@@ -14276,28 +14111,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -14378,6 +14208,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0007101"
@@ -14426,28 +14257,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -14482,7 +14308,7 @@ export const COG_MOBS = [
         "aiFavor": 0,
         "size": "small",
         "evadeBase": null,
-        "surpriseBase": null,
+        "surpriseBase": 16,
         "treasure": ""
       },
       "details": {
@@ -14507,7 +14333,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "0",
-            "stat": "dex",
+            "stat": "none",
             "damageType": "Physical"
           },
           "effects": "",
@@ -14523,6 +14349,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 25
         },
         "_id": "dccatkmob0007201"
@@ -14584,28 +14411,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         }
       },
       "attributes": {
@@ -14687,6 +14509,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 40
         },
         "_id": "dccatkmob0007301"
@@ -14719,6 +14542,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 10
         },
         "_id": "dccatkmob0007302"
@@ -14779,28 +14603,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -14881,6 +14700,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 10
         },
         "_id": "dccatkmob0007401"
@@ -14892,6 +14712,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "cha",
           "toHitRank": 0,
+          "hitDifficulty": 11,
           "baseDamage": {
             "dice": "1d4",
             "stat": "con",
@@ -14969,28 +14790,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -15059,6 +14875,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0007501"
@@ -15081,6 +14898,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0007502"
@@ -15142,28 +14960,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -15232,6 +15045,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0007601"
@@ -15254,6 +15068,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 14,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0007602"
@@ -15315,28 +15130,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "con": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         }
       },
       "attributes": {
@@ -15407,6 +15217,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.piercing"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0007701"
@@ -15429,6 +15240,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0007702"
@@ -15489,28 +15301,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "dex": {
           "value": 10,
-          "unenhanced": 10,
-          "mod": 4
+          "unenhanced": 10
         },
         "con": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "int": {
           "value": 50,
-          "unenhanced": 50,
-          "mod": 6
+          "unenhanced": 50
         },
         "cha": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         }
       },
       "attributes": {
@@ -15582,6 +15389,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.psychic"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 10
         },
         "_id": "dccatkmob0007801"
@@ -15595,7 +15403,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "2d4",
-            "stat": "dex",
+            "stat": "str",
             "damageType": "Electric"
           },
           "effects": "Disadvantage to Evade.",
@@ -15611,6 +15419,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0007802"
@@ -15673,28 +15482,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         }
       },
       "attributes": {
@@ -15773,6 +15577,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 30,
           "area": {
             "hasArea": true,
@@ -15790,12 +15595,28 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "dex",
           "toHitRank": 0,
+          "hitDifficulty": 12,
           "baseDamage": {
             "dice": "1d6",
             "stat": "cha",
             "damageType": "Force"
           },
           "effects": "On Evade Major Fail, crawler is pushed back 10ft.",
+          "damageModifiers": [
+            {
+              "label": "",
+              "mode": "forcedMove",
+              "option": "push",
+              "value": 10,
+              "condition": {
+                "all": [
+                  "situation.evade_major_fail"
+                ],
+                "any": [],
+                "none": []
+              }
+            }
+          ],
           "ignoreDR": false,
           "tags": [
             "action.attack",
@@ -15902,28 +15723,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "dex": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "con": {
           "value": 7,
-          "unenhanced": 7,
-          "mod": 3
+          "unenhanced": 7
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -15992,6 +15808,7 @@ export const COG_MOBS = [
             "action.attack",
             "element.bludgeoning"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0008001"
@@ -16024,6 +15841,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 20
         },
         "_id": "dccatkmob0008002"
@@ -16085,28 +15903,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -16166,7 +15979,7 @@ export const COG_MOBS = [
           "toHitRank": 0,
           "baseDamage": {
             "dice": "1d6",
-            "stat": "dex",
+            "stat": "str",
             "damageType": "Piercing"
           },
           "effects": "",
@@ -16185,6 +15998,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 11,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0008101"
@@ -16233,28 +16047,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "cha": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         }
       },
       "attributes": {
@@ -16333,6 +16142,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 13,
           "rangeFeet": 15
         },
         "_id": "dccatkmob0008201"
@@ -16365,6 +16175,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0008202"
@@ -16473,28 +16284,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "con": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "int": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         },
         "cha": {
           "value": 1,
-          "unenhanced": 1,
-          "mod": 1
+          "unenhanced": 1
         }
       },
       "attributes": {
@@ -16573,6 +16379,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 5
         },
         "_id": "dccatkmob0008301"
@@ -16602,6 +16409,7 @@ export const COG_MOBS = [
             "action.inflict_debuff",
             "trigger.on_hit"
           ],
+          "hitDifficulty": 12,
           "rangeFeet": 30
         },
         "_id": "dccatkmob0008302"
@@ -16662,28 +16470,23 @@ export const COG_MOBS = [
       "abilities": {
         "str": {
           "value": 3,
-          "unenhanced": 3,
-          "mod": 2
+          "unenhanced": 3
         },
         "dex": {
           "value": 2,
-          "unenhanced": 2,
-          "mod": 1
+          "unenhanced": 2
         },
         "con": {
           "value": 4,
-          "unenhanced": 4,
-          "mod": 2
+          "unenhanced": 4
         },
         "int": {
           "value": 6,
-          "unenhanced": 6,
-          "mod": 3
+          "unenhanced": 6
         },
         "cha": {
           "value": 5,
-          "unenhanced": 5,
-          "mod": 2
+          "unenhanced": 5
         }
       },
       "attributes": {
@@ -16741,6 +16544,7 @@ export const COG_MOBS = [
         "system": {
           "toHitStat": "int",
           "toHitRank": 0,
+          "hitDifficulty": 13,
           "baseDamage": {
             "dice": "2d4",
             "stat": "int",

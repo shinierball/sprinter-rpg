@@ -4,11 +4,14 @@
  */
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { skipOptions } from '../../utils/attack/attack-options.mjs';
-import { readFlag, writeFlag } from '../../utils/flags.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
 import { extraAttackText } from '../../documents/actor/extra-attack.mjs';
+import { runKeyed } from '../../utils/keyed-queue.mjs';
+import { cardUseOf, recordCardUse } from '../card-use.mjs';
+import './migrate-extra-attack-used.mjs';
 
-const USED_FLAG = 'extraAttackUsed';
+/** The record key of the extra Attack on `flags.cardUsed` (one per card). */
+const USE_KEY = 'extra-attack';
 
 /**
  * @param {Event} event
@@ -17,6 +20,11 @@ const USED_FLAG = 'extraAttackUsed';
  * @returns {Promise<ChatMessage|null>} the extra Attack's card, or null when nothing was rolled
  */
 export async function handleExtraAttack(event, button, message) {
+  return runKeyed(`card-use:${message?.id ?? ''}:${USE_KEY}`, () => rollExtraAttack(event, button, message));
+}
+
+/** The spent mark is the card's `cardUsed` record (written through the GM when the clicker cannot write the card). */
+async function rollExtraAttack(event, button, message) {
   const actor = resolveActorByUuid(button.dataset?.actorUuid);
   const item = actor?.items.get(String(button.dataset?.itemId ?? '')) ?? null;
   if (!actor || !item || typeof actor.rollAttack !== 'function') return null;
@@ -26,14 +34,12 @@ export async function handleExtraAttack(event, button, message) {
   }
   const remaining = Math.max(1, Math.floor(Number(button.dataset?.remaining) || 1));
   let ruleBreak = false;
-  if (readFlag(message, USED_FLAG) === true) {
+  if (cardUseOf(message, USE_KEY) !== null) {
     const verdict = await confirmRuleBreak({ title: extraAttackText('COG.ExtraAttack.UsedTitle'), message: extraAttackText('COG.ExtraAttack.UsedMessage') });
     if (!verdict.confirmed) return null;
     ruleBreak = true;
   }
   const card = await actor.rollAttack(item, 'hit', { ...skipOptions(event), disadvantage: true, extraAttack: { of: message?.id ?? '', remaining: remaining - 1, ruleBreak } });
-  if (card) {
-    try { await writeFlag(message, USED_FLAG, true); } catch { /* a player cannot write another's card; the button then stays unspent */ }
-  }
+  if (card) await recordCardUse(message, USE_KEY, { actorUuid: actor.uuid, ruleBreak });
   return card;
 }

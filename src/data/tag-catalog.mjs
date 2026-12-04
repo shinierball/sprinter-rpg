@@ -1,9 +1,11 @@
 import { COG_OUTCOME_CONFIG } from '../documents/session/roll-outcomes.mjs';
 import {
-  AIMING_CONDITION, CONTEST_TAGS, ENGINE_SITUATIONS, HEALTH_FRACTION_STEPS, healthFractionTag, OUTCOME_TAGS, PET_TAGS, RANGED_ANY, SAME_SIZE_SITUATION, LARGER_FOE_SITUATION, SMALLER_FOE_SITUATION, AFTER_KILL_SITUATION, FOE_HALF_LEVEL_SITUATION, STOCK_SITUATIONS, TRAVEL_SITUATIONS, VEHICLE_TAGS,
-  PATRON_ACCESS_TAGS, PATRON_TAGS, WORSHIP_TAGS, WORSHIP_TIER_TAG_PREFIX, selfTag
+  AIMING_CONDITION, CONTEST_TAGS, ENGINE_SITUATIONS, HEALTH_FRACTION_STEPS, healthFractionTag, NATURAL_SIDES, NATURAL_FAIL_FACES, NATURAL_HIT_FACES, naturalTag, OUTCOME_TAGS, PET_TAGS, RANGED_ANY, SAME_SIZE_SITUATION, LARGER_FOE_SITUATION, SMALLER_FOE_SITUATION, AFTER_KILL_SITUATION, FOE_HALF_LEVEL_SITUATION, STOCK_SITUATIONS, TRAVEL_SITUATIONS, VEHICLE_TAGS,
+  LOCK_TAGS, MARK_TAGS, TRADE_UPGRADE_TAG, PATRON_ACCESS_TAGS, PATRON_TAGS, TRAP_TAGS, CONTAINER_TAG_PREFIX, WORSHIP_TAGS, WORSHIP_TIER_TAG_PREFIX, selfTag, wieldingTag
 } from './tag-vocabulary.mjs';
 import { MELEE_ATTACK_ANY } from './rules/melee-attack.mjs';
+import { itemPrice, debuffPrice } from './rules/tag-price.mjs';
+import { PROPOSED_PRICE_DEFAULTS, ANTI_PIERCING_LEVEL } from './rules/value-rules.mjs';
 import './migrate-drop-kind-upgrade.mjs';
 import './migrate-tag-ids.mjs';
 
@@ -15,6 +17,16 @@ const PATRON_ACCESS_DEFINITIONS = Object.freeze({
   'access.guild.outreach': { label: 'Access: Guild Outreach Centre', description: 'Belongs to, or can use, a guild with outreach centres.' },
   'access.agency.outreach_pr': { label: 'Access: Outreach PR Agent', description: 'Has a crawler outreach PR agent.' }
 });
+
+/** The `natural.<side>.<n>` catalog entries: one per usable face, labelled by the range the face makes. */
+function naturalRangeEntries(side, faces, label, description) {
+  const out = [];
+  for (let n = faces.min; n <= faces.max; n++) {
+    const range = side === NATURAL_SIDES.fail ? (n === 1 ? '1 only' : `1-${n}`) : (n === 20 ? '20 only' : `${n}-20`);
+    out.push({ id: naturalTag(side, n), label: `${label} on ${range}`, namespace: 'natural', description: description(n) });
+  }
+  return out;
+}
 
 /**
  * One stock attack reason's `attackModifiers` row (`advantage` is the d20 mode it gives): a plain row conditioned on the
@@ -138,6 +150,7 @@ export const COG_TAGS = [
   { id: 'upgrade.stash_expansion', label: 'Stash & Vault Storage Expansion', namespace: 'upgrade' },
   { id: 'upgrade.barracks', label: 'Mercenary Barracks Upgrade', namespace: 'upgrade', description: 'The type tag of the barracks upgrades: they house mercenaries and NPCs between floors.' },
   { id: 'upgrade.crafting_table', label: 'Crafting Table', namespace: 'upgrade' },
+  { id: TRADE_UPGRADE_TAG, label: 'Trade Upgrade', namespace: 'upgrade', description: 'The type tag of the trading upgrades (a house rule): the storefront block (system.storefront) lets the space\'s owner sell stash items to other crawlers.' },
   { id: 'upgrade.studio', label: 'Studio', namespace: 'upgrade', description: 'An upgrade bought for one table type (system.studio.tableTypeTag): its crafting rows apply to a craft that uses a table of that type. It takes no table space and wants a space of rank 2 or more.' },
 
   // --- Companions & Assets ---
@@ -146,6 +159,7 @@ export const COG_TAGS = [
   { id: 'heritage.alien', label: 'Alien Heritage', namespace: 'heritage', description: 'The race comes from another world.', descriptive: true },
   { id: 'heritage.pet', label: 'Pet Heritage', namespace: 'heritage', description: 'The race is a pet or companion race (the engine reads companion.pet for that).', descriptive: true },
   { id: 'race.form', label: 'Transformation Form', namespace: 'race', description: 'The race is only a form an affliction changes a victim into. Race pickers leave it out; applying it by hand still works.' },
+  { id: 'race.perk', label: 'Race Perk Skill', namespace: 'race', description: 'A Skill only a race grants (Tongue Lashing, say). A class choice pool for "a Weapon Skill of your choice" leaves it out with a `none` entry.', descriptive: true },
   { id: 'companion.pet', label: 'Companion Type: Pet', namespace: 'companion' },
   { id: 'companion.vehicle', label: 'Companion Type: Vehicle', namespace: 'companion' },
   { id: 'companion.mount', label: 'Mount / Beast of Burden', namespace: 'companion', flags: ['mount'] },
@@ -184,11 +198,11 @@ export const COG_TAGS = [
   { id: 'access.saferoom.free_room', label: 'Free Safe Room Lodging', namespace: 'access', description: 'Gets a private room in any safe room without paying for it.', descriptive: true },
   { id: 'access.guild.weapon_training', label: 'Guild Access: Weapon Training', namespace: 'access', description: 'May use any guild that teaches weapon skills, on every floor.', descriptive: true },
   { id: 'perk.store_discount', label: 'Trade Perk', namespace: 'perk', description: 'Pays less at shops, earns more when selling, or collects extra bank interest (the item description says which, and how much).', descriptive: true },
-  { id: 'perk.kill_bounty', label: 'Kill Bounty', namespace: 'perk', description: 'A mob slain in the way the item names drops bonus gold equal to the Floor Number (the item description names the way).', descriptive: true },
-  { id: 'perk.flight_limited', label: 'Limited Flight', namespace: 'perk', description: 'Flies only within a limit per scene, such as time, distance or gliding (the item description says which). The Fly speed is a structured value; the GM enforces the limit.', descriptive: true },
-  { id: 'perk.no_breath', label: 'Does Not Breathe', namespace: 'perk', description: 'Has no need for air at all.', descriptive: true },
-  { id: 'perk.limb_regeneration', label: 'Limb Regrowth', namespace: 'perk', description: 'One missing limb grows back completely over a span of 12 days, shortened by a number of days equal to the Con Mod.', descriptive: true },
-  { id: 'perk.immunity_disease', label: 'Immune to Disease', namespace: 'perk', description: 'Cannot catch or suffer from any disease.', descriptive: true },
+  { id: 'perk.kill_bounty', label: 'Kill Bounty', namespace: 'perk', description: 'A mob slain in the way the item names drops bonus gold equal to the Floor Number (the item description names the way).', descriptive: true, price: itemPrice({ tier: 'moderate' }) },
+  { id: 'perk.flight_limited', label: 'Limited Flight', namespace: 'perk', description: 'Flies only within a limit per scene, such as time, distance or gliding (the item description says which). The Fly speed is a structured value; the GM enforces the limit.', descriptive: true, price: itemPrice({ tier: 'major' }) },
+  { id: 'perk.no_breath', label: 'Does Not Breathe', namespace: 'perk', description: 'Has no need for air at all.', descriptive: true, price: itemPrice({ tier: 'major' }) },
+  { id: 'perk.limb_regeneration', label: 'Limb Regrowth', namespace: 'perk', description: 'One missing limb grows back completely over a span of 12 days, shortened by a number of days equal to the Con Mod.', descriptive: true, price: itemPrice({ tier: 'epic' }) },
+  { id: 'perk.immunity_disease', label: 'Immune to Disease', namespace: 'perk', description: 'Cannot catch or suffer from any disease.', descriptive: true, price: itemPrice({ tier: 'extreme' }) },
   { id: 'sense.water_breathing', label: 'Water Breathing', namespace: 'sense', description: 'Breathes water as easily as air.', descriptive: true },
 
   // --- Actions ---
@@ -237,7 +251,34 @@ export const COG_TAGS = [
   { id: 'item.broken', label: 'Broken', namespace: 'item', description: 'The item is broken. It can be repaired.' },
   { id: 'item.destroyed', label: 'Destroyed', namespace: 'item', description: 'The item is destroyed and cannot be repaired.' },
   { id: 'item.potion', label: 'Potion', namespace: 'item', description: 'Derived on loot whose type is Potion. Taking one is limited to one every other round in combat (Potion Sickness), and Stat and Skill potions to two each in a crawler\'s life.' },
-  { id: 'item.trap', label: 'Trap', namespace: 'item', description: 'A trap. Crafting rows may test it on the item being made.' },
+  { id: 'item.trap', label: 'Trap', namespace: 'item', description: 'A trap. Derived on loot whose type is Trap; a crafted trap carries it by hand. Crafting rows may test it on the item being made, and dropping such an item on the map places it.' },
+  { id: 'item.lockpicks', label: 'Lockpicks', namespace: 'item', description: 'Proper tools for picking a lock. Without them Lockpicking rolls at Disadvantage unless the lock is crude.' },
+  { id: 'item.key', label: 'Key', namespace: 'item', description: 'A key. It opens the lock whose key id equals this item\'s identifier.' },
+
+  // --- Containers (12.36): an item carrying any of these holds other items of the same actor ---
+  { id: `${CONTAINER_TAG_PREFIX}chest`, label: 'Chest', namespace: 'container', description: 'A chest. It holds other items in an inventory.' },
+  { id: `${CONTAINER_TAG_PREFIX}backpack`, label: 'Backpack', namespace: 'container', description: 'A backpack. It holds other items in an inventory.' },
+  { id: `${CONTAINER_TAG_PREFIX}sack`, label: 'Sack', namespace: 'container', description: 'A sack. It holds other items in an inventory.' },
+  { id: `${CONTAINER_TAG_PREFIX}box`, label: 'Box', namespace: 'container', description: 'A box. It holds other items in an inventory.' },
+
+  // --- Traps, locks and hidden things on the map (pp. 189-196, 268-269) ---
+  { id: `${TRAP_TAGS.kindPrefix}dungeon`, label: 'Trap Kind: Dungeon', namespace: 'trap', description: 'A trap the dungeon built. Typically deals a number of d6s equal to the Floor number.' },
+  { id: `${TRAP_TAGS.kindPrefix}crafted`, label: 'Trap Kind: Crafted', namespace: 'trap', description: 'A trap a crawler built. Explosives deal Xd6, X the Floor number, and may hit other party members.' },
+  { id: `${TRAP_TAGS.kindPrefix}psychological`, label: 'Trap Kind: Psychological', namespace: 'trap', description: 'A trap with no mechanics: the GM narrates it.' },
+  { id: `${TRAP_TAGS.kindPrefix}teleport`, label: 'Trap Kind: Teleport', namespace: 'trap', description: 'A trigger and an anchor placed by the same user. Stepping on the trigger teleports the victim to the anchor.' },
+  { id: `${TRAP_TAGS.kindPrefix}snare`, label: 'Trap Kind: Snare', namespace: 'trap', description: 'An immobilizing trap that gives a Debuff.' },
+  { id: `${TRAP_TAGS.kindPrefix}alarm`, label: 'Trap Kind: Alarm', namespace: 'trap', description: 'A trap that alerts nearby Mobs.' },
+  { id: `${TRAP_TAGS.kindPrefix}spawn`, label: 'Trap Kind: Spawn', namespace: 'trap', description: 'A trap that spawns Mobs.' },
+  { id: `${TRAP_TAGS.concealmentPrefix}obvious`, label: 'Concealment: Obvious', namespace: 'trap', description: 'In plain sight. Any listed check finds it with a Standard Success; the GM may grant a bonus or let wary crawlers notice it automatically.' },
+  { id: `${TRAP_TAGS.concealmentPrefix}off`, label: 'Concealment: Off', namespace: 'trap', description: 'Hidden, but not well. A Standard Success finds it.' },
+  { id: `${TRAP_TAGS.concealmentPrefix}hidden`, label: 'Concealment: Hidden', namespace: 'trap', description: 'Built to be missed. It takes an Amazing Success or better to find it.' },
+  { id: TRAP_TAGS.magical, label: 'Trap: Magical', namespace: 'trap', description: 'Detect Trap finds a magical trap only from Rank 5.' },
+  { id: `${LOCK_TAGS.tierPrefix}crude`, label: 'Lock Tier: Crude', namespace: 'lock', description: 'A lock that needs no proper tools to pick.' },
+  { id: `${LOCK_TAGS.tierPrefix}standard`, label: 'Lock Tier: Standard', namespace: 'lock', description: 'An ordinary lock: Unopposed, or a Difficulty the GM sets for a more complex one. Picking it without tools is at Disadvantage.' },
+  { id: `${LOCK_TAGS.tierPrefix}named`, label: 'Lock Tier: Named', namespace: 'lock', description: 'A lock made by a named antagonist: an Int-Opposed Check against the maker.' },
+  { id: `${LOCK_TAGS.statePrefix}locked`, label: 'Lock State: Locked', namespace: 'lock', description: 'The lock is locked.' },
+  { id: `${LOCK_TAGS.statePrefix}picked`, label: 'Lock State: Picked', namespace: 'lock', description: 'The lock was picked open.' },
+  { id: `${LOCK_TAGS.statePrefix}broken`, label: 'Lock State: Broken', namespace: 'lock', description: 'The lock was bashed apart. The system does not lock it again.' },
   { id: 'item.explosive', label: 'Explosive', namespace: 'item', description: 'An explosive device. Crafting rows may test it on the item being made.' },
 
   // --- Vehicles (3.44; the vehicle rules read them: src/data/rules/vehicle-rules.mjs) ---
@@ -305,6 +346,10 @@ export const COG_TAGS = [
   { id: 'resource.temp_bars', label: 'Temporary Health Bars', namespace: 'resource' },
   // Derived per actor from its Hit Points (healthFractionTags); read as subject.resource.health_N for a target
   ...HEALTH_FRACTION_STEPS.map(n => ({ id: healthFractionTag(n), label: `At ${n}% Health Bar or Less`, namespace: 'resource' })),
+
+  // --- Critical Fail / Critical Hit range (read from the item's own rolls) ---
+  ...naturalRangeEntries(NATURAL_SIDES.fail, NATURAL_FAIL_FACES, 'Critical Fail', (n) => `Rolls of the item that carries it are Critical Fails on a natural 1 to ${n}.`),
+  ...naturalRangeEntries(NATURAL_SIDES.hit, NATURAL_HIT_FACES, 'Critical Hit', (n) => `Rolls of the item that carries it are Critical Hits on a natural ${n} to 20.`),
 
   // --- Damage / Elements ---
   { id: 'element.fire', label: 'Fire', namespace: 'element' },
@@ -462,7 +507,7 @@ export const COG_TAGS = [
   { id: 'weaponClass.unarmed', label: 'Unarmed Attack', namespace: 'weaponClass', description: 'Unarmed attack category: a strike with no weapon in hand. It occupies no hand, and a Skill carrying it is listed as an unarmed attack.', flags: ['no-hands'] },
 
   // --- Weapon Properties ---
-  { id: 'weaponProp.reach', label: 'Weapon Property: Reach', namespace: 'weaponProp', description: 'Descriptive: the weapon has reach; the GM checks it when a rule asks for a Reach weapon.', descriptive: true },
+  { id: 'weaponProp.reach', label: 'Weapon Property: Reach', namespace: 'weaponProp', description: 'Descriptive: the weapon reaches 5 ft farther than it would (10 ft, or 15 ft for a Reach weapon). Attack situations read it; the GM checks it where a rule asks for a Reach weapon.', descriptive: true, price: itemPrice({ level: PROPOSED_PRICE_DEFAULTS.reach, key: 'reach' }) },
   { id: 'weaponProp.thrown', label: 'Thrown', namespace: 'weaponProp', description: 'Descriptive: the weapon can be thrown; the GM rules on throwing.', descriptive: true },
 
   // --- Weapon Groups ---
@@ -517,6 +562,7 @@ export const COG_TAGS = [
   { id: ENGINE_SITUATIONS.intercepting, label: 'Catching a hit', namespace: 'situation', engine: true, description: 'Set on the defence of a hit the actor took for an ally (Catcher).' },
   { id: ENGINE_SITUATIONS.singleTarget, label: 'One creature healed', namespace: 'situation', engine: true, description: 'A heal that goes to one creature.' },
   { id: 'situation.aiming', label: 'Aiming', namespace: 'situation', flags: ['maneuver'] },
+  { id: 'situation.double_tap', label: 'Double Tap', namespace: 'situation', flags: ['maneuver'] },
   { id: 'situation.used_tactics', label: 'Used Tactics this combat', namespace: 'situation' },
   // Set by buildRollContext when the roll's actor and its other party are the same size; tickable when no target stands behind the roll (permissive)
   { id: SAME_SIZE_SITUATION, label: 'Same Size as the Target', namespace: 'situation' },
@@ -543,6 +589,14 @@ export const COG_TAGS = [
     id: 'situation.amazing_success', label: 'Amazing Success (this target)', namespace: 'situation', engine: true,
     description: "Set by the engine for a target the attack beat by 10 or more. Not set on a Natural 20; a Critical Hit supersedes it. For 'Amazing Success or better' use any of this and Critical Hit."
   },
+  {
+    id: 'situation.evade_major_fail', label: 'Evade Major Fail (this target)', namespace: 'situation', engine: true,
+    description: 'Set by the engine at apply for a target whose Evade against this attack failed by 10 or more, or was a Natural 1 (core p. 80). For damage and forced-movement rows; a to-hit or check row never sees it.'
+  },
+  {
+    id: 'situation.evade_critical_fail', label: 'Evade Critical Fail (this target)', namespace: 'situation', engine: true,
+    description: 'Set by the engine at apply for a target whose Evade against this attack was a Natural 1 (core p. 80). For damage and forced-movement rows; a to-hit or check row never sees it.'
+  },
   { id: 'situation.after_full_meal', label: 'After a Full Meal', namespace: 'situation' },
   { id: 'situation.no_talking', label: 'No Talking Needed', namespace: 'situation' },
   { id: 'situation.first_impression', label: 'First Impression in a Settlement', namespace: 'situation', description: 'Ticked on the first Charisma check made after arriving in a settlement for the first time.' },
@@ -556,6 +610,8 @@ export const COG_TAGS = [
     description: 'A Perception or Survival roll to notice danger or find the way while the party travels: Disadvantage at a Fast pace, Advantage at a Slow one. The Game Master judges what the roll is for.',
     rows: { checkModifiers: [travelWatchRow(TRAVEL_SITUATIONS.fast, 'disadvantage'), travelWatchRow(TRAVEL_SITUATIONS.slow, 'advantage')] }
   },
+  { id: 'situation.trap_scan', label: 'Trap Scan', namespace: 'situation', description: 'Ticked when Detect Trap scans a whole room or area, or the crawler is moving (p. 189).' },
+  { id: 'situation.no_lockpicks', label: 'No Lockpicks', namespace: 'situation', description: 'Ticked when a lock is picked without proper tools (p. 195).' },
   { id: 'situation.hostile', label: 'Hostile Situation', namespace: 'situation' },
   { id: 'situation.earth_involved', label: 'Earth Involved', namespace: 'situation' },
   { id: 'situation.physically_menacing', label: 'Physically Menacing', namespace: 'situation' },
@@ -576,6 +632,10 @@ export const COG_TAGS = [
   { id: 'creature.undead', label: 'Undead', namespace: 'creature' },
   { id: 'creature.elemental', label: 'Elemental', namespace: 'creature' },
   { id: 'creature.humanoid', label: 'Humanoid', namespace: 'creature' },
+  { id: 'creature.orc', label: 'Orc', namespace: 'creature' },
+  { id: 'creature.avian', label: 'Avian', namespace: 'creature' },
+  { id: 'creature.goblin', label: 'Goblin', namespace: 'creature' },
+  { id: 'creature.reptile', label: 'Reptile', namespace: 'creature' },
   { id: 'creature.ooze', label: 'Ooze', namespace: 'creature' },
   { id: 'creature.male', label: 'Male', namespace: 'creature' },
   { id: 'creature.female', label: 'Female', namespace: 'creature' },
@@ -590,33 +650,37 @@ export const COG_TAGS = [
 
   // --- Engine Rule Overrides ---
   { id: 'rule.no-damage-effects', label: 'Cannot Take Damage Effects', namespace: 'rule', flags: ['no-damage-effects'] },
-  { id: 'rule.unseen', label: 'Unseen', namespace: 'rule', flags: ['unseen'] },
-  { id: 'rule.no-actions', label: 'Cannot Take Actions', namespace: 'rule', flags: ['no-actions'], description: 'The bearer cannot take Actions; an Action asks a Rule Break first.' },
-  { id: 'rule.forfeit-action', label: 'Forfeits the Next Action', namespace: 'rule', flags: ['forfeits-action'], description: 'The bearer loses the next Action; a slot is recorded and the debuff ends. Acting first asks a Rule Break.' },
-  { id: 'rule.no-move', label: 'Cannot Take Move Actions', namespace: 'rule', flags: ['no-move'], description: 'The bearer cannot take Move Actions; a Move asks a Rule Break first.' },
-  { id: 'rule.no-cast', label: 'Cannot Cast Spells', namespace: 'rule', flags: ['no-cast'], description: 'The bearer cannot cast Spells; a cast asks a Rule Break first.' },
-  { id: 'rule.attack-and-move-only', label: 'Only Attack and Move Actions', namespace: 'rule', flags: ['only-attack-move'], description: 'The bearer may only take Attack and Move Actions; any other Action asks a Rule Break first.' },
-  { id: 'rule.no-healing', label: 'Cannot Be Healed', namespace: 'rule', flags: ['no-healing'], description: 'The bearer cannot be healed; a heal asks a Rule Break first.' },
+  { id: 'rule.unseen', label: 'Unseen', namespace: 'rule', flags: ['unseen'], price: debuffPrice(0) },
+  { id: 'rule.no-actions', label: 'Cannot Take Actions', namespace: 'rule', flags: ['no-actions'], description: 'The bearer cannot take Actions; an Action asks a Rule Break first.', price: debuffPrice(6) },
+  { id: 'rule.forfeit-action', label: 'Forfeits the Next Action', namespace: 'rule', flags: ['forfeits-action'], description: 'The bearer loses the next Action; a slot is recorded and the debuff ends. Acting first asks a Rule Break.', price: debuffPrice(3) },
+  { id: 'rule.no-step', label: 'Cannot Take the Step', namespace: 'rule', flags: ['no-step'], description: 'The bearer cannot take the free Step with an Action; the movement ruler shows it and the over-budget warning names the cause.', price: debuffPrice(2) },
+  { id: 'rule.no-move', label: 'Cannot Take Move Actions', namespace: 'rule', flags: ['no-move'], description: 'The bearer cannot take Move Actions; a Move asks a Rule Break first.', price: debuffPrice(3) },
+  { id: 'rule.no-cast', label: 'Cannot Cast Spells', namespace: 'rule', flags: ['no-cast'], description: 'The bearer cannot cast Spells; a cast asks a Rule Break first.', price: debuffPrice(3) },
+  { id: 'rule.attack-and-move-only', label: 'Only Attack and Move Actions', namespace: 'rule', flags: ['only-attack-move'], description: 'The bearer may only take Attack and Move Actions; any other Action asks a Rule Break first.', price: debuffPrice(2) },
+  { id: 'rule.no-healing', label: 'Cannot Be Healed', namespace: 'rule', flags: ['no-healing'], description: 'The bearer cannot be healed; a heal asks a Rule Break first.', price: debuffPrice(3) },
   { id: 'rule.requires-weapon', label: 'Requires Equipped Weapon', namespace: 'rule', flags: ['requires-weapon'] },
   { id: 'rule.worn', label: 'Worn, Not Held', namespace: 'rule', flags: ['worn'], description: 'Worn on the hands, not held in them: it takes no hand, so a weapon and a shield can be held over it.' },
   { id: 'rule.no-standalone-attack', label: 'No Standalone Attack', namespace: 'rule', flags: ['no-standalone-attack'] },
   { id: 'action.mind_control', label: 'Mind Control', namespace: 'action', description: 'Descriptive: the GM adjudicates control of the target.', descriptive: true },
-  { id: 'rule.mind-control-effect', label: 'Mind Control Effect', namespace: 'rule', flags: ['mind-control'], description: 'A spell that takes control of its target. A bearer immune to mind control (a Clear Head buff) is not affected by it; the GM adjudicates the control itself.' },
-  { id: 'rule.immovable', label: 'Cannot Be Forcibly Moved', namespace: 'rule', flags: ['immovable'], description: 'The bearer cannot be pushed, pulled or slid (core p. 95: Rooted in Place). A forced-movement line on a damage card says so for it; nothing is asked.' },
+  { id: 'rule.mind-control-effect', label: 'Mind Control Effect', namespace: 'rule', flags: ['mind-control'], description: 'A spell that takes control of its target. A bearer immune to mind control (a Clear Head buff) is not affected by it; the GM adjudicates the control itself.', price: debuffPrice(6) },
+  { id: 'rule.area-each', label: 'Judged Against Each Creature', namespace: 'rule', flags: ['area-each'], description: "An Area Attack whose one roll is compared with every creature's own Evade, whatever the world's Area Attack targeting setting." },
+  { id: 'rule.immovable', label: 'Cannot Be Forcibly Moved', namespace: 'rule', flags: ['immovable'], description: 'The bearer cannot be pushed, pulled or slid (core p. 95: Rooted in Place). A forced-movement line on a damage card says so for it, and its Move button asks a Rule Break.', price: itemPrice({ tier: 'moderate' }) },
   { id: 'rule.temp-health-bars', label: 'Special Rule Flag: Temporary Health Bars', namespace: 'rule' },
-  { id: 'rule.emits-light', label: 'Emits Light', namespace: 'rule', flags: ['emits-light'] },
-  { id: 'perk.causes_darkness', label: 'Causes Darkness', namespace: 'perk', description: 'Descriptive: the GM adjudicates the darkness it causes.', descriptive: true },
+  { id: 'rule.emits-light', label: 'Emits Light', namespace: 'rule', flags: ['emits-light'], price: itemPrice({ tier: 'minor' }) },
+  { id: 'perk.causes_darkness', label: 'Causes Darkness', namespace: 'perk', description: 'Descriptive: the GM adjudicates the darkness it causes.', descriptive: true, price: itemPrice({ tier: 'minor' }) },
   { id: 'perk.depletes_on_empty', label: 'Depletes When Empty', namespace: 'perk', description: 'Descriptive: the GM adjudicates what happens when the item runs empty.', descriptive: true },
   { id: 'rule.hazard', label: 'Terrain Hazard', namespace: 'rule', flags: ['zone'] },
   { id: 'action.barrier', label: 'Barrier / Obstacle', namespace: 'action', description: 'Descriptive: the GM adjudicates the barrier or obstacle.', descriptive: true },
   { id: 'action.flight', label: 'Flight / Levitation', namespace: 'action', descriptive: true, description: 'Descriptive: the creature or effect flies or levitates. Movement comes from the Fly speed; the tag is a label for filters.' },
-  { id: 'perk.climb', label: 'Climbing / Vertical Surface Movement', namespace: 'perk', descriptive: true, description: 'Descriptive: the creature or effect climbs vertical surfaces. Movement comes from the Climb speed; the tag is a label for filters.' },
-  { id: 'rule.lifesteal', label: 'Life Steal (Heals Caster on Damage)', namespace: 'rule' },
+  { id: 'perk.climb', label: 'Climbing / Vertical Surface Movement', namespace: 'perk', descriptive: true, description: 'Descriptive: the creature or effect climbs vertical surfaces. Movement comes from the Climb speed; the tag is a label for filters.', price: itemPrice({ tier: 'major' }) },
+  { id: 'rule.lifesteal', label: 'Life Steal (Heals Caster on Damage)', namespace: 'rule', price: itemPrice({ level: 0 }) },
   { id: 'action.latch', label: 'Latch onto Target to Move When Target Moves', namespace: 'action', description: 'Descriptive: the GM adjudicates latching on and moving with the target.', descriptive: true },
   { id: 'action.extra_attack', label: 'Grants Free Extra Attack', namespace: 'action', flags: ['extra-attack'], description: 'On a reached Rank Upgrade of a skill, the attack card offers one free extra Attack with Disadvantage per tier that carries it, costing no Action. On the skill itself it is descriptive.' },
   { id: 'rule.scatter', label: 'Scatters on a Fail', namespace: 'rule', flags: ['scatter'], description: 'A failed Check or Attack with it lands off target: the card gives a 1d8 direction (core p. 200, Figure 3) and the feet the roll missed by as the distance.' },
   { id: 'rule.scatter-aimed', label: 'Chooses the Scatter Direction', namespace: 'rule', flags: ['scatter-aimed'], description: 'On a reached Rank Upgrade of a scattering skill: you choose the direction of a miss instead of rolling the die.' },
   { id: 'rule.reload', label: 'Needs a Reload After a Major Fail', namespace: 'rule', flags: ['reload'], description: 'After a Major Fail or worse with it, the weapon needs one Action to reload; attacking before that asks a Rule Break (core pp. 181-182).' },
+  { id: 'rule.endless-ammunition', label: 'Takes No Ammunition', namespace: 'rule', flags: ['endless-ammunition'], description: 'On a weapon or the Skill it is used with: an Attack asks for, spends and prints no ammunition, whatever the Skill takes (Toolkit p. 46: it does not require bullets).', price: itemPrice({ tier: 'minor' }) },
+  { id: 'rule.endless-basic-ammunition', label: 'Never Runs Out of Basic Ammunition', namespace: 'rule', flags: ['endless-basic-ammunition'], description: 'On a weapon or the Skill it is used with: an Attack with basic ammunition needs and spends no stack (core p. 635). A stack with rows (special ammunition) can still be picked and is spent; a stack with none is never offered.', price: itemPrice({ tier: 'minor' }) },
   { id: 'ammo.arrow', label: 'Arrows', namespace: 'ammo', description: 'Ammunition for a Bow. A weapon names the ammunition it takes by a tag query; each Attack spends units from an owned stack that matches (core pp. 181-182).' },
   { id: 'ammo.bolt', label: 'Bolts', namespace: 'ammo', description: 'Ammunition for a Crossbow. A weapon names the ammunition it takes by a tag query; each Attack spends units from an owned stack that matches (core pp. 181-182).' },
   { id: 'ammo.bullet', label: 'Bullets', namespace: 'ammo', description: 'Ammunition for a Handgun. A weapon names the ammunition it takes by a tag query; each Attack spends units from an owned stack that matches (core pp. 181-182).' },
@@ -636,6 +700,10 @@ export const COG_TAGS = [
         { mode: 'add', label: 'Aiming (Rank 15)', dice: '1d4', minRank: 15, condition: AIMING_CONDITION }
       ]
     }
+  },
+  {
+    id: 'rule.double-tap', label: 'Double Tap (offers the Double Tap maneuver on an Attack; an Amazing Success or better marks the Skill)', namespace: 'rule',
+    rows: { attackModifiers: [{ kind: 'declare', label: 'Double Tap', option: 'amazing', condition: { all: ['situation.double_tap'] } }] }
   },
   // Carried by a class; `rule.aiming-offset-ice` reads it, so it is a core tag and not one of the bundled book tags.
   { id: 'perk.cog.aiming_for_ice_spells', label: 'Aiming for Ice Spells', namespace: 'perk', description: '', descriptive: true },
@@ -658,10 +726,11 @@ export const COG_TAGS = [
   { id: 'rule.grind-map-borough', label: 'Borough Map (+2 grinding hours)', namespace: 'rule' },
   { id: 'rule.grind-map-city', label: 'City Boss Map (a Silver box per grinding session; homebrew)', namespace: 'rule' },
   { id: 'rule.map-country', label: 'Country Boss Map (homebrew)', namespace: 'rule', description: 'A map of every magical item on the floor, awarded by a Country boss (BOSS_MAPS reads this tag); the GM reads it out.' },
-  { id: 'perk.offset_disadvantage', label: 'Offsets Disadvantage on Attacks', namespace: 'perk', description: 'Descriptive: the GM offsets disadvantage on attacks.', descriptive: true },
-  { id: 'rule.anti-piercing', label: 'Anti-Piercing Armor', namespace: 'rule', flags: ['anti-piercing'] },
-  { id: 'rule.works-in-zero-zone', label: 'Works in Zero Zone', namespace: 'rule', flags: ['works-in-zero-zone'] },
+  { id: 'perk.offset_disadvantage', label: 'Offsets Disadvantage on Attacks', namespace: 'perk', description: 'Descriptive: the GM offsets disadvantage on attacks.', descriptive: true, price: itemPrice({ tier: 'moderate' }) },
+  { id: 'rule.anti-piercing', label: 'Anti-Piercing Armor', namespace: 'rule', flags: ['anti-piercing'], price: itemPrice({ level: ANTI_PIERCING_LEVEL }) },
+  { id: 'rule.works-in-zero-zone', label: 'Works in Zero Zone', namespace: 'rule', flags: ['works-in-zero-zone'], price: itemPrice({ tier: 'minor' }) },
   { id: 'rule.mount',label: 'Mount / Rideable Companion', namespace: 'rule', flags: ['mount'] },
+  { id: 'rule.trample', label: 'Trample', namespace: 'rule', flags: ['trample'] },
   { id: 'action.pet_skill', label: 'Pet Signature Skill', namespace: 'action', description: 'Descriptive: marks a pet signature skill; the GM adjudicates it.', descriptive: true },
   { id: 'action.taunt', label: 'Taunt', namespace: 'action', description: 'Draws enemy attacks toward the bearer (the redirect itself is the interrupt row on the skill).', descriptive: true },
   { id: 'rule.no-redirect', label: 'Cannot Be Redirected or Intercepted', namespace: 'rule', flags: ['no-redirect'] },
@@ -679,6 +748,12 @@ export const COG_TAGS = [
   { id: 'mob.tier.country', label: 'Country Boss', namespace: 'mob' },
   { id: 'mob.tier.floor', label: 'Floor Boss', namespace: 'mob' },
   { id: 'mob.tier.dungeon', label: 'Dungeon Boss', namespace: 'mob' },
+
+  // --- Marks (derived from the trophies and the Top Ten place) ---
+  { id: MARK_TAGS.playerKiller, label: 'Player Killer', namespace: 'mark', description: 'Derived: the bearer has killed a crawler and carries a skull (core p. 87).' },
+  { id: MARK_TAGS.championKiller, label: 'Champion Killer', namespace: 'mark', description: 'Derived: one of the bearer\'s skulls is for a crawler on the Top Ten, drawn gold (core p. 18).' },
+  { id: MARK_TAGS.bossSlayer, label: 'Boss Slayer', namespace: 'mark', description: 'Derived: the bearer holds at least one boss star (core p. 18).' },
+  { id: MARK_TAGS.topTen, label: 'Top Ten', namespace: 'mark', description: 'Derived: the bearer holds a place on the Top Ten (core p. 282).' },
 
   // --- Condition Triggers ---
   { id: 'trigger.crit', label: 'Critical Hit Trigger', namespace: 'trigger' },
@@ -705,3 +780,9 @@ export const COG_TAGS = [
   { id: 'interrupt.intercept_hit', label: 'Take Hit for Ally', namespace: 'interrupt' },
   { id: 'interrupt.not_vs_area', label: 'Not Usable vs Area Attacks', namespace: 'interrupt' }
 ];
+
+// Derived per actor from its equipped weapons (utils/gear/wielding-tags); one per weapon type, read as self.wielding.<weapon tag>
+COG_TAGS.push(...COG_TAGS.filter(t => t.namespace === 'weapon').map(t => ({
+  id: wieldingTag(t.id), label: `Wielding: ${t.label}`, namespace: 'wielding',
+  description: `Derived on an actor with a ${t.label} weapon equipped. A Skill row can name it as self.${wieldingTag(t.id)} to count only while that weapon is in hand.`
+})));

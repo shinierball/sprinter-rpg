@@ -9,7 +9,7 @@
 import { firstScalar } from '../../utils/first-scalar.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { buildRollContext } from '../../utils/roll/roll-context.mjs';
-import { vehicleDamageCardHtml } from '../../utils/vehicle/vehicle-damage-card.mjs';
+import { plainDamageCardHtml } from '../../utils/damage/plain-damage-card.mjs';
 import { FALL_DAMAGE_TYPE, FALL_LANDING_CONDITION, fallFormula } from '../../data/rules/falling.mjs';
 import { collectActorTags } from '../active-tags.mjs';
 import { NO_FALL_DAMAGE_TAG } from '../../utils/tag/tag-mechanics.mjs';
@@ -37,8 +37,9 @@ export async function postFallDamage(actor, feet) {
   const total = Math.max(0, Number(roll?.total) || 0);
   const name = actor.name ?? '';
   const notes = collectActorTags(actor).has(NO_FALL_DAMAGE_TAG) ? [fallText('COG.HarshConditions.NoFallDamage', { name })] : [];
-  const content = vehicleDamageCardHtml({
+  const content = plainDamageCardHtml({
     attackerUuid: '',
+    attackType: 'fall',
     itemName: fallText('COG.HarshConditions.FallItem'),
     title: fallText('COG.HarshConditions.FallTitle', { name, feet: fallen }),
     parts: [{ type: FALL_DAMAGE_TYPE, finalDamage: total, baseTotal: total, formula }],

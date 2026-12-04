@@ -1,0 +1,5 @@
+{{!-- Page 0, vehicle: the driver's controls, the shared partial with the mounted weapons as Fire buttons. No `name` attribute. --}}
+<section class="cog-p0-sec cog-p0-drive">
+  <div class="cog-p0-sechead"><span>Drive</span><small>{{pageZero.identity.sub}}</small></div>
+  {{> "systems/sprinter-rpg/templates/actors/vehicle/drive-controls.hbs" drive=pageZero.drive showFire=true}}
+</section>

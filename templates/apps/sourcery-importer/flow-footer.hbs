@@ -1,0 +1,8 @@
+<footer class="cog-sourcery-footer cog-text cog-bg-window{{#if footerEmpty}} cog-sourcery-footer-empty{{/if}}">
+  {{#if writingLine}}<progress class="cog-sourcery-bar" max="100" value="{{progressPct}}"></progress> <span>{{writingLine}}</span>{{/if}}
+  <span class="cog-sourcery-footer-spacer"></span>
+  {{#if hasPlan}}{{#unless writingLine}}
+    <button type="button" class="cog-btn cog-btn-secondary cog-dim-when-disabled" data-action="copyReport"><i class="fa-solid fa-copy"></i> Copy report</button>
+  {{/unless}}{{/if}}
+  {{#if isDone}}<button type="button" class="cog-btn cog-btn-primary cog-dim-when-disabled" data-action="startOver"><i class="fa-solid fa-plus"></i> Import more books</button>{{/if}}
+</footer>

@@ -1,4 +1,4 @@
-import { TIME_UNITS, amountRounds, amountSeconds, formatRemaining, formatTiming, normalizeTiming } from './timing.mjs';
+import { SECONDS_PER_ROUND, SECONDS_UNIT, TIME_UNITS, amountRounds, amountSeconds, formatRemaining, formatTiming, normalizeTiming } from './timing.mjs';
 import { resolveReachedRankBreaks } from '../skill/rank-breaks.mjs';
 
 /**
@@ -25,6 +25,27 @@ export function expiryStamp(cfg, startTime, { amount } = {}) {
   if (TIME_UNITS[spec.unit]?.kind !== 'time') return null;
   const n = Number.isFinite(amount) ? amount : spec.value;
   return (Number(startTime) || 0) + amountSeconds(spec.unit, n);
+}
+
+/**
+ * A seconds duration in combat lasts its whole rounds (Question 1550 a): 36 s is 3 rounds, so it ends at the third round
+ * change; one with less than a round is a round. Nothing to round for 0 or less.
+ * @param {number} seconds the resolved length
+ * @returns {number} seconds, a multiple of a round
+ */
+export function wholeRoundSeconds(seconds) {
+  const n = Number(seconds) || 0;
+  return n > 0 ? Math.max(1, Math.floor(n / SECONDS_PER_ROUND)) * SECONDS_PER_ROUND : n;
+}
+
+/** The duration unit of a buff that lasts until removed. */
+const PERMANENT_UNIT = 'permanent';
+
+/** Whether an applied copy's time runs on the clock: a clock unit or permanent, and not ended with the combat. */
+export function runsOnClock(buff) {
+  const duration = effectiveDuration(buff);
+  if (duration.endsWithCombat) return false;
+  return duration.type === PERMANENT_UNIT || TIME_UNITS[duration.type]?.kind === 'time';
 }
 
 /** @returns {boolean} whether a stamped `expiresAt` has been reached at `nowTime` */
@@ -141,7 +162,12 @@ export function durationConfigText(cfg) {
 export function durationRemainingLabel(cfg, nowTime) {
   if (!cfg || typeof cfg !== 'object') return '';
   if (Number.isFinite(cfg.expiresAt)) {
-    return formatRemaining({ ready: false, remaining: { seconds: Math.max(0, cfg.expiresAt - (Number(nowTime) || 0)) } });
+    const seconds = Math.max(0, cfg.expiresAt - (Number(nowTime) || 0));
+    const label = formatRemaining({ ready: false, remaining: { seconds } });
+    const rounds = Math.floor(seconds / SECONDS_PER_ROUND);
+    // A seconds effect also reads in rounds.
+    if (cfg.type === SECONDS_UNIT && rounds >= 1) return `${label} (${formatRemaining({ ready: false, remaining: { rounds } })})`;
+    return label;
   }
   const rounds = Math.floor(Number(cfg.remainingRounds) || 0);
   if (rounds > 0) return formatRemaining({ ready: false, remaining: { rounds } });

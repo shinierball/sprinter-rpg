@@ -20,6 +20,12 @@ export const declaredAttacksOf = (combat) => readFlag(combat, DECLARED_ATTACKS_F
 /** The update path of one stored declaration (or of a field inside it: append `.status` and the like). */
 export const declaredAttackPath = (declarationId) => flagPath(`${DECLARED_ATTACKS_FLAG}.${declarationId}`);
 
+/**
+ * The `runKeyed` key of one combat's declared-attack work: Step 3 resolution and Step 5 Clean Up queue behind each
+ * other, so a second overlapping call finds the first one's writes already made.
+ */
+export const declaredRunKey = (combat) => `declared:${combat?.id ?? ''}`;
+
 /** A declaration is open until Step 3 resolves it. */
 export const DECLARATION_STATUS = Object.freeze({ DECLARED: 'declared', RESOLVED: 'resolved' });
 
@@ -270,3 +276,6 @@ export function evadeSummaryOf(record, { ruleBreak = false } = {}) {
   if (!record) return null;
   return sanitizeEvade({ outcome: record.outcome, multiplier: record.multiplier, messageId: record.messageId, ruleBreak, free: record.free === true });
 }
+
+/** A mob's attacks declare and hit automatically (Step 1, core p. 81); every other actor rolls to hit. */
+export const declaresAttacks = (actor) => actor?.type === 'mob';

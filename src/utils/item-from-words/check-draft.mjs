@@ -70,7 +70,18 @@ function cleanSystem(check, type, system) {
     }
   };
   visit(system, '');
+  pinNamedPrice(type, out);
   return out;
+}
+
+/**
+ * A price the words name pins the item at it; a draft that names none (no `value`, or 0, which is what a model writes when
+ * the words give no price) leaves the item's worth automatic, so nothing is stored.
+ */
+function pinNamedPrice(type, system) {
+  if (type !== 'gear' && type !== 'loot') return;
+  if (Number(system.value) > 0) system.valueSet = true;
+  else delete system.value;
 }
 
 /**

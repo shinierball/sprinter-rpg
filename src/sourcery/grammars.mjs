@@ -10,6 +10,7 @@
  *   sidebar          block field that receives paragraphs set in a style other than the body style (segment 0).
  *   mechanicSegment  segments from this index on are stat blocks: unknown `X:` lines are attacks (mechanics).
  *   continues        fields that absorb the unlabelled paragraphs that follow them.
+ *   bulletLabels     a label may follow a printed bullet mark set as a piece of its own (core's sample kits)
  *   listLabels       a `continues` field whose label stands alone on its line absorbs the paragraphs after it (a bulleted list
  *                    printed under the label), set in the styles of the first one.
  *   bodyLabels       labels whose paragraph is body text, label word included (`Example:`): never a field, never dropped.
@@ -49,6 +50,10 @@ export const GRAMMARS = Object.freeze({
       'additional skills': null, 'messaging method': null, quests: 'quests', favors: 'favours', rewards: 'rewards'
     }
   },
+  // A sample kit (core p. 115): a heading, then four bullets that each open with a label. Every label is a field.
+  kit: { bulletLabels: true, labels: { clothing: 'clothing', weapon: 'weapon', item: 'item', 'weird stuff': 'weird' } },
+  // A loot-box kind has no entry of its own: its word is picked from another entry's block (a `tail` pick), so no label is read.
+  boxKind: { labels: {} },
   // No space document is asked of a book (the books have no personal-space headings, 5.1). The empty grammar keeps the kind slicing into a body.
   space: { labels: {} }
 });

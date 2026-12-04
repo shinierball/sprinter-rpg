@@ -1,0 +1,18 @@
+{{!-- The recipe creator's Makes page: the mode tiles (radio inputs on the one schema field), then the sheet's own make block and run row. One root. --}}
+<section class="cog-wb-page cog-rc-page" data-page="makes">
+  <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.RecipeCreator.Page.makes.Hint"}}</p>
+  {{#if readout.makesHint}}<p class="cog-rule-hint" data-readout="makes">{{readout.makesHint}}</p>{{/if}}
+  {{#if readout.makes.length}}<div class="cog-rc-chips" data-readout="makes">
+    {{#each readout.makes as |chip|}}<span class="cog-badge cog-rc-chip" data-tooltip-text="{{chip.tooltip}}">{{chip.label}}</span>{{/each}}
+  </div>{{/if}}
+  <div class="cog-kind-tiles cog-rc-tiles">
+    {{#each modeTiles as |tile|}}
+      <label class="cog-btn cog-btn-secondary cog-kind-tile" data-tooltip-text="{{tile.hint}}">
+        <input type="radio" name="system.blueprint.mode" value="{{tile.mode}}" {{#if tile.checked}}checked{{/if}}>
+        <i class="fa-solid {{tile.icon}}"></i> {{tile.label}}
+      </label>
+    {{/each}}
+  </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/blueprint-make.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/blueprint-run.hbs"}}
+</section>

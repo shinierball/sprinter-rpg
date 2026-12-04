@@ -1,0 +1,11 @@
+<header class="cog-sourcery-header cog-text cog-bg-window">
+  <h2 class="cog-sourcery-title"><i class="fa-solid fa-file-import"></i> Sourcery Importer</h2>
+  <ol class="cog-sourcery-steps">
+    {{#each stageSteps}}<li class="cog-sourcery-step cog-sourcery-step-{{state}}"{{#if isCurrent}} aria-current="step"{{/if}}>{{label}}</li>{{/each}}
+  </ol>
+  {{#if error}}<p class="cog-sourcery-error cog-text-danger">{{error}}</p>{{/if}}
+  {{#if isPick}}
+    <p class="cog-text-muted">Choose the rulebook PDFs you own. They are read in this browser, never uploaded, and their text is written into this world's compendiums straight away.</p>
+    <p class="cog-sourcery-world-now cog-text-muted">{{#if worldNow}}Text imported from {{#each worldNow.books}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}{{#if worldNow.date}} on {{worldNow.date}}{{/if}}. Choosing a book again replaces its text; other books are kept.{{else}}Nothing imported yet.{{/if}}</p>
+  {{/if}}
+</header>

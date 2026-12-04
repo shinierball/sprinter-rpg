@@ -70,14 +70,14 @@ export function cooldownBadge(actor, item, now) {
 }
 
 /**
- * The badge of a gear-granted spell (the synthetic spell the crawler sheet lists): on cooldown only when every
- * granting source is, showing the one with the least time left (the order `gateGrantedSpellCooldown` picks).
+ * The badge of a granted entry (a gear-granted spell or a `skill_use` stand-in, the synthetic items the crawler sheet lists):
+ * on cooldown only when every granting source is, showing the one with the least time left (the order `gateGrantedCooldown` picks).
  * @param {object} actor
  * @param {object} spell `{ grantSources: [{ itemId, key, grantIndex, rank }] }`
  * @param {import('./cooldowns.mjs').TimeNow} now
  * @returns {CooldownBadge|null}
  */
-export function grantedSpellCooldownBadge(actor, spell, now) {
+export function grantedCooldownBadge(actor, spell, now) {
   const records = [];
   let ready = false;
   let best = null;

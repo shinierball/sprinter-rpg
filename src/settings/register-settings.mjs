@@ -3,6 +3,7 @@
  */
 import { refreshEnvironmentDisplays, onCurrentFloorChange, CRAWLER_COUNT_SETTING, FLOOR_TIMER_SETTING } from '../documents/actor/actor-environment.mjs';
 import { SYSTEM_ID } from '../constants.mjs';
+import { OBSTACLES_FOR_PLAYERS_SETTING } from '../data/rules/obstacle-rules.mjs';
 import { HUD_HIDDEN_SETTING, refreshHudVisibility } from '../utils/effects/hud-visibility.mjs';
 import { STOCK_SITUATIONS_OPEN_SETTING } from '../utils/attack/stock-situations.mjs';
 import { EXPLORING_HAZARDS_SETTING, TRAVEL_PACE_SETTING, TRAVEL_LOG_SETTING } from '../utils/exploring/exploring-settings.mjs';
@@ -12,13 +13,16 @@ import { RULE_BREAK_MODES, RULE_BREAK_MODE_SETTING } from '../utils/rule-break.m
 import { WORSHIP_TRACKING, WORSHIP_TRACKING_SETTING } from '../utils/deity/devotion.mjs';
 import { contentRegistry } from '../content/registry.mjs';
 import { SPACE_PRICES_SETTING } from '../data/rules/space-rank-rules.mjs';
+import { ITEM_PRICES_SETTING } from '../documents/item/item-value.mjs';
 import { refreshOpenActorSheets } from '../utils/ui/related-sheets.mjs';
 import { invalidateTagBehaviour, TAG_OVERRIDES_SETTING } from '../utils/tag/tag-behaviour.mjs';
 import { PERCENT_STAT_SETTING, PERCENT_STAT_MODES } from '../utils/character/stat-percent.mjs';
+import { AREA_TARGETING_SETTING, AREA_TARGETING_MODES } from '../utils/area/area-targeting.mjs';
 import { PAID_DR_STAT_SETTING, PAID_DR_STAT_MODES } from '../utils/character/paid-dr-stat.mjs';
 import { lockOwnedPercentRows } from '../documents/actor/percent-lock.mjs';
 import { ACTION_HUD_POSITION_SETTING } from '../utils/ui/action-hud-position.mjs';
 import { PAGE_ZERO_OPENING, PAGE_ZERO_OPENING_SETTING, PAGE_ZERO_SIZE_SETTING } from '../utils/ui/page-zero-window.mjs';
+import { SMALL_SCREEN_MODES, SMALL_SCREEN_SETTING } from '../utils/ui/small-screen.mjs';
 import { PENDING_SECRETS_SETTING } from '../documents/pending-secrets.mjs';
 import { ACTIVE_SESSION_SETTING, SESSIONS_SETTING } from '../documents/session/session-store.mjs';
 import { ARCHIVED_COMBATS_SETTING } from '../documents/combat/archive.mjs';
@@ -28,6 +32,7 @@ import { SHOW_GM_RULE_BREAKS_SETTING } from '../utils/rule-break-visibility.mjs'
 import { CUSTOM_TAGS_SETTING } from '../data/tag-definitions.mjs';
 import { PRIMARY_THEME_SETTING, DISABLED_THEMES_SETTING } from '../content/registry/themes.mjs';
 import { AI_CONTENT_SETTING } from '../content/registry/authorship.mjs';
+import { PLAYER_PERMISSIONS_GRANTED_SETTING } from './player-permissions-setting.mjs';
 import { THEME_CLEANUP_SEEN_SETTING } from '../content/theme-cleanup.mjs';
 import { STANDING_DIFFICULTY_SETTING } from '../utils/roll/check-difficulty.mjs';
 import { DELIBERATE_PAUSE_SETTING, UNPAUSE_BY_DEFAULT_SETTING } from '../utils/time/pause-settings.mjs';
@@ -43,7 +48,7 @@ import { MIGRATED_VERSION_SETTING, isMigrationWrite } from '../documents/migrati
 
 /**
  * Register the system settings. `src/hooks` hands in what lives above this layer: the menu launcher classes
- * (`launchers.themeCleanup`, `.spacePrices`, `.sourceryImporter`) and the `aiContent` `onChange` handler.
+ * (`launchers.themeCleanup`, `.spacePrices`, `.itemPrices`, `.sourceryImporter`) and the `aiContent` `onChange` handler.
  */
 export function registerSettings({ launchers, onAiContentChange }) {
   // Register System Settings
@@ -115,6 +120,21 @@ export function registerSettings({ launchers, onAiContentChange }) {
     default: PAGE_ZERO_OPENING.DEFAULT
   });
 
+  game.settings.register(SYSTEM_ID, SMALL_SCREEN_SETTING, {
+    name: 'COG.SmallScreen.SettingName',
+    hint: 'COG.SmallScreen.SettingHint',
+    scope: 'client',
+    config: true,
+    requiresReload: true,
+    type: String,
+    choices: {
+      [SMALL_SCREEN_MODES.AUTO]: 'COG.SmallScreen.Auto',
+      [SMALL_SCREEN_MODES.ON]: 'COG.SmallScreen.On',
+      [SMALL_SCREEN_MODES.OFF]: 'COG.SmallScreen.Off'
+    },
+    default: SMALL_SCREEN_MODES.AUTO
+  });
+
   game.settings.register(SYSTEM_ID, HUD_HIDDEN_SETTING, {
     name: 'COG.Hud.SettingName',
     hint: 'COG.Hud.SettingHint',
@@ -168,6 +188,15 @@ export function registerSettings({ launchers, onAiContentChange }) {
     onChange: refreshEnvironmentDisplays,
     name: 'COG.HarshConditions.SettingName',
     hint: 'COG.HarshConditions.SettingHint',
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: true
+  });
+
+  game.settings.register(SYSTEM_ID, OBSTACLES_FOR_PLAYERS_SETTING, {
+    name: 'COG.Obstacle.SettingName',
+    hint: 'COG.Obstacle.SettingHint',
     scope: 'world',
     config: true,
     type: Boolean,
@@ -386,6 +415,20 @@ export function registerSettings({ launchers, onAiContentChange }) {
     }
   });
 
+  // How an Area Attack's one roll is judged: against one chosen foe (core p. 83) or against each creature's own Evade (design 3.47).
+  game.settings.register(SYSTEM_ID, AREA_TARGETING_SETTING, {
+    name: 'COG.AreaTargeting.SettingName',
+    hint: 'COG.AreaTargeting.SettingHint',
+    scope: 'world',
+    config: true,
+    type: String,
+    choices: {
+      [AREA_TARGETING_MODES.BOOK]: 'COG.AreaTargeting.Modes.book',
+      [AREA_TARGETING_MODES.EACH]: 'COG.AreaTargeting.Modes.each'
+    },
+    default: AREA_TARGETING_MODES.BOOK
+  });
+
   // How much Damage Reduction one AI Favor buys for a crawler whose race lets them spend it when damaged (the `paidDrStat` scale source reads it).
   game.settings.register(SYSTEM_ID, PAID_DR_STAT_SETTING, {
     name: 'AI Favor Spent for DR',
@@ -448,6 +491,14 @@ export function registerSettings({ launchers, onAiContentChange }) {
     onChange: onAiContentChange
   });
 
+  // True once the default Player permissions were granted, so a GM's later removal of one stands.
+  game.settings.register(SYSTEM_ID, PLAYER_PERMISSIONS_GRANTED_SETTING, {
+    scope: 'world',
+    config: false,
+    type: Boolean,
+    default: false
+  });
+
   // The sorted off list the theme cleanup last asked about (empty until it exists), so it asks again only when the list changes.
   game.settings.register(SYSTEM_ID, THEME_CLEANUP_SEEN_SETTING, {
     scope: 'world',
@@ -481,6 +532,22 @@ export function registerSettings({ launchers, onAiContentChange }) {
     hint: 'Set what a personal space Rank Up, a joining connector and a new crafting table cost in gold.',
     icon: 'fa-solid fa-coins',
     type: launchers.spacePrices,
+    restricted: true
+  });
+
+  // The GM's overrides of the numbers an item's automatic worth is worked out from (the rulebooks do not give them), edited in the Item Prices menu and read by `itemValueContext()`.
+  game.settings.register(SYSTEM_ID, ITEM_PRICES_SETTING, {
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: {}
+  });
+  game.settings.registerMenu?.(SYSTEM_ID, 'itemPrices', {
+    name: 'Item Prices',
+    label: 'Open Item Prices',
+    hint: 'Set the numbers an item\'s automatic gold value is worked out from where the rulebooks give none.',
+    icon: 'fa-solid fa-scale-balanced',
+    type: launchers.itemPrices,
     restricted: true
   });
 

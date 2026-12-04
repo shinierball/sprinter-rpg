@@ -1,0 +1,14 @@
+{{!-- The item builder's page tabs. The kind is a chip at the start (back to the picker; a plain label when the window sets no `kindAction`), the step count a chip at the end. Nothing here has a `name`. --}}
+<nav class="sheet-tabs tabs creator-nav flexrow cog-ib-nav" data-group="primary">
+  {{#if kindAction}}
+    <a class="cog-ib-kind-chip" data-action="{{kindAction}}" data-tooltip-text="{{kindChange}}"><i class="fa-solid {{kindIcon}}"></i> {{kindLabel}}</a>
+  {{else}}
+    <span class="cog-ib-kind-chip" data-tooltip-text="{{kindLabel}}"><i class="fa-solid {{kindIcon}}"></i> {{kindLabel}}</span>
+  {{/if}}
+  {{#each steps as |step|}}
+    <a class="item tab-btn {{#if step.active}}active{{/if}}" data-action="setStep" data-step="{{step.id}}" data-tooltip-text="{{step.hint}}">
+      <i class="fa-solid {{step.icon}}"></i> <span class="cog-ib-step-label">{{step.label}}</span>
+    </a>
+  {{/each}}
+  <span class="cog-ib-count">{{stepCount}}</span>
+</nav>

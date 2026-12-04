@@ -24,23 +24,29 @@
         <input class="cog-field-input" type="number" name="system.onHit.slotLoss.minSlotsLost" value="{{onHit.debuffPicker.minSlotsLost}}" placeholder="1" min="1" style="font-size: 11px;" />
       </div>
     </div>
-    <div class="cog-field-row">
-      <div class="cog-field-group" style="flex: 1;">
+    <div class="cog-field-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));">
+      <div class="cog-field-group" style="min-width: 0;">
         <span class="cog-field-label">{{localize "COG.OnHitRiders.ModeHit"}}</span>
         <select class="cog-field-input" name="system.onHit.debuffMode" style="font-size: 11px;">
           {{#each onHit.debuffPicker.hitModeOptions as |opt|}}<option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>{{/each}}
         </select>
       </div>
-      <div class="cog-field-group" style="flex: 1;">
+      <div class="cog-field-group" style="min-width: 0;">
         <span class="cog-field-label">{{localize "COG.OnHitRiders.ModeEvade"}}</span>
         <select class="cog-field-input" name="system.onHit.evadeFail.mode" style="font-size: 11px;">
           {{#each onHit.debuffPicker.evadeModeOptions as |opt|}}<option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>{{/each}}
         </select>
       </div>
-      <div class="cog-field-group" style="flex: 1;">
+      <div class="cog-field-group" style="min-width: 0;">
         <span class="cog-field-label">{{localize "COG.OnHitRiders.ModeSlot"}}</span>
         <select class="cog-field-input" name="system.onHit.slotLoss.mode" style="font-size: 11px;">
           {{#each onHit.debuffPicker.slotModeOptions as |opt|}}<option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-field-group" style="min-width: 0;">
+        <span class="cog-field-label">{{localize "COG.OnHitRiders.ModeLethal"}}</span>
+        <select class="cog-field-input" name="system.onHit.lethal.mode" style="font-size: 11px;">
+          {{#each onHit.debuffPicker.lethalModeOptions as |opt|}}<option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>{{/each}}
         </select>
       </div>
     </div>

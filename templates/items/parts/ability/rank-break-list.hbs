@@ -1,0 +1,20 @@
+{{!-- What changes at higher Ranks as a card list, for the skill, spell, gear and attack sheets: one card per stored break and an Add control. Context: rankBreakCards, rankBreakAdd (buildRankBreakCards). --}}
+<details class="cog-collapsible-block cog-rank-break-list" {{#if hasRankBreaksConfigured}}open{{/if}}>
+  <summary class="cog-collapsible-summary">
+    <span class="cog-collapsible-title"><i class="fa-solid fa-chevron-right cog-chevron"></i> <i class="fa-solid fa-layer-group"></i> {{localize "COG.AbilitySheet.RankBreaks.Title"}}</span>
+    <span class="cog-toggle-indicator {{#if hasRankBreaksConfigured}}active{{/if}}">{{#if hasRankBreaksConfigured}}{{localize "COG.AbilitySheet.RankBreaks.Configured"}}{{else}}{{localize "COG.AbilitySheet.RankBreaks.Configure"}}{{/if}}</span>
+  </summary>
+  <div class="cog-collapsible-content">
+    <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.AbilitySheet.RankBreaks.Hint"}}</p>
+    {{#each rankBreakCards}}
+{{> "systems/sprinter-rpg/templates/items/parts/ability/rank-break-item.hbs"}}
+    {{/each}}
+    <div class="cog-rank-break-add">
+      {{#each rankBreakAdd.chips}}
+      <button type="button" class="cog-gear-chip" data-action="addRankBreak" data-rank="{{rank}}" data-tooltip-text="{{title}}">{{rank}}</button>
+      {{/each}}
+      <input type="number" min="1" data-rank-break-new value="{{rankBreakAdd.nextRank}}" aria-label="{{localize "COG.AbilitySheet.RankBreaks.AddRank"}}" data-tooltip-text="{{localize "COG.AbilitySheet.RankBreaks.AddRank"}}" />
+      <button type="button" class="cog-btn" data-action="addRankBreak" data-tooltip-text="{{localize "COG.AbilitySheet.RankBreaks.AddButtonTitle"}}"><i class="fa-solid fa-plus"></i> {{localize "COG.AbilitySheet.RankBreaks.AddButton"}}</button>
+    </div>
+  </div>
+</details>

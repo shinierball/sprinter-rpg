@@ -1,10 +1,12 @@
 import { isGmActor } from '../../utils/document-types.mjs';
+import { measureTokenFeet } from '../../utils/combat/interrupts.mjs';
 
 /**
  * Target detection helper for item outcomes: closest mob, self, or targeted token. `recipient` is who a `self` outcome
- * reaches when the item is poured into someone else (9.8).
+ * reaches when the item is poured into someone else (9.8). With `fallbackToUser: false` nobody found means no target,
+ * not the user (a hostile row lands on no one).
  */
-export function resolveOutcomeTarget(actor, targetType = 'self', recipient = null) {
+export function resolveOutcomeTarget(actor, targetType = 'self', recipient = null, { fallbackToUser = true } = {}) {
   let targetToken = null;
   let targetActor = null;
   let targetDistFt = null;
@@ -23,25 +25,10 @@ export function resolveOutcomeTarget(actor, targetType = 'self', recipient = nul
         Number(t.actor.system?.attributes?.hp?.value ?? 1) > 0
       );
 
-      let minDist = Infinity;
-      for (const cand of candidateTokens) {
-        let dist;
-        if (canvas.grid && typeof canvas.grid.measureDistance === 'function' && casterToken) {
-          dist = canvas.grid.measureDistance(casterToken, cand);
-        } else if (casterToken) {
-          dist = Math.hypot(cand.x - casterToken.x, cand.y - casterToken.y);
-        } else {
-          dist = 0;
-        }
-        if (dist < minDist) {
-          minDist = dist;
-          targetToken = cand;
-          targetActor = cand.actor;
-        }
-      }
-      if (minDist !== Infinity) {
-        targetDistFt = Math.round(minDist);
-      }
+      const nearest = closestByFeet(casterToken, candidateTokens);
+      targetToken = nearest.targetToken;
+      targetActor = nearest.targetActor;
+      targetDistFt = nearest.targetDistFt === null ? null : Math.round(nearest.targetDistFt);
     }
   } else if (tType === 'self') {
     // A potion poured into another crawler: the recipient takes what is meant for the user.
@@ -53,7 +40,7 @@ export function resolveOutcomeTarget(actor, targetType = 'self', recipient = nul
     targetActor = targetToken?.actor || null;
   }
 
-  if (!targetActor) {
+  if (!targetActor && fallbackToUser) {
     targetActor = actor;
   }
 
@@ -61,4 +48,28 @@ export function resolveOutcomeTarget(actor, targetType = 'self', recipient = nul
   const distLabel = targetDistFt !== null ? ` (${targetDistFt} ft away)` : '';
 
   return { targetToken, targetActor, targetDistFt, targetName, distLabel };
+}
+
+/**
+ * The candidate nearest the caster, in scene feet by the grid's own measure (`measureTokenFeet`: v14 `measurePath`,
+ * scaled by the scene's grid units). A candidate the grid cannot measure ranks after every measured one and reports no distance.
+ */
+function closestByFeet(casterToken, candidates) {
+  let best = null;
+  let bestFeet = Infinity;
+  let bestMeasured = null;
+  for (const cand of candidates) {
+    const feet = casterToken ? measureTokenFeet(casterToken, cand) : null;
+    const rank = feet ?? (casterToken ? Number.MAX_VALUE : 0);
+    if (best === null || rank < bestFeet) {
+      best = cand;
+      bestFeet = rank;
+      bestMeasured = feet;
+    }
+  }
+  return {
+    targetToken: best,
+    targetActor: best?.actor ?? null,
+    targetDistFt: best && bestMeasured !== null ? Math.round(bestMeasured) : null
+  };
 }

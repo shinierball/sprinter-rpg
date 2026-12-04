@@ -146,4 +146,39 @@
       <p class="cog-text-secondary">{{localize "COG.SpaceUpgrade.Sheet.StudioRows"}}</p>
     </div>
   </details>
+  <details class="cog-collapsible-block" {{#if hasStorefrontConfigured}}open{{/if}}>
+    <summary class="cog-collapsible-summary">
+      <span class="cog-collapsible-title"><i class="fa-solid fa-chevron-right cog-chevron"></i> <i class="fa-solid fa-store"></i> {{localize "COG.SpaceUpgrade.Storefront.Title"}}</span>
+      <span class="cog-toggle-indicator {{#if hasStorefrontConfigured}}active{{/if}}">{{#if hasStorefrontConfigured}}{{localize "COG.SpaceUpgrade.Storefront.Badge"}}{{else}}{{localize "COG.SpaceUpgrade.Sheet.SetUp"}}{{/if}}</span>
+    </summary>
+    <div class="cog-collapsible-content">
+      <div class="cog-field-group">
+        <label class="cog-field-label">
+          <input type="checkbox" name="system.storefront.enabled" {{#if system.storefront.enabled}}checked{{/if}} />
+          {{localize "COG.SpaceUpgrade.Storefront.Enabled"}}
+        </label>
+      </div>
+      <div class="cog-field-row cog-field-row-wrap">
+        {{#each storefrontFields as |f|}}
+          <div class="cog-field-group flex-1">
+            <span class="cog-field-label">{{f.label}}</span>
+            <input class="cog-field-input" type="number" step="1" min="{{f.min}}" name="{{f.path}}" value="{{f.value}}" />
+          </div>
+        {{/each}}
+      </div>
+      <div class="cog-field-group">
+        <label class="cog-field-label">
+          <input type="checkbox" name="system.storefront.buys" {{#if system.storefront.buys}}checked{{/if}} />
+          {{localize "COG.SpaceUpgrade.Storefront.Buys"}}
+        </label>
+      </div>
+      <div class="cog-field-group">
+        <label class="cog-field-label">
+          <input type="checkbox" name="system.storefront.acceptsHaggling" {{#if system.storefront.acceptsHaggling}}checked{{/if}} />
+          {{localize "COG.SpaceUpgrade.Storefront.Haggling"}}
+        </label>
+        <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.SpaceUpgrade.Storefront.Hint"}}</p>
+      </div>
+    </div>
+  </details>
 </section>

@@ -133,7 +133,8 @@ function tallyOf(state) {
 export function difficultySpecOf(state) {
   const d = state.difficulty;
   if (!d) return null;
-  return { mode: d.mode, value: d.value, stat: d.stat, foe: { uuid: d.foeUuid, name: d.foeName, mod: d.mod, shift: d.shift } };
+  // The foe's flat check modifier is part of the card's Difficulty (`sanitizeDifficulty` keeps it).
+  return { mode: d.mode, value: d.value, stat: d.stat, foe: { uuid: d.foeUuid, name: d.foeName, mod: d.mod, shift: d.shift, flat: d.flat } };
 }
 
 /** The sanitised party state on a chat message, or null when it is not a party card. Only a GM-authored message counts. */

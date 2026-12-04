@@ -1,24 +1,11 @@
 import { getItemAllTags } from '../active-tags.mjs';
-import { matchesTagQuery } from '../../utils/tag/tag-query.mjs';
+import { isNonEmptyTagQuery, matchesTagQuery } from '../../utils/tag/tag-query.mjs';
 import { pickRollSkill } from './roll-skill-policy.mjs';
 import { isTechniqueSkill, isPassiveSkill } from '../../utils/tag/tag-mechanics.mjs';
 import { catalogEntries } from '../../content/catalog-lookup.mjs';
 import { skillStandIn } from '../../utils/skill/skill-stand-in.mjs';
 import { actingRank } from '../../utils/skill/rank-source.mjs';
 import { listedSkillEntries, readableSkillName, skillRefSlug, worldSkillResolver, weaponSystemFor, isImprovisedSwing, improvisedFallbackDefinition } from '../../utils/skill/weapon-skill-options.mjs';
-
-function isNonEmptyTagQuery(query) {
-  if (!query) return false;
-  if (typeof query === 'string') return query.trim().length > 0;
-  if (Array.isArray(query)) return query.length > 0;
-  if (typeof query === 'object') {
-    const all = Array.isArray(query.all) ? query.all : [];
-    const any = Array.isArray(query.any) ? query.any : [];
-    const none = Array.isArray(query.none) ? query.none : [];
-    return all.length > 0 || any.length > 0 || none.length > 0;
-  }
-  return false;
-}
 
 /**
  * Resolves associated skills for a weapon or attack item.

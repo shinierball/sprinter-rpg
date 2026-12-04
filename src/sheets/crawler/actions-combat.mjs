@@ -83,7 +83,7 @@ export const combatActions = {
   rollSpell(event, target) {
     if (!this.isEditable) return;
     const spell = spellFor(this, target);
-    if (spell) return this.actor.rollSpell(spell);
+    if (spell) return this.actor.rollSpell(spell, skipOptions(event));
   },
 
   rollSpellDamage(event, target) {

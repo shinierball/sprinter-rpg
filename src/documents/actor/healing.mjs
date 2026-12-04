@@ -3,14 +3,13 @@
  * `no-healing` flag stops its bearer being healed: a heal asks a Rule Break first (never a block, GEMINI rule 2). A debuff
  * whose duration unit is `until_healed` ends once a heal restores at least one whole Health Bar slot.
  *
- * Imports `tag-behaviour.mjs`, `utils/rule-break.mjs`, `combat-metrics.mjs` and the duration readers only.
+ * Imports `tag-behaviour.mjs`, `utils/rule-break.mjs`, `combat-metrics.mjs` and `state-durations.mjs` only.
  */
 import { RULE_FLAGS, hasRuleFlag } from '../../utils/tag/tag-behaviour.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
-import { durationSpec } from '../../utils/time/durations.mjs';
-import { debuffInForce } from '../../utils/effects/debuff-force.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { getHpPerBar } from '../combat-metrics.mjs';
+import { endDebuffsWithUnit } from './state-durations.mjs';
 
 /** The duration unit id of a debuff that lasts until its bearer is healed. */
 const UNTIL_HEALED = 'until_healed';
@@ -57,11 +56,5 @@ export async function settleHealed(actor, { before, after } = {}) {
   const max = Number(actor.system?.attributes?.hp?.max);
   const restoredSlot = to - from >= getHpPerBar(actor) || (max > 0 && to >= max);
   if (!restoredSlot) return [];
-  const ended = [];
-  for (const item of Array.from(actor.items ?? [])) {
-    if (item.type !== 'debuff' || !debuffInForce(item) || durationSpec(item.system?.durationConfig).unit !== UNTIL_HEALED) continue;
-    await item.delete();
-    ended.push(item);
-  }
-  return ended;
+  return endDebuffsWithUnit(actor, UNTIL_HEALED);
 }

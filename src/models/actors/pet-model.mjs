@@ -1,8 +1,9 @@
 import { BaseActorDataModel } from './base-actor-model.mjs';
 import './pet-migrations.mjs';
+import './migrate-pet-special-to-notes.mjs';
 import { DEFAULT_SIZE, getSizeInfo, sizeLabel } from '../../data/sizes.mjs';
 import { COGRaceClassApplier } from '../../data/race-class-applier.mjs';
-import { effectiveRace } from '../../utils/character/overlay-state.mjs';
+import { effectiveRace, overlayOf } from '../../utils/character/overlay-state.mjs';
 import { resolveStatSubstitution } from '../../utils/roll/narrow-modifiers.mjs';
 import { buildRollContext } from '../../utils/roll/roll-context.mjs';
 import { petHealthBars, petStateTags, DEFAULT_PET_ATTITUDE, DEFAULT_PET_ORIGIN } from '../../data/rules/pet-rules.mjs';
@@ -72,9 +73,6 @@ export class PetDataModel extends BaseActorDataModel {
         level: new fields.NumberField({ initial: 1, integer: true, min: 1 }),
         race: new fields.StringField({ initial: '' }),
         class: new fields.StringField({ initial: '' }),
-        special: new fields.StringField({ initial: '' }),
-        attack1: new fields.StringField({ initial: '' }),
-        attack2: new fields.StringField({ initial: '' }),
         ownerId: new fields.StringField({ initial: '' }),
         riderId: new fields.StringField({ initial: '' }),
         isMount: new fields.BooleanField({ initial: false }),
@@ -150,7 +148,9 @@ export class PetDataModel extends BaseActorDataModel {
           currentStage = stage;
         }
       }
-      if (currentStage?.size) {
+      // A form that sets a size wins over the progression while it is in force
+      const formSetsSize = Boolean(effectiveRace(this.parent?.items)?.system?.size) && Boolean(overlayOf(this.parent?.items));
+      if (currentStage?.size && !formSetsSize) {
         this.attributes.size = currentStage.size;
       }
     }

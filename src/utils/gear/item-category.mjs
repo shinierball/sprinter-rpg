@@ -6,7 +6,7 @@
  */
 import { isWeaponGear } from './wield-mode.mjs';
 import { isAccessorySlot } from './gear-slots.mjs';
-import { isScratchLootType, isBlueprintLootType } from '../../models/items/loot-model.mjs';
+import { isScratchLootType, isBlueprintLootType, isRecipeBookType } from '../../models/items/loot-model.mjs';
 
 /** Gear slots with a category of their own; any other slot that is not an accessory slot is armor. */
 const SLOT_CATEGORIES = Object.freeze({ tattoo: 'tattoos', patch: 'patches' });
@@ -33,7 +33,7 @@ export const ITEM_CATEGORIES = Object.freeze([
   { id: 'scrolls', type: 'loot', label: 'Scrolls', icon: 'fa-solid fa-scroll' },
   { id: 'wands', type: 'loot', label: 'Wands', icon: 'fa-solid fa-wand-magic-sparkles' },
   { id: 'lottery', type: 'loot', label: 'Lottery Tickets', icon: 'fa-solid fa-ticket' },
-  { id: 'blueprints', type: 'loot', label: 'Blueprints', icon: 'fa-solid fa-compass-drafting' },
+  { id: 'blueprints', type: 'loot', label: 'Blueprints and Recipe Books', icon: 'fa-solid fa-compass-drafting' },
   { id: 'other', type: 'loot', label: 'Other Items', icon: 'fa-solid fa-box' }
 ].map(Object.freeze));
 
@@ -55,7 +55,7 @@ export function itemCategoryOf(item) {
   if (lootType === 'scroll') return 'scrolls';
   if (lootType === 'wand') return 'wands';
   if (isScratchLootType(lootType)) return 'lottery';
-  if (isBlueprintLootType(lootType)) return 'blueprints';
+  if (isBlueprintLootType(lootType) || isRecipeBookType(lootType)) return 'blueprints';
   return 'other';
 }
 

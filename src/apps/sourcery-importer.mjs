@@ -3,9 +3,9 @@
  *
  * The GM picks the official PDFs they own; the engine (`src/sourcery/`) indexes them in this browser with the pdf.js build
  * Foundry serves, resolves the committed recipes, and the window shows a read-only summary (per book: found and the share
- * matched; per kind: how many documents get text). There are no inputs: the GM presses Import or starts over
- * Commit writes world compendiums and the world-setting catalog; the provider
- * registers them at the next init.
+ * matched; per kind: how many documents get text). There are no inputs. A clean read is written at once (`readAndImport`);
+ * a doubtful one waits for the GM to press Import anyway. `writeImport` writes world compendiums and the world-setting
+ * catalog; the provider registers them at the next init.
  *
  * Nothing here blocks the GM (CONTRIBUTING rule 2): text the PDFs do not give imports empty with `flags.sprinter-rpg.sourcery.resolved = false`.
  * The window is GM-only and writes only from the GM's client, so no relay is involved.
@@ -13,6 +13,8 @@
 import { COGToolApp } from './tool-app.mjs';
 import { SYSTEM_ID, SYSTEM_PATH } from '../constants.mjs';
 import { PACK_SPECS } from '../content/specs/index.mjs';
+import { COG_BOOK_KITS } from '../content/specs/book-kits.mjs';
+import { COG_BOX_KINDS } from '../content/specs/box-kinds.mjs';
 import { buildIndex } from '../sourcery/indexer.mjs';
 import { PdfJsTextSource, openPdfJsDocument } from '../sourcery/pdfjs-source.mjs';
 import { compileCanon, WORLD_PACK_PREFIX, BOOKS } from '../sourcery/canon.mjs';
@@ -22,16 +24,59 @@ import { buildReport } from '../sourcery/report.mjs';
 import { buildCommitSet, buildCatalog, commitImport } from '../sourcery/commit.mjs';
 import { syncCompendiumItemToWorld } from '../data/compendium-sync.mjs';
 import { syncImportedItems, importedItemDocuments } from '../sourcery/sync-existing.mjs';
-import { SOURCERY_CATALOG_SETTING, applySourceryCatalog, readStoredCatalog } from '../content/sourcery-content-provider.mjs';
+import { SOURCERY_CATALOG_SETTING, SOURCERY_LOADOUTS_SETTING, SOURCERY_BOX_KINDS_SETTING, applySourceryCatalog, readStoredCatalog, readStoredLoadouts, readStoredBoxKinds } from '../content/sourcery-content-provider.mjs';
 import { COG_THEME_ID } from '../content/default-content-provider.mjs';
 import { contentRegistry } from '../content/registry.mjs';
 import { PRIMARY_THEME_SETTING, DISABLED_THEMES_SETTING } from '../content/registry/themes.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { refreshTagIndexAfterImport } from '../utils/tag/tag-index.mjs';
 
 const TPL = `${SYSTEM_PATH}/templates/apps/sourcery-importer`;
-const KIND_LABELS = { skill: 'Skills', spell: 'Spells', race: 'Races', class: 'Classes', mob: 'Mobs', gear: 'Items', buff: 'Buffs', debuff: 'Debuffs', achievement: 'Achievements', space: 'Space upgrades', table: 'Tables' };
+const KIND_LABELS = { skill: 'Skills', spell: 'Spells', race: 'Races', class: 'Classes', mob: 'Mobs', gear: 'Items', buff: 'Buffs', debuff: 'Debuffs', achievement: 'Achievements', space: 'Space upgrades', table: 'Tables', deity: 'Deities', patron: 'Patrons' };
 const RENDER_INTERVAL_MS = 250;
 const ALL_PARTS = ['header', 'files', 'preview', 'footer'];
+const STEP_OF_PHASE = { pick: 'choose', indexing: 'reading', preview: 'check', committing: 'writing', done: 'done' };
+const DECLINED_LINE = 'You chose not to update the existing compendiums.';
+const STAGES = [{ id: 'choose', label: 'Choose PDFs' }, { id: 'read', label: 'Read' }, { id: 'write', label: 'Write' }];
+const STAGE_INDEX_OF_STEP = { choose: 0, reading: 1, check: 1, writing: 2, done: 3 };
+const STATUS_LABEL = { queued: 'waiting', indexing: 'reading', done: 'read', error: 'could not read' };
+
+const plural = (n, one, many) => (n === 1 ? one : many);
+
+/**
+ * What stops an import-on-pick before it writes, and what the Done summary reports as skipped. Nothing blocks the GM
+ * (Directive 2): a stop only holds the write until the GM presses Import anyway.
+ * `stop` is true when no book was recognised, or a provided book matched below `OTHER_PRINTING_BELOW` or starts
+ * differently from the recipes' edition. `concerns` and `skipped` are plain text (the template escapes them).
+ * @param {object} summary from `summarizePlan`
+ * @param {{ name: string, status: string }[]} files the window's file rows
+ * @returns {{ stop: boolean, concerns: string[], skipped: string[] }}
+ */
+function readConcerns(summary, files = []) {
+  const provided = summary.books.filter(b => b.provided);
+  const concerns = [];
+  if (!provided.length) concerns.push('No rulebook was recognised in the chosen files.');
+  for (const b of provided) {
+    if (b.low) concerns.push(`${b.label}: matched ${b.pct}%. It may be another printing.`);
+    if (b.differs) concerns.push(`${b.label}: ${b.differs} ${plural(b.differs, 'entry starts', 'entries start')} differently from the edition the recipes expect.`);
+  }
+  const skipped = [
+    ...summary.unrecognised.map(u => `Skipped ${u.file}: not a rulebook the system reads.`),
+    ...files.filter(f => f.status === 'error').map(f => `Skipped ${f.name}: could not be read.`)
+  ];
+  return { stop: concerns.length > 0, concerns, skipped };
+}
+
+/** One kind's summary line, as the new templates print it (present tense before the write, past tense after). */
+function kindLine(k, past) {
+  const parts = [k.asked ? `${k.withText} of ${k.asked} ${past ? 'have text' : 'get text'}` : (past ? 'none had text to read' : 'no text to read')];
+  if (k.leftOut) parts.push(`${k.leftOut} left out`);
+  if (k.waiting) parts.push(`${k.waiting} empty, waiting for a book not provided`);
+  if (k.notFound) parts.push(`${k.notFound} empty, not found in the provided book`);
+  if (k.noRecipe) parts.push(`${k.noRecipe} empty, not in the system's recipes`);
+  if (k.partial) parts.push(`${k.partial} only partly`);
+  return parts.join(', ');
+}
 
 /** Load the pdf.js build Foundry serves (never bundled). */
 export async function loadPdfJs({ importer = (url) => import(url), route = (p) => globalThis.foundry?.utils?.getRoute?.(p) ?? `/${p}` } = {}) {
@@ -68,7 +113,11 @@ function foundryImportIO() {
     readDocuments: async (pack) => (await pack.getDocuments()).map(d => d.toObject()),
     loadCatalog: () => readStoredCatalog(),
     createDocuments: (pack, documentName, docs) => pack.documentClass.createDocuments(docs, { pack: pack.collection, keepId: true, keepEmbeddedIds: true }),
-    saveCatalog: (catalog) => globalThis.game.settings.set(SYSTEM_ID, SOURCERY_CATALOG_SETTING, catalog)
+    saveCatalog: (catalog) => globalThis.game.settings.set(SYSTEM_ID, SOURCERY_CATALOG_SETTING, catalog),
+    loadLoadouts: () => readStoredLoadouts(),
+    saveLoadouts: (store) => globalThis.game.settings.set(SYSTEM_ID, SOURCERY_LOADOUTS_SETTING, store),
+    loadBoxKinds: () => readStoredBoxKinds(),
+    saveBoxKinds: (store) => globalThis.game.settings.set(SYSTEM_ID, SOURCERY_BOX_KINDS_SETTING, store)
   };
 }
 
@@ -84,6 +133,14 @@ export function importConfirmHtml(existing, { added = [], replaced = [], kept = 
   return `<p>${Number(existing.length)} Sourcery compendium(s) already exist. This import adds to them.</p>${rows ? `<ul>${rows}</ul>` : ''}<p>Continue?</p>`;
 }
 
+/** The "Update existing items" question: says what the sync keeps. */
+function syncConfirmContent(count) {
+  const matched = '<p>Items are matched by their compendium id. Nothing changes if you decline.</p>';
+  return `<p>Update the world items and the actors' items that came from these ${Number(count)} imported documents to the imported versions?</p>`
+    + "<p>The book's text, numbers and rows are replaced, including any changes made to them by hand. Play state stays: ranks, Used marks, quantities, equipped, charges, cooldowns, running durations, auras, recipes read or collected, and enchantments.</p>"
+    + matched;
+}
+
 /** Default collaborators; tests pass their own through `options.services`. */
 function defaultServices() {
   return {
@@ -95,14 +152,23 @@ function defaultServices() {
     },
     packSpecs: PACK_SPECS,
     io: foundryImportIO,
-    applyCatalog: (catalog) => applySourceryCatalog(undefined, catalog),
+    applyCatalog: async (catalog) => {
+      await applySourceryCatalog(undefined, catalog);
+      await refreshTagIndexAfterImport();
+    },
     confirm: async (existing, books) => globalThis.foundry.applications.api.DialogV2.confirm({
       window: { title: 'Update Sourcery compendiums' },
       content: importConfirmHtml(existing, books)
     }),
+    confirmClose: async (kind) => globalThis.foundry.applications.api.DialogV2.confirm({
+      window: { title: kind === 'writing' ? 'Import still writing' : 'Close without importing?' },
+      content: kind === 'writing'
+        ? '<p>The import is still writing. Close anyway? The compendiums may be left half-written.</p>'
+        : '<p>The books you chose have been read but nothing is written. Close anyway?</p>'
+    }),
     confirmSync: async (count) => globalThis.foundry.applications.api.DialogV2.confirm({
       window: { title: 'Update existing items' },
-      content: `<p>Update the world items and the actors' items that came from these ${Number(count)} imported documents with the imported text?</p><p>Items are matched by their compendium id. Nothing changes if you decline.</p>`
+      content: syncConfirmContent(count)
     }),
     syncDocument: (doc) => syncCompendiumItemToWorld(doc),
     primaryTheme: () => contentRegistry.getPrimaryThemeId(),
@@ -146,10 +212,10 @@ export class COGSourceryImporterApp extends COGToolApp {
   };
 
   static PARTS = {
-    header: { template: `${TPL}/header.hbs` },
-    files: { template: `${TPL}/files.hbs` },
-    preview: { template: `${TPL}/preview.hbs`, scrollable: [''] },
-    footer: { template: `${TPL}/footer.hbs` }
+    header: { template: `${TPL}/flow-header.hbs` },
+    files: { template: `${TPL}/flow-files.hbs` },
+    preview: { template: `${TPL}/flow-preview.hbs`, scrollable: [''] },
+    footer: { template: `${TPL}/flow-footer.hbs` }
   };
 
   constructor(options = {}) {
@@ -170,6 +236,7 @@ export class COGSourceryImporterApp extends COGToolApp {
     this.progress = { done: 0, total: 0, label: '' };
     this.result = null;
     this.error = '';
+    this.declined = false;
     this.lastRender = 0;
   }
 
@@ -191,7 +258,7 @@ export class COGSourceryImporterApp extends COGToolApp {
     try {
       const [pdfjs, loadedRecipes] = await Promise.all([this.services.loadPdfJs(), loadRecipes(this.services.fetchJson)]);
       this.recipes = loadedRecipes.recipes;
-      this.canon = compileCanon(this.services.packSpecs);
+      this.canon = compileCanon(this.services.packSpecs, { kits: COG_BOOK_KITS, boxKinds: COG_BOX_KINDS });
       for (const [i, file] of files.entries()) {
         const row = this.files[i];
         row.status = 'indexing';
@@ -219,10 +286,21 @@ export class COGSourceryImporterApp extends COGToolApp {
     await this.render({ parts: ALL_PARTS });
   }
 
-  /** Write the compendiums and the catalog. */
-  async commitImport() {
+  /** Read the chosen files; write them straight away unless the read is doubtful (`readConcerns`). Returns the phase. */
+  async readAndImport(files) {
+    await this.indexFiles(files);
+    if (this.phase === 'preview' && !readConcerns(summarizePlan(this.plan), this.files).stop) await this.writeImport();
+    return this.phase;
+  }
+
+  /**
+   * Write the compendiums and the catalog: Done is rendered before the follow-up offers, so their dialogs open over a
+   * window that already says what was written. A declined re-import confirm leaves `declined` set (Check says so).
+   */
+  async writeImport() {
     if (!this.plan) return null;
     this.phase = 'committing';
+    this.declined = false;
     this.progress = { done: 0, total: 0, label: '' };
     await this.render({ parts: ALL_PARTS });
     try {
@@ -232,11 +310,15 @@ export class COGSourceryImporterApp extends COGToolApp {
         confirm: this.services.confirm,
         onProgress: (p) => { this.progress = p; this.#throttledRender(['footer']); }
       });
-      this.phase = this.result.cancelled ? 'preview' : 'done';
-      if (!this.result.cancelled) {
-        this.loaded = []; // free the indexes; the plan keeps only counts for the summary
+      if (this.result.cancelled) {
+        this.declined = true;
+        this.phase = 'preview';
+      } else {
+        this.phase = 'done';
+        this.loaded = [];
         await Promise.resolve(this.services.applyCatalog?.(this.result.catalog ?? catalog)).catch(err => console.warn('Sprinter RPG | Sourcery catalog refresh failed:', err));
         this.services.notify('Sourcery import written and loaded into the catalogs.');
+        await this.render({ parts: ALL_PARTS });
         await this.#offerSync(set);
         await this.#offerTheme();
       }
@@ -284,6 +366,46 @@ export class COGSourceryImporterApp extends COGToolApp {
     }
   }
 
+  /** @override Closing a read that was not written, or a write in progress, asks first (a confirm, never a block). */
+  async close(options = {}) {
+    const kind = this.phase === 'preview' ? 'check' : this.phase === 'committing' ? 'writing' : null;
+    if (kind && !options.confirmed && !(await this.services.confirmClose(kind))) return this;
+    return super.close(options);
+  }
+
+  /** The stored catalog as the "in this world now" line reads it: the books text was imported from, and when. */
+  #worldNow() {
+    const catalog = readStoredCatalog();
+    const books = catalog.books.filter(b => b.own).map(b => BOOKS.find(x => x.id === b.id)?.label ?? b.id);
+    if (!books.length) return null;
+    const when = new Date(catalog.importedAt);
+    const date = Number.isNaN(when.getTime()) ? '' : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    return { books, date };
+  }
+
+  /** The stage strip: each stage `done`, `current`, `warning` (the stopped read) or `todo`. */
+  #stageSteps() {
+    const at = STAGE_INDEX_OF_STEP[STEP_OF_PHASE[this.phase] ?? 'choose'];
+    return STAGES.map((stage, i) => {
+      const state = i < at ? 'done' : i > at ? 'todo' : this.phase === 'preview' ? 'warning' : 'current';
+      return { ...stage, state, isCurrent: state === 'current' || state === 'warning' };
+    });
+  }
+
+  /** The footer line while the compendiums are written. */
+  #writingLine() {
+    const { done, total, label } = this.progress;
+    return label ? `Writing ${label}${total ? ` (${done} of ${total})` : ''}` : 'Writing the compendiums…';
+  }
+
+  /** The line under the stage strip while the files are read. */
+  #stageLine() {
+    if (this.phase !== 'indexing') return '';
+    const current = this.files.find(f => f.status === 'indexing');
+    if (current) return `Reading ${current.name}…`;
+    return this.files.every(f => f.status === 'queued') ? "Preparing the system's content…" : 'Matching the books…';
+  }
+
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -292,23 +414,40 @@ export class COGSourceryImporterApp extends COGToolApp {
     Object.assign(context, {
       phase: this.phase,
       isPick: this.phase === 'pick',
-      isBusy: this.phase === 'indexing' || this.phase === 'committing',
-      isPreview: this.phase === 'preview',
       isDone: this.phase === 'done',
       error: this.error,
-      files: this.files.map(f => ({ ...f, sizeLabel: `${(f.size / 1048576).toFixed(1)} MB`, pct: pct(f.page, f.pages), isIndexing: f.status === 'indexing', isError: f.status === 'error' })),
+      files: this.files.map(f => ({ ...f, statusLabel: STATUS_LABEL[f.status] ?? f.status, sizeLabel: `${(f.size / 1048576).toFixed(1)} MB`, pct: pct(f.page, f.pages), isIndexing: f.status === 'indexing', isError: f.status === 'error' })),
       progressPct: pct(this.progress.done, this.progress.total),
-      progressLabel: this.progress.label,
-      hasPlan: !!plan,
-      canCommit: !!plan && this.phase === 'preview',
-      result: this.result
+      hasPlan: !!plan
     });
     if (plan) {
       context.summary = this.#summaryContext(plan);
       context.unrecognised = context.summary.unrecognised;
       context.alsoMatched = context.summary.alsoMatched;
     }
+    this.#flowContext(context, plan);
     return context;
+  }
+
+  /** Fields the window's flow templates read. */
+  #flowContext(context, plan) {
+    const pastTense = this.phase === 'done';
+    const read = plan ? readConcerns(summarizePlan(plan), this.files) : { stop: false, concerns: [], skipped: [] };
+    const concerns = this.phase === 'preview' ? [...read.concerns, ...(this.declined ? [DECLINED_LINE] : [])] : [];
+    Object.assign(context, {
+      step: STEP_OF_PHASE[this.phase] ?? 'choose',
+      stageLine: this.#stageLine(),
+      concerns,
+      skipped: pastTense ? read.skipped : [],
+      stopReason: concerns.join(' '),
+      worldNow: this.#worldNow(),
+      stageSteps: this.#stageSteps(),
+      footerEmpty: this.phase === 'pick' || this.phase === 'indexing',
+      writingLine: this.phase === 'committing' ? this.#writingLine() : '',
+      doneLine: pastTense && plan ? `Imported. ${context.summary.totals.withText} of ${context.summary.totals.asked} documents have their text; the compendiums are ready.` : '',
+      pastTense,
+      kindRows: plan ? context.summary.kinds.map(k => ({ ...k, line: kindLine(k, pastTense) })) : []
+    });
   }
 
   /** The read-only summary, with the kind labels the template shows. */
@@ -321,8 +460,12 @@ export class COGSourceryImporterApp extends COGToolApp {
 
   static async #onFilesChosen(event, target) {
     const files = [...(target.files ?? [])].filter(f => /\.pdf$/i.test(f.name));
-    if (!files.length) return;
-    await this.indexFiles(files);
+    if (!files.length) {
+      this.error = 'Choose at least one PDF file.';
+      await this.render({ parts: ALL_PARTS });
+      return;
+    }
+    await this.readAndImport(files);
   }
 
   /** Copy a plain-text report (ids, states and counts only) to the clipboard. */
@@ -337,7 +480,7 @@ export class COGSourceryImporterApp extends COGToolApp {
   }
 
   static async #onCommit() {
-    await this.commitImport();
+    await this.writeImport();
   }
 
   static async #onStartOver() {

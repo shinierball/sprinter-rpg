@@ -50,7 +50,11 @@
                 <img class="cog-bg-icon-box" src="{{skill.img}}" style="width: 20px; height: 20px; border: 1px solid var(--cog-panel-border); border-radius: 3px; object-fit: contain;" />
                 <button type="button" class="cog-row-name" data-action="toggleDefinition" data-item-id="{{skill.id}}" aria-expanded="{{#if skill.definitionOpen}}true{{else}}false{{/if}}"{{#unless skill.definitionOpen}}{{#if skill.summaryTip}} data-tooltip-text="{{skill.summaryTip}}" data-tooltip-class="cog-tooltip-lines"{{/if}}{{/unless}}><i class="fa-solid {{#if skill.definitionOpen}}fa-chevron-down{{else}}fa-chevron-right{{/if}} cog-row-chevron"></i> {{skill.name}}</button>
                 {{#if skill.isGranted}}
-                  <span class="cog-badge cog-bg-warning-fill cog-text-on-fill" style="font-size: 9px; padding: 1px 4px; border-radius: 2px;" title="Granted by equipped gear: {{skill.itemSources}}">GEAR</span>
+                  {{#if skill.isSkillUse}}
+                    <span class="cog-state-badge" data-tooltip-text="{{localize "COG.Skill.UseTip"}}: {{skill.itemSources}}">[USE]</span>
+                  {{else}}
+                    <span class="cog-badge cog-bg-warning-fill cog-text-on-fill" style="font-size: 9px; padding: 1px 4px; border-radius: 2px;" title="Granted by equipped gear: {{skill.itemSources}}">GEAR</span>
+                  {{/if}}
                    {{#if skill.isOffline}}<span class="cog-state-badge cog-badge-undone" data-tooltip-text="{{skill.offlineTip}}">[OFFLINE]</span>{{/if}}
                 {{/if}}
                 {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=skill.sourceBadge}}
@@ -85,6 +89,8 @@
             <td class="cog-col-rank" style="text-align: center;">
               {{#if skill.isCore}}
                 <span class="cog-text-secondary" style="font-size: 11px;">—</span>
+              {{else if skill.isSkillUse}}
+                <span class="cog-text" style="font-size: 11px;" data-tooltip-text="{{localize "COG.Skill.UseTip"}}">{{skill.baseRank}}</span>
               {{else if skill.isGranted}}
                 <span class="cog-text" style="font-size: 11px;" title="Base Rank 0 (Granted by gear)">0</span>
               {{else if ../isPet}}
@@ -191,7 +197,7 @@
                     <i class="fa-solid fa-burst"></i>
                   </button>
                 {{/if}}
-                {{#unless (or skill.isCore ../isPet)}}
+                {{#unless (or skill.isCore skill.isSkillUse ../isPet)}}
                   <button type="button" class="cog-attack-roll-btn cog-bg-success-fill cog-text-on-fill" data-action="advanceSkill" data-skill-id="{{skill.id}}" data-tooltip-text="Test Skill Advancement: Roll 1d20 &ge; {{skill.advancementTarget}}{{#unless skill.canAdvance}} (needs {{skill.neededHours}} more grind hrs: a Rule Break){{/unless}}" style="font-size: 10px; padding: 2px 6px;">
                     <i class="fa-solid fa-graduation-cap"></i>
                   </button>
@@ -204,7 +210,9 @@
                     <i class="fa-solid fa-dumbbell"></i>
                   </button>
                 {{/if}}
-                {{#if skill.isGranted}}
+                {{#if skill.isSkillUse}}
+                  <span class="cog-stat-sublabel cog-text" style="font-size: 9px;" data-tooltip-text="{{localize "COG.Skill.UseTip"}}: {{skill.itemSources}}">[USE]</span>
+                {{else if skill.isGranted}}
                   <span class="cog-stat-sublabel cog-text" style="font-size: 9px;" title="Granted by gear ({{skill.itemSources}}). Unequip gear to remove.">GEAR</span>
                 {{else}}
                   <a class="item-edit" data-action="editItem" data-item-id="{{skill.id}}" data-tooltip="Edit Skill" title="Edit Skill"><i class="fa-solid fa-edit"></i></a>

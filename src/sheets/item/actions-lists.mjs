@@ -10,6 +10,7 @@ import { schemaFieldAt, swapWithNeighbour } from './util.mjs';
 import { toStringList } from '../../utils/first-scalar.mjs';
 import { slugifyIdentifier } from '../../utils/identifier.mjs';
 import { configuredDamageTypes } from '../../utils/ui/field-options.mjs';
+import { auraRootOf } from '../../utils/area/aura-config.mjs';
 
 /** `system` path of each pill list, by the name used in its actions. */
 export const LIST_FIELDS = Object.freeze({
@@ -57,6 +58,9 @@ const effectRefValue = (raw) => {
   return /^(condition|id\.debuff)\.[a-z0-9_.-]+$/.test(value) ? value : slugifyIdentifier(raw);
 };
 
+/** The `system` path of one debuff list of a loot item's trap effects. */
+const trapEffectPath = (field) => `trap.effects.${field}`;
+
 /**
  * Fields the shared multi-pick list (`pick-list.hbs`) may edit, by the `data-list` key its controls carry.
  * `custom` turns a typed entry into the stored value: identifier lists store the slug, damage types the registered
@@ -66,17 +70,22 @@ export const PICK_LISTS = Object.freeze({
   persistentBuffs: Object.freeze({ path: 'persistentBuffs', custom: slugifyIdentifier }),
   persistentDebuffs: Object.freeze({ path: 'persistentDebuffs', custom: slugifyIdentifier }),
   alsoApplies: Object.freeze({ path: 'alsoApplies', custom: slugifyIdentifier }),
+  // The Stat Checks a debuff's escape offers (12.10b): stat keys
+  escapeStats: Object.freeze({ path: 'escape.stats', custom: (raw) => String(raw ?? '').trim().toLowerCase() }),
   onHitDebuffs: Object.freeze({ path: 'onHit.debuffs', custom: effectRefValue }),
   evadeFailDebuffs: Object.freeze({ path: 'onHit.evadeFail.debuffs', custom: effectRefValue }),
   slotLossDebuffs: Object.freeze({ path: 'onHit.slotLoss.debuffs', custom: effectRefValue }),
-  grantedResistances: Object.freeze({ path: 'area.grantedResistances', custom: damageTypeValue }),
-  grantedImmunities: Object.freeze({ path: 'area.grantedImmunities', custom: damageTypeValue }),
-  areaGrantedBuffs: Object.freeze({ path: 'area.grantedBuffs', custom: slugifyIdentifier }),
-  areaCleanseDebuffs: Object.freeze({ path: 'area.cleanseDebuffs', custom: effectRefValue }),
-  areaInflictedDebuffs: Object.freeze({ path: 'area.inflictedDebuffs', custom: effectRefValue }),
+  critDebuffs: Object.freeze({ path: 'onHit.crit.debuffs', custom: effectRefValue }),
+  lethalDebuffs: Object.freeze({ path: 'onHit.lethal.debuffs', custom: effectRefValue }),
+  // The `area.*` paths below are spell and skill paths: `pickListFor` replaces them with the item's aura block (`auraRootOf`) when `auraKey` is set.
+  grantedResistances: Object.freeze({ path: 'area.grantedResistances', auraKey: 'grantedResistances', custom: damageTypeValue }),
+  grantedImmunities: Object.freeze({ path: 'area.grantedImmunities', auraKey: 'grantedImmunities', custom: damageTypeValue }),
+  areaGrantedBuffs: Object.freeze({ path: 'area.grantedBuffs', auraKey: 'grantedBuffs', custom: slugifyIdentifier }),
+  areaCleanseDebuffs: Object.freeze({ path: 'area.cleanseDebuffs', auraKey: 'cleanseDebuffs', custom: effectRefValue }),
+  areaInflictedDebuffs: Object.freeze({ path: 'area.inflictedDebuffs', auraKey: 'inflictedDebuffs', custom: effectRefValue }),
   // The buffs and debuffs a transformation adds (7.1g): identifiers of either kind
   transformEffects: Object.freeze({ path: 'transform.effects', custom: slugifyIdentifier }),
-  areaPulseConditions: Object.freeze({ path: 'area.pulseConditions', custom: effectRefValue }),
+  areaPulseConditions: Object.freeze({ path: 'area.pulseConditions', auraKey: 'pulseConditions', custom: effectRefValue }),
   // A list inside a row of `system.grants` (a stat pool's stats, a choice row's options): the control sits in an element
   // carrying `data-grant-path` and `data-grant-index`, and the whole `grants` array is written back.
   grantOptions: Object.freeze({ array: 'grants', rowField: 'options', custom: slugifyIdentifier }),
@@ -87,15 +96,22 @@ export const PICK_LISTS = Object.freeze({
   deitySignatureSkills: Object.freeze({ path: 'signature.skills', custom: slugifyIdentifier }),
   // A patron's performance Skills and its additional Skills and Spells: identifiers.
   patronPerformanceSkills: Object.freeze({ path: 'performanceSkills', custom: slugifyIdentifier }),
-  patronSkills: Object.freeze({ path: 'skills', custom: slugifyIdentifier })
+  patronSkills: Object.freeze({ path: 'skills', custom: slugifyIdentifier }),
+  // The debuffs a trap lands at each degree of the victim's avoid check
+  trapOnSuccess: Object.freeze({ path: trapEffectPath('onSuccess'), custom: effectRefValue }),
+  trapOnFail: Object.freeze({ path: trapEffectPath('onFail'), custom: effectRefValue }),
+  trapOnMajorFail: Object.freeze({ path: trapEffectPath('onMajorFail'), custom: effectRefValue }),
+  trapOnCriticalFail: Object.freeze({ path: trapEffectPath('onCriticalFail'), custom: effectRefValue })
 });
 
 /** The `PICK_LISTS` entry a control names, or null when the key is unknown or the item has no such field. */
 export function pickListFor(item, key) {
   const def = Object.hasOwn(PICK_LISTS, String(key ?? '')) ? PICK_LISTS[key] : null;
   if (!def) return null;
-  const path = def.rowField ? `system.${def.array}.0.${def.rowField}` : `system.${def.path}`;
-  return schemaFieldAt(item, path) ? def : null;
+  // An aura list lives under the item's aura block: `area` on a spell or skill, `aura` on gear.
+  const resolved = def.auraKey ? { ...def, path: `${auraRootOf(item)}.${def.auraKey}` } : def;
+  const path = def.rowField ? `system.${def.array}.0.${def.rowField}` : `system.${resolved.path}`;
+  return schemaFieldAt(item, path) ? resolved : null;
 }
 
 /** The index of the row a row-level pick control sits in (`[data-grant-index]`), or -1. */
@@ -193,8 +209,79 @@ async function moveInList(item, path, index, direction) {
   if (list) await item.update({ [`system.${path}`]: list });
 }
 
+/** The editable fields of a cast option row and how a control's value becomes the stored one (12.19). */
+const CAST_OPTION_FIELDS = Object.freeze({
+  // The id a macro names (`castOption`); a blank id is not stored (the schema needs one)
+  id: (target) => String(target.value ?? '').trim(),
+  label: (target) => String(target.value ?? '').trim(),
+  // Blank = the spell's own Mana (null)
+  manaCost: (target) => (String(target.value ?? '').trim() === '' ? null : Math.max(0, parseInt(target.value, 10) || 0)),
+  damageBonus: (target) => parseInt(target.value, 10) || 0,
+  rankDamageDice: (target) => Math.max(0, parseInt(target.value, 10) || 0),
+  replacesDamage: (target) => target.checked === true
+});
+
+/**
+ * Edit one break's `castOptions` list: `edit(list, index)` changes the cloned rows. The whole array is written back (a
+ * dotted update into an array is not safe on a real document).
+ */
+async function editCastOptions(item, target, edit) {
+  const key = target?.dataset?.rankBreak;
+  const stored = item.system?.rankBreaks;
+  if (!key || !stored || !Object.hasOwn(stored, key)) return;
+  const rows = (Array.isArray(stored[key]?.castOptions) ? stored[key].castOptions : []).map((row) => foundry.utils.deepClone(row));
+  if (edit(rows, Number(target.dataset.index)) === false) return;
+  await item.update({ [`system.rankBreaks.${key}.castOptions`]: rows });
+}
+
+/** Cast option row actions (a spell's rank-break editor). The controls carry `data-action` or `data-change-action` and no `name`. */
+const CAST_OPTION_ACTIONS = {
+  /** Add an option under a new stable id. */
+  async addCastOption(event, target) {
+    if (!this.isEditable) return;
+    await editCastOptions(this.item, target, (rows) => { rows.push({ id: foundry.utils.randomID(), manaCost: null }); });
+  },
+  async removeCastOption(event, target) {
+    if (!this.isEditable) return;
+    await editCastOptions(this.item, target, (rows, index) => (rows[index] ? void rows.splice(index, 1) : false));
+  },
+  /** Change action on a row's unnamed input (`data-field` names which). */
+  async setCastOption(event, target) {
+    if (!this.isEditable) return;
+    const read = Object.hasOwn(CAST_OPTION_FIELDS, target?.dataset?.field) ? CAST_OPTION_FIELDS[target.dataset.field] : null;
+    if (!read) return;
+    await editCastOptions(this.item, target, (rows, index) => {
+      if (!rows[index]) return false;
+      const value = read(target);
+      if (target.dataset.field === 'id' && !value) return false;
+      rows[index][target.dataset.field] = value;
+    });
+  },
+  /** Change action on a row's debuff select. */
+  async addCastOptionDebuff(event, target) {
+    if (!this.isEditable) return;
+    const value = effectRefValue(target.value);
+    if (!value) return;
+    await editCastOptions(this.item, target, (rows, index) => {
+      if (!rows[index]) return false;
+      const list = toStringList(rows[index].debuffs);
+      if (has(list, value)) return false;
+      rows[index].debuffs = [...list, value];
+    });
+  },
+  async removeCastOptionDebuff(event, target) {
+    if (!this.isEditable) return;
+    const needle = String(target.dataset.value ?? '').trim().toLowerCase();
+    await editCastOptions(this.item, target, (rows, index) => {
+      if (!rows[index]) return false;
+      rows[index].debuffs = toStringList(rows[index].debuffs).filter((v) => v.toLowerCase() !== needle);
+    });
+  }
+};
+
 export const LIST_ACTIONS = {
   ...PICK_LIST_ACTIONS,
+  ...CAST_OPTION_ACTIONS,
   /** The up and down controls of the Associated Weapon Skills order (the first Skill is the default). */
   async moveAssociatedSkill(event, target) {
     if (!this.isEditable) return;

@@ -1,7 +1,13 @@
 import { EFFECT_ITEM_TYPES } from '../../utils/document-types.mjs';
 
 /** Grant kinds. Roll, damage, DR and defense modifiers live in the `*Modifiers[]` fields, not here. */
-export const GRANT_KINDS = ['stat', 'skill', 'spell', 'rank_bonus', 'rank_cap', 'rank_raise'];
+export const GRANT_KINDS = ['stat', 'skill', 'spell', 'rank_bonus', 'rank_cap', 'rank_raise', 'skill_use'];
+
+/** Where a skill_use row's Rank comes from: '' its own `rank`; 'floor' the current Floor Number. */
+export const GRANT_RANK_SOURCES = Object.freeze(['', 'floor']);
+
+/** A skill_use row's `stat` that rolls with no Stat Mod at all (`''` is the Skill's own Stat). */
+export const GRANT_NO_STAT = 'none';
 
 /** Where a rank_raise row's Rank N comes from: '' its own `floor`; 'rank' the stored Rank of the buff carrying the row. */
 export const GRANT_FLOOR_SOURCES = Object.freeze(['', 'rank']);
@@ -26,7 +32,7 @@ function hasTagQuery(query) {
 
 /**
  * Everything wrong with one grant row (empty array = valid):
- * - kind is one of stat | skill | spell | rank_bonus | rank_cap | rank_raise
+ * - kind is one of stat | skill | spell | rank_bonus | rank_cap | rank_raise | skill_use
  * - stat: `stat` is a stat key and `value` is a finite number; a `mode: 'pool'` row has `value` points and
  *   `options` (stat keys) instead of one `stat`
  * - rank_cap: `value` is a finite number (the cap) and a fixed row names `identifier` or `tag`; a choice row
@@ -34,6 +40,8 @@ function hasTagQuery(query) {
  * - rank_bonus: `value` is a finite number and `tag` or `query` selects what it applies to
  * - rank_raise (fixed only): `floor` is an integer of 1 or more (the Rank N the target is raised to), `value` is a finite
  *   number (the +M when already at N or higher), and `identifier`, `tag` or a `query` selects what it applies to
+ * - skill_use (fixed only): `identifier` or `uuid` names the Skill one use rolls; `rankFrom` is '' (the row's `rank`) or 'floor';
+ *   `stat` is '' (the Skill's own), 'none' (Stat Mod 0) or a stat key
  * - skill | spell: a fixed row names `uuid` or `identifier`; a choice row names `query`, `options` or `category`;
  *   `rank` (when set) is a positive integer
  * @param {*} grant
@@ -55,6 +63,10 @@ export function grantRowErrors(grant) {
   if (grant.floorFrom !== undefined && grant.floorFrom !== null) {
     if (!GRANT_FLOOR_SOURCES.includes(grant.floorFrom)) errors.push(`floorFrom "${grant.floorFrom}" is not one of ${GRANT_FLOOR_SOURCES.map((v) => `"${v}"`).join(', ')}`);
     else if (grant.floorFrom !== '' && kind !== 'rank_raise') errors.push('floorFrom is only valid on a rank_raise row');
+  }
+  if (grant.rankFrom !== undefined && grant.rankFrom !== null) {
+    if (!GRANT_RANK_SOURCES.includes(grant.rankFrom)) errors.push(`rankFrom "${grant.rankFrom}" is not one of ${GRANT_RANK_SOURCES.map((v) => `"${v}"`).join(', ')}`);
+    else if (grant.rankFrom !== '' && kind !== 'skill_use') errors.push('rankFrom is only valid on a skill_use row');
   }
   if (grant.giveIfMissing === true && (kind !== 'rank_raise' || grant.floorFrom !== 'rank')) errors.push('giveIfMissing is only valid on a rank_raise row that takes its Rank from the buff (floorFrom "rank")');
 
@@ -105,6 +117,20 @@ export function grantRowErrors(grant) {
       }
     } else if (!nonEmptyString(grant.identifier) && !nonEmptyString(grant.tag)) {
       errors.push('rank_cap needs an identifier or a tag');
+    }
+    return errors;
+  }
+
+  if (kind === 'skill_use') {
+    if (grant.mode === 'choice' || grant.mode === 'pool') errors.push('skill_use is fixed only');
+    if (!nonEmptyString(grant.uuid) && !nonEmptyString(grant.identifier)) errors.push('skill_use needs a uuid or identifier');
+    const stat = grant.stat;
+    if (stat !== undefined && stat !== null && stat !== '' && stat !== GRANT_NO_STAT && !GRANT_STATS.includes(stat)) {
+      errors.push(`skill_use stat "${stat}" is not one of "", "${GRANT_NO_STAT}", ${GRANT_STATS.join(', ')}`);
+    }
+    if (grant.rank !== undefined && grant.rank !== null) {
+      const rank = isFiniteNumeric(grant.rank) ? Number(grant.rank) : NaN;
+      if (!Number.isInteger(rank) || rank <= 0) errors.push('rank must be a positive integer');
     }
     return errors;
   }

@@ -45,6 +45,8 @@ export function spaceUpgradeItemData(def) {
   if (def?.training && typeof def.training === 'object') system.training = structuredClone(def.training);
   // A studio's block and its crafting and check rows are stored as authored (the builder cleans them)
   if (def?.studio && typeof def.studio === 'object') system.studio = structuredClone(def.studio);
+  // A storefront's settings are stored on the entry as they are on the item (house rule)
+  if (def?.storefront && typeof def.storefront === 'object') system.storefront = structuredClone(def.storefront);
   for (const key of ['checkModifiers', 'craftModifiers']) if (Array.isArray(def?.[key])) system[key] = structuredClone(def[key]);
   return buildPayload('space_upgrade', { name: def?.name, system }, { warnings: [] });
 }

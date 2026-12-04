@@ -9,8 +9,8 @@ import { craftGradeOf } from '../../utils/crafting/craft-flags.mjs';
 import { readCheckRecord, effectiveCheck } from '../../utils/roll/check-assists.mjs';
 import { COG_OUTCOME_CONFIG } from '../../documents/session/roll-outcomes.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
-import { difficultyFor, defaultModeFor, canSetDifficulty, offersFormulas, difficultyLineText, difficultyText, reachedLineText } from '../../utils/roll/check-difficulty.mjs';
-import { foeEntryFor, knownFoes } from '../actions/check-difficulty.mjs';
+import { difficultyFor, defaultModeFor, canSetDifficulty, offersFormulas, difficultyLineText, difficultyText, reachedLineText, SURPRISE_STAT } from '../../utils/roll/check-difficulty.mjs';
+import { presetFoeEntryFor, knownFoes } from '../actions/check-difficulty.mjs';
 import { escalatingReached } from '../../data/rules/difficulty-rules.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { scatterLine, scatterText } from '../../utils/area/area-scatter.mjs';
@@ -39,15 +39,17 @@ function badge(doc, outcome) {
 
 /** The formula buttons with their worked numbers, the default mode first. */
 function formulaButtons(doc, message, record, floor) {
-  const stat = record.stat || '';
+  const rolledStat = record.stat || '';
   const foe = knownFoes(message, record)[0] ?? null;
-  const entry = foe ? foeEntryFor(foe, stat, null) : null;
+  const preset = foe ? presetFoeEntryFor(foe, record, rolledStat, null) : null;
+  const entry = preset?.entry ?? null;
+  const stat = preset?.stat ?? rolledStat;
   const buttons = {
     unopposed: button(doc, { label: difficultyText('ButtonUnopposed', { dc: difficultyFor({ mode: 'unopposed' }, { floor }).value }), action: 'crawlerSetDifficulty', mode: 'unopposed' }),
     stat: button(doc, { label: difficultyText('ButtonStat', { dc: difficultyFor({ mode: 'stat' }, { floor }).value }), action: 'crawlerSetDifficulty', mode: 'stat' }),
     opposed: entry
       ? button(doc, {
-        label: difficultyText('ButtonOpposed', { dc: difficultyFor({ mode: 'opposed', stat, foe: entry }, { floor }).value, foe: entry.name, stat: stat.toUpperCase() }),
+        label: difficultyText('ButtonOpposed', { dc: difficultyFor({ mode: 'opposed', stat, foe: entry }, { floor }).value, foe: entry.name, stat: stat === SURPRISE_STAT ? difficultyText('SurpriseStat') : stat.toUpperCase() }),
         action: 'crawlerSetDifficulty',
         mode: 'opposed'
       })
@@ -154,7 +156,7 @@ export function renderCheckDifficulty(root, message) {
     }
   }
 
-  if (plain && !eff.pending && tiers.length) block.append(el(doc, 'p', 'cog-check-difficulty-reached', reachedLineText(escalatingReached(eff.total, record.d20, tiers))));
+  if (plain && !eff.pending && tiers.length) block.append(el(doc, 'p', 'cog-check-difficulty-reached', reachedLineText(escalatingReached(eff.total, record.d20, tiers, record.naturals))));
 
   if (plain && !eff.pending) block.append(...scatterNodes(doc, message, record, eff));
 

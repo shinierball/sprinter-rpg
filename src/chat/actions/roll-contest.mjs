@@ -35,11 +35,17 @@ export async function handleRollContest(event, button, message) {
     targetTokens = canvas.tokens.controlled.filter(t => t.actor && !isSameActor(t.actor, initiatorActor));
   }
   let targetActors = targetTokens.map(t => t.actor).filter(Boolean);
-  // An attack's save is never rolled by a mob (3.48-9); the GM adjudicates it.
-  if (button.dataset?.noMobRoll) targetActors = targetActors.filter(a => a.type !== 'mob');
+  // A mob never rolls a contest's save, on any contest card (an older unmarked one included).
+  const hadMob = targetActors.some(a => a.type === 'mob');
+  targetActors = targetActors.filter(a => a.type !== 'mob');
   // A target the attack could not reach (3.48-8) makes no save.
   targetActors = targetActors.filter(a => !isOutOfRangeOnMessage(message, a, a.token?.id ?? null));
 
+  if (!targetActors.length && hadMob) {
+    const threshold = contestType === 'opposed' ? `opposed vs ${initiatorTotal}` : `DC ${dc}`;
+    ui.notifications?.info(`Sprinter RPG | Mobs do not roll: the GM adjudicates the save (${threshold}).`);
+    return;
+  }
   if (!targetActors.length) {
     ui.notifications?.warn('Sprinter RPG | Please target or select the defender token to roll the contest.');
     return;

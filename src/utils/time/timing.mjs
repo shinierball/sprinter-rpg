@@ -14,15 +14,34 @@ import { SECONDS_PER_HOUR, DAY_HOURS } from './day-clock.mjs';
 /** Duration unit ids ended by a roll: the bearer's next Check, or the next Action they take (`condition-expiry.mjs`). */
 export const NEXT_CHECK_UNIT = 'next_check';
 export const NEXT_ACTION_UNIT = 'next_action';
+/** Duration unit ids of a hunger or thirst Fatigued: ended by eating or drinking, not by a rest or a cure-all. */
+export const UNTIL_FED_UNIT = 'until_fed';
+export const UNTIL_WATERED_UNIT = 'until_watered';
 
 /** A round is 10 seconds (a combat round, or 10 seconds outside combat). */
 export const SECONDS_PER_ROUND = 10;
+/** The duration unit id of a length in seconds. */
+export const SECONDS_UNIT = 'seconds';
 export { SECONDS_PER_HOUR, DAY_HOURS };
 
 /** The index of the day a world time (seconds) falls in; the AI Favor bar lasts while it stays the same (E6.10 D-C7). */
 export function dayIndex(seconds) {
   const n = Number(seconds);
   return Number.isFinite(n) ? Math.floor(n / (DAY_HOURS * SECONDS_PER_HOUR)) : 0;
+}
+
+/**
+ * The day indexes that ended when the world clock moved from `previous` to `now`, oldest first. None unless both are
+ * finite and `now` is in a later day (a day is `DAY_HOURS` hours, not 24; a clock set back ends nothing).
+ * @param {number} now world seconds
+ * @param {number} [previous] world seconds before the change
+ * @returns {number[]}
+ */
+export function endedDays(now, previous) {
+  if (!Number.isFinite(now) || !Number.isFinite(previous)) return [];
+  const was = dayIndex(previous);
+  const today = dayIndex(now);
+  return Array.from({ length: Math.max(0, today - was) }, (_, i) => was + i);
 }
 
 /** World time (seconds) as "Day N hh:mm" on the dungeon day: hours run 00 to 29. */
@@ -43,6 +62,8 @@ export function formatDayClock(seconds) {
  * @property {number} [seconds] length of one unit (kind 'time')
  * @property {'scene'|'floor'} [token] the `TimeNow` token a period unit compares (kind 'period')
  * @property {number} [level] rest level 1-3 (kind 'rest'); see REST_LEVELS
+ * @property {boolean} [outlastsRestAndCureAll] a state unit whose Fatigued a rest does not clear and a cure-all leaves (core p. 76
+ *   over p. 94); a cure naming the condition still removes it
  * @property {Array<'cooldown'|'duration'|'recharge'>} use where the unit may be chosen
  */
 
@@ -89,8 +110,15 @@ for (const def of [
   { id: 'next_check', label: 'Until the next Check', kind: 'state', use: ['duration'] },
   { id: 'next_action', label: 'Until the next Action', kind: 'state', use: ['duration'] },
   { id: 'until_healed', label: 'Until healed', kind: 'state', use: ['duration'] },
+  { id: UNTIL_FED_UNIT, label: 'Until the crawler eats', kind: 'state', use: ['duration'], outlastsRestAndCureAll: true },
+  { id: UNTIL_WATERED_UNIT, label: 'Until the crawler drinks', kind: 'state', use: ['duration'], outlastsRestAndCureAll: true },
   { id: 'permanent', label: 'Until removed', kind: 'state', use: ['duration'] }
 ]) registerTimeUnit(def);
+
+/** @param {string} unitId @returns {boolean} whether the unit's Fatigued outlasts a rest and a cure-all (see `TimeUnitDef`) */
+export function outlastsRestAndCureAll(unitId) {
+  return TIME_UNITS[String(unitId ?? '').toLowerCase().trim()]?.outlastsRestAndCureAll === true;
+}
 
 /** @param {'cooldown'|'duration'|'recharge'} use @returns {TimeUnitDef[]} the units an editor offers */
 export function timeUnitsFor(use) {

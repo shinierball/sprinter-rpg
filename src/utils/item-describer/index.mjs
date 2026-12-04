@@ -24,8 +24,8 @@ export { ITEM_SUMMARY_BADGES, ITEM_SUMMARY_KINDS, ITEM_SUMMARY_GROUPS, itemSumma
 
 /** Block ids for the wrapped `DESCRIBERS`, in the same order as that list. */
 const WRAPPED_IDS = Object.freeze([
-  'grants-stat', 'stat-caps', 'grants-skill', 'defense', 'rows-damage', 'rows-attack', 'rows-check', 'rows-craft', 'rows-vehicle', 'rows-mana',
-  'rows-recovery', 'rows-substitution', 'rows-popularity', 'rows-event', 'rows-ai-favor', 'movement', 'senses', 'requirements',
+  'grants-stat', 'stat-caps', 'grants-skill', 'defense', 'rows-damage', 'rows-attack', 'rows-check', 'rows-craft', 'rows-vehicle', 'rows-trade', 'rows-mana',
+  'rows-recovery', 'rows-substitution', 'rows-popularity', 'rows-event', 'rows-ai-favor', 'rows-reaction', 'movement', 'senses', 'requirements',
   'starting-items', 'descriptive-tags'
 ]);
 
@@ -75,7 +75,8 @@ export const ITEM_SUMMARY_BLOCK_IDS = Object.freeze(ITEM_SUMMARY_BLOCKS.map((b) 
  * Describe what an item does as ordered, read-only lines. Returns `[]` for an item with nothing structured to say
  * (see `emptyLine` for the muted line a sheet may show) and for input that is not an item.
  * @param {object} item
- * @param {{ actor?: object|null, rank?: number }} [opts] `actor` defaults to the item's parent when that is an Actor
+ * @param {{ actor?: object|null, rank?: number, viewer?: { isGM?: boolean, reader?: object|null, readers?: object } }} [opts] `actor` defaults
+ *   to the item's parent when that is an Actor; `viewer` (as `recipeView` takes it) makes a recipe book count what that viewer's list shows
  * @returns {Promise<import('./shared.mjs').FeatureLine[]>}
  */
 export async function describeItem(item, opts = {}) {
@@ -83,13 +84,13 @@ export async function describeItem(item, opts = {}) {
 }
 
 /** `describeItem` over a given block list (the seam the tests use to probe the context a block receives). */
-export async function describeWithBlocks(item, { actor, rank } = {}, blocks = ITEM_SUMMARY_BLOCKS) {
+export async function describeWithBlocks(item, { actor, rank, viewer } = {}, blocks = ITEM_SUMMARY_BLOCKS) {
   if (!item || typeof item !== 'object') return [];
   const parent = item.parent;
   const isActor = parent && typeof parent === 'object'
     && (parent.documentName === 'Actor' || (typeof Actor === 'function' && parent instanceof Actor));
   const owner = actor ?? (isActor ? parent : null);
-  const ctx = { actor: owner, rank };
+  const ctx = { actor: owner, rank, viewer };
   const buckets = new Map(ITEM_SUMMARY_GROUPS.map((g) => [g, []]));
   for (const block of blocks) {
     let lines;

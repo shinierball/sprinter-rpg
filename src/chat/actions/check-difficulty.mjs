@@ -10,12 +10,13 @@ import { langText } from '../../utils/lang-text.mjs';
 import { damageCardAnswers } from '../damage-applications.mjs';
 import { craftGradeOf } from '../../utils/crafting/craft-flags.mjs';
 import { readCheckRecord, effectiveCheck, calledPlayDestination, checkRecordPath } from '../../utils/roll/check-assists.mjs';
-import { difficultyFor, canSetDifficulty, difficultyText } from '../../utils/roll/check-difficulty.mjs';
+import { difficultyFor, canSetDifficulty, difficultyText, isSurpriseCheck, SURPRISE_STAT } from '../../utils/roll/check-difficulty.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
-import { foeCheckEffectFor } from '../../documents/actor/attack-targets.mjs';
+import { CHECK_TAGS } from '../../utils/tag/tag-mechanics.mjs';
+import { foeCheckEffectFor, mobDifficultyShift, MOB_QUALITIES } from '../../documents/actor/attack-targets.mjs';
 import { COGSessionEngine } from '../../documents/session/session-engine.mjs';
-import { MAX_ESCALATING_TIERS } from '../../data/rules/difficulty-rules.mjs';
+import { MAX_ESCALATING_TIERS, surpriseStandInMod } from '../../data/rules/difficulty-rules.mjs';
 import { messageList } from '../../utils/card/recent-cards.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { awardAmazingForCheckCard } from '../../documents/actor/actor-popularity.mjs';
@@ -30,6 +31,7 @@ const DIALOG_TEXT = Object.freeze({
   Foe: 'Opposed by',
   Opposing: 'Opposing',
   Other: 'Other',
+  Surprise: 'Surprise',
   OtherValue: 'Other value',
   Ok: 'Set'
 });
@@ -48,6 +50,26 @@ export function foeEntryFor(foe, statKey, roller = null) {
   const stat = STATS.includes(statKey) ? statKey : '';
   const mod = stat ? modOf(foe, stat) : 0;
   return { uuid: foe?.uuid ?? '', name: foe?.name ?? '', mod, ...foeCheckEffectFor(foe, stat, roller) };
+}
+
+/**
+ * The Opposed preset of one foe for a check: a Stealth or Ambush check (or a Skill tagged `check.surprise`) against a mob takes
+ * the mob's Surprise as the Difficulty (core pp. 267, 271), moved by its Surprise quality; anything else is `foeEntryFor`.
+ * @param {object} foe the opposing actor
+ * @param {{ tags?: string[], skillIdentifier?: string }} check the check record (or its tags and Skill identifier)
+ * @param {string} statKey the Stat the check was rolled on
+ * @returns {{ stat: string, entry: object, surpriseAllowed: boolean }} `surpriseAllowed`: the Opposed dialog may list "Surprise" for this foe
+ */
+export function presetFoeEntryFor(foe, check, statKey, roller = null) {
+  const surpriseAllowed = foe?.type === 'mob';
+  if (surpriseAllowed && isSurpriseCheck(check ?? {})) return { stat: SURPRISE_STAT, entry: surpriseEntryFor(foe), surpriseAllowed };
+  return { stat: statKey, entry: foeEntryFor(foe, statKey, roller), surpriseAllowed };
+}
+
+/** A mob's Surprise as an Opposed foe entry: the printed value as a stand-in Mod, shifted by its Surprise quality. */
+function surpriseEntryFor(foe) {
+  const { shift, flat } = mobDifficultyShift(foe, MOB_QUALITIES.surprise);
+  return { uuid: foe.uuid ?? '', name: foe.name ?? '', mod: surpriseStandInMod(foe.system?.attributes?.surpriseBase), shift, flat };
 }
 
 /** The actors that can oppose this check: the card's recorded targets, else the GM's own targets; never the roller. */
@@ -81,7 +103,10 @@ function workOut(record, spec, floor, roller) {
   }
   const foes = record.targets.length ? record.targets.map((t) => resolveActorByUuid(t.actorUuid)) : knownFoes(null, record);
   if (!foes.length || foes.every((f) => !f)) return { error: 'no-foe' };
-  const entries = foes.map((f) => difficultyFor({ mode: 'opposed', stat, foe: f ? foeEntryFor(f, stat, roller) : { mod: 0 } }, { floor }));
+  const entries = foes.map((f) => {
+    const preset = f ? presetFoeEntryFor(f, record, stat, roller) : { stat, entry: { mod: 0 } };
+    return difficultyFor({ mode: 'opposed', stat: preset.stat, foe: preset.entry }, { floor });
+  });
   return { difficulty: entries[0], perTarget: record.targets.length ? entries.map((e) => e.value) : [] };
 }
 
@@ -117,7 +142,7 @@ export async function setCheckDifficulty(message, spec, { syncLedger = true, par
     for (const entry of record.assists.filter((a) => a.source === 'called_play')) {
       const first = targets[0] ?? null;
       update[checkRecordPath(`assists.${entry.id}.appliedTo`)] = calledPlayDestination({
-        total: record.total, d20: record.d20, dc, firstTarget: first ? { dc: first.dc, bonus: first.bonus } : null, hasDamage: record.hasDamage
+        total: record.total, d20: record.d20, dc, firstTarget: first ? { dc: first.dc, bonus: first.bonus } : null, hasDamage: record.hasDamage, naturals: record.naturals
       });
     }
   }
@@ -175,8 +200,10 @@ export async function askOpposed(message, record = readCheckRecord(message)) {
   const rolled = STATS.includes(record.stat) ? record.stat : STATS[0];
   const foeRows = foes.map((a, i) => `<option value="${escapeAttr(a.uuid)}"${i === 0 ? ' selected' : ''}>${escapeAttr(a.name)}</option>`).join('');
   const foeOptions = `${foeRows}<option value="${OTHER}"${foes.length ? '' : ' selected'}>${escapeAttr(dialogText('Other'))}</option>`;
-  const statRows = STATS.map((s) => `<option value="${escapeAttr(s)}"${s === rolled ? ' selected' : ''}>${escapeAttr(s.toUpperCase())}${foes[0] ? ` ${modOf(foes[0], s) >= 0 ? '+' : ''}${modOf(foes[0], s)}` : ''}</option>`).join('');
-  const statOptions = `${statRows}<option value="${OTHER}">${escapeAttr(dialogText('OtherValue'))}</option>`;
+  const firstPreset = foes[0] ? presetFoeEntryFor(foes[0], record, rolled, null) : null;
+  const surpriseRow = firstPreset?.surpriseAllowed ? `<option value="${SURPRISE_STAT}"${firstPreset.stat === SURPRISE_STAT ? ' selected' : ''}>${escapeAttr(dialogText('Surprise'))}</option>` : '';
+  const statRows = STATS.map((s) => `<option value="${escapeAttr(s)}"${s === rolled && firstPreset?.stat !== SURPRISE_STAT ? ' selected' : ''}>${escapeAttr(s.toUpperCase())}${foes[0] ? ` ${modOf(foes[0], s) >= 0 ? '+' : ''}${modOf(foes[0], s)}` : ''}</option>`).join('');
+  const statOptions = `${surpriseRow}${statRows}<option value="${OTHER}">${escapeAttr(dialogText('OtherValue'))}</option>`;
   const answer = await DialogV2.prompt({
     window: { title: dialogText('Title') },
     content: `<div class="form-group"><label>${escapeAttr(dialogText('Foe'))}<select name="foe">${foeOptions}</select></label></div>`
@@ -190,12 +217,18 @@ export async function askOpposed(message, record = readCheckRecord(message)) {
   });
   if (!answer || typeof answer !== 'object') return null;
   const foe = foes.find((a) => a.uuid === answer.foe) ?? null;
-  const statChoice = STATS.includes(answer.stat) ? answer.stat : OTHER;
+  const statChoice = STATS.includes(answer.stat) || answer.stat === SURPRISE_STAT ? answer.stat : OTHER;
   const roller = resolveActorByUuid(record.rollerUuid);
   if (statChoice === OTHER) {
     const mod = Number(answer.value);
     const effect = foe ? foeEntryFor(foe, '', roller) : { shift: 0, flat: 0 };
     return { mode: 'opposed', stat: OTHER, foe: { uuid: foe?.uuid ?? '', name: foe?.name ?? '', mod: Number.isFinite(mod) ? Math.trunc(mod) : 0, shift: effect.shift, flat: effect.flat } };
+  }
+  if (statChoice === SURPRISE_STAT) {
+    // "Surprise" is the mob's number (flag on, a mob foe); any other foe falls back to the Stat the check was rolled on.
+    const preset = foe ? presetFoeEntryFor(foe, { skillIdentifier: '', tags: [CHECK_TAGS.surprise] }, rolled, roller) : null;
+    if (preset?.stat === SURPRISE_STAT) return { mode: 'opposed', stat: SURPRISE_STAT, foe: preset.entry };
+    return { mode: 'opposed', stat: rolled, foe: foe ? foeEntryFor(foe, rolled, roller) : { mod: 0 } };
   }
   return { mode: 'opposed', stat: statChoice, foe: foe ? foeEntryFor(foe, statChoice, roller) : { mod: 0 } };
 }

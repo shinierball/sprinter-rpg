@@ -6,6 +6,7 @@
  * the effect items themselves (see aura-relay.mjs).
  */
 import { withAuraStamp } from '../../utils/area/aura-flags.mjs';
+import { auraConfigOf } from '../../utils/area/aura-config.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { tempBarBaseSlots, tempBarHpPerSlot, tempBarPassTag } from '../../utils/damage/temp-bars.mjs';
 import { normalizeElementTag } from '../../data/tag-vocabulary.mjs';
@@ -23,15 +24,15 @@ export function auraRank(holder, item) {
   ) || Number(sys.rank) || 1;
 }
 
-/** The `element.<type>` tag an item's temporary bars are limited to (`system.area.absorbElement`); empty = any damage. */
+/** The `element.<type>` tag an item's temporary bars are limited to (the item's aura block: `system.aura` on gear, `system.area` on a spell or skill); empty = any damage. */
 export function absorbElementOf(item) {
-  return normalizeElementTag(item?.system?.area?.absorbElement);
+  return normalizeElementTag(auraConfigOf(item).absorbElement);
 }
 
 /**
  * Temporary health bars an aura grants: slot count from the holder's ability mods, hit points per slot
  * from the config and the highest rank break reached. Zeros when the aura grants no temp bars.
- * `element` is the `element.<type>` tag the bars are limited to (the item's `area.absorbElement`), empty for any damage.
+ * `element` is the `element.<type>` tag the bars are limited to (the item's aura block `absorbElement`), empty for any damage.
  * @returns {{ slots: number, hpPerSlot: number, totalTempHp: number, element: string, passTag: string }}
  */
 export function computeAuraTempBars(holder, item) {
@@ -58,7 +59,7 @@ export function computeAuraTempBars(holder, item) {
  * @returns {object[]} item creation data (empty when the aura grants no effect items)
  */
 export function buildAuraEffectItems(holder, item) {
-  const areaConfig = item?.system?.area;
+  const areaConfig = auraConfigOf(item);
   const stamp = () => withAuraStamp({}, item).flags;
   const items = [];
 
@@ -116,9 +117,9 @@ export function buildAuraEffectItems(holder, item) {
   return items;
 }
 
-/** Debuff names the aura's own config inflicts on enemies in its radius (`system.area`). */
+/** Debuff names the aura's own config inflicts on enemies in its radius (the item's aura block). */
 export function inflictedDebuffsOf(item) {
-  const area = item?.system?.area || {};
+  const area = auraConfigOf(item);
   const names = [];
   if (Array.isArray(area.inflictedDebuffs)) {
     for (const d of area.inflictedDebuffs) {

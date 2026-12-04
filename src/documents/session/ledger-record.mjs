@@ -7,6 +7,28 @@ import { resolveLedgerSkillIdentifier } from './ledger-skill.mjs';
 import { resolveLootBoxTier } from '../../data/loot-box-tiers.mjs';
 import { awardAchievement } from '../actor/achievement-award.mjs';
 
+/**
+ * Whether a roll recorded without a named session needs an active one. Every other recorder does (and falls to
+ * `getActiveSession()`, which starts the next session); a roll used to land in the ended session after End Session.
+ * @param {string|null} sessionId
+ * @returns {boolean}
+ */
+function rollNeedsActiveSession(sessionId) {
+  return !sessionId;
+}
+
+/**
+ * Whether a hit is a kill. With the caller's answer (the damage pipeline knows which application was lethal) that answer
+ * is used; without one, the target's HP at or below 0 counts.
+ * @param {Actor|null} targetActor
+ * @param {boolean|undefined} lethal
+ * @returns {boolean}
+ */
+export function hitIsKill(targetActor, lethal) {
+  if (typeof lethal === 'boolean') return lethal;
+  return Boolean(targetActor) && Number(targetActor.system?.attributes?.hp?.value) <= 0;
+}
+
 export const ledgerRecordMixin = {
   /**
    * Universal actor lookup by ID
@@ -55,7 +77,7 @@ export const ledgerRecordMixin = {
 
     let sessions = this.getAllSessions();
     const activeId = sessionId || this.getActiveSessionId();
-    let session = sessions.find(s => s.id === activeId);
+    let session = sessions.find(s => s.id === activeId && (s.status === 'active' || !rollNeedsActiveSession(sessionId)));
     if (!session) {
       const active = await this.getActiveSession();
       sessions = this.getAllSessions();
@@ -127,8 +149,9 @@ export const ledgerRecordMixin = {
   /**
    * Record damage applied/taken to active session and log to ledger
    * @param {object} params
+   * @param {boolean} [params.lethal] This hit took the target's last Health (the damage pipeline's answer); it decides the kill, else the target's HP does
    */
-  async recordDamage({ attackerActor = null, targetActor = null, actualDamage = 0, attackName = 'Attack', type = 'damage', applicationId = null } = {}) {
+  async recordDamage({ attackerActor = null, targetActor = null, actualDamage = 0, attackName = 'Attack', type = 'damage', applicationId = null, lethal } = {}) {
     const netDamage = Math.max(0, Number(actualDamage) || 0);
     if (netDamage === 0) return;
 
@@ -153,7 +176,7 @@ export const ledgerRecordMixin = {
         let isKill = false;
         if (session.crawlers[attackerActor.id]) {
           session.crawlers[attackerActor.id].damageDealt = (session.crawlers[attackerActor.id].damageDealt || 0) + netDamage;
-          if (targetActor && Number(targetActor.system?.attributes?.hp?.value) <= 0) {
+          if (hitIsKill(targetActor, lethal)) {
             session.crawlers[attackerActor.id].kills = (session.crawlers[attackerActor.id].kills || 0) + 1;
             isKill = true;
           }
@@ -310,7 +333,7 @@ export const ledgerRecordMixin = {
   /**
    * Adjust crawler AI favor in active session
    */
-  async adjustAIFavor({ actorId, delta = 0, reason = '' } = {}) {
+  async adjustAIFavor({ actorId, delta = 0, reason = '', ruleBreak = false } = {}) {
     let sessions = this.getAllSessions();
     const activeId = this.getActiveSessionId();
     let session = sessions.find(s => s.id === activeId && s.status === 'active');
@@ -345,7 +368,8 @@ export const ledgerRecordMixin = {
       targetDC: null,
       outcome: delta >= 0 ? COG_ROLL_OUTCOMES.SUCCESS : COG_ROLL_OUTCOMES.FAILURE,
       notes: reason || 'AI Favor adjustment',
-      gmEdited: false
+      gmEdited: false,
+      ...(ruleBreak === true ? { ruleBreak: true } : {})
     });
 
     this._recomputeSessionSummaries(session);

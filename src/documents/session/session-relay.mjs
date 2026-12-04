@@ -16,6 +16,7 @@ import { registerRelayAction, dispatchRelay, getActiveGM } from '../../utils/gm-
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { extractD20Result } from './roll-outcomes.mjs';
 import { settleAfterCheck } from '../actor/condition-expiry.mjs';
+import { enqueueSessionWrite } from './session-queue.mjs';
 
 export const SESSION_OP = 'sessionOp';
 
@@ -28,7 +29,7 @@ export const GM_ONLY_METHODS = Object.freeze([
   'createManualEvent', 'batchCreateEvents', 'deleteLedgerEntry', 'updateCrawlerStats',
   'setTrackedCrawlerIds', 'addTrackedCrawler', 'removeTrackedCrawler', 'toggleTrackedCrawler',
   'assignPartyToCrawlers', 'selectPartyForSession',
-  'endSession', 'reopenSession', 'activateSession', 'ensureTrackedRoster', 'trainUntrainedSkill', 'distributeSessionXP', 'broadcastAISessionReview',
+  'endSession', 'reopenSession', 'activateSession', 'ensureTrackedRoster', 'trainUntrainedSkill', 'awardSessionXP', 'broadcastAISessionReview',
   'adjustAIFavor', 'adjustPopularity'
 ]);
 
@@ -54,13 +55,20 @@ function ownsAllActors(actors, user) {
   return actors.length > 0 && actors.every(actor => Boolean(actor?.testUserPermission?.(user, 'OWNER')));
 }
 
-let queue = Promise.resolve();
-/** Run `fn` after every earlier queued session write has settled. */
-function enqueue(fn) {
-  const run = queue.then(fn);
-  queue = run.catch(() => {});
-  return run;
-}
+const enqueue = enqueueSessionWrite;
+
+/** GM-side writers that run through the queue. The rest are not session-array writers, or ask the GM a question first. */
+const QUEUED_GM_WRITERS = new Set([
+  'recordLootBox', 'createManualEvent', 'batchCreateEvents', 'deleteLedgerEntry', 'updateCrawlerStats',
+  'setTrackedCrawlerIds', 'addTrackedCrawler', 'removeTrackedCrawler', 'toggleTrackedCrawler', 'selectPartyForSession',
+  'createSession', 'endSession', 'reopenSession', 'activateSession', 'ensureTrackedRoster', 'adjustAIFavor', 'adjustPopularity'
+]);
+
+/**
+ * What `this` is inside a queued job: the engine's own writers (not the queued wrappers), since a wrapper called
+ * from inside a job would wait for the job it is in.
+ */
+let jobEngine = null;
 
 let engineRef = null;
 const originals = {};
@@ -148,7 +156,8 @@ const OPS = {
       return {
         attackerUuid: a.attackerActor?.uuid ?? null,
         targetUuid: a.targetActor?.uuid ?? null,
-        actualDamage: a.actualDamage, attackName: a.attackName, applicationId: a.applicationId
+        actualDamage: a.actualDamage, attackName: a.attackName, applicationId: a.applicationId,
+        ...(typeof a.lethal === 'boolean' ? { lethal: a.lethal } : {})
       };
     },
     resolve(p) {
@@ -166,7 +175,8 @@ const OPS = {
         args: {
           attackerActor, targetActor, actualDamage: damage,
           attackName: str(p.attackName) || 'Attack',
-          applicationId: typeof p.applicationId === 'string' ? p.applicationId.slice(0, 64) : null
+          applicationId: typeof p.applicationId === 'string' ? p.applicationId.slice(0, 64) : null,
+          ...(typeof p.lethal === 'boolean' ? { lethal: p.lethal } : {})
         }
       };
     }
@@ -190,10 +200,10 @@ registerRelayAction(SESSION_OP, {
     if (!resolved) return null;
     if (payload.method === 'updateLedgerEntry') {
       const editor = user?.isGM ? null : { userId: user?.id ?? null, userName: str(user?.name, 100) };
-      return enqueue(() => originals.updateLedgerEntry.call(engineRef, ...resolved.args, editor));
+      return enqueue(() => originals.updateLedgerEntry.call(jobEngine, ...resolved.args, editor));
     }
-    if (payload.method === 'spendAIFavor') return enqueue(() => originals.adjustAIFavor.call(engineRef, resolved.args));
-    return enqueue(() => originals[payload.method].call(engineRef, resolved.args));
+    if (payload.method === 'spendAIFavor') return enqueue(() => originals.adjustAIFavor.call(jobEngine, resolved.args));
+    return enqueue(() => originals[payload.method].call(jobEngine, resolved.args));
   }
 });
 
@@ -203,14 +213,16 @@ registerRelayAction(SESSION_OP, {
  */
 export function installSessionRelay(Engine) {
   engineRef = Engine;
-  for (const name of [...PLAYER_RELAYABLE, ...GM_ONLY_METHODS]) originals[name] = Engine[name];
+  for (const name of [...PLAYER_RELAYABLE, ...GM_ONLY_METHODS, 'removeDamageApplication']) originals[name] = Engine[name];
+  jobEngine = Object.create(Engine);
+  for (const name of Object.keys(originals)) jobEngine[name] = originals[name];
 
   /** Spend AI Favor: the GM writes the ledger directly; a player's spend of an owned actor relays. Gains never relay. */
   Engine.spendAIFavor = async function spendAIFavor(args = {}) {
     if (!isNonGMClient()) {
       const delta = Number(args.delta);
       if (!Number.isInteger(delta) || delta >= 0) return null;
-      return enqueue(() => originals.adjustAIFavor.call(Engine, { actorId: args.actor?.id, delta, reason: args.reason }));
+      return enqueue(() => originals.adjustAIFavor.call(jobEngine, { actorId: args.actor?.id, delta, reason: args.reason }));
     }
     const packed = OPS.spendAIFavor.pack(args);
     if (!packed || !getActiveGM()) return null;
@@ -219,7 +231,7 @@ export function installSessionRelay(Engine) {
   };
 
   Engine.updateLedgerEntry = async function relayableLedgerEdit(sessionId, entryId, updateData = {}) {
-    if (!isNonGMClient()) return enqueue(() => originals.updateLedgerEntry.call(Engine, sessionId, entryId, updateData));
+    if (!isNonGMClient()) return enqueue(() => originals.updateLedgerEntry.call(jobEngine, sessionId, entryId, updateData));
     const packed = OPS.updateLedgerEntry.pack(sessionId, entryId, updateData);
     if (!packed) return null;
     // The GM would refuse an edit to a crawler this user does not own (silently): say so here instead.
@@ -239,7 +251,7 @@ export function installSessionRelay(Engine) {
       // A d20 roll ends the roller's `next_check` and `next_action` debuffs here, on the client that rolled: a player's record
       // is relayed and dropped with no GM, and a session that does not track the actor writes nothing, but the roll still counts.
       if (name === 'recordRoll') settleAfterCheck(args?.actor, { spendsAction: args?.spendsAction !== false }).catch(() => {});
-      if (!isNonGMClient()) return enqueue(() => originals[name].call(Engine, args));
+      if (!isNonGMClient()) return enqueue(() => originals[name].call(jobEngine, args));
       const packed = OPS[name].pack(args);
       if (!packed) return null;
       if (!getActiveGM()) {
@@ -253,6 +265,11 @@ export function installSessionRelay(Engine) {
     };
   }
 
+  // Damage undo is on neither list (it checks the GM itself); its write joins the queue.
+  Engine.removeDamageApplication = function queuedDamageUndo(...args) {
+    return enqueue(() => originals.removeDamageApplication.apply(jobEngine, args));
+  };
+
   for (const name of GM_ONLY_METHODS) {
     Engine[name] = async function gmOnlyWriter(...args) {
       if (isNonGMClient()) {
@@ -260,6 +277,7 @@ export function installSessionRelay(Engine) {
         globalThis.ui?.notifications?.warn?.('Sprinter RPG | Only a GM can do that in the session ledger.');
         return null;
       }
+      if (QUEUED_GM_WRITERS.has(name)) return enqueue(() => originals[name].apply(jobEngine, args));
       return originals[name].apply(Engine, args);
     };
   }

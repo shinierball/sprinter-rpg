@@ -1,26 +1,29 @@
 import { findTokenByActorUuid, resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 
 /**
- * Targets for a chat-card effect: the user's targets, else the token whose actor has `targetUuid`,
- * else controlled tokens with an actor, else the actor `targetUuid` (world or token actor).
+ * The card's targets with the recipient first: the user's targets if any; else, when the card names an actor, its token
+ * if on the scene, else the actor itself (the controlled tokens are never consulted); the controlled tokens only when the
+ * card names no recipient. Each actor appears once, by `actor.uuid` (unlinked token actors are distinct).
  * @param {string} [targetUuid] actor UUID from the card's data-target-uuid
  * @returns {Actor[]}
  */
 export function resolveTargetActors(targetUuid) {
-  let targetTokens = Array.from(game.user?.targets || []);
-  if (!targetTokens.length && targetUuid && canvas?.tokens?.placeables) {
-    const found = findTokenByActorUuid(canvas.tokens.placeables, targetUuid);
-    if (found) targetTokens = [found];
+  let tokens = Array.from(game.user?.targets || []).filter(t => t.actor);
+  let actors = tokens.map(t => t.actor);
+  if (!actors.length && targetUuid) {
+    const found = canvas?.tokens?.placeables ? findTokenByActorUuid(canvas.tokens.placeables, targetUuid) : null;
+    const recipient = found?.actor ?? resolveActorByUuid(targetUuid);
+    actors = recipient ? [recipient] : [];
+  } else if (!actors.length) {
+    actors = (canvas?.tokens?.controlled ?? []).map(t => t.actor).filter(Boolean);
   }
-  if (!targetTokens.length && canvas?.tokens?.controlled) {
-    targetTokens = canvas.tokens.controlled.filter(t => t.actor);
-  }
-  let targetActors = targetTokens.map(t => t.actor).filter(Boolean);
-  if (!targetActors.length && targetUuid) {
-    const directActor = resolveActorByUuid(targetUuid);
-    if (directActor) targetActors = [directActor];
-  }
-  return targetActors;
+  const seen = new Set();
+  return actors.filter((actor) => {
+    const key = actor.uuid ?? actor.id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /**

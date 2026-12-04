@@ -194,6 +194,24 @@ function scrollFromJunk(junk) {
 }
 
 /**
+ * Find an item by identifier: an unused loot item on the actor, then in the world, then in the `items` catalog.
+ * @param {object} actor the holder
+ * @param {string} identifier
+ * @param {object|null} [skip] an item on the actor to pass over (the junk being restored)
+ * @returns {{ doc: object, source: 'owned'|'world'|'catalog' }|null}
+ */
+export function findItemSource(actor, identifier, skip = null) {
+  if (!identifier) return null;
+  const owned = findUnused(actor?.items, identifier, skip);
+  if (owned) return { doc: owned, source: 'owned' };
+  const world = findUnused(globalThis.game?.items, identifier);
+  if (world) return { doc: world, source: 'world' };
+  const entry = findCatalogEntry('items', identifier);
+  if (entry && (!entry.type || entry.type === 'loot')) return { doc: entry, source: 'catalog' };
+  return null;
+}
+
+/**
  * Find the item a piece of restorable junk used to be: an unused item of that identifier on the actor, then in the world,
  * then in the `items` catalog; failing all three, a minimal scroll when the junk remembers a spell. Null when none applies.
  * @param {object} actor the junk's owner
@@ -202,15 +220,24 @@ function scrollFromJunk(junk) {
  */
 export async function resolveUsedOrigin(actor, junk) {
   const { identifier, spellIdentifier } = usedFromOf(junk);
-  if (identifier) {
-    const owned = findUnused(actor?.items, identifier, junk);
-    if (owned) return { doc: owned, source: 'owned' };
-    const world = findUnused(globalThis.game?.items, identifier);
-    if (world) return { doc: world, source: 'world' };
-    const entry = findCatalogEntry('items', identifier);
-    if (entry && (!entry.type || entry.type === 'loot')) return { doc: entry, source: 'catalog' };
-  }
+  const found = findItemSource(actor, identifier, junk);
+  if (found) return found;
   return spellIdentifier ? { doc: scrollFromJunk(junk), source: 'scroll' } : null;
+}
+
+/**
+ * Give an actor `units` of an item found by {@link findItemSource}: its own stack grows, else the world or catalog item is
+ * created on the actor (through `buildPayload`, charges full).
+ * @returns {Promise<object|null>} the stack that grew or was created
+ */
+export async function grantItemUnits(actor, found, units) {
+  const count = Math.max(1, Math.floor(Number(units)) || 1);
+  if (found.source === 'owned') {
+    await found.doc.update({ 'system.quantity': (Number(found.doc.system.quantity) || 0) + count });
+    return found.doc;
+  }
+  const [item] = await actor.createEmbeddedDocuments('Item', landItems([originPayload(found.doc, count)]));
+  return item ?? null;
 }
 
 /** The creation payload of one origin: its data through `buildPayload`, `units` of it, charges full. */
@@ -235,13 +262,7 @@ function originPayload(doc, units) {
 export async function restoreUsedForm(actor, junk, units, origin) {
   const stack = Math.max(0, Math.floor(Number(junk?.system?.quantity)) || 0);
   const count = Math.min(stack, Math.max(1, Math.floor(Number(units)) || 1));
-  let item;
-  if (origin.source === 'owned') {
-    item = origin.doc;
-    await item.update({ 'system.quantity': (Number(item.system.quantity) || 0) + count });
-  } else {
-    [item] = await actor.createEmbeddedDocuments('Item', landItems([originPayload(origin.doc, count)]));
-  }
+  const item = await grantItemUnits(actor, origin, count);
   if (count >= stack) {
     if (typeof junk.delete === 'function') await junk.delete();
     else await actor.deleteEmbeddedDocuments('Item', [junk.id]);

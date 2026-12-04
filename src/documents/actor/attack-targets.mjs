@@ -10,7 +10,7 @@ import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { OFFER_ROLES, CHARMED_TAG } from '../../utils/tag/tag-mechanics.mjs';
 import { collectRollAdvantage, collectCheckModifiers, collectToHitModifiers, collectIncomingAdvantage } from '../../utils/roll/damage-modifiers.mjs';
 import { buildRollContext, resolveRowAdvantage, rollContextDataAttr, actionTagsOf } from '../../utils/roll/roll-context.mjs';
-import { classifyAttackOutcome, collectInterruptOffers, interruptEffectsText } from '../../utils/combat/interrupts.mjs';
+import { classifyAttackOutcome, collectInterruptOffers, interruptEffectsText, interruptOffersHtml } from '../../utils/combat/interrupts.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { firstScalar } from '../../utils/first-scalar.mjs';
 import { toHitForTarget, toHitLineText } from '../../utils/attack/per-target-to-hit.mjs';
@@ -24,7 +24,8 @@ import { isPlayerControlled, isPlayerCrawler } from '../../utils/combat/combat-s
 import { npcComparison, targetRowText } from '../../utils/combat/npc-vs-npc.mjs';
 import { collectActorTags } from '../active-tags.mjs';
 import { driverOf } from './vehicle-crew.mjs';
-import { COG_ROLL_OUTCOMES } from '../session/roll-outcomes.mjs';
+import { COG_ROLL_OUTCOMES, isCriticalFailFace, isDefaultNaturals, sanitizeNaturals } from '../session/roll-outcomes.mjs';
+import { judgesAreaByFoe, areaFoeIndex, areaNeighbourRow, areaText } from '../../utils/area/area-targeting.mjs';
 import { opposedDifficulty } from '../../data/rules/difficulty-rules.mjs';
 
 /** The outcome id of an Opposed Attack row: the target's Evade is still to be rolled. */
@@ -237,6 +238,9 @@ export function isForcedAttacker(attacker) {
 export function resolveAttackTargets(actor, roll, options = {}) {
   const currentFloor = getCurrentFloor();
   const entries = attackTargetEntries(actor, options);
+  // Core p. 83: an Area Attack's one roll is made against a chosen foe (listed first); the others are judged on its verdict below.
+  const byFoe = entries.length >= 2 && judgesAreaByFoe(options.sourceItem ?? null, { isArea: options.isArea === true });
+  if (byFoe) entries.unshift(...entries.splice(areaFoeIndex(actor, entries, options.areaFoe), 1));
   const toHitRows = Array.isArray(options.toHitRows) && options.toHitContext ? options.toHitRows : [];
 
   // Rows scaled by the target count the whole click's targets (E3.5c): build that batch once.
@@ -254,7 +258,7 @@ export function resolveAttackTargets(actor, roll, options = {}) {
   const attackTags = isMobAttacker && options.mobDifficulty ? actionTagsOf(options.attackContext ?? buildRollContext({ actor, phase: 'toHit', item: options.sourceItem ?? null, check: 'attack', other: null })) : [];
   const outOfRangeRows = Array.isArray(options.outOfRange) ? options.outOfRange : [];
   const headOn = isHeadOn(options.toHitContext);
-  const targetResults = entries.map(({ actor: target, token }) => {
+  const rowResults = entries.map(({ actor: target, token }) => {
     // Beyond the attack's range (3.48-8): a failure for this target, shown as a miss and never hit, damaged or saved.
     const farAway = outOfRangeRows.length ? findOutOfRange(outOfRangeRows, { uuid: target.uuid ?? null, actorId: target.id ?? null, tokenId: token?.id ?? token?.document?.id ?? null }) : null;
     if (farAway) {
@@ -316,7 +320,7 @@ export function resolveAttackTargets(actor, roll, options = {}) {
     const rowHit = toHitRows.length > 0 ? toHitForTarget(toHitRows, options.toHitContext, target, { targets: batch }) : { bonus: 0, lines: [] };
     // Core p. 87: a player's crawler's Evade is rolled against the attack total (this row's bonus included). A Natural 1 stays
     // a Critical Miss (p. 80) and an area Attack keeps the half-damage Evade (pp. 83-84): neither is Opposed.
-    if (options.isArea !== true && d20Face !== 1 && isPvpTarget(actor, target)) {
+    if (options.isArea !== true && !isCriticalFailFace(d20Face, options.naturals) && isPvpTarget(actor, target)) {
       const opposedDC = (roll?.total ?? 0) + rowHit.bonus;
       return {
         toHitBonus: rowHit.bonus,
@@ -333,7 +337,7 @@ export function resolveAttackTargets(actor, roll, options = {}) {
         pvp: true
       };
     }
-    const { isHit, diff, outcome, outcomeId } = classifyAttackOutcome((roll?.total ?? 0) + rowHit.bonus, targetDC, d20Face);
+    const { isHit, diff, outcome, outcomeId } = classifyAttackOutcome((roll?.total ?? 0) + rowHit.bonus, targetDC, d20Face, options.naturals ?? null);
     // A Near Miss on someone aboard a vehicle hits the vehicle (3.44e): the card offers a button that targets it.
     const aboard = target.type === 'mount_vehicle' ? null : vehicleTargetOf(target);
     const hitsVehicle = aboard && !isHit && outcomeId === COG_ROLL_OUTCOMES.NEAR_MISS ? aboard.vehicle.uuid : null;
@@ -353,6 +357,10 @@ export function resolveAttackTargets(actor, roll, options = {}) {
     };
   });
 
+  const targetResults = byFoe
+    ? [{ ...rowResults[0], areaFoe: true }, ...rowResults.slice(1).map(own => areaNeighbourRow(own, rowResults[0]))]
+    : rowResults;
+
   // An Amazing Success row names the weapon's AS triggers (E6.9 3.5) and the Floor it adds.
   const asTriggers = attackAsTriggers(actor, options.sourceItem, options.toHitContext);
   const asLines = asTriggerLines(asTriggers, { found: amazingNames(asTriggers) }).map(l => l.text);
@@ -364,15 +372,18 @@ export function resolveAttackTargets(actor, roll, options = {}) {
       const badgeBg = hit ? 'var(--cog-success-fill)' : 'var(--cog-accent-fill)';
       const diffStr = tr.diff >= 0 ? `+${tr.diff}` : `${tr.diff}`;
       const lines = (tr.toHitLines ?? []).map(toHitLineText);
-      if (tr.outcome === 'Critical Miss') lines.push('Natural 1: automatic miss');
+      // The face rolled: a widened Critical Fail range (12.17) misses on more than a 1; the card's roll shows the range
+      if (tr.outcome === 'Critical Miss') lines.push(targetRowText('COG.TargetRows.CriticalMiss', { face: d20Face ?? 1 }));
       if (tr.npcVsNpc) lines.push(targetRowText('COG.TargetRows.NpcVsNpc.Line', { attack: tr.npcVsNpc.attack, evade: tr.npcVsNpc.evade, result: tr.outcome.toLowerCase() }));
+      if (tr.areaFoe) lines.push(areaText('COG.AreaTargeting.FoeLine'));
+      if (tr.areaJudged) lines.push(areaText('COG.AreaTargeting.RowLine', { foe: targetResults[0].actorName }));
       if (tr.outOfRange) lines.push(rangeText('COG.AttackRange.RowLine', { feet: tr.rangeFeet, range: tr.rangeLimit }));
       const isAmazing = isAmazingOutcome(tr.outcomeId);
       if (isAmazing) lines.push(...asLines);
       const linesHtml = lines.length > 0
         ? `<div class="cog-target-tohit-lines cog-text-secondary" style="flex-basis: 100%; font-size: 9px;">${escapeAttr(lines.join(', '))}</div>`
         : '';
-      const plainBadge = tr.outcome === 'Auto-Hit' || tr.pvp || tr.npcVsNpc;
+      const plainBadge = tr.outcome === 'Auto-Hit' || tr.pvp || tr.npcVsNpc || (tr.areaJudged && isMobAttacker);
       let outcomeBadge = tr.outOfRange ? rangeText('COG.AttackRange.Badge') : (tr.outcome === 'Auto-Hit' ? 'AUTO-HIT' : (plainBadge ? tr.outcome.toUpperCase() : `${tr.outcome.toUpperCase()} (${diffStr})`));
       if (isAmazing) outcomeBadge += ` ${amazingCardText('COG.AmazingSuccess.Card.FloorBadge', { floor: currentFloor })}`;
       const vehicleButtons = `${tr.hitsVehicle ? `<button type="button" class="cog-vehicle-near-miss-btn" data-action="crawlerHitVehicle" data-vehicle-uuid="${escapeAttr(tr.hitsVehicle)}" style="flex-basis: 100%; cursor: pointer;"><i class="fa-solid fa-car-burst"></i> ${escapeAttr(vehicleText('COG.Vehicle.NearMiss.Button', 'Hits the vehicle'))}</button>` : ''}`
@@ -454,44 +465,32 @@ export function interruptPromptsHtml(actor, targetResults, options = {}) {
 
   if (prompts.length === 0) return '';
 
-  const buttonsHtml = prompts.map(p => {
-    const freeBadge = p.isFree
-      ? `<span class="cog-bg-success-fill cog-text-on-fill" style="padding: 1px 4px; border-radius: 2px; font-size: 9px; font-weight: bold; margin-left: 4px;">FREE</span>`
-      : '';
-    return `
-      <button type="button" class="cog-trigger-interrupt-btn cog-dark cog-bg-header-fill cog-text-on-fill" data-action="crawlerTriggerInterrupt"
-        data-actor-uuid="${escapeAttr(p.actorUuid)}"
-        data-combatant-id="${escapeAttr(p.combatantId || '')}"
-        data-interrupt-id="${escapeAttr(p.interruptId)}"
-        data-target-name="${escapeAttr(p.targetName)}"
-        data-defender-id="${escapeAttr(p.defenderId)}"
-        data-defender-uuid="${escapeAttr(p.defender?.uuid || '')}"
-        data-defender-token-id="${escapeAttr(p.defenderTokenId || '')}"
-        data-attacker-uuid="${escapeAttr(actor.uuid)}"
-        data-attack-total="${escapeAttr(options.attackTotal ?? '')}"
-        data-floor="${escapeAttr(options.floor ?? '')}"
-        data-d20="${escapeAttr(options.d20Face ?? '')}"
-        data-role="${escapeAttr(p.role)}"
-        style="width: 100%; margin-top: 4px; padding: 5px 8px; font-size: 11px; cursor: pointer; border: 1px solid var(--cog-warning); border-radius: 3px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: bold; font-family: var(--font-primary, 'Oswald', sans-serif); text-transform: uppercase;">
-        <span style="display: flex; align-items: center; gap: 6px; min-width: 0; text-align: left;">
-          <i class="${escapeAttr(p.icon)} cog-dark cog-text-warning"></i>
-          <span style="overflow-wrap: anywhere;">${escapeAttr(p.label)}</span>
-          ${freeBadge}
-        </span>
-        <span class="cog-dark cog-text-warning" style="font-size: 10px; white-space: nowrap;">${escapeAttr(p.detail)}</span>
-      </button>
-    `;
-  }).join('');
-
-  return `
-    <div class="cog-interrupt-prompts-container cog-bg-warning-tint" style="margin-top: 8px; padding: 6px 8px; border: 1.5px solid var(--cog-warning); border-radius: 4px; font-family: var(--font-primary, 'Oswald', sans-serif);">
-      <div class="cog-text-warning" style="font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px;">
-        <span><i class="fa-solid fa-bolt"></i> Interrupt Opportunities</span>
-        <span class="cog-text-secondary" style="font-size: 9px;">1 Action Out-of-Turn</span>
-      </div>
-      ${buttonsHtml}
-    </div>
-  `;
+  return interruptOffersHtml({
+    headRight: '1 Action Out-of-Turn',
+    offers: prompts.map(p => ({
+      label: p.label,
+      detail: p.detail,
+      icon: p.icon,
+      isFree: p.isFree,
+      attrs: {
+        actorUuid: p.actorUuid,
+        combatantId: p.combatantId || '',
+        interruptId: p.interruptId,
+        targetName: p.targetName,
+        defenderId: p.defenderId,
+        defenderUuid: p.defender?.uuid || '',
+        defenderTokenId: p.defenderTokenId || '',
+        canUse: p.interrupt?.canUse === false ? 'false' : 'true',
+        reason: p.interrupt?.reasonCannotUse || '',
+        attackerUuid: actor.uuid,
+        attackTotal: options.attackTotal ?? '',
+        floor: options.floor ?? '',
+        d20: options.d20Face ?? '',
+        ...(isDefaultNaturals(options.naturals) ? {} : { critFailMax: sanitizeNaturals(options.naturals).failMax, critHitMin: sanitizeNaturals(options.naturals).hitMin }),
+        role: p.role
+      }
+    }))
+  });
 }
 
 /**

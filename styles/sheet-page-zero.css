@@ -321,7 +321,7 @@
 }
 
 .cog-p0-tile.is-wide {
-  grid-column: span 5;
+  grid-column: span 3;
   flex-direction: row;
   gap: 10px;
   min-height: 50px;
@@ -331,9 +331,9 @@
   border: 2px solid var(--cog-header-fill);
 }
 
-/* Evade and DR share a row; AI Favor takes the next whole row (from 480px all eight tiles share one row). */
+/* A single value is a compact tile, never a full row: below 480px three wide tiles (Evade, DR, AI Favor) share a row,
+   and from 480px all eight tiles share one. */
 .cog-p0-tile.is-favor {
-  grid-column: 1 / -1;
   border: 2px solid var(--cog-gold-fill);
 }
 
@@ -505,6 +505,142 @@
   .cog-p0-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Narrow: a slot's detail and a standing's rule are one or two lines; the whole text is in the element's tooltip. */
+@container cog-p0 (max-width: 479.98px) {
+  .cog-p0-dt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cog-p0-rule {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+/* =======================================================
+   PAGE 0 FOR PETS AND MERCENARIES
+   A round strip between the Health bars and the stats, and a mount block for a pet that carries a rider. The areas are
+   set per type, so the crawler's grid is untouched.
+   ======================================================= */
+
+.cog-p0-round { grid-area: round; }
+.cog-p0-mount { grid-area: mount; }
+
+.cog-p0.is-pet .cog-p0-grid {
+  grid-template-areas: "id" "hp" "round" "mount" "stats" "atk" "hot" "last";
+}
+
+.cog-p0.is-mercenary .cog-p0-grid {
+  grid-template-areas: "id" "hp" "round" "stats" "atk" "hot" "last";
+}
+
+.cog-p0-standing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--cog-border);
+  background: var(--cog-surface);
+  border-radius: 3px;
+  padding: 6px 8px;
+}
+
+.cog-p0-badge {
+  font: 700 12px 'Oswald', sans-serif;
+  letter-spacing: 0.06em;
+  color: var(--cog-text-strong);
+}
+
+.cog-p0-rule {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--cog-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.cog-p0 button.cog-p0-act {
+  flex: none;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--cog-border);
+  background: var(--cog-accent-fill);
+  color: var(--cog-on-fill);
+  border-radius: 3px;
+  font: 500 13px 'Oswald', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cog-p0 button.cog-p0-link {
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--cog-text-secondary);
+  font-size: 13px;
+  text-align: left;
+  text-decoration: underline;
+}
+
+@container cog-p0 (min-width: 760px) {
+  .cog-p0.is-pet .cog-p0-grid {
+    grid-template-areas: "id id" "hp hp" "round mount" "stats stats" "atk hot" "last last";
+  }
+  .cog-p0.is-mercenary .cog-p0-grid {
+    grid-template-areas: "id id" "hp hp" "round round" "stats stats" "atk hot" "last last";
+  }
+}
+
+/* =======================================================
+   PAGE 0 INCOMING
+   The declared attacks aimed at the actor sit in their own area between the stats and the attacks. The areas are only
+   rewritten for a grid that holds the block, so a page with nothing incoming keeps its layout.
+   ======================================================= */
+
+.cog-p0-inc { grid-area: inc; display: flex; flex-direction: column; gap: 6px; }
+
+/* Compact rows: the Difficulty is a small inline value, the status a pill, the Evade all button only as wide as its text. */
+.cog-p0-inc > button.cog-p0-act { align-self: flex-start; }
+.cog-p0-incoming-row { gap: 6px; padding: 4px 8px; }
+.cog-p0-incoming-row small { white-space: nowrap; }
+
+.cog-p0-grid:has(.cog-p0-inc) { grid-template-areas: "id" "hp" "stats" "inc" "atk" "hot" "last"; }
+.cog-p0.is-pet .cog-p0-grid:has(.cog-p0-inc) { grid-template-areas: "id" "hp" "round" "mount" "stats" "inc" "atk" "hot" "last"; }
+.cog-p0.is-mercenary .cog-p0-grid:has(.cog-p0-inc) { grid-template-areas: "id" "hp" "round" "stats" "inc" "atk" "hot" "last"; }
+
+@container cog-p0 (min-width: 760px) {
+  .cog-p0-grid:has(.cog-p0-inc) { grid-template-areas: "id id" "hp hp" "stats stats" "inc atk" "inc hot" "last last"; }
+  .cog-p0.is-pet .cog-p0-grid:has(.cog-p0-inc) { grid-template-areas: "id id" "hp hp" "round mount" "stats stats" "inc atk" "inc hot" "last last"; }
+  .cog-p0.is-mercenary .cog-p0-grid:has(.cog-p0-inc) { grid-template-areas: "id id" "hp hp" "round round" "stats stats" "inc atk" "inc hot" "last last"; }
+}
+
+/* =======================================================
+   PAGE 0 FOR MOBS AND NPCS
+   A round strip after the Health bars; a mob's Evade DC and Surprise DC are small read-only tiles beside DR; what a mob
+   declared sits in the inc area; spells take the hot bar's area. Scoped under the type classes.
+   ======================================================= */
+
+.cog-p0.is-mob .cog-p0-grid,
+.cog-p0.is-npc .cog-p0-grid { grid-template-areas: "id" "hp" "round" "stats" "atk" "hot" "last"; }
+.cog-p0.is-mob .cog-p0-grid:has(.cog-p0-inc) { grid-template-areas: "id" "hp" "round" "stats" "inc" "atk" "hot" "last"; }
+
+/* Below 480px the one-line tiles (a crawler's Evade, DR and AI Favor; a mob's Evade DC, Surprise DC and DR) sit three to a
+   row, each as small as its label and value allow. */
+@container cog-p0 (max-width: 479.98px) {
+  .cog-p0 .cog-p0-tile.is-wide,
+  .cog-p0 button.cog-p0-tile.is-wide { min-height: 44px; gap: 6px; padding-inline: 4px; }
+  .cog-p0 .cog-p0-tile.is-wide b { font-size: 18px; }
+}
+
+.cog-p0-tile.is-difficulty { border: 2px solid var(--cog-border); }
+
+@container cog-p0 (min-width: 760px) {
+  .cog-p0.is-mob .cog-p0-grid,
+  .cog-p0.is-npc .cog-p0-grid { grid-template-areas: "id id" "hp hp" "round round" "stats stats" "atk hot" "last last"; }
+  .cog-p0.is-mob .cog-p0-grid:has(.cog-p0-inc) { grid-template-areas: "id id" "hp hp" "round round" "stats stats" "inc atk" "inc hot" "last last"; }
+}
+
 /* =======================================================
    PAGE 0 WINDOW
    The sheet window carries .cog-p0-window while page 0 is the active tab (set where the tab changes and on render):
@@ -513,4 +649,79 @@
 
 .cog-p0-window .sheet-tabs.tabs {
   display: none;
+}
+
+/* =======================================================
+   PAGE 0, VEHICLE (.cog-p0.is-vehicle)
+   Areas: id, hp, drive (the driver's controls), diff (the Difficulties the speed sets), crew. The vehicle sheet's own
+   identity and Health parts say the same things, so they are hidden while page 0 shows.
+   ======================================================= */
+
+.cog-p0-window .cog-vehicle-identity,
+.cog-p0-window .cog-vehicle-health {
+  display: none;
+}
+
+.cog-p0.is-vehicle .cog-p0-grid {
+  grid-template-areas: "id" "hp" "drive" "diff" "crew";
+}
+
+.cog-p0-drive { grid-area: drive; }
+.cog-p0-diffs { grid-area: diff; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.cog-p0-crew { grid-area: crew; }
+
+.cog-p0.is-vehicle .cog-p0-tile.is-diff {
+  grid-column: span 1;
+  flex-direction: column;
+  min-height: 58px;
+  border: 2px solid var(--cog-border);
+}
+
+.cog-p0.is-vehicle .cog-p0-tile.is-diff b {
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.cog-p0.is-vehicle .cog-p0-tile.is-diff small {
+  font-size: 11px;
+  color: var(--cog-text-muted);
+}
+
+.cog-p0.is-vehicle .cog-vehicle-drive-controls button.cog-btn-xs,
+.cog-p0.is-vehicle .cog-vehicle-drive-controls input.cog-vehicle-speed-input {
+  min-height: 44px;
+  font-size: 13px;
+}
+
+.cog-p0.is-vehicle .cog-vehicle-headon {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cog-p0.is-vehicle button.cog-p0-crewrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  text-align: left;
+  border: 1px solid var(--cog-border);
+  background: var(--cog-surface);
+  color: var(--cog-text-strong);
+  border-radius: 4px;
+  padding: 5px 9px;
+}
+
+.cog-p0.is-vehicle button.cog-p0-crewrow .cog-p0-nm {
+  flex: 1;
+  min-width: 0;
+}
+
+@container cog-p0 (min-width: 760px) {
+  .cog-p0.is-vehicle .cog-p0-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas: "id id" "hp hp" "drive drive" "diff diff" "crew crew";
+  }
 }

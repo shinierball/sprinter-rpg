@@ -27,11 +27,15 @@ import { TIME_UNITS } from '../../utils/time/timing.mjs';
 import { buildRollContext, rollContextDataAttr } from '../../utils/roll/roll-context.mjs';
 import { favoredLabels, offersAreaTemplate, spellRole, spellRoleLabel } from '../../utils/tag/tag-mechanics.mjs';
 import {
-  auraActiveBlockHtml, tempBarsLineHtml, damageSourcesPreviewHtml, areaTemplateButtonHtml
+  auraActiveBlockHtml, tempBarsLineHtml, damageSourcesPreviewHtml, areaTemplateButtonHtml, areaBonusLinesHtml
 } from './use-card-parts.mjs';
 import { getAttackDifficulty } from './attack-targets.mjs';
-import { getContestData, renderContestChallengeBlock } from './contest-blocks.mjs';
+import { getContestData } from './contest-blocks.mjs';
 import { withFlags } from '../../utils/flags.mjs';
+import { areaSystemAt } from '../../utils/area/area-geometry.mjs';
+import { castOptionDataAttr } from '../../utils/skill/cast-options.mjs';
+import { castOptionLabel, castOptionText } from '../../utils/skill/cast-option-label.mjs';
+import { conditionLabel } from './condition-data.mjs';
 
 /**
  * The Target line of a spell card: Self for an aura, the heal's target, else the area's target filter. A spell with
@@ -106,7 +110,7 @@ function castInfoRowHtml(spell, sys, opts, cast) {
 
   const resolvedSpellBreaks = resolveReachedRankBreaks(spell, castRankOf(spell, opts));
   const rangeDisplay = castRangeText(sys, resolvedSpellBreaks, isAura);
-  const targetDisplay = castTargetText(sys, { isAura, healInfo });
+  const targetDisplay = castTargetText(areaSystemAt(spell, castRankOf(spell, opts)), { isAura, healInfo });
   const spellRank = castRankOf(spell, opts);
   const bonusUnit = TIME_UNITS[effectiveDuration(spell, { rank: spellRank }).type]?.label ?? 'rounds';
   const durationDisplay = resolvedSpellBreaks.durationBonus > 0
@@ -123,6 +127,7 @@ function castInfoRowHtml(spell, sys, opts, cast) {
         ${rangeDisplay ? `<div><strong>Range:</strong> ${escapeAttr(rangeDisplay)}</div>` : ''}
         ${targetDisplay ? `<div><strong>Target:</strong> ${escapeAttr(targetDisplay)}</div>` : ''}
         <div><strong>Duration:</strong> ${escapeAttr(durationDisplay)}</div>
+        ${opts.resolvedCastOption ? `<div><strong>${escapeAttr(castOptionText('COG.CastOption.Line', { label: castOptionLabel(opts.resolvedCastOption, conditionLabel) }))}</strong></div>` : ''}
         ${hasCooldown(spell, { rank: spellRank }) ? `<div><strong>Cooldown:</strong> ${escapeAttr(cooldownLabel(spell, { rank: spellRank }))}</div>` : ''}
         ${favored.length ? `<div><strong>Favored:</strong> ${escapeAttr(favored.join(', '))}</div>` : ''}
         ${sys.aiFavor ? `<div><strong>AI Favor:</strong> +${escapeAttr(sys.aiFavor)}</div>` : ''}
@@ -133,6 +138,8 @@ function castInfoRowHtml(spell, sys, opts, cast) {
 
 /** The first line of the heal block: what the cast did, or will do each round. */
 function healHeadline(healInfo) {
+  if (healInfo.readable === false) return `Heal formula "${healInfo.formulaText}" could not be read`;
+  if (healInfo.full && !healInfo.isSelfTarget) return 'Restores to full Health';
   if (healInfo.isSelfTarget) {
     if (healInfo.isHoT) return `Applied HoT: +${healInfo.barsToHeal} Bars/Round for ${healInfo.hotRounds} Rounds`;
     return healInfo.actualHealed > 0 ? `Healed +${healInfo.actualHealed} HP` : 'Already at Full Health';
@@ -151,7 +158,7 @@ function castHealHtml(actor, spell, healInfo) {
             <div style="flex: 1;">
               <div style="font-weight: bold; font-size: 13px;">
                 ${escapeAttr(healHeadline(healInfo))}
-                ${healInfo.isHoT ? '' : `<span class="cog-text-success" style="font-weight: normal; font-size: 11px;">(up to ${escapeAttr(healInfo.barsToHeal)} Health Bar slots)</span>`}
+                ${healInfo.isHoT || healInfo.full || healInfo.readable === false ? '' : `<span class="cog-text-success" style="font-weight: normal; font-size: 11px;">(${escapeAttr(healInfo.formulaText)}: ${escapeAttr(healInfo.barsToHeal)} Health Bar slots)</span>`}
               </div>
               <div class="cog-text-secondary" style="font-size: 11px; margin-top: 2px;">
                 Target: <strong>${escapeAttr(healInfo.isSelfTarget ? 'Self only' : targetFilterLabel(healInfo.target))}</strong>${healInfo.isSelfTarget ? ` • Health: <strong>${escapeAttr(healInfo.newHp)} / ${escapeAttr(healInfo.maxHp)} HP</strong> (${escapeAttr(healInfo.newPct)}%)` : ''}
@@ -161,9 +168,9 @@ function castHealHtml(actor, spell, healInfo) {
             </div>
           </div>
           <div class="cog-healing-actions" style="margin-top: 8px; display: flex; flex-direction: column; gap: 4px;">
-            ${!healInfo.isHoT ? `
-              <button type="button" class="cog-apply-healing-btn cog-bg-success-fill cog-text-on-fill" data-action="crawlerApplyHealing" data-bars="${escapeAttr(healInfo.barsToHeal)}" data-target-uuid="${escapeAttr(actor.uuid)}" style="width: 100%; border: 1px solid var(--cog-success-fill); border-radius: 3px; padding: 4px; font-size: 11px; cursor: pointer; font-weight: bold; font-family: var(--font-primary, sans-serif);">
-                <i class="fa-solid fa-heart-pulse"></i> Apply Healing (+${escapeAttr(healInfo.barsToHeal)} Health Bar${healInfo.barsToHeal > 1 ? 's' : ''})
+            ${healInfo.readable === false ? '' : !healInfo.isHoT ? `
+              <button type="button" class="cog-apply-healing-btn cog-bg-success-fill cog-text-on-fill" data-action="crawlerApplyHealing" data-bars="${escapeAttr(healInfo.barsToHeal)}"${healInfo.full ? ' data-full="true"' : ''} data-target-uuid="${escapeAttr(actor.uuid)}" style="width: 100%; border: 1px solid var(--cog-success-fill); border-radius: 3px; padding: 4px; font-size: 11px; cursor: pointer; font-weight: bold; font-family: var(--font-primary, sans-serif);">
+                <i class="fa-solid fa-heart-pulse"></i> ${healInfo.full ? 'Apply Healing (to full)' : `Apply Healing (+${escapeAttr(healInfo.barsToHeal)} Health Bar${healInfo.barsToHeal > 1 ? 's' : ''})`}
               </button>
             ` : `
               <button type="button" class="cog-apply-hot-btn cog-bg-info-fill cog-text-on-fill" data-action="crawlerApplyHoT" data-bars="${escapeAttr(healInfo.barsToHeal)}" data-rounds="${escapeAttr(healInfo.hotRounds)}" data-name="${escapeAttr(spell.name)}" data-target-uuid="${escapeAttr(actor.uuid)}" style="width: 100%; border: 1px solid var(--cog-info-fill); border-radius: 3px; padding: 4px; font-size: 11px; cursor: pointer; font-weight: bold; font-family: var(--font-primary, sans-serif);">
@@ -206,7 +213,7 @@ function castDamageHtml(actor, spell, dmgData, opts = {}) {
   return `
         <div style="margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--cog-accent);">
           ${previewHtml}
-          <button type="button" class="cog-btn roll-spell-dmg-from-card cog-bg-accent-fill cog-text-on-fill" data-action="crawlerRollSpellDamage" data-spell-id="${escapeAttr(spell.id || spell._id || '')}" data-actor-uuid="${escapeAttr(actor.uuid)}"${castRankDataAttr(opts)}${rollContextDataAttr(castContext)} style="width: 100%; border: 1px solid var(--cog-accent-strong-fill); border-radius: 4px; padding: 6px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-primary, sans-serif); font-size: 12px;">
+          <button type="button" class="cog-btn roll-spell-dmg-from-card cog-bg-accent-fill cog-text-on-fill" data-action="crawlerRollSpellDamage" data-spell-id="${escapeAttr(spell.id || spell._id || '')}" data-actor-uuid="${escapeAttr(actor.uuid)}"${castRankDataAttr(opts)}${castOptionDataAttr(opts)}${rollContextDataAttr(castContext)} style="width: 100%; border: 1px solid var(--cog-accent-strong-fill); border-radius: 4px; padding: 6px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-primary, sans-serif); font-size: 12px;">
             <i class="fa-solid fa-burst"></i> Roll Spell Damage (${escapeAttr(dmgData.formula)})
           </button>
         </div>
@@ -223,7 +230,7 @@ function castAttackHtml(actor, spell, sys, opts = {}) {
     : `${attackText('COG.SpellCast.RollAttack')} (1d20 + Rank ${rank} + ${statKey.toUpperCase()} Mod ${statMod >= 0 ? `+${statMod}` : statMod})`;
   return `
         <div style="margin-top: 8px;">
-          <button type="button" class="cog-btn roll-spell-attack-from-card cog-bg-info-fill cog-text-on-fill" data-action="crawlerRollSpellAttack" data-spell-id="${escapeAttr(spell.id || spell._id || '')}" data-spell-identifier="${escapeAttr(sys.identifier || '')}" data-actor-uuid="${escapeAttr(actor.uuid)}"${castRankDataAttr(opts)} style="width: 100%; border: 1px solid var(--cog-info-fill); border-radius: 4px; padding: 6px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-primary, sans-serif); font-size: 12px;">
+          <button type="button" class="cog-btn roll-spell-attack-from-card cog-bg-info-fill cog-text-on-fill" data-action="crawlerRollSpellAttack" data-spell-id="${escapeAttr(spell.id || spell._id || '')}" data-spell-identifier="${escapeAttr(sys.identifier || '')}" data-actor-uuid="${escapeAttr(actor.uuid)}"${castRankDataAttr(opts)}${castOptionDataAttr(opts)} style="width: 100%; border: 1px solid var(--cog-info-fill); border-radius: 4px; padding: 6px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-primary, sans-serif); font-size: 12px;">
             <i class="fa-solid fa-crosshairs"></i> ${escapeAttr(label)}
           </button>
         </div>
@@ -237,9 +244,10 @@ function castAttackHtml(actor, spell, sys, opts = {}) {
  * @param {object} opts the cast options
  * @param {object} cast the cast record (see the file header)
  * @param {string} [summaryHtml] the "What this does" section, read by the async caller (the card builder is synchronous)
+ * @param {string} [contestHtml] a non-attack spell's contest block (`contestBlockHtml`), read by the async caller too
  * @returns {{ content: string, contestData: object|null }} `contestData` is read once here and reused by the flags
  */
-export function spellCastCard(actor, spell, opts, cast, summaryHtml = '') {
+export function spellCastCard(actor, spell, opts, cast, summaryHtml = '', contestHtml = '') {
   const sys = spell.system || {};
   const spellTags = spell.allTags || getItemAllTags(spell);
   const { cost, isAura, healInfo, auraData, nonAuraTempBars, offersAttack } = cast;
@@ -256,18 +264,20 @@ export function spellCastCard(actor, spell, opts, cast, summaryHtml = '') {
   if (auraData) content += auraActiveBlockHtml(actor, spell, auraData);
 
   // Only offer "Place Area of Effect" template button if the spell actually has an area of effect
-  if (!isAura && offersAreaTemplate(sys, spellTags)) {
+  if (!isAura && offersAreaTemplate(areaSystemAt(spell, castRankOf(spell, opts)), spellTags)) {
     content += areaTemplateButtonHtml(actor, spell, {
       rank: castRankOf(spell, opts),
       idKind: 'spell',
       wrapperStyle: 'margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--cog-danger);'
     });
+  } else if (!isAura) {
+    content += areaBonusLinesHtml(actor, spell);
   }
 
-  // The hit card carries the contest block of an attack spell (3.47).
+  // The hit card carries the contest block of an attack spell (3.47); a non-attack spell's is read before the card (`contestHtml`).
   const contestData = getContestData(actor, spell, opts);
   if (contestData && !offersAttack) {
-    content += renderContestChallengeBlock(actor, spell, contestData, contestData.dc);
+    content += contestHtml;
   }
 
   if (!offersAttack) {
@@ -278,6 +288,14 @@ export function spellCastCard(actor, spell, opts, cast, summaryHtml = '') {
 
   content += `</div>`;
   return { content, contestData };
+}
+
+/** The heal record as a flag holds it: the evaluated `roll` of a rolled heal rides on the message's `rolls`, never in a flag. */
+function flaggedHealInfo(healInfo) {
+  if (!healInfo) return null;
+  if (!('roll' in healInfo)) return healInfo;
+  const { roll: _roll, ...rest } = healInfo;
+  return rest;
 }
 
 /**
@@ -291,7 +309,7 @@ export function spellCastCard(actor, spell, opts, cast, summaryHtml = '') {
  */
 export function spellCastFlags(actor, spell, opts, cast, contestData) {
   const { cost, cooldownGate, castRange, manaRuleBreak, healInfo, isAura, auraData, offersAttack } = cast;
-  const zeroZoneFlags = { ...cast.zeroZoneGate?.flags, ...cast.actionBlockGate?.flags };
+  const zeroZoneFlags = { ...cast.zeroZoneGate?.flags, ...cast.actionBlockGate?.flags, ...(cast.shapeGate?.ruleBreak ? { ruleBreak: true } : {}) };
   return withFlags({}, {
     isSpellCast: true,
     spellSuccess: true,
@@ -299,17 +317,18 @@ export function spellCastFlags(actor, spell, opts, cast, contestData) {
     baseManaCost: cost.baseManaCost,
     favoredPenalty: cost.favoredPenalty,
     manaModifiers: cost.manaMods.breakdown,
-    ruleBreak: manaRuleBreak || Boolean(cooldownGate.flags.ruleBreak) || castRange.ruleBreak || zeroZoneFlags.ruleBreak === true || opts.itemRuleBreak === true,
+    ruleBreak: manaRuleBreak || Boolean(cooldownGate.flags.ruleBreak) || castRange.ruleBreak || zeroZoneFlags.ruleBreak === true || opts.itemRuleBreak === true || opts.castOptionRuleBreak === true,
     ...(castRange.flags.rangeRuleBreak ? { rangeRuleBreak: true } : {}),
     ...(castRange.flags.outOfRange ? { outOfRange: castRange.flags.outOfRange } : {}),
     ...(cooldownGate.flags.cooldownRuleBreak ? { cooldownRuleBreak: true } : {}),
     ...(zeroZoneFlags.zeroZoneRuleBreak ? { zeroZoneRuleBreak: true } : {}),
     ...(zeroZoneFlags.actionBlockRuleBreak ? { actionBlockRuleBreak: true } : {}),
+    ...(opts.resolvedCastOption ? { castOption: { id: opts.resolvedCastOption.id, label: castOptionLabel(opts.resolvedCastOption, conditionLabel), ruleBreak: opts.castOptionRuleBreak === true } } : {}),
     isFavored: cost.isFavored,
     freeCast: cost.isFreeCast,
     remainingMana: cost.isFreeCast ? cost.currentMana : cast.newMana,
     isHeal: Boolean(healInfo),
-    healInfo: healInfo || null,
+    healInfo: flaggedHealInfo(healInfo),
     isAura: Boolean(isAura),
     auraData: auraData || null,
     originItemName: opts.originItem?.name || null,

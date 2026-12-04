@@ -20,7 +20,7 @@ Changing the primary needs a reload.
 
 ## Turning a theme off
 
-The **Themes Turned Off** world setting lists the themes that are off. The setting stores the ones that are off, so a theme a module adds later starts on. The primary theme is always on. Content of a theme that is off leaves the pickers, creators, managers and compendium sidebar; anything that would land on an actor from one of its entries (a grant, a box prize) lands as **Celestial AI Poop** instead, an item that records what it replaced. After the reload the GM is offered the **Theme Cleanup** (also `/themes`): documents of an off theme already on actors can be deleted or replaced with Celestial AI Poop, and its Restore tab puts replaced documents back.
+The **Themes Turned Off** world setting lists the themes that are off. The setting stores the ones that are off, so a theme a module adds later starts on. The primary theme is always on. Content of a theme that is off leaves the pickers, creators, managers and compendium sidebar; anything that would land on an actor from one of its entries (a grant, a box prize) lands as **Celestial AI Poop** instead, an item that records what it replaced. After the reload the GM is offered the **Theme Cleanup** (also `/themes`, and **Open Theme Cleanup** under the Theme Cleanup entry in Configure Settings). Its **Cleanup** tab lists the documents of an off theme on actors and tokens, with **Replace with Celestial AI Poop** (or **Not now**), and the whole documents of that theme still in the world's sidebar, which can be ticked and deleted. Its **Restore** tab puts replaced documents back (**Restore**, or **Restore all**).
 
 Every list asks one question, `isContentOff(doc)` in `src/utils/content-source.mjs`, which covers a theme turned off and hidden authorship (below). A module that lists content should filter with it, or read `offeredEntries(kind)`, rather than test the setting itself.
 
@@ -75,6 +75,6 @@ The badge shows on sheets, lists, pickers and compendium entries, but not on cha
 
 `source.authorship` says who wrote a document's words: `human`, `ai`, or `edited` (AI-written, then edited by a person). A sheet shows it as a mark beside the source badge, and the sheet's Authorship control changes it. Editing the name or description of an `ai` document makes it `edited`; a module that rewrites text itself (a sync) passes the update option `cogAuthorship: false` so nothing flips.
 
-The **AI-Written Content** world setting (`show`, `hide-ai`, `hide-ai-edited`) hides documents by authorship through the same `isContentOff` rule as a turned-off theme, and the Theme Cleanup offers to replace hidden documents already on actors.
+The **AI-Written Content** world setting (Show all content, Hide AI-written content, Hide AI-written and human-edited content; stored as `show`, `hide-ai`, `hide-ai-edited`) hides documents by authorship through the same `isContentOff` rule as a turned-off theme, and the Theme Cleanup offers to replace hidden documents already on actors. When no human-written race or class would be left, choosing a hiding level first asks for a confirmation, since the crawler creator's lists would be empty.
 
 `registerAuthorship(id, { label, icon, rank })` adds a mark. `rank` orders the marks for hiding: 0 is a person, higher is more AI. Stamp your module's documents with the mark that is true of them.

@@ -25,6 +25,10 @@
     <label>{{localize "COG.SpacePrices.NewTablePrice"}}</label>
     <input type="number" min="0" step="1" data-price="newTablePrice" value="{{newTablePrice}}">
   </div>
+  <div class="cog-form-group">
+    <label>{{localize "COG.SpacePrices.StorefrontFloor"}}</label>
+    <input type="number" min="1" step="1" data-price="storefrontFloor" value="{{storefrontFloor}}" data-tooltip="{{localize 'COG.SpacePrices.StorefrontFloorHint'}}">
+  </div>
   <footer>
     <button type="button" class="cog-btn cog-btn-primary" data-action="savePrices"><i class="fa-solid fa-floppy-disk"></i> {{localize "COG.SpacePrices.Save"}}</button>
   </footer>

@@ -47,10 +47,13 @@ export async function setAiFavorBar(actor) {
  * @param {Actor} actor
  * @param {number} delta
  * @param {string} reason
- * @param {object} [options] `ruleBreak: true` skips the confirm (already given); `interactive: false` refuses without asking
+ * @param {object} [options] `ruleBreak: true` skips the confirm (already given); `interactive: false` refuses without asking;
+ *   `onRuleBreak()` is called when the day's bar was broken (confirmed now or given ahead), before the write, so the caller can
+ *   badge its own card; the session ledger row carries it too
  * @returns {Promise<boolean>} whether the change was written
  */
 export async function addAiFavor(actor, delta, reason, options = {}) {
+  let ruleBreak = false;
   if (delta > 0) {
     const { barred, hoursLeft } = aiFavorBarState(actor);
     if (barred) {
@@ -60,6 +63,8 @@ export async function addAiFavor(actor, delta, reason, options = {}) {
         options
       });
       if (!res.confirmed) return false;
+      ruleBreak = true;
+      options.onRuleBreak?.();
     }
   }
   // the current value is read inside the per-actor queue, so two concurrent gains both land (3.56e)
@@ -70,7 +75,7 @@ export async function addAiFavor(actor, delta, reason, options = {}) {
   // The session ledger is GM-written. A player's own spend is relayed to the GM (owner-authorised, negative deltas
   // only); a player's gain is not ledgered, the actor write above is the record there.
   if (!globalThis.game?.user || globalThis.game.user.isGM) {
-    COGSessionEngine.adjustAIFavor({ actorId: actor.id, delta, reason }).catch(() => {});
+    COGSessionEngine.adjustAIFavor({ actorId: actor.id, delta, reason, ...(ruleBreak ? { ruleBreak: true } : {}) }).catch(() => {});
   } else if (delta < 0) {
     COGSessionEngine.spendAIFavor({ actor, delta, reason }).catch(() => {});
   }
@@ -91,6 +96,14 @@ export async function handleApplyAiFavorTally(event, button, message) {
   // The card's lines carry the award; only a card the GM wrote may be applied (3.56c, A-L3).
   if (!isGmAuthored(message)) return;
   const lineId = button.dataset?.lineId ?? '';
+  return runKeyed(`ai-favor-tally:${message.id ?? ''}:${lineId}`, () => applyTallyLineOnce(message, lineId, notify));
+}
+
+/**
+ * One line's Apply, one press at a time per line. The day's bar is asked before the line is claimed, so a declined bar
+ * leaves the line open and says nothing was awarded; the line is claimed once, with its badge, and the notice follows the write.
+ */
+async function applyTallyLineOnce(message, lineId, notify) {
   const state = aiFavorTallyOf(message);
   const line = state?.lines?.find(l => l.id === lineId);
   if (!line) return;
@@ -103,7 +116,6 @@ export async function handleApplyAiFavorTally(event, button, message) {
     notify?.warn?.(tallyText('COG.AiFavorTally.NoActor'));
     return;
   }
-
   const text = { item: line.itemName || '?', value: line.value, k: line.k, m: line.m, r: line.rounds };
   let ruleBreak = false;
   if (!line.meetsBook) {
@@ -115,14 +127,22 @@ export async function handleApplyAiFavorTally(event, button, message) {
     if (!res.confirmed) return;
     ruleBreak = true;
   }
-
-  // Claim the line before writing so a second click cannot write again.
+  const { barred, hoursLeft } = aiFavorBarState(actor);
+  if (barred) {
+    const res = await confirmRuleBreak({
+      title: barText('COG.AiFavor.BarTitle'),
+      message: barText('COG.AiFavor.BarMessage', { name: actor.name, left: `${hoursLeft}h` })
+    });
+    if (!res.confirmed) return;
+    ruleBreak = true;
+  }
   const applied = { ...(state.applied ?? {}), [lineId]: { ruleBreak } };
   state.applied = applied;
   await message.update({
     content: renderAiFavorTallyCard(state.lines, applied),
     [aiFavorAppliedPath(lineId)]: { ruleBreak }
   });
-  await addAiFavor(actor, line.value, tallyText('COG.AiFavorTally.ChatReason', text));
-  notify?.info?.(tallyText('COG.AiFavorTally.Done', { actor: actor.name, value: line.value }));
+  // the bar's Rule Break is already given, so the write asks nothing more
+  const written = await addAiFavor(actor, line.value, tallyText('COG.AiFavorTally.ChatReason', text), { ruleBreak: barred });
+  if (written) notify?.info?.(tallyText('COG.AiFavorTally.Done', { actor: actor.name, value: line.value }));
 }

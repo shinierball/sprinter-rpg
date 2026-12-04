@@ -843,6 +843,7 @@ export const COG_BUFFS = [
           "identifier": "regeneration",
           "floor": 1,
           "floorFrom": "rank",
+          "giveIfMissing": true,
           "value": 0
         }
       ],
@@ -1131,6 +1132,396 @@ export const COG_BUFFS = [
         "value": 1
       }
     }
+  },
+  {
+    "_id": "dccbuf1000000013",
+    "name": "",
+    "type": "buff",
+    "img": "icons/svg/shield.svg",
+    "system": {
+      "identifier": "rooted-in-place",
+      "tags": [
+        "rule.immovable"
+      ],
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccbuf1000000015",
+    "name": "",
+    "type": "buff",
+    "img": "icons/svg/sleep.svg",
+    "system": {
+      "identifier": "good-sleep",
+      "durationConfig": {
+        "type": "hours",
+        "value": 30
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccbuf1000000016",
+    "name": "",
+    "type": "buff",
+    "img": "icons/svg/invisible.svg",
+    "system": {
+      "identifier": "invisible",
+      "tags": [
+        "rule.unseen"
+      ],
+      "durationConfig": {
+        "type": "permanent",
+        "value": 0
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccbuf1000000017",
+    "name": "",
+    "type": "buff",
+    "img": "icons/svg/shield.svg",
+    "system": {
+      "identifier": "iron-skin-potion",
+      "durationConfig": {
+        "type": "minutes",
+        "value": 30
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccbuf1000000018",
+    "name": "Recovery",
+    "type": "buff",
+    "img": "icons/svg/heal.svg",
+    "system": {
+      "identifier": "recovery",
+      "durationConfig": {
+        "type": "permanent",
+        "value": 0
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccbuf1000000019",
+    "name": "Replenish",
+    "type": "buff",
+    "img": "icons/svg/regen.svg",
+    "system": {
+      "identifier": "replenish",
+      "durationConfig": {
+        "type": "permanent",
+        "value": 0
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccbuf1000000020",
+    "name": "Restore",
+    "type": "buff",
+    "img": "icons/svg/aura.svg",
+    "system": {
+      "identifier": "restore",
+      "durationConfig": {
+        "type": "permanent",
+        "value": 0
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccbuf1000000021",
+    "name": "",
+    "type": "buff",
+    "img": "icons/svg/mountain.svg",
+    "system": {
+      "identifier": "sticky-feet",
+      "durationConfig": {
+        "type": "minutes",
+        "value": 1,
+        "scaleBy": {
+          "source": "stat",
+          "stat": "dex"
+        }
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccbuf1000000022",
+    "name": "",
+    "type": "buff",
+    "img": "icons/svg/combat.svg",
+    "system": {
+      "identifier": "damage-reflection",
+      "defenseModifiers": [
+        {
+          "kind": "reflect",
+          "label": "Damage Reflection",
+          "value": 1,
+          "flat": 1
+        }
+      ],
+      "durationConfig": {
+        "type": "permanent",
+        "value": 0
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccbuf1000000023",
+    "name": "",
+    "type": "buff",
+    "img": "icons/svg/wing.svg",
+    "system": {
+      "identifier": "safe-fall",
+      "durationConfig": {
+        "type": "permanent",
+        "value": 0
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccbuf1000000014",
+    "name": "",
+    "type": "buff",
+    "img": "icons/svg/regen.svg",
+    "system": {
+      "identifier": "regeneration",
+      "healingPerRound": "1 bar",
+      "healingCadence": {
+        "every": 2,
+        "fastAtStat": "con"
+      },
+      "debuffTimers": [
+        {
+          "condition": {
+            "all": [
+              "injury.minor"
+            ],
+            "none": [
+              "injury.long_term"
+            ]
+          },
+          "after": {
+            "value": 5,
+            "unit": "minutes"
+          },
+          "fromRank": 5
+        },
+        {
+          "condition": {
+            "all": [
+              "injury.major"
+            ],
+            "none": [
+              "injury.long_term"
+            ]
+          },
+          "after": {
+            "value": 10,
+            "unit": "minutes"
+          },
+          "fromRank": 5
+        },
+        {
+          "condition": {
+            "all": [
+              "injury.long_term",
+              "injury.minor"
+            ]
+          },
+          "after": {
+            "value": 20,
+            "unit": "minutes"
+          },
+          "fromRank": 10
+        },
+        {
+          "condition": {
+            "all": [
+              "injury.long_term",
+              "injury.major"
+            ]
+          },
+          "after": {
+            "value": 1,
+            "unit": "hours"
+          },
+          "fromRank": 10
+        },
+        {
+          "condition": {
+            "all": [
+              "injury.minor"
+            ],
+            "none": [
+              "injury.long_term"
+            ]
+          },
+          "after": {
+            "value": 2.5,
+            "unit": "minutes"
+          },
+          "fromRank": 15
+        },
+        {
+          "condition": {
+            "all": [
+              "injury.major"
+            ],
+            "none": [
+              "injury.long_term"
+            ]
+          },
+          "after": {
+            "value": 5,
+            "unit": "minutes"
+          },
+          "fromRank": 15
+        },
+        {
+          "condition": {
+            "all": [
+              "injury.long_term",
+              "injury.minor"
+            ]
+          },
+          "after": {
+            "value": 10,
+            "unit": "minutes"
+          },
+          "fromRank": 15
+        },
+        {
+          "condition": {
+            "all": [
+              "injury.long_term",
+              "injury.major"
+            ]
+          },
+          "after": {
+            "value": 30,
+            "unit": "minutes"
+          },
+          "fromRank": 15
+        }
+      ],
+      "durationConfig": {
+        "type": "permanent",
+        "value": 0
+      }
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true
+        }
+      }
+    }
   }
 ];
 
@@ -1148,6 +1539,13 @@ export const COG_DEBUFFS = [
       "damageType": "Fire",
       "damagePerRound": "1d10+F",
       "damageModifiers": [],
+      "escape": {
+        "mode": "check",
+        "stats": [
+          "dex"
+        ],
+        "difficulty": "stat"
+      },
       "duration": "",
       "durationConfig": {
         "type": "minutes",
@@ -1250,11 +1648,26 @@ export const COG_DEBUFFS = [
     "system": {
       "identifier": "held",
       "tags": [
-        "rule.no-move"
+        "rule.no-move",
+        "rule.no-step"
       ],
       "severity": "Major",
       "damageType": "",
       "damageModifiers": [],
+      "escape": {
+        "mode": "check",
+        "stats": [
+          "dex"
+        ],
+        "skill": {
+          "any": [
+            "id.skill.escape-artist"
+          ]
+        },
+        "difficulty": "opposed",
+        "opposedStat": "str",
+        "unopposedWhenFree": true
+      },
       "defenseModifiers": [
         {
           "kind": "attackerAdvantage",
@@ -1417,6 +1830,9 @@ export const COG_DEBUFFS = [
     "description": "",
     "system": {
       "identifier": "stiff-legs",
+      "tags": [
+        "rule.no-step"
+      ],
       "severity": "Minor",
       "damageType": "",
       "damageModifiers": [],
@@ -2075,7 +2491,8 @@ export const COG_DEBUFFS = [
     "system": {
       "identifier": "staggered",
       "tags": [
-        "rule.no-move"
+        "rule.no-move",
+        "rule.no-step"
       ],
       "severity": "Minor",
       "damageType": "",
@@ -2125,6 +2542,9 @@ export const COG_DEBUFFS = [
       "severity": "Minor",
       "damageType": "",
       "damageModifiers": [],
+      "escape": {
+        "mode": "step"
+      },
       "defenseModifiers": [
         {
           "kind": "attackerAdvantage",
@@ -2160,7 +2580,8 @@ export const COG_DEBUFFS = [
     "system": {
       "identifier": "terrified",
       "tags": [
-        "rule.no-move"
+        "rule.no-move",
+        "rule.no-step"
       ],
       "severity": "Major",
       "damageType": "",
@@ -2181,7 +2602,8 @@ export const COG_DEBUFFS = [
       "duration": "",
       "durationConfig": {
         "type": "rounds",
-        "value": 2
+        "value": 2,
+        "endsOnSlotsLost": 1
       },
       "description": ""
     },
@@ -3138,6 +3560,38 @@ export const COG_DEBUFFS = [
       "tags": [
         "worship.fallen"
       ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "description",
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccdeb1100000001",
+    "name": "",
+    "type": "debuff",
+    "img": "icons/svg/poison.svg",
+    "severity": "Minor",
+    "description": "",
+    "system": {
+      "identifier": "dccdeb1100000001",
+      "severity": "Minor",
+      "damageType": "Poison",
+      "damagePerRound": "1d6+F",
+      "damageModifiers": [],
+      "duration": "Until the end of the combat.",
+      "durationConfig": {
+        "type": "combat",
+        "value": 0
+      },
+      "description": ""
     },
     "flags": {
       "sprinter-rpg": {

@@ -144,14 +144,57 @@
   gap: 6px;
 }
 
+/* Header fields wrap (cog-field-row-wrap). Text fields take a line when they get too narrow; Kind, Size, Move, DR, Seats and
+   Cargo stay small tiles wide enough to show a chosen value. */
+.cog-vehicle-identity-fields .cog-field-group.cog-vehicle-wide {
+  flex: 2 1 110px;
+  min-width: 0;
+}
+
+.cog-vehicle-identity-fields .cog-field-group.cog-vehicle-tile {
+  flex: 1 1 72px;
+  min-width: 72px;
+  max-width: 120px;
+}
+
+/* A select tile keeps room for its chosen value and arrow. */
+.cog-vehicle-identity-fields .cog-field-group.cog-vehicle-tile:has(> select) {
+  flex-basis: 88px;
+  min-width: 88px;
+}
+
+.cog-vehicle-identity-fields .cog-vehicle-tile select.cog-field-input {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
 .cog-vehicle-label-row {
+  flex-wrap: wrap;
+  column-gap: 6px;
+  min-width: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
+/* The Name label's source chip never draws past its tile: it truncates, and its tooltip keeps the full text. */
+.cog-vehicle-label-row .cog-provenance-chip {
+  max-width: 100%;
+  margin-left: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cog-vehicle-dr .cog-field-input {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
 .cog-vehicle-dr {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 4px;
 }
@@ -547,7 +590,6 @@
 .cog-sourcery-importer .cog-sourcery-preview { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .cog-sourcery-title { margin: 0; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid var(--cog-accent); }
 .cog-sourcery-pick { position: relative; cursor: pointer; }
-.cog-sourcery-file-input { max-width: 14rem; color: var(--cog-on-fill); }
 .cog-sourcery-file-list, .cog-sourcery-books, .cog-sourcery-kinds { list-style: none; margin: 6px 0; padding: 0; }
 .cog-sourcery-file { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
 .cog-sourcery-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -555,6 +597,28 @@
 .cog-sourcery-group { border: 1px solid var(--cog-panel-border); margin: 6px 0; padding: 6px 8px; background: var(--cog-surface); }
 .cog-sourcery-footer { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--cog-panel-border); }
 .cog-sourcery-footer-spacer { flex: 1; }
+.cog-sourcery-importer .cog-sourcery-footer-empty { display: none; }
+.cog-sourcery-steps { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 6px 0; padding: 0; text-transform: uppercase; letter-spacing: 0.5px; }
+.cog-sourcery-step { color: var(--cog-text-muted); }
+.cog-sourcery-step + .cog-sourcery-step::before { content: '\203A'; margin-right: 12px; }
+.cog-sourcery-step-current { color: var(--cog-accent); font-weight: 700; }
+.cog-sourcery-step-done { color: var(--cog-success); }
+.cog-sourcery-step-warning { color: var(--cog-warning); font-weight: 700; }
+.cog-sourcery-world-now { margin: 4px 0; }
+.cog-sourcery-stage-line { margin: 6px 0; font-weight: 700; overflow-wrap: anywhere; }
+.cog-sourcery-pick-flow { display: inline-flex; align-items: center; gap: 6px; overflow: hidden; }
+.cog-sourcery-pick-flow .cog-sourcery-file-input-hidden { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.cog-sourcery-pick-flow:focus-within { outline: 2px solid var(--cog-accent); outline-offset: 2px; }
+.cog-sourcery-banner { border: 1px solid var(--cog-panel-border); border-left-width: 4px; margin: 6px 0; padding: 6px 8px; background: var(--cog-surface); }
+.cog-sourcery-banner-warning { border-color: var(--cog-warning); background: color-mix(in srgb, var(--cog-warning) 12%, var(--cog-surface)); }
+.cog-sourcery-banner-success { border-color: var(--cog-success); background: color-mix(in srgb, var(--cog-success) 12%, var(--cog-surface)); }
+.cog-sourcery-concerns { margin: 4px 0; padding-left: 18px; overflow-wrap: anywhere; }
+.cog-sourcery-banner-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+@media (max-width: 440px) {
+  .cog-sourcery-importer .cog-sourcery-footer { flex-wrap: wrap; }
+  .cog-sourcery-file { flex-wrap: wrap; }
+  .cog-sourcery-bar { width: 100%; }
+}
 
 /* Options chip line on attack cards (3.22-6): effect, maneuvers, situations, Rule Break */
 .cog-attack-options-line {
@@ -943,6 +1007,32 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+.cog-crafting-recipe-row {
+  align-items: center;
+}
+.cog-crafting-search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 90px;
+  min-width: 0;
+}
+.cog-crafting-search input {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.cog-crafting-recipe-select {
+  flex: 2 1 150px;
+  min-width: 0;
+  width: auto;
+}
+.cog-crafting-icons {
+  display: flex;
+  gap: 4px;
+}
+.cog-crafting-btn.cog-crafting-icon {
+  padding: 4px 8px;
+}
 .cog-crafting-btn {
   font-family: 'Oswald', sans-serif;
   text-transform: uppercase;
@@ -994,3 +1084,17 @@
   margin: 4px 0;
 }
 
+
+/* Item Prices: one fieldset a group of prices */
+.cog-item-prices-group {
+  margin: 6px 0;
+  padding: 4px 8px;
+  border: 1px solid var(--cog-divider);
+  border-radius: 4px;
+}
+
+.cog-item-prices-group > legend {
+  font-size: 11px;
+  font-weight: bold;
+  text-transform: uppercase;
+}

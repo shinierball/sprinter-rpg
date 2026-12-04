@@ -82,32 +82,33 @@
   </div>
 
   {{!-- Assign Retainers to Available Beds --}}
-  {{#if (and barracks.hasBarracks (not barracks.isFull))}}
-    <div class="cog-bg-window" style="border: 1px dashed var(--cog-panel-border); border-radius: 6px; padding: 12px; margin-top: 14px;">
-      <div class="cog-text-secondary" style="font-size: 12px; font-weight: bold; margin-bottom: 8px; text-transform: uppercase;">
-        <i class="fa-solid fa-plus"></i> Assign Retainers to Empty Beds ({{barracks.housedCount}}/{{barracks.capacity}} Occupied)
-      </div>
-      {{#if availableForHousing.mercenaries.length}}
-        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
-          {{#each availableForHousing.mercenaries as |merc|}}
-            <button class="cog-bg-success-fill cog-text-on-fill" type="button" data-action="houseMercenary" data-merc-id="{{merc.id}}" style="border: 1px solid var(--cog-success-fill); border-radius: 3px; padding: 4px 10px; font-size: 11px; cursor: pointer; font-family: 'Oswald', sans-serif; display: flex; align-items: center; gap: 6px;">
-              <i class="fa-solid fa-bed"></i> House Mercenary: {{merc.name}}
-            </button>
-          {{/each}}
-        </div>
-      {{/if}}
-      {{#if availableForHousing.npcs.length}}
-        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-          {{#each availableForHousing.npcs as |npc|}}
-            <button class="cog-bg-info-fill cog-text-on-fill" type="button" data-action="houseNpc" data-npc-id="{{npc.id}}" style="border: 1px solid var(--cog-info-fill); border-radius: 3px; padding: 4px 10px; font-size: 11px; cursor: pointer; font-family: 'Oswald', sans-serif; display: flex; align-items: center; gap: 6px;">
-              <i class="fa-solid fa-bed"></i> House NPC: {{npc.name}}
-            </button>
-          {{/each}}
-        </div>
-      {{/if}}
-      {{#unless (or availableForHousing.mercenaries.length availableForHousing.npcs.length)}}
-        <div class="cog-text-muted" style="font-size: 11px; font-style: italic;">No unhoused mercenaries or NPCs in the world. Hire mercenaries from the Mercenary Guild to lodge them here.</div>
-      {{/unless}}
+  <div class="cog-bg-window" style="border: 1px dashed var(--cog-panel-border); border-radius: 6px; padding: 12px; margin-top: 14px;">
+    <div class="cog-text-secondary" style="font-size: 12px; font-weight: bold; margin-bottom: 8px; text-transform: uppercase;">
+      <i class="fa-solid fa-plus"></i> Assign Retainers to Empty Beds ({{barracks.housedCount}}/{{barracks.capacity}} Occupied)
     </div>
-  {{/if}}
+    {{#if barracks.pastBeds}}
+      <div class="cog-text-warning" style="font-size: 11px; margin-bottom: 8px;">No empty bed: housing a retainer here asks a Rule Break.</div>
+    {{/if}}
+    {{#if availableForHousing.mercenaries.length}}
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
+        {{#each availableForHousing.mercenaries as |merc|}}
+          <button class="cog-bg-success-fill cog-text-on-fill" type="button" data-action="houseMercenary" data-merc-id="{{merc.id}}" style="border: 1px solid var(--cog-success-fill); border-radius: 3px; padding: 4px 10px; font-size: 11px; cursor: pointer; font-family: 'Oswald', sans-serif; display: flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-bed"></i> House Mercenary: {{merc.name}}
+          </button>
+        {{/each}}
+      </div>
+    {{/if}}
+    {{#if availableForHousing.npcs.length}}
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        {{#each availableForHousing.npcs as |npc|}}
+          <button class="cog-bg-info-fill cog-text-on-fill" type="button" data-action="houseNpc" data-npc-id="{{npc.id}}" style="border: 1px solid var(--cog-info-fill); border-radius: 3px; padding: 4px 10px; font-size: 11px; cursor: pointer; font-family: 'Oswald', sans-serif; display: flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-bed"></i> House NPC: {{npc.name}}
+          </button>
+        {{/each}}
+      </div>
+    {{/if}}
+    {{#unless (or availableForHousing.mercenaries.length availableForHousing.npcs.length)}}
+      <div class="cog-text-muted" style="font-size: 11px; font-style: italic;">No unhoused mercenaries or NPCs in the world. Hire mercenaries from the Mercenary Guild to lodge them here.</div>
+    {{/unless}}
+  </div>
 </section>

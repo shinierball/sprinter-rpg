@@ -49,7 +49,8 @@ const deepFreeze = (table) => Object.freeze(Object.fromEntries(Object.entries(ta
 export const DRAFT_FIELDS = deepFreeze({
   gear: { scalars: GEAR_SCALARS, arrays: GEAR_ARRAYS },
   weapon: { scalars: [...GEAR_SCALARS, 'wieldMode', 'critMultiplier', 'baseDamage.dice', 'baseDamage.stat', 'baseDamage.damageType'], arrays: [...GEAR_ARRAYS, 'tags', 'associatedSkills', 'onHit.debuffs'] },
-  buff: { scalars: ['healingPerRound', 'repeat.mode', 'durationConfig.type', 'durationConfig.value'], arrays: EFFECT_ARRAYS },
+  // `debuffTimers` is not drafted: its rows hold a tag query beside a time, a shape no draft row has (grants and modifier rows only)
+  buff: { scalars: ['healingPerRound', 'manaPerRound', 'healingCadence.every', 'healingCadence.fastAtStat', 'repeat.mode', 'durationConfig.type', 'durationConfig.value'], arrays: EFFECT_ARRAYS },
   debuff: { scalars: ['severity', 'damagePerRound', 'damageType', 'repeat.mode', 'repeat.into', 'durationConfig.type', 'durationConfig.value'], arrays: [...EFFECT_ARRAYS, 'alsoApplies'] },
   loot: { scalars: ['lootType', 'quantity', 'value', 'executionMode', 'charges.value', 'charges.max', 'spellIdentifier'], arrays: ['outcomes'] }
 });
@@ -77,7 +78,7 @@ export const OUTCOME_DRAFT_FIELDS = Object.freeze({
   heal: Object.freeze({ healBars: count(1) }),
   heal_over_time: Object.freeze({ healBars: count(1), rounds: count(1) }),
   damage: Object.freeze({ damage: TEXT, damageType: TEXT }),
-  restore_resource: Object.freeze({ resource: TEXT, amount: count(0, false) }),
+  restore_resource: Object.freeze({ resource: TEXT, amount: count(0, false), overRounds: count(0, false) }),
   buff: Object.freeze({ buffIdentifier: TEXT }),
   debuff: Object.freeze({ debuffIdentifier: TEXT }),
   skill_rank: Object.freeze({ skillIdentifier: TEXT, rankBonus: count(0) }),
@@ -90,7 +91,7 @@ export const CATALOG_KINDS = Object.freeze(['skills', 'spells', 'buffs', 'debuff
 /** Which catalog a reference field names: string lists, one scalar, a grant row's `identifier` by grant kind, and outcome fields. */
 export const LIST_REFERENCES = Object.freeze({ associatedSkills: 'skills', persistentBuffs: 'buffs', persistentDebuffs: 'debuffs', alsoApplies: 'debuffs', 'onHit.debuffs': 'debuffs' });
 export const SCALAR_REFERENCES = Object.freeze({ spellIdentifier: 'spells' });
-export const GRANT_REFERENCES = Object.freeze({ skill: 'skills', spell: 'spells' });
+export const GRANT_REFERENCES = Object.freeze({ skill: 'skills', skill_use: 'skills', spell: 'spells' });
 export const OUTCOME_REFERENCES = Object.freeze({ skillIdentifier: 'skills', buffIdentifier: 'buffs', debuffIdentifier: 'debuffs' });
 
 const statKeys = () => [...STAT_KEYS];

@@ -1,7 +1,10 @@
 /**
  * The debuff `paused` switch (7.1b): a paused debuff does nothing until it is switched back on. The conditions row and
- * the crawler HUD both call this. The owner or a GM may flip it; nothing else about the debuff changes.
+ * the crawler HUD both call this. The owner or a GM may flip it; nothing else about the debuff changes. A player who
+ * pauses a debuff the GM hid asks a Rule Break first, and the item keeps the mark.
  */
+import { ruleBreakUpdate } from '../../utils/rule-break.mjs';
+import { confirmMaskedPause } from './masked-debuff-rule-break.mjs';
 
 /** Whether `user` (default: the current user) may flip the switch on this debuff. */
 export function canSwitchDebuff(item, user = globalThis.game?.user) {
@@ -18,6 +21,8 @@ export function canSwitchDebuff(item, user = globalThis.game?.user) {
 export async function setDebuffPaused(item, { paused, user } = {}) {
   if (!canSwitchDebuff(item, user ?? globalThis.game?.user)) return null;
   const next = typeof paused === 'boolean' ? paused : item.system?.paused !== true;
-  await item.update({ 'system.paused': next });
+  const gate = next ? await confirmMaskedPause(item, user ?? globalThis.game?.user) : { proceed: true };
+  if (!gate.proceed) return null;
+  await item.update({ 'system.paused': next, ...(gate.reason === undefined ? {} : ruleBreakUpdate(gate.reason)) });
   return next;
 }

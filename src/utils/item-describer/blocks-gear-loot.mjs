@@ -16,21 +16,24 @@ import { attackDamageDisplay } from '../damage/damage-parts.mjs';
 import { resolveAttackToHit, attackToHitStat } from '../attack/to-hit-display.mjs';
 import { statName, applyRowLabels, choiceLabel } from './feature-describer.mjs';
 import { outcomeWeightTotal, outcomeChancePercent } from '../loot/outcome-weights.mjs';
-import { outcomeHealBars, outcomeRounds, outcomeRankBonus, outcomeLearnRank, outcomeStatValue, outcomeRestore } from '../loot/outcome-defaults.mjs';
+import { outcomeBuffRank, outcomeBuffDuration } from '../loot/outcome-buff.mjs';
+import { outcomeHealBars, outcomeRounds, outcomeRestoreRounds, outcomeRankBonus, outcomeLearnRank, outcomeStatValue, outcomeRestore } from '../loot/outcome-defaults.mjs';
 import { cooldownLabel, hasCooldown } from '../time/cooldowns.mjs';
 import { TIME_UNITS, timingAmount, formatTiming, formatDayClock } from '../time/timing.mjs';
 import { normalizeRecharge } from '../time/recharge.mjs';
-import { resolveReachedRankBreaks } from '../skill/rank-breaks.mjs';
-import { rankBreakLine } from './rank-break-text.mjs';
+import { resolveReachedRankBreaks, rankBreakThresholdReader } from '../skill/rank-breaks.mjs';
+import { rankBreakLine, rankBreakHeld } from './rank-break-text.mjs';
 import { asTriggerLines } from '../roll/amazing-success.mjs';
 import { resolveGrantName } from '../../data/race-class-grants.mjs';
 import { isScratchLootType, lootTypeLabel } from '../../models/items/loot-model.mjs';
-import { itemUsage, USAGE_KINDS, isAuraItem } from '../tag/tag-mechanics.mjs';
+import { itemUsage, USAGE_KINDS } from '../tag/tag-mechanics.mjs';
+import { isAuraSwitchedOn } from '../area/aura-config.mjs';
 import { describeAreaEffects } from './blocks-spell-skill.mjs';
 import { getUsedForm } from '../../data/rules/used-forms.mjs';
 import { enchantOutcomeEffect, queryText } from './blocks-crafting.mjs';
-import { ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME, outcomeRecharge } from '../loot/outcome-defaults.mjs';
+import { ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME, COAT_WEAPON_OUTCOME, outcomeRecharge, outcomeCoatBonus, outcomeCoatDebuff } from '../loot/outcome-defaults.mjs';
 import { isRankedItem, isWeaponCapable } from '../document-types.mjs';
+import { isContainer, contentsOf, containerKindLabel } from '../gear/containers.mjs';
 
 const K = 'COG.ItemSummary.GearLoot.';
 
@@ -80,15 +83,20 @@ defineItemSummaryTemplates({
   [`${K}OutcomeHot`]: 'Heals {bars} each round for {rounds} rounds',
   [`${K}OutcomeRestoreAll`]: 'Restores all {resource}',
   [`${K}OutcomeRestore`]: 'Restores {amount} {resource}',
+  [`${K}OutcomeRestoreOverRounds`]: 'Restores {amount} {resource} each round for {rounds} rounds',
   [`${K}OutcomeBuff`]: 'Grants {name}',
+  [`${K}OutcomeBuffRank`]: '{text} at Rank {rank}',
+  [`${K}OutcomeBuffLasts`]: '{text} for {duration}',
   [`${K}OutcomeDebuff`]: 'Inflicts {name}',
   [`${K}OutcomeRecharge`]: 'Recharges one of your items by {amount} charges',
   [`${K}OutcomeRechargeOne`]: 'Recharges one of your items by 1 charge',
   [`${K}OutcomeRechargeFull`]: 'Recharges one of your items fully',
+  [`${K}OutcomeCoatWeapon`]: 'Coats a Piercing or Slashing weapon for a day: AS {name} +{bonus}',
   [`${K}OutcomeRechargeQuery`]: '{effect} (matching: {query})',
   [`${K}OutcomeCureAll`]: 'Cures all debuffs',
   [`${K}OutcomeCure`]: 'Cures {name}',
   [`${K}OutcomeMend`]: 'Mends a {severity} injury',
+  [`${K}OutcomeMendWorst`]: 'Mends the worst Injury (a Major, else a Minor)',
   [`${K}OutcomeSkillRank`]: '+{n} Rank in {name}',
   [`${K}OutcomeStat`]: 'Permanently {value} {stat}',
   [`${K}OutcomeLearn`]: 'Teaches {name} at Rank {rank}',
@@ -96,7 +104,10 @@ defineItemSummaryTemplates({
   [`${K}OutcomeDamage`]: 'Deals {damage} {type} damage',
   [`${K}OutcomeDamageNoRoll`]: 'Rolls no damage: enter dice as NdM',
   [`${K}OutcomeTable`]: 'Rolls on {name}',
-  [`${K}OutcomeTableUnnamed`]: 'Rolls on a table'
+  [`${K}OutcomeTableUnnamed`]: 'Rolls on a table',
+  [`${K}Container`]: 'Container: {kind}',
+  [`${K}Holds`]: 'Holds {count} items',
+  [`${K}HoldsOne`]: 'Holds 1 item'
 });
 
 /* -------------------------------------------- */
@@ -150,11 +161,11 @@ const weaponFlag = {
   describe: () => [itemLine('wield', t(`${K}WeaponFlag`), 'system.isWeapon')]
 };
 
-/** The aura effects of a gear item's area (the aura engine runs them only for gear with an aura tag and the flag). */
+/** The aura effects of a gear item's aura block (the aura engine runs them only while `aura.hasAura` is on). */
 const gearAreaEffects = {
   id: 'gear-area-effects',
   group: 'effect',
-  applies: (item) => isGear(item) && isAuraItem(item),
+  applies: (item) => isGear(item) && isAuraSwitchedOn(item),
   describe: (item) => describeAreaEffects(item)
 };
 
@@ -258,8 +269,6 @@ const asTriggers = {
 /*  Weapon rank breaks                          */
 /* -------------------------------------------- */
 
-const DEFAULT_THRESHOLDS = { rank5: 5, rank10: 10, rank15: 15, rank20: 20 };
-
 /** The rank the owner's weapon skill gives this item (the roll's rank), else the context's rank, else none. */
 function ownerRank(item, ctx) {
   const actor = ownerOf(ctx);
@@ -278,16 +287,17 @@ const weaponRankBreaks = {
     const breaks = sysOf(item).rankBreaks;
     const rank = ownerRank(item, ctx);
     const reached = rank === null ? new Set() : new Set(resolveReachedRankBreaks(item, rank).reachedTiers.map((r) => r.key));
+    const thresholdOf = rankBreakThresholdReader();
     const tiers = Object.entries(breaks)
       .filter(([, tier]) => tier && typeof tier === 'object')
-      .map(([key, tier]) => ({ key, tier, at: num(tier.rank) || DEFAULT_THRESHOLDS[key] || 0 }))
+      .map(([key, tier]) => ({ key, tier, at: thresholdOf(key, tier) }))
       .filter((x) => x.at > 0)
       .sort((a, b) => a.at - b.at);
     const ownDamageType = normalizeBaseDamage(sysOf(item).baseDamage).damageType;
     const out = []; // ascending Rank; kind 'attack' (a weapon's break changes the attack)
     for (const { key, tier, at } of tiers) {
       // A reached break leaves out its damage: the Damage line (the actor's own damage parts) already carries it. Armor piercing stays, the weapon's Ignores DR line reads only its own field.
-      const entry = rankBreakLine('attack', { rank: at, tier, reached: reached.has(key), ignoresDrShown: false, ownDamageType, rowPath: `system.rankBreaks.${key}` });
+      const entry = rankBreakLine('attack', { rank: at, tier, reached: reached.has(key), held: rank !== null && rankBreakHeld(ownerOf(ctx), at, rank), ignoresDrShown: false, ownDamageType, rowPath: `system.rankBreaks.${key}` });
       if (entry) out.push(entry.line);
     }
     return out;
@@ -437,7 +447,7 @@ const linkedSpell = {
     const name = (await resolveGrantName({ identifier: str(sys.spellIdentifier) }, 'spell')) || str(sys.spellName) || humanizeId(str(sys.spellIdentifier));
     const lines = [itemLine('spell', t(`${K}CastsSpell`, { name }), 'system.spellIdentifier')];
     // A scroll's spell has a set Rank, written when the scroll is made (core p. 99).
-    if (isLoot(item) && str(sys.lootType) === 'scroll') lines.push(itemLine('spell', t(`${K}CastsAtRank`, { rank: Math.max(1, num(sys.spellRank)) }), 'system.spellRank'));
+    if ((isLoot(item) && str(sys.lootType) === 'scroll') || (isGear(item) && num(sys.spellRank) >= 1)) lines.push(itemLine('spell', t(`${K}CastsAtRank`, { rank: Math.max(1, num(sys.spellRank)) }), 'system.spellRank'));
     return lines;
   }
 };
@@ -463,11 +473,18 @@ async function outcomeEffect(out, ctx) {
     case 'restore_resource': case 'restore_mana': case 'mana': {
       const resource = choiceLabel('resource', str(out.resource) || 'mana');
       const restore = outcomeRestore(out);
+      const overRounds = outcomeRestoreRounds(out);
+      if (!restore.full && overRounds > 0) return { kind: 'heal', effect: t(`${K}OutcomeRestoreOverRounds`, { amount: restore.amount, resource, rounds: overRounds }) };
       return { kind: 'heal', effect: restore.full ? t(`${K}OutcomeRestoreAll`, { resource }) : t(`${K}OutcomeRestore`, { amount: restore.amount, resource }) };
     }
     case 'buff': {
       const name = conditionName('buffs', out.buffIdentifier, ctx) || str(out.name);
-      return { kind: 'buff', effect: t(`${K}OutcomeBuff`, { name }), subject: name };
+      let effect = t(`${K}OutcomeBuff`, { name });
+      const rank = outcomeBuffRank(out);
+      if (rank > 0) effect = t(`${K}OutcomeBuffRank`, { text: effect, rank });
+      const lasts = outcomeBuffDuration(out);
+      if (lasts) effect = t(`${K}OutcomeBuffLasts`, { text: effect, duration: formatTiming({ value: lasts.value, unit: lasts.type }, { use: 'duration' }) });
+      return { kind: 'buff', effect, subject: name };
     }
     case 'debuff': {
       const name = conditionName('debuffs', out.debuffIdentifier, ctx) || str(out.name);
@@ -479,8 +496,10 @@ async function outcomeEffect(out, ctx) {
       const name = conditionName('debuffs', filter, ctx);
       return { kind: 'use', effect: t(`${K}OutcomeCure`, { name }), subject: name };
     }
-    case 'mend_injury':
-      return { kind: 'heal', effect: t(`${K}OutcomeMend`, { severity: str(out.injurySeverity) || str(out.severity) || 'minor' }) };
+    case 'mend_injury': {
+      const severity = str(out.injurySeverity) || str(out.severity) || 'minor';
+      return { kind: 'heal', effect: severity === 'worst' ? t(`${K}OutcomeMendWorst`) : t(`${K}OutcomeMend`, { severity }) };
+    }
     case 'skill_rank': {
       const name = await documentName(out.skillIdentifier, 'skill') || str(out.skillName);
       return { kind: 'skill', effect: t(`${K}OutcomeSkillRank`, { n: outcomeRankBonus(out), name }), subject: name };
@@ -513,6 +532,11 @@ async function outcomeEffect(out, ctx) {
     }
     case ENCHANT_ITEM_OUTCOME:
       return enchantOutcomeEffect(out);
+    case COAT_WEAPON_OUTCOME: {
+      const identifier = outcomeCoatDebuff(out);
+      const name = conditionName('debuffs', identifier, ctx);
+      return { kind: 'use', effect: t(`${K}OutcomeCoatWeapon`, { name, bonus: outcomeCoatBonus(out) }), subject: name };
+    }
     case RECHARGE_OUTCOME: {
       const recharge = outcomeRecharge(out);
       const effect = recharge.full ? t(`${K}OutcomeRechargeFull`) : recharge.amount === 1 ? t(`${K}OutcomeRechargeOne`) : t(`${K}OutcomeRecharge`, { amount: recharge.amount });
@@ -553,10 +577,29 @@ const outcomes = {
   }
 };
 
+/* -------------------------------------------- */
+/*  Containers (12.36)                          */
+/* -------------------------------------------- */
+
+const container = {
+  id: 'container',
+  group: 'other',
+  applies: (item) => (isGear(item) || isLoot(item)) && isContainer(item),
+  describe: (item) => {
+    const out = [itemLine('tag', t(`${K}Container`, { kind: containerKindLabel(item) }), 'system.tags')];
+    // What it holds is known only on an actor
+    if (item?.parent?.documentName === 'Actor') {
+      const count = contentsOf(item).length;
+      if (count) out.push(itemLine('tag', t(count === 1 ? `${K}HoldsOne` : `${K}Holds`, { count }), 'system.containedIn'));
+    }
+    return out;
+  }
+};
+
 /** @type {ReadonlyArray<import('./shared.mjs').ItemSummaryBlock>} */
 export const BLOCKS = Object.freeze([
   gearSlot, wieldMode, weaponFlag, gearAreaEffects, weaponSkills, optionalEffects,
   weaponToHit, weaponDamage, weaponCrit, ignoreDR, asTriggers, weaponRankBreaks,
   persistentBuffs, persistentDebuffs, gearHealing, gearTempBars,
-  activatedAbility, lootType, usageLine, charges, lootCooldown, linkedSpell, outcomes
+  activatedAbility, lootType, usageLine, charges, lootCooldown, linkedSpell, outcomes, container
 ]);

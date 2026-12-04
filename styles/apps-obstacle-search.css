@@ -1,0 +1,21 @@
+/* Search window and the Hidden fieldset of the Wall config: dense lines that wrap at 320 px, colours through theme tokens only */
+.cog-obstacle-search-window .window-content { padding: 6px 8px; }
+.cog-obstacle-search { display: flex; flex-direction: column; gap: 6px; font-family: 'Oswald', sans-serif; color: var(--cog-text); }
+.cog-obstacle-search__section { display: flex; flex-direction: column; gap: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--cog-divider); }
+.cog-obstacle-search__heading { margin: 0 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--cog-accent-strong); border: 0; }
+.cog-obstacle-search__line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.cog-obstacle-search__label { flex: 0 0 auto; font-size: 11px; text-transform: uppercase; color: var(--cog-text-muted); }
+.cog-obstacle-search__choice { flex: 0 1 auto; height: 24px; padding: 0 8px; font-size: 12px; line-height: 1; }
+.cog-obstacle-search__choice.active { background: var(--cog-accent-fill); color: var(--cog-on-fill); }
+.cog-obstacle-search__moving { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.cog-obstacle-search__moving input { margin: 0; }
+.cog-obstacle-search__hint { margin: 0; font-size: 11px; color: var(--cog-text-muted); overflow-wrap: anywhere; }
+.cog-obstacle-search__roll { align-self: flex-start; height: 26px; padding: 0 12px; font-size: 12px; }
+.cog-obstacle-search__found { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.cog-obstacle-search__name { flex: 1 1 110px; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+.cog-obstacle-search__badge { flex: 0 0 auto; font-size: 11px; color: var(--cog-text-muted); }
+.cog-obstacle-search__row { flex: 0 0 auto; height: 22px; padding: 0 8px; font-size: 12px; line-height: 1; }
+
+.cog-wall-hidden .form-group { margin-bottom: 4px; }
+.cog-wall-hidden .hint { margin: 0; font-size: 11px; color: var(--cog-text-muted); }
+.cog-wall-hidden input[type='number'] { width: 4.5em; }

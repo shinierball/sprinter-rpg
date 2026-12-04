@@ -1,8 +1,11 @@
 import { normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
 import { normalizeTransform } from '../../utils/character/transform-rules.mjs';
-import { outcomeHealBars, outcomeRounds, outcomeRankBonus, outcomeLearnRank, outcomeStatValue, outcomeEnchantments, outcomeEnchantTable, ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME, outcomeRecharge } from '../../utils/loot/outcome-defaults.mjs';
+import { outcomeHealBars, outcomeRounds, outcomeRankBonus, outcomeLearnRank, outcomeStatValue, outcomeEnchantments, outcomeEnchantTable, ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME, COAT_WEAPON_OUTCOME, outcomeRecharge, outcomeCoatBonus } from '../../utils/loot/outcome-defaults.mjs';
 import { normalizeGrants, toRowArray } from './grant-validation.mjs';
 import { INVENTORY_ITEM_TYPES, RANKED_ITEM_TYPES, WEAPON_CAPABLE_TYPES } from '../../utils/document-types.mjs';
+
+/** The item types that carry trade perk rows (`tradeModifiers`). */
+const TRADE_ROW_TYPES = Object.freeze(['gear', 'buff', 'race', 'class']);
 
 /**
  * An outcome weight as a non-negative integer; strings keep only their digits.
@@ -47,6 +50,7 @@ export function normalizeOutcome(out) {
     out.tableUuid = table?.uuid ?? '';
     out.tableName = table?.name ?? '';
   }
+  if (out.type === COAT_WEAPON_OUTCOME) out.bonusLevel = outcomeCoatBonus(out);
   if (out.type === RECHARGE_OUTCOME) {
     const recharge = outcomeRecharge(out);
     out.amount = recharge.full ? 'full' : recharge.amount;
@@ -107,6 +111,10 @@ export function normalizeItemSystemData(type, system) {
 
   if (type === 'skill' || type === 'gear' || type === 'space_upgrade') {
     system.craftModifiers = system.craftModifiers !== undefined ? toRowArray(system.craftModifiers) : [];
+  }
+
+  if (TRADE_ROW_TYPES.includes(type)) {
+    system.tradeModifiers = system.tradeModifiers !== undefined ? toRowArray(system.tradeModifiers) : [];
   }
 
   if (type === 'skill' || type === 'gear' || type === 'buff') {

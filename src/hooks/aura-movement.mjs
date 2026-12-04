@@ -9,12 +9,10 @@ import { isMigrationWrite } from '../documents/migrations/world-migration.mjs';
 import { isMarkerActor } from '../utils/area/marker.mjs';
 import { centreAfterMovement } from '../utils/combat/movement-position.mjs';
 import { activeAurasOnScene, syncAuraMembership, withAuraLock } from '../documents/actor/aura-pulse.mjs';
+import { createSceneQueue } from '../utils/scene-queue.mjs';
 
-/** Moves for one scene that arrive within this window share one sync (a drag fires many). Tests may lower it. */
-export const auraMovementConfig = { debounceMs: 75 };
-
-/** Scene id -> the sync waiting to run. */
-const pending = new Map();
+/** Moves for one scene that arrive within this window share one sync (a drag fires many). */
+const AURA_SYNC_DELAY_MS = 75;
 
 /** The scene's tokens move or change: skip markers and tokens with no actor (they never carry or join an aura). */
 const relevant = (tokenDoc) => {
@@ -32,12 +30,14 @@ function aurasOfToken(tokenDoc, scene) {
     .map(item => ({ holder, item }));
 }
 
-async function syncScene(scene, extra, centres) {
+async function syncScene(scene, { extra, centres }) {
   if (!isActiveGM()) return;
   const found = [...activeAurasOnScene(scene, { combat: globalThis.game?.combat ?? null })];
   for (const entry of extra) if (!found.some(f => (f.item.uuid || f.item.id) === (entry.item.uuid || entry.item.id))) found.push(entry);
   await Promise.all(found.map(({ holder, item }) => withAuraLock(item.uuid, () => syncAuraMembership(holder, item, { centres }))));
 }
+
+const queue = createSceneQueue({ delayMs: AURA_SYNC_DELAY_MS, run: syncScene, start: () => ({ extra: [], centres: new Map() }) });
 
 /**
  * Queue a membership sync of every aura on the token's scene. Calls for the same scene inside the debounce window
@@ -50,25 +50,11 @@ async function syncScene(scene, extra, centres) {
 export function queueAuraSync(tokenDoc, { deleted = false, movement = null } = {}) {
   if (!isActiveGM() || !relevant(tokenDoc)) return Promise.resolve();
   const scene = tokenDoc.parent ?? globalThis.canvas?.scene;
-  const key = scene?.id ?? '';
-  let entry = pending.get(key);
-  if (!entry) {
-    entry = { extra: [], centres: new Map() };
-    entry.promise = new Promise(resolve => {
-      setTimeout(async () => {
-        pending.delete(key);
-        try { await syncScene(scene, entry.extra, entry.centres); } catch (err) { console.error('sprinter-rpg | aura sync failed', err); }
-        resolve();
-      }, auraMovementConfig.debounceMs);
-    });
-    pending.set(key, entry);
-  }
-  if (movement && !deleted) {
-    const size = Number(globalThis.canvas?.grid?.size) || Number(scene?.grid?.size) || 50;
-    entry.centres.set(tokenDoc.id, centreAfterMovement(tokenDoc, movement, size));
-  }
-  if (deleted) entry.extra.push(...aurasOfToken(tokenDoc, scene));
-  return entry.promise;
+  const size = Number(globalThis.canvas?.grid?.size) || Number(scene?.grid?.size) || 50;
+  return queue(scene, (entry) => {
+    if (movement && !deleted) entry.centres.set(tokenDoc.id, centreAfterMovement(tokenDoc, movement, size));
+    if (deleted) entry.extra.push(...aurasOfToken(tokenDoc, scene));
+  });
 }
 
 // A migration write that moves a token is not a move into or out of an aura

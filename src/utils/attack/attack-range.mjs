@@ -8,7 +8,7 @@
  * No tokens (theatre of the mind) or a `rangeFeet` of 0 means no check. Pure but for the token measure and the confirm.
  */
 import { actingRank } from '../skill/rank-source.mjs';
-import { measureTokenFeet } from '../combat/interrupts.mjs';
+import { tokenEdgeFeet } from '../combat/interrupts.mjs';
 import { escapeAttr } from '../escape-attr.mjs';
 import { confirmRuleBreak } from '../rule-break.mjs';
 import { resolveReachedRankBreaks } from '../skill/rank-breaks.mjs';
@@ -69,7 +69,7 @@ export function attackRangeCheck(attacker, item, targets, { rangeBonus = 0, atta
     const actor = entry?.actor;
     const token = entry?.token;
     if (!actor || !token || token === from || actor === attacker) continue;
-    const feet = measureTokenFeet(from, token);
+    const feet = tokenEdgeFeet(from, token);
     if (feet === null || !Number.isFinite(feet)) continue;
     measured += 1;
     if (feet > range) {
@@ -97,11 +97,12 @@ export function findOutOfRange(rows, { uuid = null, actorId = null, tokenId = nu
  * @param {object} attacker
  * @param {object} item
  * @param {Array<{ actor: object, token?: object|null }>} targets
- * @param {{ options?: object, rangeBonus?: number, attackerToken?: object|null }} [params] `options` goes to `confirmRuleBreak`
+ * @param {{ options?: object, rangeBonus?: number, attackerToken?: object|null, targetCount?: number|null }} [params] `options` goes to `confirmRuleBreak`;
+ *   `targetCount`: how many targets the attack has when `targets` lists only some of them (an Area Attack judged on one foe), so declining spares the others
  * @returns {Promise<{ proceed: boolean, ruleBreak: boolean, outOfRange: object[], flags: object }>}
  *   `outOfRange` is the list of targets that FAIL (empty after a Yes); `flags` spreads into the card flags
  */
-export async function gateAttackRange(attacker, item, targets, { options = {}, rangeBonus = itemRangeBonus(item), attackerToken = null } = {}) {
+export async function gateAttackRange(attacker, item, targets, { options = {}, rangeBonus = itemRangeBonus(item), attackerToken = null, targetCount = null } = {}) {
   const check = attackRangeCheck(attacker, item, targets, { rangeBonus, attackerToken: attackerToken ?? options?.attackerToken });
   if (!check.checked || check.outOfRange.length === 0) return { proceed: true, ruleBreak: false, outOfRange: [], flags: {} };
   const isSpell = item?.type === 'spell';
@@ -118,7 +119,7 @@ export async function gateAttackRange(attacker, item, targets, { options = {}, r
   const verdict = await confirmRuleBreak({ title: rangeText('COG.AttackRange.Title'), message, reason: message, options });
   if (verdict.confirmed) return { proceed: true, ruleBreak: true, outOfRange: [], flags: { ruleBreak: true, rangeRuleBreak: true } };
   // Declined: when every target is out of range nothing is left to resolve, so the attack is cancelled.
-  const everyTarget = (Array.isArray(targets) ? targets : []).filter(t => t?.actor && t.actor !== attacker).length;
+  const everyTarget = Number.isFinite(targetCount) ? targetCount : (Array.isArray(targets) ? targets : []).filter(t => t?.actor && t.actor !== attacker).length;
   if (check.outOfRange.length >= everyTarget) return { proceed: false, ruleBreak: false, outOfRange: check.outOfRange, flags: {} };
   return { proceed: true, ruleBreak: false, outOfRange: check.outOfRange, flags: { outOfRange: check.outOfRange } };
 }

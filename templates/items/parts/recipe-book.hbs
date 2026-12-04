@@ -1,0 +1,65 @@
+{{!--
+  The recipe book part of a loot item (loot type "recipe_book"). Rendered by loot.hbs when isRecipeBook is set.
+  Context: recipeBook = buildRecipeBookContext(...) (src/sheets/item/context-recipe-book.mjs), editable, isDraft.
+  The discipline select is the one schema input (system.book.discipline). Everything else is an action delegate with no name:
+  a row's picture is its drag handle, its Craft icon opens the crafting app, and the rarer actions sit in the row's menu.
+  The search box and the count badge share the discipline row; the details of a recipe are in its tooltip.
+--}}
+<details class="cog-collapsible-block cog-recipe-book" open>
+  <summary class="cog-collapsible-summary">
+    <span class="cog-collapsible-title"><i class="fa-solid fa-chevron-right cog-chevron"></i> <i class="fa-solid fa-book"></i> {{localize "COG.RecipeBook.Title"}}</span>
+  </summary>
+  <div class="cog-collapsible-content">
+    <div class="cog-recipe-book-head">
+      <select class="cog-field-input cog-recipe-book-discipline" name="system.book.discipline" aria-label="{{localize 'COG.RecipeBook.Discipline'}}" data-tooltip-text="{{localize 'COG.RecipeBook.DisciplineHint'}}" {{#unless editable}}disabled{{/unless}}>
+        {{#each recipeBook.disciplineOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+      </select>
+      {{#if recipeBook.searchable}}
+        <input type="search" class="cog-field-input cog-recipe-book-search" placeholder="{{localize 'COG.RecipeBook.Search'}}" aria-label="{{localize 'COG.RecipeBook.Search'}}" data-change-action="filterBookRecipes">
+      {{/if}}
+      <span class="cog-badge cog-recipe-book-count" data-recipe-count {{#if recipeBook.countTooltip}}data-tooltip-text="{{recipeBook.countTooltip}}"{{/if}}>{{recipeBook.count}}</span>
+    </div>
+
+    {{#each recipeBook.groups as |group|}}
+      <div class="cog-recipe-group" data-recipe-group>
+        <div class="cog-recipe-group-label">{{group.label}}</div>
+        {{#each group.rows as |row|}}
+          <div class="cog-recipe-row" data-recipe-row data-recipe-id="{{row.id}}" data-recipe-name="{{row.name}}">
+            <span class="cog-recipe-img-wrap">
+              <img class="cog-recipe-img cog-bg-icon-box draggable" src="{{row.img}}" alt="" {{#unless @root.isDraft}}draggable="true" data-tooltip-text="{{localize 'COG.RecipeBook.DragHint'}}"{{/unless}}>
+              {{#if row.secret}}<span class="cog-recipe-secret" data-tooltip-text="{{row.secret.tooltip}}" data-tooltip-class="cog-tooltip-lines"><i class="fa-solid {{row.secret.icon}}"></i></span>{{/if}}
+              {{#if row.lock}}<span class="cog-recipe-secret cog-recipe-lock" data-tooltip-text="{{row.lock}}"><i class="fa-solid fa-lock"></i></span>{{/if}}
+            </span>
+            <span class="cog-recipe-name" data-tooltip-text="{{row.tooltip}}" data-tooltip-class="cog-tooltip-lines">{{row.name}}</span>
+            <span class="cog-badge cog-recipe-mode">{{row.modeBadge}}</span>
+            {{#unless @root.isDraft}}
+              <button type="button" class="cog-recipe-btn" data-action="craftRecipe" data-tooltip-text="{{localize 'COG.RecipeBook.Craft'}}" aria-label="{{localize 'COG.RecipeBook.Craft'}}"><i class="fa-solid fa-hammer"></i></button>
+            {{/unless}}
+            {{#if @root.editable}}
+              <button type="button" class="cog-recipe-btn" data-action="editRecipe" data-tooltip-text="{{localize 'COG.RecipeBook.Edit'}}" aria-label="{{localize 'COG.RecipeBook.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
+              <details class="cog-row-menu">
+                <summary class="cog-recipe-btn" data-tooltip-text="{{localize 'COG.RecipeBook.More'}}" aria-label="{{localize 'COG.RecipeBook.More'}}"><i class="fa-solid fa-ellipsis"></i></summary>
+                <div class="cog-row-menu-list">
+                  {{#unless @root.isDraft}}
+                    <button type="button" class="cog-recipe-menu-item" data-action="copyRecipeOut"><i class="fa-solid fa-file-export"></i> {{localize "COG.RecipeBook.CopyOut"}}</button>
+                  {{/unless}}
+                  {{#if @root.recipeBook.gmControls}}
+                    <button type="button" class="cog-recipe-menu-item" data-action="toggleRecipeHidden"><i class="fa-solid {{row.hideIcon}}"></i> {{row.hideLabel}}</button>
+                    <button type="button" class="cog-recipe-menu-item" data-action="editRecipeReader"><i class="fa-solid fa-key"></i> {{localize "COG.RecipeBook.Secret.ReaderMenu"}}</button>
+                  {{/if}}
+                  <button type="button" class="cog-recipe-menu-item" data-action="deleteRecipe"><i class="fa-solid fa-trash"></i> {{localize "COG.RecipeBook.Delete"}}</button>
+                </div>
+              </details>
+            {{/if}}
+          </div>
+        {{/each}}
+      </div>
+    {{else}}
+      <div class="cog-recipe-empty cog-text-secondary">{{localize "COG.RecipeBook.Empty"}}</div>
+    {{/each}}
+
+    {{#if editable}}
+      <button type="button" class="cog-crafting-btn cog-recipe-new" data-action="newRecipe"><i class="fa-solid fa-plus"></i> {{localize "COG.RecipeBook.New"}}</button>
+    {{/if}}
+  </div>
+</details>

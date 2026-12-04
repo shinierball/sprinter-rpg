@@ -21,10 +21,14 @@ import { registerPayloadDelegate } from './item-payload.mjs';
 import { ON_HIT_MODES } from '../../models/fields/effect-fields.mjs';
 import { mobTokenSize, sanitizeSizeId } from '../sizes.mjs';
 import { normalizeElementTag } from '../tag-vocabulary.mjs';
-import { firstScalar, toStringList } from '../../utils/first-scalar.mjs';
+import { firstScalar, proseText, toStringList } from '../../utils/first-scalar.mjs';
 import { EVADE_FAIL_DEGREES } from '../../utils/attack/evade-degrees.mjs';
 import { listAreaShapes } from '../../utils/area/area-geometry.mjs';
 import { withRuleBreak } from '../../utils/rule-break.mjs';
+import { cleanTagQuery } from '../../utils/tag/tag-query.mjs';
+import { getRowKind } from '../../utils/row-kinds.mjs';
+import { bodySizedPrototype } from '../../documents/actor/token-size.mjs';
+import { hasTransformBlock, withPendingStamp } from '../../utils/character/overlay-state.mjs';
 
 /**
  * Defensive sanitizer for single values against unexpected arrays or comma-delimited strings.
@@ -82,6 +86,8 @@ function buildAttackOnHit(raw) {
   const spec = raw && typeof raw === 'object' ? raw : {};
   const fail = spec.evadeFail && typeof spec.evadeFail === 'object' ? spec.evadeFail : {};
   const loss = spec.slotLoss && typeof spec.slotLoss === 'object' ? spec.slotLoss : {};
+  const crit = refList(spec.crit?.debuffs);
+  const kill = refList(spec.lethal?.debuffs);
   return {
     debuffs: refList(spec.debuffs),
     debuffMode: onHitMode(spec.debuffMode),
@@ -94,7 +100,10 @@ function buildAttackOnHit(raw) {
       minSlotsLost: Math.max(1, Math.trunc(sanitizeNumber(loss.minSlotsLost, 1))),
       debuffs: refList(loss.debuffs),
       mode: onHitMode(loss.mode)
-    }
+    },
+    // The Critical Hit and kill lists are written only when they name a debuff (the schema's default is empty)
+    ...(crit.length ? { crit: { debuffs: crit } } : {}),
+    ...(kill.length ? { lethal: { debuffs: kill, mode: onHitMode(spec.lethal?.mode) } } : {})
   };
 }
 
@@ -186,6 +195,9 @@ export function buildAttackItem(atkSpec = {}, { mobLevel = 1, isBoss = false, de
         onFailDebuff: debuffIdentifier(sanitizeValue(contestSpec.onFailDebuff, ''))
       }
     : null;
+  // A form lock: the attack works only while the bearer's tags match (left off when the query names nothing)
+  const lock = cleanTagQuery(atkSpec.usableWhile);
+  const usableWhile = lock.all.length || lock.any.length || lock.none.length ? lock : null;
   const itemData = {
     name,
     type: 'attack',
@@ -203,6 +215,7 @@ export function buildAttackItem(atkSpec = {}, { mobLevel = 1, isBoss = false, de
       ...(cooldown ? { cooldown } : {}),
       onHit,
       ...(contest ? { contest } : {}),
+      ...(usableWhile ? { usableWhile } : {}),
       tags: [...tags]
     }
   };
@@ -212,13 +225,47 @@ export function buildAttackItem(atkSpec = {}, { mobLevel = 1, isBoss = false, de
 }
 
 /**
+ * The `reactions` rows of a reaction trait, made safe: a row whose kind is not registered is dropped, `reactor` is `bearer`
+ * unless it says `other`, an option the kind does not list becomes the kind's default, and Notoriety is a whole number from 0.
+ * @param {*} raw
+ * @returns {object[]}
+ */
+function buildReactionRows(raw) {
+  const rows = [];
+  for (const row of Array.isArray(raw) ? raw : []) {
+    const kind = String(firstScalar(row?.kind, '')).trim();
+    const def = getRowKind('reactions', kind);
+    if (!def) continue;
+    const option = String(firstScalar(row.option, '')).trim();
+    rows.push({
+      label: proseText(row.label),
+      kind,
+      reactor: firstScalar(row.reactor, 'bearer') === 'other' ? 'other' : 'bearer',
+      option: def.option ? (def.option.choices.includes(option) ? option : def.option.default) : '',
+      value: Math.trunc(sanitizeNumber(row.value, 0)),
+      lapse: firstScalar(row.lapse, '') === 'hostileFloor' ? 'hostileFloor' : '',
+      notoriety: Math.max(0, Math.trunc(sanitizeNumber(firstScalar(row.notoriety, 0), 0))),
+      condition: cleanTagQuery(row.condition)
+    });
+  }
+  return rows;
+}
+
+/**
  * Compile a quick trait row (the Mob Creator's `QUICK_TRAIT_TYPES`) into an embedded Buff item document data.
- * Supports: damageMultiplier, resistance and immunity; any other type yields null (an ability with other effects is an
+ * Supports: damageMultiplier, resistance, immunity and reaction (a buff carrying `reactions` rows); any other type yields null (an ability with other effects is an
  * `items[]` document).
  * @param {object} traitSpec
  * @returns {object|null}
  */
 export function buildTraitItem(traitSpec = {}) {
+  const item = compileTraitItem(traitSpec);
+  // A mob's traits always apply; the Buff model's default is off (a creature's trait is not a toggled effect)
+  if (item) item.system.active = true;
+  return item;
+}
+
+function compileTraitItem(traitSpec) {
   const type = String(traitSpec.type || '').toLowerCase().trim();
   const name = String(traitSpec.name || 'Trait').trim();
   const img = traitSpec.img || 'icons/svg/aura.svg';
@@ -242,6 +289,12 @@ export function buildTraitItem(traitSpec = {}) {
         ]
       }
     };
+    if (traitSpec._id) itemData._id = traitSpec._id;
+    return itemData;
+  }
+
+  if (type === 'reaction') {
+    const itemData = { name, type: 'buff', img, system: { tags: [], reactions: buildReactionRows(traitSpec.reactions) } };
     if (traitSpec._id) itemData._id = traitSpec._id;
     return itemData;
   }
@@ -314,8 +367,37 @@ export function buildLootItem(lootSpec = {}) {
   // Only a row that names them writes them; the model's defaults stand otherwise.
   if (lootSpec.lootType) itemData.system.lootType = String(lootSpec.lootType);
   if (lootSpec.value !== undefined) itemData.system.value = sanitizeNumber(lootSpec.value, 0);
+  // The id of the container item (in the same mob's loot) that holds this one.
+  if (lootSpec.containedIn) itemData.system.containedIn = String(lootSpec.containedIn);
   if (lootSpec._id) itemData._id = lootSpec._id;
   return itemData;
+}
+
+/**
+ * The embedded afflictions of a mob's nature (`spec.nature`, debuff references). Each is the creation data `options.debuffs(ref)`
+ * answers, without its `_id`, an affliction (one with a `transform` block) stamped pending with `options.landed`. A reference
+ * nothing answers for is dropped with a warning. Pure: the catalog lookup and the time and floor of the build come from the caller.
+ * @param {*} rawRefs
+ * @param {{ debuffs?: (ref: string) => (object|null), landed?: { landedAt: number, landedFloor: number }, warnings?: Array }} options
+ * @returns {object[]}
+ */
+function buildNatureItems(rawRefs, options) {
+  const out = [];
+  const warn = (message) => {
+    if (Array.isArray(options.warnings)) options.warnings.push({ path: 'nature', message, code: 'spec' });
+    else console.warn(`Sprinter RPG | nature: ${message}`);
+  };
+  for (const ref of refList(rawRefs)) {
+    const found = typeof options.debuffs === 'function' ? options.debuffs(ref) : null;
+    if (!found || typeof found !== 'object' || found.type !== 'debuff') {
+      warn(`"${ref}" is not a debuff the creator can find, so the mob has no such nature`);
+      continue;
+    }
+    const data = structuredClone(found);
+    delete data._id;
+    out.push(options.landed && hasTransformBlock(data) ? withPendingStamp(data, options.landed) : data);
+  }
+  return out;
 }
 
 /**
@@ -324,7 +406,7 @@ export function buildLootItem(lootSpec = {}) {
  * @param {object} spec
  * @returns {object}
  */
-export function buildMobActorData(spec = {}) {
+export function buildMobActorData(spec = {}, options = {}) {
   const name = String(spec.name || 'Unnamed Mob').trim();
   const level = Math.max(1, sanitizeNumber(spec.level, 1));
   const designFloor = Math.max(1, sanitizeNumber(spec.designFloor, 1));
@@ -364,13 +446,12 @@ export function buildMobActorData(spec = {}) {
     const val = sanitizeNumber(raw, statBase);
     abilities[k] = {
       value: val,
-      unenhanced: val,
-      mod: getCOGStatModifier(val)
+      unenhanced: val
     };
   }
 
   // Health bars and HP
-  const conMod = abilities.con.mod > 0 ? abilities.con.mod : 1;
+  const conMod = Math.max(getCOGStatModifier(abilities.con.value), 1);
   const derivedBars = hbSlots({
     level,
     bossTier,
@@ -386,10 +467,9 @@ export function buildMobActorData(spec = {}) {
   const initialBars = explicitBars ?? derivedBars;
 
   const sourceHpPerBar = spec.hpPerBar ?? spec.hp?.hpPerBar;
-  const hpPerBar = resolveHpPerBar(
-    (sourceHpPerBar !== undefined && sourceHpPerBar !== null && sourceHpPerBar !== '') ? sanitizeNumber(sourceHpPerBar, 0) : 0,
-    conMod
-  );
+  // Stored automatic (0) unless the spec names one, so HP per Bar keeps following CON; max HP starts from the derived number.
+  const namedHpPerBar = (sourceHpPerBar !== undefined && sourceHpPerBar !== null && sourceHpPerBar !== '') ? sanitizeNumber(sourceHpPerBar, 0) : 0;
+  const hpPerBar = resolveHpPerBar(namedHpPerBar, conMod);
 
   const maxHp = initialBars * hpPerBar;
   // With derived bars the real maximum depends on the floor when the actor is prepared, so a stored
@@ -459,6 +539,9 @@ export function buildMobActorData(spec = {}) {
     }));
   }
 
+  // Nature: afflictions the mob is made with, pending until the GM changes it
+  items.push(...buildNatureItems(spec.nature, options));
+
   const floorStr = spec.floor
     ? (String(spec.floor).startsWith('Floor') ? String(spec.floor) : `Floor ${spec.floor}`)
     : `Floor ${designFloor}`;
@@ -473,6 +556,8 @@ export function buildMobActorData(spec = {}) {
       name,
       width: tokenSize,
       height: tokenSize,
+      // Marked, so the token follows a form's size (a spec that sets its own token size is left as it says)
+      ...(!spec.tokenSize ? bodySizedPrototype(size) : {}),
       disposition: -1,
       ...(spec.prototypeToken || {})
     },
@@ -485,7 +570,7 @@ export function buildMobActorData(spec = {}) {
           temp: 0,
           pct: 100,
           bars: explicitBars,
-          hpPerBar
+          hpPerBar: namedHpPerBar > 0 ? namedHpPerBar : 0
         },
         mana: {
           value: manaVal,

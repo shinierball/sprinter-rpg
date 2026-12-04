@@ -11,6 +11,7 @@ import {
   STARTER_RANK, STARTER_POTION_COUNT, findLoadout, defaultLoadout, resolveLoadoutId, getStarterWeaponDefinition, weaponTagsForSkill, importedWeaponName,
   starterSpellPayload, starterUnarmedPayloads, starterPotionPayload
 } from '../../content/creation-loadouts.mjs';
+import { baseDamageDice, normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
 import { starterWeaponSkillFields } from '../../utils/skill/starter-weapon-skill.mjs';
 import { findCatalogEntry } from '../../content/catalog-lookup.mjs';
 import { getCOGStatModifier } from '../../documents/actor/actor-constants.mjs';
@@ -313,6 +314,9 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
     const weaponTags = weaponTagsForSkill(wDef.skillIdentifier);
     // Step 10 (core p. 108): a unique weapon is written as its own name with the listed weapon in parentheses
     const weaponName = typeof spec.starterWeaponName === 'string' && spec.starterWeaponName.trim() ? spec.starterWeaponName.trim() : wDef.name;
+    // A kit's weapon may roll other base dice than its listed weapon (core p. 115): kept only as a plain NdM, on the weapon item's own override
+    const kitBase = normalizeBaseDamage({ dice: spec.starterWeaponBaseDamage });
+    const kitBaseDamage = baseDamageDice(kitBase) ? kitBase.dice : '';
     itemPayloads.push(withStarterRole({
       name: weaponName,
       type: 'gear',
@@ -327,6 +331,7 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
         ...(wDef.skillIdentifier ? { associatedSkills: [wDef.skillIdentifier] } : {}),
         ...(weaponTags.length ? { tags: weaponTags } : {}),
         ...(wDef.wieldMode ? { wieldMode: wDef.wieldMode } : {}),
+        ...(kitBaseDamage ? { baseDamage: { dice: kitBaseDamage } } : {}),
         notes: wDef.effects || `Equipped weapon: ${wDef.name}`
       }
     }, 'starterAttack'));

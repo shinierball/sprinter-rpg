@@ -1,3 +1,4 @@
+import { tagQueryField } from '../fields/tag-fields.mjs';
 import { BaseItemDataModel } from './base-item-model.mjs';
 import { baseDamageField, onHitField, contestField, areaSchemaField, interruptSchemaField, rankDamagePartsField, lightSchemaField, auraStateField, appliedBuffsField, itemTempBarsField } from '../fields/effect-fields.mjs';
 import { rollModifiersField, damageModifiersField, defenseModifiersField, eventTriggersField, asTriggersField } from '../fields/modifier-fields.mjs';
@@ -15,6 +16,8 @@ export class SpellDataModel extends BaseItemDataModel {
       rank: new fields.NumberField({ integer: true, min: 0, initial: 1 }),
       // Hard Rank ceiling for this item (null = none), e.g. Heal's Rank 1; read through getRankCeiling()
       rankCeiling: new fields.NumberField({ integer: true, min: 0, initial: null, nullable: true }),
+      // Usable only while the bearer's tags match this query ("only in shark form"); null = always. A race's tags count only while it is in force.
+      usableWhile: tagQueryField(fields, { nullable: true, initial: null }),
       stat: new fields.StringField({ initial: 'int' }),
       manaCost: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
       range: new fields.StringField({ initial: '30 feet' }),

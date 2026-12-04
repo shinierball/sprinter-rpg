@@ -9,15 +9,16 @@
  *
  * Spec keys: `_id`, `name`, `img`, `race`, `size`, `creatureType`, `attitude`, `origin`, `isMount`, `ownerId`, `riderId`, `stats` (the five stats
  * a spec overrides), `move`, `dr`, `attacks` (`{ name, stat, damageDice, damageType }`), `tags`, `notes`,
- * `prototypeToken`, `flags`.
+ * `prototypeToken`, `flags`, `trample` (`true` or `{ _id? }`: the mount's Trample attack, core p. 233, one d6 per point of size value, rolled at the
+ * size the mount has at the time), `gear` (`{ _id?, name, slot, drBonus?, notes? }`: equipped gear in a slot, such as barding, core p. 156).
+ * An `attacks` entry may carry an `_id` so a pack pet keeps its embedded ids.
  */
 import { firstScalar, proseText, toStringList } from '../utils/first-scalar.mjs';
-import { getCOGStatModifier } from '../documents/actor/actor-constants.mjs';
 import { registerPayloadDelegate } from './builders/item-payload.mjs';
 import { normalizeBaseDamage } from '../utils/damage/base-damage.mjs';
 import { DEFAULT_SIZE, getSizeInfo, sanitizeSizeId } from './sizes.mjs';
 import { normalizeElementTag } from './tag-vocabulary.mjs';
-import { BASE_MOUNT, BASE_PET, sanitizePetAttitude, sanitizePetOrigin } from './rules/pet-rules.mjs';
+import { BASE_MOUNT, BASE_PET, TRAMPLE_DAMAGE_TYPE, sanitizePetAttitude, sanitizePetOrigin, trampleDice } from './rules/pet-rules.mjs';
 
 const STATS = Object.freeze(['str', 'int', 'con', 'dex', 'cha']);
 
@@ -29,14 +30,18 @@ function wholeNumber(raw, fallback) {
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
 
+/** The embedded id a spec entry asks for, as a one-key spread. */
+const embeddedId = (raw) => (raw?._id ? { _id: String(raw._id) } : {});
+
 /** The embedded natural-attack Skill of an `attacks` entry. A pet's Ranks follow the Floor, so the stored Rank is 1. */
-function attackItem(raw) {
+function attackItem(raw, { baseStat, extraTags = [] } = {}) {
   const name = proseText(raw?.name) || 'Natural Attack';
   const stat = STATS.includes(firstScalar(raw?.stat, '')) ? firstScalar(raw.stat) : 'str';
   const damageType = String(firstScalar(raw?.damageType, '')).trim() || 'Physical';
   const element = normalizeElementTag(damageType);
-  const baseDamage = normalizeBaseDamage({ dice: String(firstScalar(raw?.damageDice, '1d4')).trim(), stat, damageType });
+  const baseDamage = normalizeBaseDamage({ dice: String(firstScalar(raw?.damageDice, '1d4')).trim(), stat: baseStat ?? stat, damageType });
   return {
+    ...embeddedId(raw),
     name,
     type: 'skill',
     img: 'icons/svg/pawprint.svg',
@@ -47,7 +52,35 @@ function attackItem(raw) {
       isAttack: true,
       hasDamage: true,
       baseDamage,
-      tags: ['kind.skill', 'companion.pet', 'action.attack', ...(element ? [element] : []), 'weaponClass.natural', 'skillGroup.strike', 'skillGroup.combat']
+      tags: ['kind.skill', 'companion.pet', 'action.attack', ...(element ? [element] : []), 'weaponClass.natural', 'skillGroup.strike', 'skillGroup.combat', ...extraTags]
+    }
+  };
+}
+
+/** The Trample attack of a mount of this size value (core p. 233); the stored dice are what it was made with, the roll reads the size then. */
+function trampleItem(raw, sizeValue) {
+  return attackItem({
+    ...(isObject(raw) ? embeddedId(raw) : {}),
+    name: 'Trample',
+    damageDice: trampleDice(sizeValue),
+    damageType: TRAMPLE_DAMAGE_TYPE
+  }, { baseStat: 'none', extraTags: ['rule.trample'] });
+}
+
+/** The embedded gear of a `gear` entry: worn in its slot (an unregistered slot is kept as typed). */
+function gearItem(raw) {
+  const drBonus = Math.trunc(Number(firstScalar(raw?.drBonus, 0)));
+  return {
+    ...embeddedId(raw),
+    name: proseText(raw?.name) || 'Pet Gear',
+    type: 'gear',
+    system: {
+      slot: String(firstScalar(raw?.slot, '')).trim().toLowerCase() || 'accessory',
+      equipped: true,
+      quantity: 1,
+      isWeapon: false,
+      drBonus: Number.isFinite(drBonus) ? drBonus : 0,
+      ...(raw?.notes ? { notes: proseText(raw.notes) } : {})
     }
   };
 }
@@ -68,7 +101,7 @@ export function buildPetPayload(spec = {}) {
   const abilities = {};
   for (const stat of STATS) {
     const value = wholeNumber(typed[stat], BASE_PET.stats[stat]);
-    abilities[stat] = { value, mod: getCOGStatModifier(value) };
+    abilities[stat] = { value };
   }
 
   const baseMove = isMount ? BASE_MOUNT.move : BASE_PET.moveBase + sizeValue;
@@ -103,7 +136,12 @@ export function buildPetPayload(spec = {}) {
       }
     }
   };
-  if (Array.isArray(input.attacks) && input.attacks.length) payload.items = input.attacks.filter(isObject).map(attackItem);
+  const items = [
+    ...(Array.isArray(input.attacks) ? input.attacks.filter(isObject).map((raw) => attackItem(raw)) : []),
+    ...(input.trample === true || isObject(input.trample) ? [trampleItem(input.trample, sizeValue)] : []),
+    ...(Array.isArray(input.gear) ? input.gear.filter(isObject).map(gearItem) : [])
+  ];
+  if (items.length) payload.items = items;
   if (isObject(input.prototypeToken)) payload.prototypeToken = structuredClone(input.prototypeToken);
   if (isObject(input.flags)) payload.flags = structuredClone(input.flags);
   return payload;

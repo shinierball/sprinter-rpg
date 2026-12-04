@@ -12,9 +12,11 @@ import { describeItem, summaryText } from '../utils/item-describer/index.mjs';
 import { isScratchLootType, lootTypeLabel } from '../models/items/loot-model.mjs';
 import { cooldownBadge } from '../utils/time/cooldown-badge.mjs';
 import { currentTimeContext } from '../documents/actor/dungeon-time.mjs';
+import { itemWorth } from '../documents/item/item-value.mjs';
 import { GEAR_SLOTS, isAccessorySlot } from '../utils/gear/gear-slots.mjs';
 import { ITEM_CATEGORIES, itemCategoryOf } from '../utils/gear/item-category.mjs';
 import { htmlSnippet } from '../utils/ui/html-snippet.mjs';
+import { definitionAccess } from '../utils/item-describer/definition-context.mjs';
 import { INVENTORY_ITEM_TYPES } from '../utils/document-types.mjs';
 
 
@@ -25,7 +27,7 @@ const TPL = `${SYSTEM_PATH}/templates/apps/item-manager`;
  * what is requested, so every `system.*` field the card or its filters read belongs here.
  */
 export const ITEM_MANAGER_INDEX_FIELDS = Object.freeze([
-  'type', 'img', 'system.value', 'system.quantity', 'system.slot', 'system.lootType',
+  'type', 'img', 'system.value', 'system.valueSet', 'system.grants', 'system.enchantments', 'system.tags', 'system.spellRank', 'system.box', 'system.blueprint', 'system.book', 'system.area', 'system.aura', 'system.asTriggers', 'system.craftModifiers', 'system.vehicleModifiers', 'system.quantity', 'system.slot', 'system.lootType',
   'system.equipped', 'system.isWeapon', 'system.drBonus',
   'system.damageModifiers', 'system.defenseModifiers', 'system.attackModifiers', 'system.checkModifiers',
   'system.baseDamage', 'system.charges', 'system.outcomes', 'system.notes', 'system.description',
@@ -67,6 +69,8 @@ export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
     super(options);
     this.activeCategory = options.activeCategory || options.activeType || 'all';
     this.activeSlot = options.activeSlot || 'all';
+    /** Pick mode: the id of an example set whose items are listed before the rest (the Workbench's starting points). */
+    this.listFirstSet = options.listFirstSet || '';
   }
 
   /** @override */
@@ -96,14 +100,17 @@ export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
     const summaries = await Promise.all(rawItems.map(async item => summaryText(await describeItem(item))));
 
     // Build decorated item list
+    // A world item's Notes are for its owner and the GM; a pack or catalog row's are for everyone.
+    const notesShown = (item) => !item.isWorld || definitionAccess(globalThis.game?.items?.get(item.id), globalThis.game?.user).showNotes;
     const decoratedItems = rawItems.map((item, index) => {
-      const sys = item.system || {};
+      // The row keeps no Notes a viewer may not see, so neither the context nor the search can reach them.
+      const sys = notesShown(item) ? (item.system || {}) : { ...item.system, notes: '' };
       const type = item.type || 'gear';
       const slot = String(sys.slot || 'torso').toLowerCase().trim();
       const lootType = String(sys.lootType || 'consumable').toLowerCase().trim();
       const category = itemCategoryOf(item);
       const isWeapon = category === 'weapons';
-      const goldVal = Number(sys.value) || 0;
+      const goldVal = Number(itemWorth({ type, system: sys })) || 0;
       const displayValue = canSeeValue ? `${goldVal} GP` : '???';
 
       // The owned copy on the current actor
@@ -140,6 +147,7 @@ export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
 
       return {
         ...item,
+        system: sys,
         slot,
         lootType,
         isWeapon,
@@ -177,8 +185,9 @@ export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
     // Filter by search query
     filtered = searchRows(filtered, this.searchQuery, (i) => [i.name, i.descriptionSnippet, i.mechanicsSummary, i.badgeLabel]);
 
-    // Sort alphabetically by name
-    filtered.sort((a, b) => a.name.localeCompare(b.name));
+    // Sort alphabetically by name; the items of `listFirstSet` come first.
+    const first = (item) => (this.listFirstSet && item.sourceBadge?.set === this.listFirstSet ? 0 : 1);
+    filtered.sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name));
 
     return Object.assign(context, {
       actor: this.actor,

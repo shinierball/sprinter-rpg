@@ -40,12 +40,15 @@ export const PROMPT_FIELD_NOTES = Object.freeze({
   value: 'the price',
   drBonus: 'flat damage reduction, the "3 DR" of the rules',
   critMultiplier: 'damage multiplier on a Critical Hit',
-  executionMode: '"all" runs every effect; "random" picks one effect by weight'
+  executionMode: '"all" runs every effect; "random" picks one effect by weight',
+  'healingCadence.every': 'the heal fires once every this many rounds; 1 is every round',
+  'healingCadence.fastAtStat': 'a stat key; while the buff\'s Rank is at least the holder\'s score in it, the heal fires every round'
 });
 
 /** Words that replace the bare type of a text field that holds a formula. */
 export const PROMPT_FIELD_TYPE_WORDS = Object.freeze({
   healingPerRound: 'a dice formula or number, Health per round',
+  manaPerRound: 'a dice formula or number, Mana per round',
   damagePerRound: 'a dice formula or number, Health per round'
 });
 

@@ -6,7 +6,7 @@ import { conditionLabel } from './condition-data.mjs';
 import { getGrantedRankDamageDie } from '../../data/rank-dice.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../../utils/tag/tag-behaviour.mjs';
-import { isWeaponGear, DEFAULT_CRIT_MULTIPLIER, configuredCritMultiplier } from './actor-constants.mjs';
+import { isWeaponGear } from './actor-constants.mjs';
 import { isOneHandedPenalty as hasOneHandedPenalty, isNaturalWeapon } from '../../utils/gear/wielding.mjs';
 import { isPassiveSkill, isAttackSkill, isTechniqueSkill, UNARMED_TAG } from '../../utils/tag/tag-mechanics.mjs';
 import { attackToHitDisplay, attackToHitStat } from '../../utils/attack/to-hit-display.mjs';
@@ -17,6 +17,7 @@ import { resolveWeaponSkills } from './weapon-skills.mjs';
 import { getAiFavorRating } from './actor-techniques.mjs';
 import { getSkillDamageData } from './combat-skill-damage.mjs';
 import { actingRank } from '../../utils/skill/rank-source.mjs';
+import { attackCrit, critEffectLabel } from './attack-crit.mjs';
 
 /**
  * Generates synthesized attack profiles combining equipped weapons and combat skills.
@@ -127,28 +128,9 @@ export function buildWeaponAttackProfile(actor, item, skills = (actor.items?.fil
     .trim();
   const displayDamage = `${cleanFormula}${typeStr}`;
 
-  let critMult = configuredCritMultiplier(sys.critMultiplier) || DEFAULT_CRIT_MULTIPLIER;
-  let critRankReached = skillRank >= 15 ? 15 : 5;
-  if (matchingSkill?.system?.rankBreaks) {
-    const reached = resolveReachedRankBreaks(matchingSkill, skillRank);
-    if (reached.critMultiplier > 1) {
-      critMult = reached.critMultiplier;
-      critRankReached = reached.critRank;
-    }
-  }
-  if (critMult === 2 || critMult === Number(sys.critMultiplier)) {
-    if (skillRank >= 15 && configuredCritMultiplier(matchingSkill?.system?.critMultiplierR15)) {
-      critMult = configuredCritMultiplier(matchingSkill.system.critMultiplierR15);
-      critRankReached = 15;
-    } else if (skillRank >= 5 && configuredCritMultiplier(matchingSkill?.system?.critMultiplierR5)) {
-      critMult = configuredCritMultiplier(matchingSkill.system.critMultiplierR5);
-      critRankReached = 5;
-    }
-  }
-  let effects = attackEffectsText(item, { labelOf: conditionLabel });
-  if (critMult > 1) {
-    effects = effects ? `${critMult}x Crit (R${critRankReached}). ${effects}` : `${critMult}x Crit (R${critRankReached})`;
-  }
+  const effectsBase = attackEffectsText(item, { labelOf: conditionLabel });
+  const critLabel = critEffectLabel(attackCrit(item, matchingSkill));
+  const effects = critLabel ? (effectsBase ? `${critLabel}. ${effectsBase}` : critLabel) : effectsBase;
 
   return {
     id: item.id,
@@ -230,32 +212,9 @@ export function buildSkillAttackProfile(actor, skill) {
     .trim();
   const displayDamage = `${cleanFormula} (${damageType})`;
 
-  let critMult = DEFAULT_CRIT_MULTIPLIER;
-  let critRankReached = rank >= 15 ? 15 : 5;
-  if (sys.rankBreaks) {
-    const reached = resolveReachedRankBreaks(skill, rank);
-    if (reached.critMultiplier > 1) {
-      critMult = reached.critMultiplier;
-      critRankReached = reached.critRank;
-    }
-  }
-  if (critMult === 2) {
-    if (rank >= 15 && configuredCritMultiplier(sys.critMultiplierR15)) {
-      critMult = configuredCritMultiplier(sys.critMultiplierR15);
-      critRankReached = 15;
-    } else if (rank >= 5 && configuredCritMultiplier(sys.critMultiplierR5)) {
-      critMult = configuredCritMultiplier(sys.critMultiplierR5);
-      critRankReached = 5;
-    } else if (rank >= 5) {
-      critMult = 4;
-      critRankReached = 5;
-    }
-  }
-
-  let effects = sys.notes || '';
-  if (critMult > 2) {
-    effects = `${critMult}x Crit (R${critRankReached}). ${effects}`;
-  }
+  const critLabel = critEffectLabel(attackCrit(skill, skill));
+  const notes = sys.notes || '';
+  const effects = critLabel ? `${critLabel}. ${notes}` : notes;
 
   const attackName = isUnarmed ? `${skill.name} (Unarmed)` : skill.name;
 

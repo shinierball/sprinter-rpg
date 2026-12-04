@@ -32,7 +32,7 @@
         </div>
         <div class="cog-field-group small">
           <span class="cog-field-label">Level</span>
-          <input class="cog-field-input" name="system.details.level" type="number" value="{{system.details.level}}" placeholder="1" />
+          <input class="cog-field-input" name="system.details.level" type="number" min="1" value="{{system.details.level}}" placeholder="1" />
         </div>
         <div class="cog-field-group flex-1">
           <span class="cog-field-label">Creature Type</span>
@@ -49,11 +49,12 @@
       <div class="cog-field-row">
         <div class="cog-field-group small">
           <span class="cog-field-label">Design Floor</span>
-          <input class="cog-field-input" name="system.details.designFloor" type="number" value="{{system.details.designFloor}}" placeholder="1" />
+          <input class="cog-field-input" name="system.details.designFloor" type="number" min="1" value="{{system.details.designFloor}}" placeholder="1" />
         </div>
         <div class="cog-field-group flex-1">
           <span class="cog-field-label">Floor</span>
           <select class="cog-field-input" name="system.details.floor">
+            {{#if mobAuto.blankFloor}}<option value="" {{#if mobAuto.blankFloor.selected}}selected{{/if}}></option>{{/if}}
             {{#each floorOptions as |opt|}}
               <option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>
             {{/each}}
@@ -120,7 +121,7 @@
       <div class="cog-field-row">
         <div class="cog-field-group small">
           <span class="cog-field-label">Level</span>
-          <input class="cog-field-input" name="system.details.level" type="number" value="{{system.details.level}}" placeholder="1" />
+          <input class="cog-field-input" name="system.details.level" type="number" min="1" value="{{system.details.level}}" placeholder="1" />
         </div>
         <div class="cog-field-group cog-xp-field-group">
           <div class="cog-xp-label-row">
@@ -162,6 +163,7 @@
         <div class="cog-field-group">
           <span class="cog-field-label">Floor</span>
           <select class="cog-field-input" name="system.details.floor">
+            {{#if mobAuto.blankFloor}}<option value="" {{#if mobAuto.blankFloor.selected}}selected{{/if}}></option>{{/if}}
             {{#each floorOptions as |opt|}}
               <option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>
             {{/each}}
@@ -188,11 +190,14 @@
       {{#if isMob}}
       <span class="cog-field-label" style="margin-left: 10px; margin-right: 4px;">Bars:</span>
       <button type="button" data-action="stepMobBars" data-delta="-1" title="Decrease Health Bar Slots (-1)" style="padding: 1px 5px; font-size: 11px; cursor: pointer;">-</button>
-      <input class="cog-hp-input" name="system.attributes.hp.bars" type="number" value="{{system.attributes.hp.bars}}" min="1" placeholder="{{system.attributes.hp.derivedBars}}" style="border: 1px solid var(--cog-border); width: 44px;" title="Health Bar Slots (Derived: {{system.attributes.hp.derivedBars}})" />
+      <input class="cog-hp-input" name="system.attributes.hp.bars" type="number" value="{{mobAuto.bars.value}}" min="1" placeholder="{{system.attributes.hp.derivedBars}}" style="border: 1px solid var(--cog-border); width: 44px;" title="Health Bar Slots (Derived: {{system.attributes.hp.derivedBars}})" />
       <button type="button" data-action="stepMobBars" data-delta="1" title="Increase Health Bar Slots (+1)" style="padding: 1px 5px; font-size: 11px; cursor: pointer;">+</button>
       <button type="button" data-action="resetMobBars" title="Reset Health Bar Slots to Auto ({{system.attributes.hp.derivedBars}})" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">Auto</button>
+      {{#if mobAuto.bars.byHand}}<span class="cog-state-badge" data-mob-by-hand="bars">set by hand</span>{{/if}}
       <span class="cog-field-label" style="margin-left: 8px; margin-right: 4px;">HP/Bar:</span>
-      <input class="cog-hp-input" name="system.attributes.hp.hpPerBar" type="number" value="{{system.attributes.hp.hpPerBar}}" placeholder="{{system.abilities.con.mod}}" style="border: 1px solid var(--cog-border); width: 44px;" title="HP Per Bar (Defaults to CON Mod: {{system.abilities.con.mod}})" />
+      <input class="cog-hp-input" name="system.attributes.hp.hpPerBar" type="number" value="{{mobAuto.hpPerBar.value}}" min="0" placeholder="{{system.abilities.con.mod}}" style="border: 1px solid var(--cog-border); width: 44px;" title="HP Per Bar (Defaults to CON Mod: {{system.abilities.con.mod}})" />
+      {{#if mobAuto.hpPerBar.auto}}<button type="button" data-action="resetMobAuto" data-field="hpPerBar" title="Reset HP per Bar to Auto (CON Mod {{system.abilities.con.mod}})" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">Auto</button>{{/if}}
+      {{#if mobAuto.hpPerBar.byHand}}<span class="cog-state-badge" data-mob-by-hand="hpPerBar">set by hand</span>{{/if}}
       {{/if}}
       <span class="cog-field-label" style="margin-left: 10px; margin-right: 4px;">Temp:</span>
       <input class="cog-hp-input" name="system.attributes.hp.temp" type="number" value="{{system.attributes.hp.temp}}" placeholder="0" style="border: 1px solid var(--cog-border); width: 44px;" />
@@ -524,12 +529,16 @@
         </div>
         <div class="cog-formula-row cog-centered-row">
           <div class="cog-formula-item">
-            <input class="cog-box-input small" name="system.attributes.evadeBase" type="number" value="{{system.attributes.evadeBase}}" placeholder="10+D" title="Evade Base (empty = 10 + DEX mod) — Effective DC {{system.attributes.effectiveEvadeDC}} on Floor {{currentFloor}}" />
+            <input class="cog-box-input small" name="system.attributes.evadeBase" type="number" value="{{mobAuto.evadeBase.value}}" placeholder="{{mobAuto.evadeBase.placeholder}}" title="{{mobAuto.evadeBase.title}}" />
             <span class="cog-stat-sublabel">Evade (DC {{mobEvade.dc}}){{#if mobEvade.shifted}} <span class="cog-mob-shift" title="Stat block {{mobEvade.base}}; {{mobEvade.title}}">[{{mobEvade.title}}]</span>{{/if}}</span>
+            {{#if mobAuto.evadeBase.auto}}<button type="button" data-action="resetMobAuto" data-field="evadeBase" title="Reset Evade to Auto (10 + DEX mod)" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">Auto</button>{{/if}}
+            {{#if mobAuto.evadeBase.byHand}}<span class="cog-state-badge" data-mob-by-hand="evadeBase">set by hand</span>{{/if}}
           </div>
           <div class="cog-formula-item">
-            <input class="cog-box-input small" name="system.attributes.surpriseBase" type="number" value="{{system.attributes.surpriseBase}}" placeholder="10+I" title="Surprise Base (empty = 10 + INT mod) — Effective DC {{system.attributes.effectiveSurpriseDC}} on Floor {{currentFloor}}" />
+            <input class="cog-box-input small" name="system.attributes.surpriseBase" type="number" value="{{mobAuto.surpriseBase.value}}" placeholder="{{mobAuto.surpriseBase.placeholder}}" title="{{mobAuto.surpriseBase.title}}" />
             <span class="cog-stat-sublabel">Surprise (DC {{mobSurprise.dc}}){{#if mobSurprise.shifted}} <span class="cog-mob-shift" title="Stat block {{mobSurprise.base}}; {{mobSurprise.title}}">[{{mobSurprise.title}}]</span>{{/if}}</span>
+            {{#if mobAuto.surpriseBase.auto}}<button type="button" data-action="resetMobAuto" data-field="surpriseBase" title="Reset Surprise to Auto (10 + INT mod)" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">Auto</button>{{/if}}
+            {{#if mobAuto.surpriseBase.byHand}}<span class="cog-state-badge" data-mob-by-hand="surpriseBase">set by hand</span>{{/if}}
           </div>
         </div>
         <div class="cog-bg-surface" style="display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; font-size: 11px; border-top: 1px solid var(--cog-divider);">
@@ -578,7 +587,7 @@
           {{#if debuffs.length}}
             <div class="cog-debuff-chips-container cog-bg-danger-tint" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px; border: 1px solid var(--cog-danger); border-radius: 3px; margin-bottom: 4px;">
               {{#each debuffs as |deb|}}
-                <div class="cog-debuff-chip {{deb.severityClass}} {{#if (eq deb.severityClass 'is-major')}}cog-bg-accent-fill{{else}}cog-bg-warning-fill{{/if}} cog-text-on-fill" data-item-id="{{deb.id}}" style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 3px; font-size: 10px;" title="{{deb.name}}{{#if deb.system.duration}} • {{deb.system.duration}}{{/if}}">
+                <div class="cog-debuff-chip {{deb.severityClass}} {{#if (eq deb.severityClass 'is-major')}}cog-bg-accent-fill{{else}}cog-bg-warning-fill{{/if}} cog-text-on-fill" data-item-id="{{deb.id}}" style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 3px; font-size: 10px;" title="{{deb.displayName}}{{#if deb.system.duration}}{{#unless deb.mask.masked}} • {{deb.system.duration}}{{/unless}}{{/if}}">
                   <span class="item-edit" data-action="editItem"{{#if deb.summaryTip}} data-tooltip-text="{{deb.summaryTip}}" data-tooltip-class="cog-tooltip-lines"{{/if}} style="cursor: pointer; font-weight: bold;">{{deb.displayName}}</span>
                   {{#if deb.summary}}<span style="opacity: 0.85; font-size: 9px;">({{deb.summary}})</span>{{/if}}
                   <a class="item-delete cog-text-strong" data-action="deleteItem" data-tooltip-text="Remove {{deb.displayName}}" style="cursor: pointer; margin-left: 2px;"><i class="fa-solid fa-xmark"></i></a>
@@ -707,6 +716,9 @@
                   {{/if}}
                   {{#if attack.ammunitionReadout}}
                     <span class="cog-stat-sublabel" style="display: inline-block; margin-left: 2px; font-size: 9px; text-transform: uppercase;">{{attack.ammunitionReadout}}</span>
+                  {{/if}}
+                  {{#if attack.magazineReadout}}
+                    <span class="cog-stat-sublabel" style="display: inline-block; margin-left: 2px; font-size: 9px; text-transform: uppercase;">{{attack.magazineReadout}}</span>
                   {{/if}}
                   {{#if attack.cooldownBadge}}{{> "systems/sprinter-rpg/templates/apps/partials/cooldown-badge.hbs" badge=attack.cooldownBadge}}{{/if}}
                   {{#if attack.displayEffects}}<div class="cog-text cog-attack-effects" style="font-size: 10px; margin-top: 2px;">{{attack.displayEffects}}</div>{{/if}}

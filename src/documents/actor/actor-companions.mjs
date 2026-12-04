@@ -234,6 +234,7 @@ export async function assignRider(actor, crawler) {
   // A mount the book says cannot be ridden asks a Rule Break (never a block).
   const rider = typeof crawler === 'string' ? resolveActor(crawler) : crawler;
   const problems = rider ? rideProblems(actor, rider) : [];
+  let ridesBroken = false;
   if (problems.length) {
     const verdict = await confirmRuleBreak({
       title: 'Ride this pet?',
@@ -241,10 +242,11 @@ export async function assignRider(actor, crawler) {
       reason: `${problems.join(' ')} Ride anyway as a Rule Break?`
     });
     if (!verdict.confirmed) return false;
+    ridesBroken = true;
   }
   // Mounting costs the crawler a Move Action in a running combat (core book p. 233); over budget asks the ledger's Rule Break.
   if (!(await recordMountAction(rider, `Mount ${actor.name || 'pet'}`))) return false;
-  await actor.update({ 'system.details.riderId': crawlerId });
+  await actor.update({ 'system.details.riderId': crawlerId, ...(ridesBroken ? ruleBreakUpdate(problems.join(' ')) : {}) });
   return true;
 }
 

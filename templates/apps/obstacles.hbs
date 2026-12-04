@@ -1,0 +1,30 @@
+<div class="cog-obstacles">
+  {{#if hasScene}}
+    {{#each groups}}
+      <section class="cog-obstacles__group">
+        <h3 class="cog-obstacles__heading"><i class="{{icon}}"></i> {{heading}}</h3>
+        {{#each rows}}
+          <div class="cog-obstacles__row" data-kind="{{kind}}">
+            <div class="cog-obstacles__main">
+              <span class="cog-obstacles__name">{{name}}</span>
+              {{#each badges}}<span class="cog-obstacles__badge{{#if tone}} cog-obstacles__badge--{{tone}}{{/if}}" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>[{{label}}]</span>{{/each}}
+              {{#each chips}}<span class="cog-obstacles__chip" data-chip="{{kind}}" data-tooltip-text="{{tip}}"><i class="{{icon}}"></i>{{value}}</span>{{/each}}
+            </div>
+            <div class="cog-obstacles__buttons">
+              {{#if ask}}<button type="button" class="cog-obstacles__button" data-action="ask" data-uuid="{{uuid}}" data-tooltip-text="{{ask.tip}}" aria-label="{{ask.tip}}"><i class="fa-solid fa-magnifying-glass"></i></button>{{/if}}
+              {{#if arm}}<button type="button" class="cog-obstacles__button" data-action="toggleArm" data-uuid="{{uuid}}" data-tooltip-text="{{arm.tip}}" aria-label="{{arm.tip}}"><i class="{{arm.icon}}"></i></button>{{/if}}
+              <button type="button" class="cog-obstacles__button" data-action="toggleHidden" data-uuid="{{uuid}}" data-tooltip-text="{{hide.tip}}" aria-label="{{hide.tip}}"><i class="{{hide.icon}}"></i></button>
+              <button type="button" class="cog-obstacles__button" data-action="reset" data-uuid="{{uuid}}" data-tooltip-text="{{reset.tip}}" aria-label="{{reset.tip}}"><i class="fa-solid fa-rotate-left"></i></button>
+              {{#if refresh}}<button type="button" class="cog-obstacles__button" data-action="refresh" data-uuid="{{uuid}}" data-tooltip-text="{{refresh.tip}}" aria-label="{{refresh.tip}}"><i class="fa-solid fa-arrows-rotate"></i></button>{{/if}}
+              <button type="button" class="cog-obstacles__button" data-action="pan" data-uuid="{{uuid}}" data-tooltip-text="{{pan.tip}}" aria-label="{{pan.tip}}"><i class="fa-solid fa-location-crosshairs"></i></button>
+            </div>
+          </div>
+        {{/each}}
+      </section>
+    {{else}}
+      <p class="cog-obstacles__hint">{{text.Empty}}</p>
+    {{/each}}
+  {{else}}
+    <p class="cog-obstacles__hint">{{text.NoScene}}</p>
+  {{/if}}
+</div>

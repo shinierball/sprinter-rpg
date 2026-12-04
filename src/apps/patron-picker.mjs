@@ -124,12 +124,14 @@ export class COGPatronPicker extends CatalogBrowserMixin(COGToolApp) {
     if (this.mode !== 'offer' || !isGM() || !this.actor || !this.#offered.size) return;
     const rows = (await this.catalogRows()).filter((row) => this.#offered.has(String(row.id)));
     if (!rows.length) return;
+    let ruleBreak = false;
     if (!offerCountOk(rows.length)) {
       const answer = await confirmRuleBreak({
         title: say('COG.Patron.Offer.CountTitle', 'Patron offer'),
         message: say('COG.Patron.Offer.CountReason', 'The book offers two or three patrons; this offer has {n}. Send it as a Rule Break?', { n: rows.length })
       });
       if (!answer.confirmed) return;
+      ruleBreak = true;
     }
     const lines = [];
     for (const row of rows) {
@@ -143,7 +145,8 @@ export class COGPatronPicker extends CatalogBrowserMixin(COGToolApp) {
     await postPatronCard(this.actor, {
       title: say('COG.Patron.Offer.CardTitle', 'Choose a patron'),
       lines: [{ text: say('COG.Patron.Offer.CardIntro', '{actor} must choose a patron (p. 146). Pick one.', { actor: this.actor.name }) }, ...lines],
-      audience: 'owners'
+      audience: 'owners',
+      ruleBreak
     });
     this.#offered.clear();
     this.actor.sheet?.render?.();

@@ -3,6 +3,7 @@
  * achievement. Pure view-model builders; the rows are precomputed here so the templates only print them. The prize rows
  * are shown to the GM only; a player sees the tier and "Sealed".
  */
+import { lootBoxKindOptions } from '../../data/loot-box-kinds.mjs';
 import { lootBoxTierDef, lootBoxTierOptions, resolveLootBoxTier } from '../../data/loot-box-tiers.mjs';
 import { COG_ACHIEVEMENT_TIERS } from '../../data/rules/achievement-tiers.mjs';
 import { BOX_TABLE_AS } from '../../data/loot-box-rows.mjs';
@@ -80,7 +81,10 @@ function rowView(row, index, { boxTier, tables, tagOptions }) {
     formula: String(row?.formula ?? ''),
     rank: row?.rank ?? '',
     label: String(row?.label ?? ''),
+    partyMin: Number(row?.partyMin) || 0,
+    partyMax: Number(row?.partyMax) || 0,
     tier: String(row?.tier ?? ''),
+    generator: String(row?.generator ?? ''),
     hasRank: kind === 'spell',
     hasQuantity: kind === 'item' || kind === 'table' || kind === 'magicItem' || kind === 'choice'
   };
@@ -93,6 +97,8 @@ function rowView(row, index, { boxTier, tables, tagOptions }) {
     const itemType = String(row?.itemType ?? '');
     view.itemTypeOptions = choiceTypeOptions(itemType);
     view.hasRank = RANKED_ITEM_TYPES.includes(itemType);
+    // A skill potion or a tome is one prize whatever the row says: no Quantity (box.mjs `choice.boxOpen`)
+    view.hasQuantity = !view.hasRank;
     view.hasStem = itemType === 'skill';
     view.query = buildQueryView(row?.query, `system.box.contents.${index}.query`, ['all', 'any', 'none'], { gm: false });
     view.tagOptions = tagOptions;
@@ -102,6 +108,8 @@ function rowView(row, index, { boxTier, tables, tagOptions }) {
   if (view.isTable) {
     const as = BOX_TABLE_AS.includes(row?.as) ? row.as : '';
     view.times = String(row?.times ?? '');
+    // `times` replaces the Quantity as the number of rolls (box.mjs `table.boxOpen`)
+    view.hasQuantity = view.times === '';
     view.asOptions = tableAsOptions(as);
     view.isSkillPotion = as === 'skillPotion';
     // The stem and the Rank of a hobby-potion row; Choose now picks the potion's entry
@@ -142,6 +150,7 @@ export function buildLootBoxContext(context, boxOrHost) {
     tierLabel: def.label || tier,
     tierIcon: def.icon || '',
     tierOptions: lootBoxTierOptions(tier),
+    kindOptions: lootBoxKindOptions(box.kind, loc('COG.RewardBoxes.KindNone', 'None')),
     showRows: gm,
     sealed: !gm,
     keepSealed: box.whenEmpty === 'keep',
@@ -167,6 +176,7 @@ export function buildRewardBoxesContext(context, item) {
       index,
       tier,
       tierOptions: lootBoxTierOptions(tier).map((o) => ({ value: o.key, label: o.label, selected: o.selected })),
+      kindOptions: lootBoxKindOptions(row?.kind, loc('COG.RewardBoxes.KindNone', 'None')),
       quantity: Number(row?.quantity) || 1,
       whenEmpty: row?.whenEmpty === 'keep',
       templateName: String(row?.name ?? ''),

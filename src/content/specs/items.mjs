@@ -6,1167 +6,6 @@
 
 export const COG_ITEMS = [
   {
-    "_id": "dccwpn0000000001",
-    "name": "Spiked Baseball Bat",
-    "type": "gear",
-    "img": "icons/svg/sword.svg",
-    "system": {
-      "slot": "hands",
-      "quantity": 1,
-      "value": 15,
-      "equipped": false,
-      "isWeapon": true,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "tags": [
-        "kind.gear",
-        "kind.weapon",
-        "weaponClass.melee",
-        "weapon.club"
-      ],
-      "associatedSkills": [
-        "club"
-      ],
-      "grants": [],
-      "notes": "Heavy wooden bat driven through with rusty nails. Bashing skill bonus +1.",
-      "description": "A crude but undeniably effective dungeon classic. Delivers crushing bludgeoning damage alongside piercing puncture wounds from rusty steel nails."
-    }
-  },
-  {
-    "_id": "dccwpn0000000002",
-    "name": "Hunting Bow",
-    "type": "gear",
-    "img": "icons/weapons/bows/shortbow-recurve-leather.webp",
-    "system": {
-      "slot": "hands",
-      "quantity": 1,
-      "value": 25,
-      "equipped": false,
-      "isWeapon": true,
-      "wieldMode": "two_handed",
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "tags": [
-        "kind.gear",
-        "kind.weapon",
-        "weaponClass.ranged",
-        "weapon.bow"
-      ],
-      "associatedSkills": [
-        "bow"
-      ],
-      "grants": [],
-      "notes": "Compound hunting bow with balanced draw string. Range: 60ft.",
-      "description": "A precision hunting bow scavenged from sporting goods displays. Silent, reliable, and lethal at a distance."
-    }
-  },
-  {
-    "_id": "dccwpn0000000003",
-    "name": "Combat Dagger",
-    "type": "gear",
-    "img": "icons/svg/sword.svg",
-    "system": {
-      "slot": "hands",
-      "quantity": 1,
-      "value": 12,
-      "equipped": false,
-      "isWeapon": true,
-      "wieldMode": "one_handed",
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "tags": [
-        "kind.gear",
-        "kind.weapon",
-        "weaponClass.melee",
-        "weapon.dagger"
-      ],
-      "associatedSkills": [
-        "dagger"
-      ],
-      "notes": "Serrated steel blade with non-slip polymer grip.",
-      "description": "A tactical military dagger with a dark matte anti-glare finish and razor-sharp serrations."
-    }
-  },
-  {
-    "_id": "dccwpn0000000004",
-    "name": "Boarding Spear",
-    "type": "gear",
-    "img": "icons/svg/thrust.svg",
-    "system": {
-      "slot": "hands",
-      "quantity": 1,
-      "value": 20,
-      "equipped": false,
-      "isWeapon": true,
-      "wieldMode": "two_handed",
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "tags": [
-        "kind.gear",
-        "kind.weapon",
-        "weaponClass.melee",
-        "weapon.polearm"
-      ],
-      "associatedSkills": [
-        "polearm"
-      ],
-      "notes": "Long reach polearm. Can strike enemies from 10ft away.",
-      "description": "A heavy reinforced spear that keeps ravenous goblins and burrowing pests at a comfortable arm's length."
-    }
-  },
-  {
-    "_id": "dccwpn0000000005",
-    "name": "Heavy Crossbow",
-    "type": "gear",
-    "img": "icons/svg/target.svg",
-    "system": {
-      "slot": "hands",
-      "quantity": 1,
-      "value": 35,
-      "equipped": false,
-      "isWeapon": true,
-      "wieldMode": "two_handed",
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "tags": [
-        "kind.gear",
-        "kind.weapon",
-        "weaponClass.ranged",
-        "weapon.crossbow"
-      ],
-      "associatedSkills": [
-        "crossbow"
-      ],
-      "notes": "High-tension steel prod delivering punchy bolts with armor penetration.",
-      "description": "Mechanical devastation in a compact frame. Requires two hands to load, but punches straight through light armor."
-    }
-  },
-  {
-    "_id": "dccwpn0000000006",
-    "name": "Brass Knuckles",
-    "type": "gear",
-    "img": "icons/svg/combat.svg",
-    "system": {
-      "slot": "hands",
-      "quantity": 1,
-      "value": 8,
-      "equipped": false,
-      "isWeapon": true,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "grants": [
-        {
-          "kind": "skill",
-          "identifier": "unarmed-combat",
-          "label": "",
-          "value": 1
-        }
-      ],
-      "notes": "Close-quarters punch reinforcer. Grants +1 bonus to Unarmed Combat checks.",
-      "description": "Cast metal knuckles designed to turn ordinary punches into bone-cracking strikes.",
-      "tags": [
-        "kind.gear",
-        "kind.weapon",
-        "weaponClass.unarmed"
-      ],
-      "associatedSkills": [
-        "pugilism",
-        "unarmed-combat"
-      ]
-    }
-  },
-  {
-    "_id": "dccwpn0000000007",
-    "name": "Riot Shield",
-    "type": "gear",
-    "img": "icons/svg/shield.svg",
-    "system": {
-      "slot": "hands",
-      "isWeapon": false,
-      "quantity": 1,
-      "value": 30,
-      "equipped": false,
-      "drBonus": 1,
-      "defenseModifiers": [
-        {
-          "kind": "evade",
-          "value": 1
-        }
-      ],
-      "grants": [],
-      "notes": "+1 Damage Resistance and +1 Evade when held.",
-      "description": "A reinforced polycarbonate protective shield that deflects incoming physical projectiles and blunt strikes.",
-      "tags": [
-        "kind.gear",
-        "kind.armor"
-      ]
-    }
-  },
-  {
-    "_id": "dccamr0000000001",
-    "name": "Complimentary Contestant Underpants",
-    "type": "gear",
-    "img": "icons/svg/leg.svg",
-    "system": {
-      "slot": "legs",
-      "quantity": 1,
-      "value": 5,
-      "equipped": true,
-      "drBonus": 0,
-      "notes": "Standard-issue starting attire. One size, several regrets.",
-      "description": "Every contestant gets a pair. Laundering is not included, and neither is an apology."
-    }
-  },
-  {
-    "_id": "dccamr0000000002",
-    "name": "Leather Biker Vest",
-    "type": "gear",
-    "img": "icons/svg/shield.svg",
-    "system": {
-      "slot": "torso",
-      "quantity": 1,
-      "value": 25,
-      "equipped": false,
-      "drBonus": 1,
-      "notes": "+1 Damage Resistance.",
-      "description": "Thick oiled steerhide that absorbs bites and blunt impacts without sacrificing torso mobility."
-    }
-  },
-  {
-    "_id": "dccamr0000000003",
-    "name": "Reinforced Tactical Armor",
-    "type": "gear",
-    "img": "icons/svg/shield.svg",
-    "system": {
-      "slot": "torso",
-      "quantity": 1,
-      "value": 65,
-      "equipped": false,
-      "drBonus": 2,
-      "defenseModifiers": [
-        {
-          "kind": "evade",
-          "value": -1
-        }
-      ],
-      "notes": "+2 Damage Resistance, -1 Evade penalty due to bulk.",
-      "description": "Rigid composite plating over ballistics nylon. Offers formidable protection at the cost of agility."
-    }
-  },
-  {
-    "_id": "dccamr0000000004",
-    "name": "Tactical Combat Helmet",
-    "type": "gear",
-    "img": "icons/svg/shield.svg",
-    "system": {
-      "slot": "head",
-      "quantity": 1,
-      "value": 30,
-      "equipped": false,
-      "drBonus": 1,
-      "notes": "+1 Damage Resistance. Protects against critical cranial concussions.",
-      "description": "Hardened kevlar helmet with chin strap and padded inner suspension."
-    }
-  },
-  {
-    "_id": "dccamr0000000005",
-    "name": "Steel-Toed Combat Boots",
-    "type": "gear",
-    "img": "icons/svg/walk.svg",
-    "system": {
-      "slot": "feet",
-      "quantity": 1,
-      "value": 25,
-      "equipped": false,
-      "drBonus": 0,
-      "notes": "Reinforced soles. Stomp damage bonus against grounded foes.",
-      "description": "Rugged military boots designed for marching through broken glass, sewage, and shattered monster carapaces."
-    }
-  },
-  {
-    "_id": "dccacc0000000001",
-    "name": "Crown of the Desolation",
-    "type": "gear",
-    "img": "icons/commodities/treasure/crown-blue-gold.webp",
-    "system": {
-      "slot": "head",
-      "quantity": 1,
-      "value": 120,
-      "equipped": false,
-      "grants": [
-        {
-          "kind": "stat",
-          "stat": "int",
-          "value": 1
-        },
-        {
-          "kind": "stat",
-          "stat": "cha",
-          "value": 1
-        }
-      ],
-      "notes": "+1 INT and +1 CHA while worn.",
-      "description": "An ornate gilded circlet humming with ancient dungeon authority. Makes the wearer look both commanding and slightly intimidating.",
-      "tags": [
-        "kind.gear",
-        "stat.int",
-        "stat.cha"
-      ]
-    }
-  },
-  {
-    "_id": "dccacc0000000002",
-    "name": "Ring of Minor Flames",
-    "type": "gear",
-    "img": "icons/equipment/finger/ring-cabochon-gold-red.webp",
-    "system": {
-      "slot": "accessory",
-      "quantity": 1,
-      "value": 75,
-      "equipped": false,
-      "hasActivatedAbility": true,
-      "cooldown": {
-        "value": 1,
-        "unit": "scene"
-      },
-      "charges": {
-        "value": 1,
-        "max": 1
-      },
-      "outcomes": [
-        {
-          "name": "Pyrotechnic Cue",
-          "type": "spell",
-          "spellIdentifier": "pyrotechnic-cue",
-          "spellName": "Pyrotechnic Cue",
-          "damage": "1d6",
-          "damageStat": "int",
-          "damageType": "Fire",
-          "targetType": "closest_mob",
-          "description": "Fires the stage pyrotechnics at the closest mob. Costs 0 mana."
-        }
-      ],
-      "grants": [
-        {
-          "kind": "spell",
-          "identifier": "pyrotechnic-cue",
-          "label": "Pyrotechnic Cue",
-          "rank": 1
-        }
-      ],
-      "notes": "Activated Ability: Casts Pyrotechnic Cue (0 Mana) once per scene.",
-      "description": "A bronze ring set with a warm ember stone. Flickers with eager flame whenever combat erupts.",
-      "tags": [
-        "kind.gear",
-        "element.fire"
-      ]
-    }
-  },
-  {
-    "_id": "dccacc0000000003",
-    "name": "Tortoise Shell Ring",
-    "type": "gear",
-    "img": "icons/equipment/finger/ring-cabochon-bronze-green.webp",
-    "system": {
-      "slot": "accessory",
-      "quantity": 1,
-      "value": 50,
-      "equipped": false,
-      "drBonus": 1,
-      "grants": [],
-      "notes": "+1 Damage Resistance.",
-      "description": "Carved from polished reptile carapace, this ring wraps the wearer in subtle earthen warding.",
-      "tags": [
-        "kind.gear"
-      ]
-    }
-  },
-  {
-    "_id": "dccacc0000000004",
-    "name": "Enchanted Pet Collar",
-    "type": "gear",
-    "img": "icons/equipment/neck/choker-round-copper.webp",
-    "system": {
-      "slot": "accessory",
-      "quantity": 1,
-      "value": 90,
-      "equipped": false,
-      "grants": [
-        {
-          "kind": "stat",
-          "stat": "cha",
-          "value": 1
-        }
-      ],
-      "notes": "+1 Charisma. Suitable for any companion.",
-      "description": "A glamorous red velvet collar studded with sparkling imitation rubies. Guaranteed to impress the broadcast audience.",
-      "tags": [
-        "kind.gear",
-        "stat.cha"
-      ]
-    }
-  },
-  {
-    "_id": "dccitm0000000001",
-    "name": "Normal Mana Potion",
-    "type": "loot",
-    "img": "icons/svg/pill.svg",
-    "system": {
-      "quantity": 1,
-      "value": 10,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "lootType": "potion",
-      "usedInto": "empty-bottle",
-      "executionMode": "all",
-      "notes": "Refills mana completely to maximum.",
-      "description": "A crystalline blue flask filled with shimmering liquid mana. Consuming this item mid-battle immediately restores your mana reserves to full.",
-      "outcomes": [
-        {
-          "name": "Refill Mana",
-          "type": "restore_resource",
-          "resource": "mana",
-          "mode": "full",
-          "targetType": "self",
-          "description": "Refills mana completely to maximum reserves."
-        }
-      ],
-      "tags": [
-        "kind.loot",
-        "action.restore",
-        "resource.mana"
-      ]
-    }
-  },
-  {
-    "_id": "dccitm0000000003",
-    "name": "Lesser Health Potion",
-    "type": "loot",
-    "img": "icons/consumables/potions/potion-tube-corked-red.webp",
-    "system": {
-      "quantity": 1,
-      "value": 15,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "lootType": "potion",
-      "usedInto": "empty-bottle",
-      "executionMode": "all",
-      "notes": "Restores 2 Health Bars immediately (2 * CON Mod HP).",
-      "description": "A vibrant crimson vial of soothing restorative brew. Closes lacerations and stabilizes broken ribs.",
-      "outcomes": [
-        {
-          "name": "Lesser Healing",
-          "type": "heal",
-          "healBars": 2,
-          "targetType": "self",
-          "description": "Restores up to 2 Health Bars to the user."
-        }
-      ],
-      "tags": [
-        "kind.loot",
-        "action.heal",
-        "resource.hp_bars"
-      ]
-    }
-  },
-  {
-    "_id": "dccitm0000000004",
-    "name": "Greater Health Potion",
-    "type": "loot",
-    "img": "icons/svg/heal.svg",
-    "system": {
-      "quantity": 1,
-      "value": 45,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "lootType": "potion",
-      "usedInto": "empty-bottle",
-      "executionMode": "all",
-      "notes": "Restores 5 Health Bars immediately (5 * CON Mod HP).",
-      "description": "A glowing ruby potion that reknits shattered organs and rapidly heals severe trauma.",
-      "outcomes": [
-        {
-          "name": "Greater Healing",
-          "type": "heal",
-          "healBars": 5,
-          "targetType": "self",
-          "description": "Restores up to 5 full Health Bars to the user."
-        }
-      ],
-      "tags": [
-        "kind.loot",
-        "action.heal",
-        "resource.hp_bars"
-      ]
-    }
-  },
-  {
-    "_id": "dccitm0000000005",
-    "name": "Troll Blood Elixir",
-    "type": "loot",
-    "img": "icons/svg/blood.svg",
-    "system": {
-      "quantity": 1,
-      "value": 40,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "lootType": "potion",
-      "usedInto": "empty-bottle",
-      "executionMode": "all",
-      "notes": "Applies Troll Blood Regeneration: Restores 2 Health Bars per round for 3 combat rounds.",
-      "description": "A thick emerald tonic distilled from regenerating river troll bile. Grants rapid regeneration over multiple rounds.",
-      "outcomes": [
-        {
-          "name": "Troll Blood Regeneration",
-          "type": "heal_over_time",
-          "healBars": 2,
-          "rounds": 3,
-          "targetType": "self",
-          "description": "Ticks 2 bars of regeneration each combat turn for 3 rounds."
-        }
-      ]
-    }
-  },
-  {
-    "_id": "dccitm0000000006",
-    "name": "Antidote Flask",
-    "type": "loot",
-    "img": "icons/consumables/potions/potion-flask-corked-yellow.webp",
-    "system": {
-      "quantity": 1,
-      "value": 12,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "lootType": "potion",
-      "usedInto": "empty-bottle",
-      "executionMode": "all",
-      "notes": "Cures all Poison, Acid, and Toxic debuffs immediately.",
-      "description": "A pungent herbal concoction that neutralizes venom, acid burns, and systemic poisons.",
-      "outcomes": [
-        {
-          "name": "Detox Cleansing",
-          "type": "cure_debuff",
-          "debuffTarget": "all",
-          "targetType": "self",
-          "description": "Removes all active debuffs from the crawler."
-        }
-      ]
-    }
-  },
-  {
-    "_id": "dccitm0000000007",
-    "name": "Scroll of Pyrotechnic Cue",
-    "type": "loot",
-    "img": "icons/sundries/scrolls/scroll-bound-red.webp",
-    "system": {
-      "quantity": 1,
-      "value": 30,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "lootType": "scroll",
-      "spellIdentifier": "pyrotechnic-cue",
-      "spellName": "Pyrotechnic Cue",
-      "notes": "Single-use spell scroll. Casts Pyrotechnic Cue with 0 mana required.",
-      "description": "A parchment scroll printed with a lighting cue sheet. Reading the cue aloud casts Pyrotechnic Cue at zero mana cost, and the scroll goes up with the rest of the set."
-    }
-  },
-  {
-    "_id": "dccitm0000000008",
-    "name": "Scroll of House Call",
-    "type": "loot",
-    "img": "icons/svg/book.svg",
-    "system": {
-      "quantity": 1,
-      "value": 20,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "lootType": "scroll",
-      "spellIdentifier": "house-call",
-      "spellName": "House Call",
-      "notes": "Single-use spell scroll. Casts House Call with 0 mana required.",
-      "description": "A scroll in a doctor's handwriting, which nobody can read. Reading it aloud anyway casts House Call at zero mana cost: the one you touch regains a Health Bar."
-    }
-  },
-  {
-    "_id": "dccitm0000000009",
-    "name": "Scroll of Mic Feedback",
-    "type": "loot",
-    "img": "icons/svg/book.svg",
-    "system": {
-      "quantity": 1,
-      "value": 35,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "lootType": "scroll",
-      "spellIdentifier": "mic-feedback",
-      "spellName": "Mic Feedback",
-      "notes": "Single-use spell scroll. Casts Mic Feedback (Sonic damage) for 0 mana.",
-      "description": "A sound check, written down. Reading it aloud casts Mic Feedback at zero mana cost, and the whole cone regrets being in the front row."
-    }
-  },
-  {
-    "_id": "dccitm0000000010",
-    "name": "Wand of Magic Sparks",
-    "type": "loot",
-    "img": "icons/svg/aura.svg",
-    "system": {
-      "quantity": 1,
-      "value": 50,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "lootType": "wand",
-      "charges": {
-        "value": 5,
-        "max": 5
-      },
-      "executionMode": "all",
-      "notes": "Wand with 5 charges. Shoots Magic Sparks (1d6 + Int Force damage) for 0 mana.",
-      "description": "A polished wooden wand topped with a brass spark plug. Expends charges to fire energetic bolts without draining caster mana.",
-      "outcomes": [
-        {
-          "name": "Magic Spark",
-          "type": "spell",
-          "damage": "1d6",
-          "damageStat": "int",
-          "damageType": "Force",
-          "targetType": "closest_mob",
-          "description": "Shoots a crackling bolt of force at the closest enemy."
-        }
-      ]
-    }
-  },
-  {
-    "_id": "dccitm0000000013",
-    "name": "Torch",
-    "type": "loot",
-    "img": "icons/sundries/lights/torch-brown-lit.webp",
-    "system": {
-      "quantity": 10,
-      "value": 1,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "lootType": "consumable",
-      "tags": [
-        "kind.loot",
-        "rule.emits-light"
-      ],
-      "light": {
-        "bright": 20,
-        "dim": 40,
-        "color": "#ff9900",
-        "animation": "torch",
-        "mode": "carried",
-        "duration": {
-          "type": "hours",
-          "value": 1
-        }
-      },
-      "notes": "Each Use lights one torch. It burns for about an hour, or until you put it out from the token controls.",
-      "description": ""
-    }
-  },
-  {
-    "_id": "dccitm0000000011",
-    "name": "Wand of Bouncer's Shove",
-    "type": "loot",
-    "img": "icons/weapons/wands/wand-gem-blue.webp",
-    "system": {
-      "quantity": 1,
-      "value": 95,
-      "cooldown": {
-        "value": 0,
-        "unit": ""
-      },
-      "lootType": "wand",
-      "charges": {
-        "value": 3,
-        "max": 3
-      },
-      "spellIdentifier": "bouncers-shove",
-      "spellName": "Bouncer's Shove",
-      "notes": "Wand with 3 charges. Casts Bouncer's Shove for 0 mana.",
-      "description": "A black wand with a tiny earpiece. Each charge casts Bouncer's Shove at zero mana cost and escorts one target off the premises."
-    }
-  },
-  {
-    "_id": "dccitm0000000002",
-    "name": "Scratch-off Ticket - Flames or Pudding",
-    "type": "loot",
-    "img": "icons/svg/card-hand.svg",
-    "system": {
-      "quantity": 6,
-      "value": 5,
-      "cooldown": {
-        "value": 1,
-        "unit": "scene"
-      },
-      "lootType": "scratch_ticket",
-      "notes": "Scratch to win! 50% Level 5 Fireball, 50% healing pudding (5 Health Bars), at the closest mob. Limit 1 use per scene.",
-      "description": "The network's own lottery ticket. Scratching it hits the nearest enemy with one of two prizes: a Rank 5 Fireball, or 5 Health Bars of healing pudding. The odds are even, and the legal department calls this fair.",
-      "outcomes": [
-        {
-          "name": "Level 5 Fireball",
-          "weight": 50,
-          "type": "spell",
-          "spellRank": 5,
-          "damage": "2d12",
-          "damageStat": "int",
-          "damageType": "Fire",
-          "targetType": "closest_mob",
-          "debuff": "flambe",
-          "description": "A slow ball of fire drifts at the closest mob. Attack made with Disadvantage. 10ft blast radius. Targets losing 1+ Health Bar gain the Flambe debuff."
-        },
-        {
-          "name": "Healing Blob of Pudding",
-          "weight": 50,
-          "type": "heal",
-          "healBars": 5,
-          "targetType": "closest_mob",
-          "description": "A warm portion of pudding lands on the closest mob and heals 5 full Health Bar slots. Ratings improve."
-        }
-      ]
-    }
-  },
-  {
-    "_id": "dccsad0000000001",
-    "name": "Adamantine War Saddle",
-    "type": "gear",
-    "img": "icons/svg/item-bag.svg",
-    "system": {
-      "slot": "saddle",
-      "quantity": 1,
-      "value": 120,
-      "equipped": false,
-      "drBonus": 2,
-      "grants": [
-        {
-          "kind": "stat",
-          "stat": "str",
-          "value": 2
-        },
-        {
-          "kind": "stat",
-          "stat": "con",
-          "value": 2
-        },
-        {
-          "kind": "skill",
-          "identifier": "raptor-sprint-mount",
-          "label": "Raptor Sprint Mount",
-          "value": 2
-        },
-        {
-          "kind": "skill",
-          "identifier": "bulldozer-gallop",
-          "label": "Bulldozer Gallop",
-          "value": 2
-        }
-      ],
-      "notes": "+2 STR, +2 CON, and +2 DR for the mount. Provides rigid stirrups and harness that prevents rider from being dismounted by ordinary blows.",
-      "description": "Heavy adamantine plates hammered over hardened wyvern leather. Built to absorb devastating siege impacts while securing a crawler in the heat of battle.",
-      "tags": [
-        "kind.gear",
-        "companion.mount",
-        "companion.pet",
-        "rule.mount",
-        "role.rider"
-      ]
-    }
-  },
-  {
-    "_id": "dccsad0000000002",
-    "name": "Spiked Brawler Saddle",
-    "type": "gear",
-    "img": "icons/svg/item-bag.svg",
-    "system": {
-      "slot": "saddle",
-      "quantity": 1,
-      "value": 95,
-      "equipped": false,
-      "drBonus": 1,
-      "grants": [
-        {
-          "kind": "stat",
-          "stat": "str",
-          "value": 3
-        }
-      ],
-      "notes": "+3 STR and +1 DR for mount. Vicious steel spikes deal 1d4 Piercing damage to any creature attempting to grapple or board the mount.",
-      "description": "Studded with barbed iron quills, this aggressive saddle turns the mount's back into a lethal hazard for opportunistic flankers.",
-      "tags": [
-        "kind.gear",
-        "companion.mount",
-        "companion.pet",
-        "rule.mount"
-      ]
-    }
-  },
-  {
-    "_id": "dccsad0000000003",
-    "name": "Silk-Woven Featherweight Saddle",
-    "type": "gear",
-    "img": "icons/svg/item-bag.svg",
-    "system": {
-      "slot": "saddle",
-      "quantity": 1,
-      "value": 85,
-      "equipped": false,
-      "defenseModifiers": [
-        {
-          "kind": "evade",
-          "value": 2
-        }
-      ],
-      "grants": [
-        {
-          "kind": "stat",
-          "stat": "dex",
-          "value": 3
-        }
-      ],
-      "notes": "+3 DEX and +2 Evade for mount. Increases land move speed by +10ft.",
-      "description": "Woven from enchanted spider silk and featherweight carbon mesh. Barely weighs three ounces, allowing high-speed banking and agile turns.",
-      "tags": [
-        "kind.gear",
-        "companion.mount",
-        "companion.pet",
-        "rule.mount"
-      ]
-    }
-  },
-  {
-    "_id": "dccsad0000000004",
-    "name": "Reinforced Hauler Pack Saddle",
-    "type": "gear",
-    "img": "icons/svg/item-bag.svg",
-    "system": {
-      "slot": "saddle",
-      "quantity": 1,
-      "value": 70,
-      "equipped": false,
-      "drBonus": 1,
-      "grants": [
-        {
-          "kind": "stat",
-          "stat": "con",
-          "value": 4
-        }
-      ],
-      "notes": "+4 CON and +1 DR for mount. Increases inventory carrying capacity by 200 lbs and holds up to 10 stowed items.",
-      "description": "Double-gusset leather panniers paired with a sturdy wooden tree saddle. Allows companions to pack substantial dungeon spoils.",
-      "tags": [
-        "kind.gear",
-        "companion.mount",
-        "companion.pet",
-        "rule.mount"
-      ]
-    }
-  },
-  {
-    "_id": "dccsad0000000005",
-    "name": "Enchanted Drake Saddle",
-    "type": "gear",
-    "img": "icons/svg/item-bag.svg",
-    "system": {
-      "identifier": "dccsad0000000005",
-      "slot": "saddle",
-      "quantity": 1,
-      "value": 160,
-      "equipped": false,
-      "drBonus": 2,
-      "defenseModifiers": [
-        {
-          "kind": "evade",
-          "value": 1
-        }
-      ],
-      "grants": [
-        {
-          "kind": "stat",
-          "stat": "int",
-          "value": 2
-        },
-        {
-          "kind": "stat",
-          "stat": "dex",
-          "value": 2
-        }
-      ],
-      "notes": "+2 INT, +2 DEX, +2 DR. Grants fire resistance to rider and +10ft Fly speed to aerial mounts.",
-      "description": "An exquisite golden saddle embossed with warding runes. Shields both flyer and rider from scorching dragon flames and gale-force wind shears.",
-      "tags": [
-        "kind.gear",
-        "companion.mount",
-        "companion.pet",
-        "rule.mount",
-        "role.rider"
-      ]
-    }
-  },
-  {
-    "_id": "dcctth0000000001",
-    "name": "Diamond-Tipped Tooth Caps",
-    "type": "gear",
-    "img": "icons/svg/coins.svg",
-    "system": {
-      "slot": "head",
-      "quantity": 1,
-      "value": 110,
-      "equipped": false,
-      "damageModifiers": [
-        {
-          "mode": "add",
-          "label": "Tooth Cap damage",
-          "dice": "1d6",
-          "damageType": "Piercing",
-          "condition": {
-            "all": [
-              "weaponClass.natural"
-            ]
-          }
-        }
-      ],
-      "ignoreDR": true,
-      "grants": [
-        {
-          "kind": "stat",
-          "stat": "str",
-          "value": 2
-        }
-      ],
-      "notes": "+2 STR. Adds +1d6 Piercing damage to all bite and natural attacks. Diamond facets ignore 2 points of target DR (Armor Piercing).",
-      "description": "Industrial diamond shards crimped onto dental molds. Transforms ordinary animal jaws into high-speed hydraulic drills that chew through steel carapaces.",
-      "associatedSkills": [
-        "chomp"
-      ],
-      "tags": [
-        "kind.gear",
-        "companion.pet",
-        "action.armor_piercing",
-        "element.piercing",
-        "weaponClass.natural"
-      ]
-    }
-  },
-  {
-    "_id": "dcctth0000000002",
-    "name": "Titanium Chomp Caps",
-    "type": "gear",
-    "img": "icons/svg/mystery-man.svg",
-    "system": {
-      "slot": "head",
-      "quantity": 1,
-      "value": 85,
-      "equipped": false,
-      "damageModifiers": [
-        {
-          "mode": "add",
-          "label": "Tooth Cap damage",
-          "dice": "1d4",
-          "damageType": "Bludgeoning",
-          "condition": {
-            "all": [
-              "weaponClass.natural"
-            ]
-          }
-        }
-      ],
-      "grants": [
-        {
-          "kind": "stat",
-          "stat": "con",
-          "value": 2
-        },
-        {
-          "kind": "stat",
-          "stat": "str",
-          "value": 1
-        },
-        {
-          "kind": "skill",
-          "identifier": "lockjaw-clamp",
-          "label": "Lockjaw Clamp",
-          "value": 1
-        },
-        {
-          "kind": "skill",
-          "identifier": "chomp",
-          "label": "Chomp",
-          "value": 1
-        }
-      ],
-      "notes": "+2 CON, +1 STR. Adds +1d4 Bludgeoning damage to natural attacks and grants +1 bonus to Lockjaw Clamp and Chomp skills.",
-      "description": "Cast titanium sleeve caps fitted over canine and incisor teeth, reinforcing the pet's skull against concussive rebound.",
-      "associatedSkills": [
-        "chomp"
-      ],
-      "tags": [
-        "kind.gear",
-        "companion.pet",
-        "element.bludgeoning",
-        "weaponClass.natural"
-      ]
-    }
-  },
-  {
-    "_id": "dcctth0000000003",
-    "name": "Electrified Gold Tooth Caps",
-    "type": "gear",
-    "img": "icons/svg/coins.svg",
-    "system": {
-      "slot": "head",
-      "quantity": 1,
-      "value": 125,
-      "equipped": false,
-      "damageModifiers": [
-        {
-          "mode": "add",
-          "label": "Tooth Cap damage",
-          "dice": "1d6",
-          "damageType": "Lightning",
-          "condition": {
-            "all": [
-              "weaponClass.natural"
-            ]
-          }
-        }
-      ],
-      "grants": [
-        {
-          "kind": "stat",
-          "stat": "dex",
-          "value": 2
-        }
-      ],
-      "notes": "+2 DEX. Adds +1d6 Lightning damage to bite and natural strikes. Critical hits deliver a static shock that stuns minor mobs for 1 round.",
-      "description": "Polished 24k gold dental crowns wired to a microscopic piezoelectric spark battery. Every bite crackles with blue electrical arc discharge.",
-      "associatedSkills": [
-        "chomp"
-      ],
-      "tags": [
-        "kind.gear",
-        "companion.pet",
-        "element.electric",
-        "weaponClass.natural"
-      ]
-    }
-  },
-  {
-    "_id": "dcctth0000000004",
-    "name": "Vampiric Blood-Fang Tooth Caps",
-    "type": "gear",
-    "img": "icons/svg/coins.svg",
-    "system": {
-      "slot": "head",
-      "quantity": 1,
-      "value": 150,
-      "equipped": false,
-      "onHit": {
-        "lifesteal": {
-          "minSlotsLost": 1,
-          "heal": 1
-        }
-      },
-      "grants": [
-        {
-          "kind": "stat",
-          "stat": "str",
-          "value": 2
-        },
-        {
-          "kind": "stat",
-          "stat": "cha",
-          "value": 2
-        }
-      ],
-      "notes": "+2 STR, +2 CHA. Life Leech: heals the pet 1 Health Bar slot each time a natural bite attack takes at least 1 Health Bar slot from a living target (the bite and the living target are for the GM to judge).",
-      "description": "Carved from dark blood-agate and fitted over natural fangs. Syphons vitality directly from enemies into the companion.",
-      "associatedSkills": [
-        "chomp"
-      ],
-      "tags": [
-        "kind.gear",
-        "companion.pet",
-        "weaponClass.natural"
-      ]
-    }
-  },
-  {
-    "_id": "dcctth0000000005",
-    "name": "Toxic Venom Tooth Caps",
-    "type": "gear",
-    "img": "icons/svg/coins.svg",
-    "system": {
-      "slot": "head",
-      "quantity": 1,
-      "value": 95,
-      "equipped": false,
-      "damageModifiers": [
-        {
-          "mode": "add",
-          "label": "Tooth Cap damage",
-          "dice": "1d4",
-          "damageType": "Poison",
-          "condition": {
-            "all": [
-              "weaponClass.natural"
-            ]
-          }
-        }
-      ],
-      "grants": [
-        {
-          "kind": "stat",
-          "stat": "dex",
-          "value": 2
-        }
-      ],
-      "notes": "+2 DEX. Adds +1d4 Poison damage and inflicts the Poisoned debuff on target when scoring a hit with natural attacks.",
-      "description": "Hollowed synthetic emerald fangs filled with concentrated dungeon viper toxin that reloads automatically after every rest.",
-      "associatedSkills": [
-        "chomp"
-      ],
-      "tags": [
-        "kind.gear",
-        "companion.pet",
-        "element.poison",
-        "weaponClass.natural"
-      ]
-    }
-  },
-  {
     "_id": "dccamr0000000006",
     "name": "Battalion Breastplate",
     "type": "gear",
@@ -1214,7 +53,25 @@ export const COG_ITEMS = [
             "kind": "table",
             "tableKey": "sourcery.t-core-73",
             "as": "item",
+            "times": "1d2+1",
+            "partyMax": 2,
+            "label": "Trinket"
+          },
+          {
+            "kind": "table",
+            "tableKey": "sourcery.t-core-73",
+            "as": "item",
             "times": "1d2",
+            "partyMin": 3,
+            "partyMax": 4,
+            "label": "Trinket"
+          },
+          {
+            "kind": "table",
+            "tableKey": "sourcery.t-core-73",
+            "as": "item",
+            "quantity": 1,
+            "partyMin": 5,
             "label": "Trinket"
           },
           {
@@ -1519,6 +376,2422 @@ export const COG_ITEMS = [
         "vehicle.upgrade.style"
       ],
       "identifier": "dccitm0000000018"
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000016",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/shield.svg",
+    "system": {
+      "identifier": "dccitm1000000016",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 0,
+          "percent": 5
+        },
+        {
+          "kind": "skill",
+          "identifier": "rooted-in-place",
+          "label": "",
+          "value": 5
+        }
+      ],
+      "requirements": [
+        {
+          "kind": "hasAction",
+          "query": {
+            "all": [
+              "shape.line"
+            ],
+            "none": [
+              "kind.spell"
+            ]
+          },
+          "label": ""
+        }
+      ],
+      "attackModifiers": [
+        {
+          "kind": "areaBonus",
+          "option": "splash",
+          "value": 5,
+          "advantage": "advantage",
+          "scope": "owner",
+          "label": "",
+          "condition": {
+            "all": [
+              "shape.line"
+            ],
+            "none": [
+              "kind.spell"
+            ]
+          }
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000017",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/explosion.svg",
+    "system": {
+      "identifier": "dccitm1000000017",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "hasActivatedAbility": true,
+      "executionMode": "all",
+      "tags": [
+        "kind.gear",
+        "usage.consumable"
+      ],
+      "area": {
+        "hasArea": true,
+        "shape": "blast",
+        "radius": 0,
+        "splash": 5,
+        "targetFilter": "enemies"
+      },
+      "outcomes": [
+        {
+          "name": "Blast",
+          "type": "damage",
+          "damage": "1d6",
+          "damageType": "Bludgeoning",
+          "targetType": "closest_mob"
+        }
+      ],
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000018",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/explosion.svg",
+    "system": {
+      "identifier": "dccitm1000000018",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "hasActivatedAbility": true,
+      "executionMode": "all",
+      "tags": [
+        "kind.gear",
+        "usage.consumable"
+      ],
+      "area": {
+        "hasArea": true,
+        "shape": "blast",
+        "radius": 5,
+        "splash": 5,
+        "targetFilter": "enemies"
+      },
+      "outcomes": [
+        {
+          "name": "Blast",
+          "type": "damage",
+          "damage": "2d6",
+          "damageType": "Bludgeoning",
+          "targetType": "closest_mob"
+        }
+      ],
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000019",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/explosion.svg",
+    "system": {
+      "identifier": "dccitm1000000019",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "hasActivatedAbility": true,
+      "executionMode": "all",
+      "tags": [
+        "kind.gear",
+        "usage.consumable"
+      ],
+      "area": {
+        "hasArea": true,
+        "shape": "blast",
+        "radius": 5,
+        "splash": 15,
+        "targetFilter": "enemies"
+      },
+      "outcomes": [
+        {
+          "name": "Blast",
+          "type": "damage",
+          "damage": "1d8",
+          "damageType": "Fire",
+          "targetType": "closest_mob"
+        }
+      ],
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000020",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/explosion.svg",
+    "system": {
+      "identifier": "dccitm1000000020",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "hasActivatedAbility": true,
+      "executionMode": "all",
+      "tags": [
+        "kind.gear",
+        "usage.consumable"
+      ],
+      "area": {
+        "hasArea": true,
+        "shape": "blast",
+        "radius": 0,
+        "splash": 10,
+        "targetFilter": "enemies"
+      },
+      "outcomes": [
+        {
+          "name": "Blast",
+          "type": "damage",
+          "damage": "3d6",
+          "damageType": "Piercing",
+          "targetType": "closest_mob"
+        }
+      ],
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000021",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/explosion.svg",
+    "system": {
+      "identifier": "dccitm1000000021",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "hasActivatedAbility": true,
+      "executionMode": "all",
+      "tags": [
+        "kind.gear",
+        "usage.consumable"
+      ],
+      "outcomes": [
+        {
+          "name": "Blast",
+          "type": "damage",
+          "damage": "5d6",
+          "damageType": "Bludgeoning",
+          "targetType": "closest_mob"
+        }
+      ],
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000022",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/explosion.svg",
+    "system": {
+      "identifier": "dccitm1000000022",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "hasActivatedAbility": true,
+      "executionMode": "all",
+      "tags": [
+        "kind.gear",
+        "usage.consumable",
+        "natural.fail.4"
+      ],
+      "area": {
+        "hasArea": true,
+        "shape": "blast",
+        "radius": 10,
+        "splash": 10,
+        "targetFilter": "enemies"
+      },
+      "outcomes": [
+        {
+          "name": "Blast",
+          "type": "damage",
+          "damage": "4d6",
+          "damageType": "Fire",
+          "targetType": "closest_mob"
+        }
+      ],
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000023",
+    "name": "",
+    "type": "gear",
+    "img": "icons/magic/air/fog-gas-smoke-dense-white.webp",
+    "system": {
+      "identifier": "dccitm1000000023",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "hasActivatedAbility": true,
+      "executionMode": "all",
+      "tags": [
+        "kind.gear",
+        "usage.consumable"
+      ],
+      "area": {
+        "hasArea": true,
+        "shape": "burst",
+        "radius": 30,
+        "splash": 0,
+        "targetFilter": "both"
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000024",
+    "name": "",
+    "type": "gear",
+    "img": "icons/magic/air/fog-gas-smoke-dense-white.webp",
+    "system": {
+      "identifier": "dccitm1000000024",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "hasActivatedAbility": true,
+      "executionMode": "all",
+      "tags": [
+        "kind.gear",
+        "usage.consumable"
+      ],
+      "area": {
+        "hasArea": true,
+        "shape": "burst",
+        "radius": 60,
+        "splash": 0,
+        "targetFilter": "both"
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000025",
+    "name": "",
+    "type": "gear",
+    "img": "icons/magic/air/fog-gas-smoke-dense-white.webp",
+    "system": {
+      "identifier": "dccitm1000000025",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "hasActivatedAbility": true,
+      "executionMode": "all",
+      "tags": [
+        "kind.gear",
+        "usage.consumable"
+      ],
+      "area": {
+        "hasArea": true,
+        "shape": "burst",
+        "radius": 60,
+        "splash": 0,
+        "targetFilter": "both"
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000026",
+    "name": "",
+    "type": "loot",
+    "img": "icons/consumables/potions/potion-tube-corked-red.webp",
+    "system": {
+      "identifier": "dccitm1000000026",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "potion",
+      "usedInto": "empty-bottle",
+      "executionMode": "all",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Healing",
+          "type": "heal",
+          "healBars": 5,
+          "targetType": "self"
+        }
+      ],
+      "tags": [
+        "kind.loot",
+        "action.heal",
+        "resource.hp_bars"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000027",
+    "name": "",
+    "type": "loot",
+    "img": "icons/svg/pill.svg",
+    "system": {
+      "identifier": "dccitm1000000027",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "potion",
+      "usedInto": "empty-bottle",
+      "executionMode": "all",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Restore All Mana",
+          "type": "restore_resource",
+          "resource": "mana",
+          "mode": "full",
+          "targetType": "self"
+        }
+      ],
+      "tags": [
+        "kind.loot",
+        "action.restore",
+        "resource.mana"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000028",
+    "name": "",
+    "type": "loot",
+    "img": "icons/svg/heal.svg",
+    "system": {
+      "identifier": "dccitm1000000028",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "consumable",
+      "executionMode": "all",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Bind the Wound",
+          "type": "cure_debuff",
+          "debuffTarget": "blood-trail",
+          "targetType": "self"
+        }
+      ],
+      "tags": [
+        "kind.loot"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000029",
+    "name": "",
+    "type": "loot",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000029",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "consumable",
+      "description": "",
+      "tags": [
+        "kind.loot"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000030",
+    "name": "",
+    "type": "loot",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000030",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "consumable",
+      "description": "",
+      "tags": [
+        "kind.loot"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000031",
+    "name": "",
+    "type": "loot",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000031",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "consumable",
+      "description": "",
+      "tags": [
+        "kind.loot"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000032",
+    "name": "",
+    "type": "loot",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000032",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "consumable",
+      "description": "",
+      "tags": [
+        "kind.loot"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000033",
+    "name": "",
+    "type": "loot",
+    "img": "icons/sundries/lights/torch-brown-lit.webp",
+    "system": {
+      "identifier": "dccitm1000000033",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "consumable",
+      "tags": [
+        "kind.loot",
+        "rule.emits-light"
+      ],
+      "light": {
+        "bright": 20,
+        "dim": 40,
+        "color": "#ff9900",
+        "animation": "torch",
+        "mode": "carried",
+        "duration": {
+          "type": "hours",
+          "value": 1
+        }
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000034",
+    "name": "",
+    "type": "loot",
+    "img": "icons/consumables/potions/potion-flask-corked-yellow.webp",
+    "system": {
+      "identifier": "dccitm1000000034",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "potion",
+      "usedInto": "empty-bottle",
+      "executionMode": "all",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Cure Poison",
+          "type": "cure_debuff",
+          "debuffTarget": "poisoned",
+          "targetType": "self"
+        }
+      ],
+      "tags": [
+        "kind.loot"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000035",
+    "name": "",
+    "type": "loot",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000035",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "consumable",
+      "description": "",
+      "tags": [
+        "kind.loot"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000036",
+    "name": "",
+    "type": "loot",
+    "img": "icons/consumables/potions/potion-tube-corked-red.webp",
+    "system": {
+      "identifier": "dccitm1000000036",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "potion",
+      "usedInto": "empty-bottle",
+      "executionMode": "all",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Healing",
+          "type": "heal",
+          "healBars": 6,
+          "targetType": "self"
+        }
+      ],
+      "tags": [
+        "kind.loot",
+        "action.heal",
+        "resource.hp_bars"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000037",
+    "name": "",
+    "type": "loot",
+    "img": "icons/consumables/potions/potion-tube-corked-red.webp",
+    "system": {
+      "identifier": "dccitm1000000037",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "potion",
+      "usedInto": "empty-bottle",
+      "executionMode": "all",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Healing",
+          "type": "heal",
+          "healBars": 5,
+          "targetType": "target"
+        }
+      ],
+      "tags": [
+        "kind.loot",
+        "action.heal",
+        "resource.hp_bars"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000038",
+    "name": "",
+    "type": "loot",
+    "img": "icons/consumables/potions/potion-tube-corked-red.webp",
+    "system": {
+      "identifier": "dccitm1000000038",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "potion",
+      "usedInto": "empty-bottle",
+      "executionMode": "all",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Healing",
+          "type": "heal",
+          "healBars": 7,
+          "targetType": "self"
+        },
+        {
+          "name": "Mend",
+          "type": "mend_injury",
+          "injurySeverity": "minor",
+          "targetType": "self"
+        }
+      ],
+      "tags": [
+        "kind.loot",
+        "action.heal",
+        "resource.hp_bars"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000039",
+    "name": "",
+    "type": "loot",
+    "img": "icons/consumables/potions/potion-tube-corked-red.webp",
+    "system": {
+      "identifier": "dccitm1000000039",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "potion",
+      "usedInto": "empty-bottle",
+      "executionMode": "all",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Healing",
+          "type": "heal",
+          "healBars": 8,
+          "targetType": "self"
+        },
+        {
+          "name": "Mend",
+          "type": "mend_injury",
+          "injurySeverity": "worst",
+          "targetType": "self"
+        }
+      ],
+      "tags": [
+        "kind.loot",
+        "action.heal",
+        "resource.hp_bars"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000040",
+    "name": "",
+    "type": "loot",
+    "img": "icons/consumables/potions/potion-tube-corked-red.webp",
+    "system": {
+      "identifier": "dccitm1000000040",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "potion",
+      "usedInto": "empty-bottle",
+      "executionMode": "all",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Healing",
+          "type": "heal",
+          "healBars": 9,
+          "targetType": "self"
+        },
+        {
+          "name": "Mend",
+          "type": "mend_injury",
+          "injurySeverity": "all",
+          "targetType": "self"
+        }
+      ],
+      "tags": [
+        "kind.loot",
+        "action.heal",
+        "resource.hp_bars"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000041",
+    "name": "",
+    "type": "loot",
+    "img": "icons/svg/pill.svg",
+    "system": {
+      "identifier": "dccitm1000000041",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "potion",
+      "usedInto": "empty-bottle",
+      "executionMode": "all",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Mana Refill",
+          "type": "restore_resource",
+          "resource": "mana",
+          "amount": 15,
+          "overRounds": 10,
+          "targetType": "self"
+        }
+      ],
+      "tags": [
+        "kind.loot",
+        "action.restore",
+        "resource.mana"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000042",
+    "name": "",
+    "type": "loot",
+    "img": "icons/sundries/scrolls/scroll-bound-red.webp",
+    "system": {
+      "identifier": "dccitm1000000042",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "consumable",
+      "description": "",
+      "tags": [
+        "kind.loot"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000043",
+    "name": "",
+    "type": "loot",
+    "img": "icons/svg/sword.svg",
+    "system": {
+      "identifier": "dccitm1000000043",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "consumable",
+      "executionMode": "all",
+      "tags": [
+        "kind.loot"
+      ],
+      "description": "",
+      "outcomes": [
+        {
+          "type": "enchant_item",
+          "name": "Honed Edge",
+          "tableKey": "",
+          "tableUuid": "",
+          "tableName": "",
+          "enchantments": [
+            {
+              "id": "honed-edge",
+              "label": "Honed Edge",
+              "property": "",
+              "category": "other",
+              "bonusLevel": 1,
+              "skills": null,
+              "tables": null,
+              "minSkillRank": 0,
+              "minTableTier": 0,
+              "materials": [],
+              "rows": {
+                "grants": [],
+                "defenseModifiers": [],
+                "attackModifiers": [],
+                "checkModifiers": [],
+                "asTriggers": [],
+                "damageModifiers": [
+                  {
+                    "label": "Honed edge",
+                    "mode": "add",
+                    "stat": "str"
+                  },
+                  {
+                    "label": "Honed edge, per 10 Levels",
+                    "mode": "add",
+                    "value": 1,
+                    "scaleBy": {
+                      "source": "level",
+                      "per": 0.1
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000044",
+    "name": "",
+    "type": "loot",
+    "img": "icons/sundries/scrolls/scroll-bound-red.webp",
+    "system": {
+      "identifier": "dccitm1000000044",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "consumable",
+      "description": "",
+      "tags": [
+        "kind.loot"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000045",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/shield.svg",
+    "system": {
+      "identifier": "dccitm1000000045",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "drBonus": 3,
+      "grants": [
+        {
+          "kind": "skill",
+          "identifier": "shield-block",
+          "label": "",
+          "value": 1
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000046",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000046",
+      "slot": "feet",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000047",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000047",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "cha",
+          "value": 2
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000048",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000048",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000049",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000049",
+      "slot": "arms",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "drBonus": 2,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "dex",
+          "value": 2
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000050",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000050",
+      "slot": "head",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "drBonus": 1,
+      "eventTriggers": [
+        {
+          "label": "",
+          "event": "checkOutcome",
+          "kind": "aiFavor",
+          "value": 1,
+          "scope": "owner",
+          "condition": {
+            "all": [],
+            "any": [
+              "outcome.critical_failure"
+            ],
+            "none": []
+          }
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000051",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000051",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 3
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000052",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000052",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000053",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000053",
+      "slot": "torso",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "drBonus": 2,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 0,
+          "percent": 5
+        }
+      ],
+      "defenseModifiers": [
+        {
+          "kind": "reflect",
+          "label": "",
+          "value": 3,
+          "flat": 1,
+          "condition": {
+            "all": [
+              "kind.attack"
+            ],
+            "any": [],
+            "none": [
+              "weaponClass.ranged"
+            ]
+          }
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000054",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000054",
+      "slot": "legs",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "drBonus": 1,
+      "grants": [
+        {
+          "kind": "skill",
+          "identifier": "escape-artist",
+          "label": "",
+          "value": 3
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000055",
+    "name": "",
+    "type": "loot",
+    "img": "icons/svg/card-hand.svg",
+    "system": {
+      "identifier": "dccitm1000000055",
+      "quantity": 1,
+      "cooldown": {
+        "value": 30,
+        "unit": "minutes"
+      },
+      "lootType": "scratch_ticket",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Slippery lube",
+          "weight": 1,
+          "type": "debuff",
+          "debuffIdentifier": "staggered",
+          "targetType": "target",
+          "damage": "",
+          "damageType": ""
+        },
+        {
+          "name": "Soothing tonic",
+          "weight": 1,
+          "type": "spell",
+          "spellIdentifier": "heal-others",
+          "spellRank": 15,
+          "targetType": "target"
+        }
+      ],
+      "tags": [
+        "kind.loot",
+        "usage.reusable"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000056",
+    "name": "",
+    "type": "loot",
+    "img": "icons/svg/card-hand.svg",
+    "system": {
+      "identifier": "dccitm1000000056",
+      "quantity": 1,
+      "cooldown": {
+        "value": 30,
+        "unit": "minutes"
+      },
+      "lootType": "scratch_ticket",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Backfire",
+          "weight": 1,
+          "type": "damage",
+          "damage": "2d12 + @floor",
+          "damageType": "Electric",
+          "targetType": "self"
+        },
+        {
+          "name": "Shock",
+          "weight": 5,
+          "type": "damage",
+          "damage": "2d12 + @floor",
+          "damageType": "Electric",
+          "targetType": "target"
+        }
+      ],
+      "tags": [
+        "kind.loot",
+        "usage.reusable"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000057",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000057",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "cha",
+          "value": 6
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000058",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000058",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 0,
+          "percent": 10
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000059",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000059",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "drBonus": 3,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "str",
+          "value": 0,
+          "percent": 10
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000060",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000060",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000061",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000061",
+      "slot": "head",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000062",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/sword.svg",
+    "system": {
+      "identifier": "dccitm1000000062",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": true,
+      "associatedSkills": [
+        "dagger"
+      ],
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "dex",
+          "value": 5
+        },
+        {
+          "kind": "stat",
+          "stat": "str",
+          "value": 5
+        },
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 5
+        },
+        {
+          "kind": "stat",
+          "stat": "int",
+          "value": 5
+        },
+        {
+          "kind": "stat",
+          "stat": "cha",
+          "value": 5
+        },
+        {
+          "kind": "skill",
+          "identifier": "dagger",
+          "label": "",
+          "value": 15
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "weapon.dagger",
+        "weaponClass.melee",
+        "natural.hit.16"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000001",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000001",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000002",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000002",
+      "slot": "head",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "drBonus": 1,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "cha",
+          "value": 2
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000003",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000003",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "drBonus": 1,
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000004",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000004",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "cha",
+          "value": 4
+        }
+      ],
+      "defenseModifiers": [
+        {
+          "kind": "effectImmunity",
+          "label": "",
+          "condition": {
+            "all": [],
+            "any": [
+              "condition.seduced"
+            ],
+            "none": []
+          }
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000005",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000005",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "skill",
+          "identifier": "running",
+          "label": "",
+          "value": 5
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000006",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000006",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "critMultiplier": 4,
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000007",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000007",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "int",
+          "value": 3
+        },
+        {
+          "kind": "skill",
+          "identifier": "climbing",
+          "label": "",
+          "value": 2
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000008",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000008",
+      "slot": "feet",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "dex",
+          "value": 4
+        },
+        {
+          "kind": "skill",
+          "identifier": "jumping",
+          "label": "",
+          "value": 3
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000009",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000009",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "defenseModifiers": [
+        {
+          "kind": "immunity",
+          "label": "",
+          "damageType": "Poison"
+        },
+        {
+          "kind": "effectImmunity",
+          "label": "",
+          "condition": {
+            "all": [],
+            "any": [
+              "condition.poisoned"
+            ],
+            "none": []
+          }
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000010",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000010",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 0,
+          "percent": 10
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000011",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000011",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "skill",
+          "identifier": "perception",
+          "label": "",
+          "value": 6
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000012",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000012",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "str",
+          "value": 0,
+          "percent": 10
+        },
+        {
+          "kind": "skill",
+          "identifier": "regeneration",
+          "label": "",
+          "value": 4
+        },
+        {
+          "kind": "skill",
+          "identifier": "ambush",
+          "label": "",
+          "value": 5
+        }
+      ],
+      "defenseModifiers": [
+        {
+          "kind": "resistance",
+          "label": "",
+          "condition": {
+            "all": [],
+            "any": [
+              "shape.aoe",
+              "shape.burst",
+              "shape.blast",
+              "shape.cone",
+              "shape.rect",
+              "shape.splash"
+            ],
+            "none": []
+          }
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000013",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000013",
+      "slot": "head",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000014",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000014",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1400000015",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1400000015",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "drBonus": 3,
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
     },
     "flags": {
       "sprinter-rpg": {

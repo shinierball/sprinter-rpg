@@ -7,6 +7,7 @@ import { getRowKind, applyRowKind, isNumericRowField, warnRowKindOnce, SNAPSHOT_
 import { evadeLine, evadeBonusLines } from '../attack/evade-link.mjs';
 import { asTriggerLines } from '../roll/amazing-success.mjs';
 import { escapeAttr, jsonAttr } from '../escape-attr.mjs';
+import { rowSourceLabel } from '../effects/row-source-label.mjs';
 
 /**
  * Per-target damage rows. A damage row whose condition mentions
@@ -67,7 +68,7 @@ export function snapshotTargetRow({ source, row, key, scale = null }) {
   if (!def) return null;
   const out = {
     key,
-    label: String(row.label || source?.name || 'Damage Modifier'),
+    label: String(rowSourceLabel(row, source) || 'Damage Modifier'),
     mode: row.mode,
     damageType: String(row.damageType || '').trim(),
     condition: normalizeCondition(row.condition)

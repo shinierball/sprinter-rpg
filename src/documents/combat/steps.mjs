@@ -5,6 +5,8 @@
  */
 
 import { readFlag, writeFlag } from '../../utils/flags.mjs';
+import { runKeyed } from '../../utils/keyed-queue.mjs';
+import { declaredRunKey } from '../../utils/combat/declared-attacks.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
 import { combatText } from '../../utils/combat/combat-round-text.mjs';
 
@@ -238,7 +240,12 @@ export const cleanedUpRoundOf = (combat) => readFlag(combat, CLEANED_UP_ROUND_FL
  * @param {{ force?: boolean }} [opts] `force` runs again even if this round was already cleaned up
  * @returns {Promise<{ ran: string[], skipped?: boolean, endEffects: Array, expiredDurations: Array }>}
  */
-export async function stepFiveCleanUp(combat, { force = false } = {}) {
+export async function stepFiveCleanUp(combat, opts = {}) {
+  // Two overlapping calls queue on the combat's declared-attack key, so the second reads the round already cleaned up.
+  return runKeyed(declaredRunKey(combat), () => cleanUpRound(combat, opts));
+}
+
+async function cleanUpRound(combat, { force = false } = {}) {
   const round = combat.round || 1;
   const done = cleanedUpRoundOf(combat);
   if (!force && Number(done) === round) return { ran: [], skipped: true, endEffects: [], expiredDurations: [] };

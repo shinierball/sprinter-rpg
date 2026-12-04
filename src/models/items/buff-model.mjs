@@ -1,9 +1,11 @@
 import { BaseItemDataModel } from './base-item-model.mjs';
-import { damageModifiersField, defenseModifiersField, rollModifiersField, vehicleModifiersField, manaCostModifiersField, recoveryModifiersField, statSubstitutionsField, popularityTriggersField, eventTriggersField, asTriggersField, sensesField } from '../fields/modifier-fields.mjs';
+import { damageModifiersField, defenseModifiersField, rollModifiersField, vehicleModifiersField, tradeModifiersField, manaCostModifiersField, recoveryModifiersField, statSubstitutionsField, popularityTriggersField, eventTriggersField, reactionsField, asTriggersField, sensesField } from '../fields/modifier-fields.mjs';
+import { tagQueryField } from '../fields/tag-fields.mjs';
 import { grantsField } from '../fields/grant-fields.mjs';
 import { lightSchemaField } from '../fields/effect-fields.mjs';
 import { durationConfigField, useRecordsField } from '../fields/timing-fields.mjs';
 import { activationField } from '../fields/activation-fields.mjs';
+import { STAT_KEYS } from '../../utils/ui/field-options.mjs';
 
 /**
  * Data Model for Sprinter RPG Buff Items.
@@ -17,23 +19,43 @@ export class BuffDataModel extends BaseItemDataModel {
     return {
       ...super.defineSchema(),
       healingPerRound: new fields.StringField({ initial: '' }),
+      // A dice formula or number: Mana this buff restores every round it is in force ('' = none)
+      manaPerRound: new fields.StringField({ initial: '' }),
+      healingCadence: new fields.SchemaField({
+        // Heals on the round numbers that are multiples of this (1 = every round); on the world clock, every `every` x 10 seconds
+        every: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
+        // '' or a Stat key: while this buff's Rank is at least the bearer's score in that Stat, it heals every round
+        fastAtStat: new fields.StringField({ initial: '', blank: true, choices: ['', ...STAT_KEYS] })
+      }),
       damageType: new fields.StringField({ initial: '' }),
       limbModifiers: new fields.SchemaField({
         arms: new fields.NumberField({ integer: true, initial: 0 }),
         legs: new fields.NumberField({ integer: true, initial: 0 }),
         hands: new fields.NumberField({ integer: true, initial: 0 })
       }),
+      // Debuffs this buff ends after a time while it is in force. Per debuff the shortest reached row wins; a row is reached when
+      // this buff's Rank is at least `fromRank`. An empty query matches nothing.
+      debuffTimers: new fields.ArrayField(new fields.SchemaField({
+        condition: tagQueryField(fields),
+        after: new fields.SchemaField({
+          value: new fields.NumberField({ min: 0, initial: 0 }),
+          unit: new fields.StringField({ initial: 'minutes' })
+        }),
+        fromRank: new fields.NumberField({ integer: true, min: 0, initial: 0 })
+      }), { initial: [] }),
       grants: grantsField(fields),
       damageModifiers: damageModifiersField(fields),
       defenseModifiers: defenseModifiersField(fields),
       attackModifiers: rollModifiersField(fields),
       checkModifiers: rollModifiersField(fields),
       vehicleModifiers: vehicleModifiersField(fields),
+      tradeModifiers: tradeModifiersField(fields),
       manaCostModifiers: manaCostModifiersField(fields),
       recoveryModifiers: recoveryModifiersField(fields),
       statSubstitutions: statSubstitutionsField(fields),
       popularityTriggers: popularityTriggersField(fields),
       eventTriggers: eventTriggersField(fields),
+      reactions: reactionsField(fields),
       asTriggers: asTriggersField(fields),
       senses: sensesField(fields),
 

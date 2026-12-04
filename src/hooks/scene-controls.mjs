@@ -5,6 +5,8 @@
  */
 import { isHudHidden, setHudHidden } from '../utils/effects/hud-visibility.mjs';
 import { worldZeroZone, setWorldZeroZone } from '../utils/effects/zero-zone.mjs';
+import { COGAttackSituationsApp } from '../apps/attack-situations-app.mjs';
+import { COGObstaclesApp } from '../apps/obstacles-app.mjs';
 
 export function onGetSceneControlButtons(controls) {
   const tools = controls?.tokens?.tools;
@@ -29,4 +31,30 @@ export function onGetSceneControlButtons(controls) {
     active: worldZeroZone(),
     onChange: (_event, active) => setWorldZeroZone(active)
   };
+  // GM only: the Attack Situations window for the scene and the selected tokens (a button, not a toggle).
+  if (globalThis.game?.user?.isGM) {
+    tools.cogAttackSituations = {
+      name: 'cogAttackSituations',
+      order: 92,
+      title: 'COG.AttackSituation.Window.Tool',
+      icon: 'fa-solid fa-shield-halved',
+      button: true,
+      onChange: () => COGAttackSituationsApp.open()
+    };
+  }
+  addObstaclesTool(tools);
+}
+
+/** GM only: the Obstacles window for the viewed scene (a button, not a toggle). */
+function addObstaclesTool(tools) {
+  if (globalThis.game?.user?.isGM) {
+    tools.cogObstacles = {
+      name: 'cogObstacles',
+      order: 93,
+      title: 'COG.Obstacle.Overview.Tool',
+      icon: 'fa-solid fa-triangle-exclamation',
+      button: true,
+      onChange: () => COGObstaclesApp.open()
+    };
+  }
 }

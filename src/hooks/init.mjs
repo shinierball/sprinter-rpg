@@ -14,11 +14,13 @@ import { COGVehicleSheet } from '../sheets/vehicle-sheet.mjs';
 import { COGPersonalSpaceSheet } from '../sheets/personal-space-sheet.mjs';
 import { COGMarkerSheet } from '../sheets/marker-sheet.mjs';
 import '../documents/actor/light-marker.mjs'; // registers the marker payload delegate and the createLightMarker relay
+import '../documents/actor/merchant-trade.mjs'; // registers the merchantTrade relay
 import { COGItemSheet } from '../sheets/item-sheet.mjs';
 import { BaseActorSheet, BaseItemSheet } from '../compat.mjs';
 import { COGCombatTracker } from '../apps/combat-tracker.mjs';
 import { COGThemeCleanupLauncher } from '../apps/theme-cleanup.mjs';
 import { COGSpacePricesLauncher } from '../apps/space-prices-app.mjs';
+import { COGItemPricesLauncher } from '../apps/item-prices-app.mjs';
 import { COGSourceryImporterLauncher } from '../apps/sourcery-importer.mjs';
 import { registerLootBoxShowSettings } from '../apps/loot-box-show.mjs';
 import { onAiContentChange } from './ai-content.mjs';
@@ -62,13 +64,27 @@ import { onItemChangeSyncVision, onItemUpdateSyncVision } from '../documents/act
 import { onActorSizeChange } from '../documents/actor/token-size.mjs';
 import { onDeadDebuffCreated } from '../documents/actor/minion-bereft.mjs';
 import { onLightItemCreate, onLightItemUpdate, onLightItemDelete } from '../documents/actor/light-source.mjs';
-import { ZeroZoneBehaviorType } from '../models/region-behaviors/zero-zone-behavior.mjs';
+import { REGION_BEHAVIOR_MODELS } from '../models/region-behaviors/index.mjs';
 import { registerZeroZoneRegionHooks } from './zero-zone-regions.mjs';
-import { onGearAuraItemCreate, onGearAuraItemUpdate, onGearAuraItemDelete } from '../documents/actor/gear-aura.mjs';
+import { onWorldSkillUpdate, onWorldSkillDelete } from './granted-skill-refresh.mjs';
+import { onGearAuraItemCreate, onGearAuraItemUpdate, onGearAuraItemDelete, onAuraItemDelete } from '../documents/actor/gear-aura.mjs';
 import { onRaceClassItemDelete } from '../data/race-class-applier.mjs';
 import { onTransformItemDelete } from '../documents/actor/transformations.mjs';
 import { onRenderTokenHUD } from './light-hud.mjs';
+import { onRenderSituationHud } from './situation-hud.mjs';
+import { onRenderObstacleHud } from './obstacle-hud.mjs';
+import { onRenderMerchantHud } from './merchant-hud.mjs';
+import { registerWallConfigHooks } from './wall-config.mjs';
+import { registerDiagnoseCheckKind } from '../documents/actor/diagnose.mjs';
+import { registerSearchCheckKinds } from '../documents/obstacle/obstacle-detect.mjs';
+import { registerDisarm } from '../documents/obstacle/trap-disarm.mjs';
+import { registerHaggle } from '../documents/actor/merchant-haggle.mjs';
+import { registerLockCheckKinds } from '../documents/obstacle/door-locks.mjs';
+import { registerDoorLockHooks } from './door-control.mjs';
+import { registerCacheOpenRow } from './cache-open-row.mjs';
+import { registerRegionBehaviorConfigHooks } from './region-behavior-config.mjs';
 import { installMovementBandRuler } from './token-ruler.mjs';
+import { registerForcedMoveAction } from '../utils/combat/forced-move-action.mjs';
 import { contentRegistry } from '../content/registry.mjs';
 import { seedLevelAwardPresets } from '../data/level-awards.mjs';
 import { setIdentityNameResolver } from '../data/tag-definitions.mjs';
@@ -101,6 +117,9 @@ export async function onInit() {
   // The token ruler shows the movement bands, unless another module already replaced Foundry's ruler
   installMovementBandRuler();
 
+  // Forced movement (push, pull, slide) moves tokens with its own action; Foundry freezes the actions right after init
+  registerForcedMoveAction();
+
   // Register sheet & UI classes
   registerSheets();
 
@@ -109,7 +128,7 @@ export async function onInit() {
 
   // Register System Settings
   registerSettings({
-    launchers: { themeCleanup: COGThemeCleanupLauncher, spacePrices: COGSpacePricesLauncher, sourceryImporter: COGSourceryImporterLauncher },
+    launchers: { themeCleanup: COGThemeCleanupLauncher, spacePrices: COGSpacePricesLauncher, itemPrices: COGItemPricesLauncher, sourceryImporter: COGSourceryImporterLauncher },
     onAiContentChange
   });
   // The Loot Box Showcase (7.3e): client settings `lootBoxShow` (full / reduced / summary) and `lootBoxShowSound`.
@@ -148,15 +167,35 @@ export async function onInit() {
   Hooks.on('updateItem', onLightItemUpdate);
   Hooks.on('deleteItem', onLightItemDelete);
   Hooks.on('renderTokenHUD', onRenderTokenHUD);
+  // The GM's Attack Situations button on the same HUD
+  Hooks.on('renderTokenHUD', onRenderSituationHud);
+  // The Search button on the same HUD, and the check kinds a search card settles through
+  Hooks.on('renderTokenHUD', onRenderObstacleHud);
+  // The Trade button on the same HUD
+  Hooks.on('renderTokenHUD', onRenderMerchantHud);
+  registerSearchCheckKinds();
+  registerDiagnoseCheckKind();
+  registerDisarm();
+  registerHaggle();
+  registerLockCheckKinds();
+  registerDoorLockHooks();
+  registerWallConfigHooks();
+  registerCacheOpenRow();
+  registerRegionBehaviorConfigHooks();
   Hooks.on('getSceneControlButtons', onGetSceneControlButtons);
 
   // Gear auras (3.17-6): equipped or switched-on gear emits an aura from its wielder
   Hooks.on('createItem', onGearAuraItemCreate);
   Hooks.on('updateItem', onGearAuraItemUpdate);
   Hooks.on('deleteItem', onGearAuraItemDelete);
+  Hooks.on('deleteItem', onAuraItemDelete);
 
   // Zero zone Region behavior (7.17d): behavior and region changes re-prepare the affected actors
   registerZeroZoneRegionHooks();
+
+  // A world Skill item's change re-prepares the actors that hold it through a grant
+  Hooks.on('updateItem', onWorldSkillUpdate);
+  Hooks.on('deleteItem', onWorldSkillDelete);
 
   // Deleting a race or class item reverts it (3.78 j)
   // One dispatcher, so the order of registration is not a contract: a transformation's items revert the transformation,
@@ -235,7 +274,7 @@ export function registerDocumentClasses() {
 
   // Region behavior subtypes (7.17d)
   CONFIG.RegionBehavior ??= {};
-  CONFIG.RegionBehavior.dataModels = { ...(CONFIG.RegionBehavior.dataModels ?? {}), zeroZone: ZeroZoneBehaviorType };
+  CONFIG.RegionBehavior.dataModels = { ...(CONFIG.RegionBehavior.dataModels ?? {}), ...REGION_BEHAVIOR_MODELS };
 
   // Register Item Type Data Models (Foundry System Data Models)
   CONFIG.Item.dataModels = {

@@ -141,6 +141,11 @@ Disadvantage Attack: 2d20kl + 12 (DEX +4 + Bow Rank 5 + Aiming Rank 3)
     </li>
   </ul>
 
+  <h3>How Double Tap Works: a Row That Offers a Maneuver</h3>
+  <p>
+    <em>Double Tap</em> carries the rule tag <code>rule.double-tap</code>. Its one <code>declare</code> row adds nothing to the roll: it names <code>situation.double_tap</code> in its condition, so the roll dialog offers a <strong>Double Tap</strong> maneuver on every attack. The row's <strong>Marks the Skill</strong> option is set to <em>On an Amazing Success or better</em>, so the ticked maneuver marks its Skill for advancement only when the attack is an Amazing Success or better against its first target (with no target, a Natural 20). A <code>declare</code> row left on <em>Whenever ticked</em>, and a maneuver another row offers such as Aiming, marks its Skill whenever it is ticked.
+  </p>
+
   <h3>Equipped Weapon Filtering (<code>rule.requires-weapon</code>)</h3>
   <p>
     To prevent character sheets from cluttering with dozens of attack buttons for weapons the character is not carrying:
@@ -289,6 +294,11 @@ Disadvantage Attack: 2d20kl + 12 (DEX +4 + Bow Rank 5 + Aiming Rank 3)
         <td><strong>rank_cap</strong></td>
         <td><code>{ "kind": "rank_cap", "identifier": "aiming", "value": 8 }</code></td>
         <td>Lets the named skill advance up to rank <code>value</code>, if that is higher than its current cap. A <code>tag</code> can replace the <code>identifier</code> to cover every skill carrying the tag.</td>
+      </tr>
+      <tr>
+        <td><strong>skill_use</strong></td>
+        <td><code>{ "kind": "skill_use", "identifier": "aiming", "rankFrom": "floor", "stat": "none", "cooldown": { "value": 1, "unit": "day" } }</code></td>
+        <td>A fixed row only. One limited use of a skill, rolled at the Floor Number (<code>rankFrom</code> <code>floor</code>) or at <code>rank</code>, with no Stat Mod (<code>stat</code> <code>none</code>), the skill's own Stat (empty) or a named Stat. Nothing is added to the character's skills: the crawler sheet lists the use, and its <code>cooldown</code> is kept on the item that carries the row. Use it on a race, a class, gear or a buff.</td>
       </tr>
       <tr>
         <td><strong>rank_raise</strong></td>

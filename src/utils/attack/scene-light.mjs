@@ -12,11 +12,12 @@ const contains = (source, point) => source?.shape?.contains?.(point.x, point.y) 
 /**
  * The band global illumination gives at the point, or null when it is not in force there: the global source is on and
  * the darkness there is inside its range (its `active` ignores the cap). The scene's global light is dim unless the
- * scene sets it bright (v14 `environment.globalLight.bright`; the source then has a bright radius, else 0).
+ * scene sets it bright (v14 `environment.globalLight.bright`; the source then has a bright radius, else 0). The source's
+ * shape is not tested: on v14 it is the scene rectangle without its padding, so a token in the padding is lit by it.
  */
 function globalLightBand(point, canvas) {
   const source = canvas.environment?.globalLightSource;
-  if (!source || source.active !== true || !contains(source, point)) return null;
+  if (!source || source.active !== true) return null;
   const darkness = canvas.effects.getDarknessLevel(point);
   const { min = 0, max = 1 } = source.data?.darkness ?? {};
   if (!(Number.isFinite(darkness) && darkness >= min && darkness <= max)) return null;
@@ -46,14 +47,20 @@ export function lightBandAt(token) {
     const fromGlobal = globalLightBand(point, canvas);
     if (fromGlobal === LIGHT_BANDS.bright) return fromGlobal;
     const globalSource = canvas.environment?.globalLightSource;
-    let best = fromGlobal ?? LIGHT_BANDS.dark;
+    let best = fromGlobal;
     for (const source of asList(canvas.effects.lightSources)) {
       if (source === globalSource) continue;
       const band = sourceBand(source, point);
       if (band === LIGHT_BANDS.bright) return band;
       if (band === LIGHT_BANDS.dim) best = band;
     }
-    return best;
+    if (best) return best;
+    // With no source giving a band, Foundry's own verdict decides darkness: `dark` only when `testInsideLight` says false;
+    // `dim` when it says true (lit, band unknown); null when the call is missing or does not answer with a boolean.
+    if (typeof canvas.effects.testInsideLight !== 'function') return null;
+    const lit = canvas.effects.testInsideLight(point);
+    if (lit === true) return LIGHT_BANDS.dim;
+    return lit === false ? LIGHT_BANDS.dark : null;
   } catch {
     return null;
   }

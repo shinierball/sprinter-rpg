@@ -5,6 +5,8 @@
  */
 import { creatureMoveOf } from '../documents/actor/actor-move.mjs';
 import { getCombatantActions } from '../documents/combat/action-ledger.mjs';
+import { FORCED_MOVE_ACTION } from '../utils/combat/forced-move-action.mjs';
+import { movementLimits } from '../documents/actor/action-block.mjs';
 import { isMigrationWrite } from '../documents/migrations/world-migration.mjs';
 import {
   MOVEMENT_BAND, movementBands, movementBand, movementBandId, isMoveWarningRecipient, overBudgetWarning
@@ -26,18 +28,39 @@ function combatantOf(tokenDoc) {
   return combatants.find((c) => c?.tokenId === tokenDoc.id) ?? null;
 }
 
+const text = (key, data) => globalThis.game.i18n.format(key, data);
+
+/** How many of `actions` a denial leaves: none denied keeps all, the next Action's only takes one, all takes every one. */
+const leftAfter = (level, actions) => (level === 'all' ? 0 : level === 'one' ? Math.max(0, actions - 1) : actions);
+
+/** The cause line a budget shrunk by debuffs carries ("Stiff Legs: cannot take the Step"), or '' when nothing is denied. */
+function denialCause(limits) {
+  const lines = [];
+  if (limits.step !== 'none' && limits.stepSources.length) lines.push(text('COG.Movement.NoStep', { debuffs: limits.stepSources.join(', ') }));
+  if (limits.move !== 'none' && limits.moveSources.length) lines.push(text('COG.Movement.NoMove', { debuffs: limits.moveSources.join(', ') }));
+  return lines.join('; ');
+}
+
 /**
  * @param {TokenDocument} tokenDoc
- * @returns {{ actor: Actor, combatant: Combatant, actions: number, bands: ReturnType<typeof movementBands>, budget: number }|null}
- *   the token's movement budget for this round, or null when it is not a combatant
+ * @returns {{ actor: Actor, combatant: Combatant, actions: number, bands: ReturnType<typeof movementBands>, budget: number, cause?: string }|null}
+ *   the token's movement budget for this round with the Step and Move the actor's debuffs deny taken off (core p. 97, Table 11),
+ *   or null when it is not a combatant
  */
 function movementBudgetOf(tokenDoc) {
   const combatant = combatantOf(tokenDoc);
   const actor = tokenDoc?.actor ?? combatant?.actor ?? null;
   if (!combatant || !actor?.system) return null;
   const actions = getCombatantActions(combatant).max;
-  const bands = movementBands({ move: creatureMoveOf(actor).rated, step: actor.system.attributes?.speed?.step, actions });
-  return { actor, combatant, actions, bands, budget: bands.at(-1).upTo };
+  const limits = movementLimits(actor);
+  const bands = movementBands({
+    move: creatureMoveOf(actor).rated,
+    step: actor.system.attributes?.speed?.step,
+    actions,
+    moveActions: leftAfter(limits.move, actions),
+    steps: leftAfter(limits.step, actions)
+  });
+  return { actor, combatant, actions, bands, budget: bands.at(-1).upTo, cause: denialCause(limits) };
 }
 
 /** The measured cost a waypoint reaches (the history included), or null when it has none (unreachable, infinite). */
@@ -47,7 +70,7 @@ const costOf = (waypoint) => {
 };
 
 /** A theme colour as a number, or `fallback` when the token is not readable. */
-function themeColour(token, fallback) {
+export function themeColour(token, fallback) {
   const css = globalThis.getComputedStyle?.(globalThis.document?.documentElement)?.getPropertyValue?.(token)?.trim();
   return css ? globalThis.foundry.utils.Color.from(css).valueOf() : fallback;
 }
@@ -61,7 +84,7 @@ function createMovementBandRuler(Base) {
     /** @override */
     _getGridHighlightStyle(waypoint, offset) {
       const style = super._getGridHighlightStyle(waypoint, offset);
-      if (!(style?.alpha > 0)) return style;
+      if (!(style?.alpha > 0) || waypoint?.action === FORCED_MOVE_ACTION) return style;
       const feet = costOf(waypoint);
       const budget = feet === null ? null : movementBudgetOf(this.token?.document);
       if (!budget) return style;
@@ -72,12 +95,14 @@ function createMovementBandRuler(Base) {
     /** @override */
     _getWaypointLabelContext(waypoint, state) {
       const context = super._getWaypointLabelContext(waypoint, state);
-      if (!context?.cost) return context;
+      if (!context?.cost || waypoint?.action === FORCED_MOVE_ACTION) return context;
       const feet = costOf(waypoint);
       const budget = feet === null ? null : movementBudgetOf(this.token?.document);
       if (!budget) return context;
       const { id, moveActions } = movementBandId(budget.bands, feet);
-      const label = globalThis.game.i18n.format(`COG.Movement.Band.${id}`, { count: moveActions });
+      let label = globalThis.game.i18n.format(`COG.Movement.Band.${id}`, { count: moveActions });
+      // Past the Steps a denial took away, the band names what is in the way
+      if (budget.cause && id !== MOVEMENT_BAND.steps) label = text('COG.Movement.Denied', { band: label, cause: budget.cause });
       // The core label template prints `cost.total` then `cost.units`: the band name rides on the units.
       context.cost = { ...context.cost, units: `${context.cost.units} (${label})` };
       return context;
@@ -113,14 +138,14 @@ export function installMovementBandRuler(config = globalThis.CONFIG, core = glob
 function onMovementBandsTokenMove(tokenDoc, movement) {
   if (movement?.pending?.waypoints?.length) return; // a paused or split drag warns once, at its end
   const passed = Number(movement?.passed?.cost);
-  if (!(passed > 0)) return; // a displacement costs nothing and is not the creature's own movement
+  if (!(passed > 0)) return; // a forced move costs nothing and is not the creature's own movement
   const budget = movementBudgetOf(tokenDoc);
   if (!budget) return;
   const feet = (Number(movement?.history?.cost) || 0) + passed;
   if (movementBand(budget.bands, feet) !== MOVEMENT_BAND.over) return;
   const user = globalThis.game?.user;
   if (!isMoveWarningRecipient({ isGM: user?.isGM, isOwner: budget.actor.testUserPermission?.(user, 'OWNER'), hasPlayerOwner: budget.actor.hasPlayerOwner })) return;
-  const text = overBudgetWarning({ name: tokenDoc.name ?? budget.actor.name, feet, budget: budget.budget, actions: budget.actions });
+  const text = overBudgetWarning({ name: tokenDoc.name ?? budget.actor.name, feet, budget: budget.budget, actions: budget.actions, cause: budget.cause });
   if (text) globalThis.ui.notifications.warn(text);
 }
 

@@ -7,6 +7,7 @@ import { MAX_TARGET_ROWS } from '../damage/per-target-damage.mjs';
 import { retargetContext } from '../roll/roll-context.mjs';
 import { droppedTickText } from '../roll/ticked-subject.mjs';
 import { clickTargetsOf, normalizeScaleSpec, resolveApplyScale } from '../roll/scalars.mjs';
+import { rowSourceLabel } from '../effects/row-source-label.mjs';
 
 /**
  * Per-target to-hit rows. An attack is one d20.
@@ -54,7 +55,7 @@ export function splitToHitRows(actor, context, { keys = ['checkModifiers', 'atta
       // Only kinds with a rollBonus handler have a number to add; advantage rows stay first-target.
       const def = getRowKind(key, kindOf(key, row));
       if (!def?.apply?.rollBonus) continue;
-      const label = row.label || source.name || (key === 'checkModifiers' ? 'Check Mod' : 'Attack Mod');
+      const label = rowSourceLabel(row, source) || (key === 'checkModifiers' ? 'Check Mod' : 'Attack Mod');
       const acc = { flatBonus: 0, diceParts: [], breakdown: [] };
       // A row scaled by the target keeps only its stat part and dice here; its value is worked out for each target.
       applyRowKind(key, def, 'rollBonus', acc, deferred ? { ...row, value: 0 } : row, { actor, source, scale: deferred ? null : scale, context, label });

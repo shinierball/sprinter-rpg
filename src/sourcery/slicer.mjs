@@ -333,7 +333,9 @@ export function sliceBlock(index, hit, grammar, options = {}) {
   paras.forEach((para, i) => {
     // A rank-1-only entry prints an `UPGRADES` label with `None` under it: neither is text.
     if (emptyUpgrades(paras, i)) { out.mechanics++; return; }
-    const first = para.pieces[0];
+    // `bulletLabels`: a printed bullet mark set as a piece of its own in front of the label is not the label.
+    const lead = grammar.bulletLabels && para.pieces.length > 1 && BULLET.test(para.pieces[0].text) && !para.pieces[0].text.replace(BULLET, '').trim() ? 1 : 0;
+    const first = para.pieces[lead];
     const key = normalizeHeading(first.text.replace(/^upgrades\s+/i, '').replace(/:\s*$/, ''));
     const shaped = styleOf(first) !== dominant && first.text.length <= LABEL_MAX;
     // A body label (`Example:`) is text with its label word, never a field of its own; under a labelled field it is that field's tail.
@@ -343,7 +345,7 @@ export function sliceBlock(index, hit, grammar, options = {}) {
     if (labelled && hasOwn(grammar.labels, key)) {
       out.labels.push(key);
       open = grammar.labels[key];
-      openStyles = new Set(para.pieces.slice(1).map(styleOf));
+      openStyles = new Set(para.pieces.slice(lead + 1).map(styleOf));
       if (open) {
         out.fields[open] = value();
         line(value()); // the value only: the label word is not part of a picked line (5.3c leftover)
@@ -354,7 +356,7 @@ export function sliceBlock(index, hit, grammar, options = {}) {
       }
       return;
     }
-    if (labelled && (/:$/.test(first.text) || /^\s*:/.test(para.pieces[1]?.text ?? ''))) {
+    if (labelled && (/:$/.test(first.text) || /^\s*:/.test(para.pieces[lead + 1]?.text ?? ''))) {
       open = null;
       if ((grammar.mechanicSegment !== undefined && para.segment >= grammar.mechanicSegment) || (statFrom >= 0 && i >= statFrom)) { out.mechanics++; out.labels.push('attack'); statLine(para.text); return; }
       out.labels.push(`other:${key}`);

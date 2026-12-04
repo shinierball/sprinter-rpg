@@ -59,6 +59,19 @@ export function ingestContestRoll(rollMessage) {
   return run;
 }
 
+/**
+ * Whether the roll was not the one the leg calls for, read from the GM's own copy of the check record and not from the roller's
+ * flag: another Skill than the participant's assigned one (or none where a Skill is assigned), or a Move Rate modifier other than
+ * the participant's Move gives. Either is a Rule Break the roller's client could leave unmarked.
+ */
+function rolledOffTheLeg(record, state, leg, participant) {
+  const assigned = participantLegSkill(participant, leg).skill || null;
+  if ((record.skillIdentifier || null) !== assigned) return true;
+  if (state.kind === 'challenge') return false;
+  const move = contestMoveOf(participant, leg, resolveActorByUuid, contestMoveOptions);
+  return Number(record.contest?.moveMod) !== (move ? moveRateMod(move.move) : 0);
+}
+
 async function ingestNow(rollMessage, record) {
   const ref = record.contest;
   const cardMessage = findContestMessage(ref.messageId);
@@ -88,7 +101,7 @@ async function ingestNow(rollMessage, record) {
     const oldMessage = old?.messageId && old.messageId !== rollMessage.id ? globalThis.game?.messages?.get?.(old.messageId) : null;
     if (oldMessage && Number(oldMessage.timestamp) > Number(rollMessage.timestamp)) { outcome = { skipped: 'stale' }; return false; }
     const ruleBreak = leg.status !== 'open' || participantIsOut(state, p.id, resolve) || readFlag(rollMessage, CONTEST_RULE_BREAK_FLAG) === true
-      || (state.kind === 'challenge' && leg.rollerId !== p.id);
+      || (state.kind === 'challenge' && leg.rollerId !== p.id) || rolledOffTheLeg(record, state, leg, p);
     const next = { total: eff.total, d20: record.d20, source: 'roll', messageId: rollMessage.id ?? null, ruleBreak, note: '' };
     if (old && old.source === 'roll' && old.total === next.total && old.d20 === next.d20 && old.messageId === next.messageId && old.ruleBreak === next.ruleBreak) {
       outcome = { skipped: 'unchanged' };

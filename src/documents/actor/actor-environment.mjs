@@ -8,6 +8,7 @@ import { SECONDS_PER_HOUR } from '../../utils/time/timing.mjs';
 import { captureFloorExit } from './popularity-checklist.mjs';
 import { postFloorPetReminder } from './pet-floor-reminder.mjs';
 import { postCollapseOffer } from './floor-collapse-offer.mjs';
+import { postInterestCard } from './trade-interest.mjs';
 import { bookCollapseHours } from '../../utils/floor/collapse-time.mjs';
 import { postChecklistDue } from './popularity-checklist-due.mjs';
 import { onFloorChanged } from './transform-cue-events.mjs';
@@ -51,6 +52,11 @@ function enqueueFloorTimer(fn) {
 registerRelayAction(RELAY_ACTION_DECREMENT_FLOOR_TIMER, {
   authorize: (payload, user) => {
     if (validDecrementHours(payload?.hours) === null) return false;
+    // A party grind names every crawler it grinds for: the requester must own each of them.
+    if (payload?.actorUuids !== undefined) {
+      const uuids = payload.actorUuids;
+      return Array.isArray(uuids) && uuids.length > 0 && uuids.every((uuid) => requesterOwnsActor(resolveActorByUuid(uuid), user));
+    }
     return requesterOwnsActor(resolveActorByUuid(payload?.actorUuid), user);
   },
   apply: (payload) => enqueueFloorTimer(async () => {
@@ -114,6 +120,7 @@ export async function setCurrentFloor(floor) {
   if (val > previousFloor) {
     await postFloorPetReminder();
     await postCollapseOffer(val, { clockHours: getFloorTimer() });
+    await postInterestCard(val);
   }
   return val;
 }
@@ -148,15 +155,16 @@ export async function setFloorTimer(hours) {
  * the floor timer is already at 0. The GM writes directly; a player asks the GM through the relay, which checks
  * that the player owns `actorUuid`. With no GM reachable nothing changes.
  * @param {number} seconds
- * @param {{ actorUuid?: string }} [opts] the actor the time is spent for (required for players)
+ * @param {{ actorUuid?: string, actorUuids?: string[] }} [opts] the actor the time is spent for (required for players);
+ *   `actorUuids` names every actor of a party session, and the relay then requires the player to own each
  * @returns {Promise<number|null>} the floor timer in hours after the change (unchanged when refused), null without settings
  */
-export async function advanceDungeonTime(seconds, { actorUuid } = {}) {
+export async function advanceDungeonTime(seconds, { actorUuid, actorUuids } = {}) {
   if (!globalThis.game?.settings) return null;
   const s = Number(seconds) || 0;
   if (s <= 0) return getFloorTimer();
   if (isNonGM()) {
-    const reply = await requestRelay(RELAY_ACTION_DECREMENT_FLOOR_TIMER, { hours: s / SECONDS_PER_HOUR, actorUuid });
+    const reply = await requestRelay(RELAY_ACTION_DECREMENT_FLOOR_TIMER, { hours: s / SECONDS_PER_HOUR, actorUuid, ...(actorUuids ? { actorUuids } : {}) });
     return reply.ok && Number.isFinite(reply.result) ? reply.result : getFloorTimer();
   }
   return enqueueFloorTimer(() => applyDungeonTime(s));
@@ -181,13 +189,29 @@ export async function decrementFloorTimer(hours, opts = {}) {
  * so every client refreshes whenever any of them changes.
  */
 /**
- * The current floor changed: crawlers derive their acting Skill Ranks from it (a Rank past 15 acts from the Sixth Floor),
- * so they are prepared again before the open windows draw.
+ * Every actor whose prepared data may read the current floor: all world actors (a mob's health bars and Damage
+ * Resistance, a pet's Ranks, any actor's floor-ranked skills and a crawler's acting Ranks) plus the synthetic actor of
+ * each unlinked token on any scene. A linked token's actor is its world actor, so a set keeps it to one reset.
+ * @returns {Set<object>}
+ */
+function actorsReadingFloor() {
+  const actors = new Set();
+  for (const actor of globalThis.game?.actors ?? []) if (actor) actors.add(actor);
+  for (const scene of globalThis.game?.scenes ?? []) {
+    for (const token of scene?.tokens ?? []) {
+      if (token?.actorLink === false && token.actor) actors.add(token.actor);
+    }
+  }
+  return actors;
+}
+
+/**
+ * The current floor changed: every actor can derive from it (a crawler's acting Skill Ranks, a mob's Damage Resistance
+ * and Health, a floor-ranked skill on any actor), so world actors and unlinked token actors are prepared again before
+ * the open windows draw.
  */
 export function onCurrentFloorChange() {
-  for (const actor of globalThis.game?.actors ?? []) {
-    if (actor?.type === 'crawler') actor.reset?.();
-  }
+  for (const actor of actorsReadingFloor()) actor.reset?.();
   refreshEnvironmentDisplays();
   globalThis.Hooks?.callAll?.('cogFloorChanged', { floor: getCurrentFloor() });
   void onFloorChanged();

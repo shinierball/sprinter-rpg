@@ -1,0 +1,34 @@
+{{!-- The weapon's More page: the gear sheet's other weapon partials and row tables (the Damage and Extras pages already show the damage and to-hit rows). Slot, equipped, Damage Resistance, quantity and notes stay sheet work; the Price is here. --}}
+<section class="cog-wb-page" data-page="more" {{#unless (eq page "more")}}hidden{{/unless}}>
+  {{> "systems/sprinter-rpg/templates/items/parts/gear/weapon-techniques.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/as-triggers.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/ammunition.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/gear/stat-bonuses.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/gear/skill-spell-grants.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/gear/area.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/aura.hbs" titleKey="COG.AuraSheet.GearTitle" emitsKey="COG.AuraSheet.GearEmits" configureKey="COG.AuraSheet.GearConfigure"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/gear/ability.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/gear/persistent-effects.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/gear/healing.hbs"}}
+  {{#each otherRowBlocks as |block|}}
+    {{> "systems/sprinter-rpg/templates/items/parts/modifier-rows.hbs" block=block tagOptions=../rowEditors.tagOptions}}
+  {{/each}}
+  {{#if otherRowAdds.length}}
+    <div class="cog-modifier-addbar">
+      <span class="cog-field-label">{{localize "COG.Rows.AddRow"}}</span>
+      {{#each otherRowAdds as |b|}}
+        <a class="cog-modifier-add-chip" data-action="addRow" data-row-table="{{b.arrayKey}}"><i class="fa-solid {{b.icon}}"></i> {{localize b.labelKey}}</a>
+      {{/each}}
+    </div>
+  {{/if}}
+  {{#if itemValue}}
+    {{!-- The Price input: blank is automatic, a typed number pins; the Review page reads it out. --}}
+    <div class="cog-field-group small">
+      <span class="cog-field-label"><i class="fa-solid fa-coins cog-text-gold"></i> {{localize "COG.GearSheet.Basics.GoldValue"}}</span>
+      {{> "systems/sprinter-rpg/templates/items/parts/gold-value-input.hbs"}}
+    </div>
+  {{/if}}
+  {{> "systems/sprinter-rpg/templates/items/parts/interrupt.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/light.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/gear/datalists.hbs"}}
+</section>

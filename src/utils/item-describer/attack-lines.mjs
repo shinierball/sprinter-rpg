@@ -22,7 +22,9 @@ const PART_LINES = Object.freeze({
   save: { kind: 'save', path: 'system.contest' },
   onHit: { kind: 'on-hit', path: 'system.onHit' },
   evadeFail: { kind: 'on-hit', path: 'system.onHit.evadeFail' },
-  slotLoss: { kind: 'on-hit', path: 'system.onHit.slotLoss' }
+  slotLoss: { kind: 'on-hit', path: 'system.onHit.slotLoss' },
+  crit: { kind: 'on-hit', path: 'system.onHit.crit' },
+  lethal: { kind: 'on-hit', path: 'system.onHit.lethal' }
 });
 
 /**

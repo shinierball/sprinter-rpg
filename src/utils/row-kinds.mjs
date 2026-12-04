@@ -8,14 +8,18 @@ export {
   listRowKinds, rowKindErrors, applyRowKind, isNumericRowField, SNAPSHOT_TEXT_LIMIT, damagePartOf
 } from './row-kinds/registry.mjs';
 import './row-kinds/damage.mjs';
-import './row-kinds/forced-move.mjs';
 import './row-kinds/defense.mjs';
+import './row-kinds/forced-move.mjs';
 import './row-kinds/trigger.mjs';
 export { addWaivableRollPenalty } from './row-kinds/check.mjs';
+import './row-kinds/declare.mjs';
 import './row-kinds/craft.mjs';
 import './row-kinds/craft-space.mjs';
+import './row-kinds/craft-salvage.mjs';
 import './row-kinds/vehicle.mjs';
+import './row-kinds/trade.mjs';
 import './row-kinds/descriptors.mjs';
 export { tableRowEntry } from './row-kinds/box.mjs';
 import './row-kinds/magic.mjs';
 import './row-kinds/requirement.mjs';
+import './row-kinds/reaction.mjs';

@@ -8,6 +8,7 @@ import { combatText } from '../utils/combat/combat-round-text.mjs';
 import { conditionLabel } from './actor/condition-data.mjs';
 import { activeAurasOnScene, pulseAura } from './actor/aura-pulse.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { auraConfigOf } from '../utils/area/aura-config.mjs';
 
 
 /**
@@ -48,7 +49,7 @@ export function pulseRows({ item, result }) {
   for (const failure of report.errors ?? []) {
     rows.push(`<div class="cog-text-muted">${escapeAttr(combatText('COG.AuraPulse.Failed', { aura: item.name, name: failure.actor?.name ?? '?', message: failure.message }))}</div>`);
   }
-  const heal = Number(item.system?.area?.healingBars) || 0;
+  const heal = Number(auraConfigOf(item).healingBars) || 0;
   for (const entry of report.enemies) {
     const parts = [];
     // Damage is dealt in whole Health Bars: a roll too small to take one reads as no bar lost, not "-0 HP"
@@ -69,6 +70,11 @@ export function pulseRows({ item, result }) {
   return rows.join('');
 }
 
+/** The card rows for the conditions a pulse landed, one per enemy and condition (an aura's card and a zone's card share it). */
+export function conditionRows(itemName, conditions) {
+  return (conditions ?? []).map((c) => `<div class="cog-bg-danger-tint"><strong>${escapeAttr(itemName)}</strong> &rarr; ${escapeAttr(c.name)}: ${escapeAttr(combatText('COG.ZonePulse.Condition', { condition: conditionLabel(c.ref) }))}</div>`).join('');
+}
+
 /**
  * One chat card for a Step 5's pulses. Posts nothing when no aura did anything.
  * @param {Array<{ holder: Actor, item: Item, result: object }>} pulses
@@ -76,7 +82,7 @@ export function pulseRows({ item, result }) {
  * @returns {Promise<ChatMessage|null>}
  */
 async function postAuraPulseCard(pulses, round) {
-  const rows = pulses.map((pulse) => pulseRows(pulse)).join('');
+  const rows = pulses.map((pulse) => pulseRows(pulse) + conditionRows(pulse.item.name, pulse.result.report.conditions)).join('');
   if (!rows || typeof globalThis.ChatMessage?.create !== 'function') return null;
   const content = `<div class="cog-chat-card cog-round-end-card cog-aura-pulse-card">
     <header class="cog-card-header"><h3><i class="fa-solid fa-circle-radiation"></i> ${escapeAttr(combatText('COG.AuraPulse.Title', { round }))}</h3></header>

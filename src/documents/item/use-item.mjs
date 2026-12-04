@@ -2,13 +2,14 @@ import { cardSummary, CARD_PROFILES } from '../../utils/item-describer/card-summ
 import { cardMessageOptions } from '../../utils/card/chat-mode.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 import { outcomeWeight, outcomeWeightTotal } from '../../utils/loot/outcome-weights.mjs';
-import { ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME } from '../../utils/loot/outcome-defaults.mjs';
+import { ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME, COAT_WEAPON_OUTCOME } from '../../utils/loot/outcome-defaults.mjs';
+import { coatTargetsOf, confirmCoat } from './weapon-coat.mjs';
 import { pickOwnedItem } from './item-pick.mjs';
 import { pickRechargeTarget } from './recharge.mjs';
 import { withFlags } from '../../utils/flags.mjs';
 import { isScratchLootType } from '../../models/items/loot-model.mjs';
 import { itemUsage, usageLabel } from '../../utils/tag/tag-mechanics.mjs';
-import { confirmRuleBreak, RULE_BREAK_REFUSALS } from '../../utils/rule-break.mjs';
+import { confirmRuleBreak, isRuleBreak, RULE_BREAK_REFUSALS } from '../../utils/rule-break.mjs';
 import { spendConsumableUnit } from '../actor/used-items.mjs';
 import { ruleBreakBadgeHtml } from '../../utils/rule-break-visibility.mjs';
 import { emitsLight, igniteLight } from '../actor/light-source.mjs';
@@ -29,6 +30,12 @@ import { spendActivationUses } from '../actor/buff-activation.mjs';
 import { rollSpellCard } from './spell-card.mjs';
 import { isBoxTemplate } from '../actor/gm-only-items.mjs';
 import { langText } from '../../utils/lang-text.mjs';
+import { recordItemUse } from './item-history-record.mjs';
+
+const coatText = langText(Object.freeze({
+  'COG.WeaponCoat.PickLabel': 'Weapon to coat',
+  'COG.WeaponCoat.PickOk': 'Coat'
+}));
 
 const WASTED_SCROLL_TEXT = '{name} read {item} with nothing equipped. The dumbass has wasted a valuable scroll. No reward. We do not encourage this behavior.';
 
@@ -45,6 +52,17 @@ const useText = langText(Object.freeze({
 }));
 
 /**
+ * The `coat_weapon` rows of an item's outcomes, and whether the use is a coat only (at least one row, every row a coat).
+ * @param {*} outcomes `system.outcomes`
+ * @returns {{ coatRows: object[], coatOnly: boolean }}
+ */
+function coatRowsOf(outcomes) {
+  const rows = Array.isArray(outcomes) ? outcomes : [];
+  const coatRows = rows.filter((o) => String(o?.type || '').toLowerCase().trim() === COAT_WEAPON_OUTCOME);
+  return { coatRows, coatOnly: coatRows.length > 0 && coatRows.length === rows.length };
+}
+
+/**
  * Use a loot / consumable item (e.g. Normal Mana Potion, healing items, scratch-off lottery tickets, wands, scrolls)
  * or activate gear with on-use effects.
  * Refills resources, decrements uses/charges, checks scene limits, resolves outcome tables, and outputs rich chat cards.
@@ -53,6 +71,14 @@ const useText = langText(Object.freeze({
  * @returns {Promise<ChatMessage|object>}
  */
 export async function useItem(item, options = {}) {
+  const result = await runUseItem(item, options);
+  if (result && !result.error && !result.wasted) {
+    await recordItemUse(item, { kind: 'use', actor: item.actor, ruleBreak: isRuleBreak(result) });
+  }
+  return result;
+}
+
+async function runUseItem(item, options = {}) {
   const actor = item.actor;
   const sys = item.system || {};
   const itemName = item.name || 'Item';
@@ -137,14 +163,17 @@ export async function useItem(item, options = {}) {
   // whether or not the item has outcomes. Items with no owner carry no record.
   const cooldownGate = actor ? await gateItemCooldown(actor, item, { options }) : { proceed: true, flags: {}, commit: async () => {} };
   if (!cooldownGate.proceed) return { error: 'cooldown_cancelled', message: `"${itemName}" is on cooldown.` };
+  // A coat-only use spreads the poison on a weapon: nobody drinks it, so no recipient, no pour, and no Potion Sickness (core p. 99
+  // limits consuming a potion).
+  const { coatRows, coatOnly } = coatRowsOf(sys.outcomes);
   // Potion rules (9.8): who takes it, then Potion Sickness and the lifetime limit ask before anything is spent.
-  const recipient = actor ? (options.recipient ?? await askPotionRecipient(actor, item, options)) : null;
-  const potionGate = actor
+  const recipient = actor && !coatOnly ? (options.recipient ?? await askPotionRecipient(actor, item, options)) : null;
+  const potionGate = actor && !coatOnly
     ? await gatePotionUse(actor, item, { recipient, options, outcomes: Array.isArray(sys.outcomes) ? sys.outcomes : [] })
     : POTION_GATE_CLEAR;
   if (!potionGate.proceed) return { error: 'potion_cancelled', message: `"${itemName}" was not used.` };
   // A pour into a crawler this user does not own is run by the GM from the two uuids.
-  const poured = await pourThroughGm(item, recipient);
+  const poured = coatOnly ? null : await pourThroughGm(item, recipient);
   if (poured) return poured;
   // The lifetime kinds the use applied; a random outcome narrows it to the one rolled.
   let potionKinds = lifetimeKindsOf(sys.outcomes);
@@ -173,8 +202,24 @@ export async function useItem(item, options = {}) {
     if (!enchantTarget) return { error: 'no_enchant_target', message: `"${itemName}" needs an equipped item to enchant. It was not used.` };
   }
 
+  // A `coat_weapon` outcome coats one of the user's weapons: the weapon is picked (or handed in as `options.coatTarget`) and a coat
+  // outside the book asks one Rule Break, before anything is spent. A cancelled pick or a declined prompt ends the use.
+  let coat = {};
+  if (actor && coatRows.length) {
+    const coatTarget = options.coatTarget ?? await pickOwnedItem(actor, {
+      candidates: coatTargetsOf(actor).map((weapon) => ({ item: weapon })),
+      title: itemName,
+      label: coatText('COG.WeaponCoat.PickLabel'),
+      okLabel: coatText('COG.WeaponCoat.PickOk')
+    });
+    if (!coatTarget) return { error: 'no_coat_target', message: `"${itemName}" needs a weapon to coat. It was not used.` };
+    const verdict = await confirmCoat(coatTarget, { actor, potion: item, partDose: hasCharges && currentCharges < Number(sys.charges.max), options });
+    if (!verdict.proceed) return { error: 'coat_cancelled', message: `"${itemName}" was not used.` };
+    coat = { coatTarget, coatRuleBreak: verdict.ruleBreak };
+  }
+
   if (actor) await spendActivationUses(actor, [item]);
-  const gateFlags = { ...cooldownGate.flags, ...usageFlags, ...(recharge?.ruleBreak ? { ruleBreak: true, rechargeRuleBreak: true } : {}), ...zeroZoneGate.flags, ...actionBlockGate.flags, ...potionGate.flags };
+  const gateFlags = { ...cooldownGate.flags, ...usageFlags, ...(recharge?.ruleBreak ? { ruleBreak: true, rechargeRuleBreak: true } : {}), ...zeroZoneGate.flags, ...actionBlockGate.flags, ...potionGate.flags, ...(coat.coatRuleBreak ? { ruleBreak: true, coatRuleBreak: true } : {}) };
   // A confirmed Rule Break (no charges, used up, on cooldown) shows on the card like every other Rule Break card.
   const ruleBreakBadge = gateFlags.ruleBreak ? ` ${ruleBreakBadgeHtml()}` : '';
 
@@ -193,7 +238,10 @@ export async function useItem(item, options = {}) {
     if (prayerDeity) await addKnownDeity(actor, prayerDeity, { via: 'scroll' });
     // The last unit of a consumable leaves its used form; a consumed light leaves it when the light ends (3.76 B3).
     const unit = { quantity: currentQty, leaveForm: !(actor && emitsLight(item)) };
-    if (hasCharges) {
+    if (coatOnly && usage === 'consumable') {
+      // A coat takes the whole potion (core p. 227): the unit goes whatever its charges, and units left start full.
+      await spendConsumableUnit(item, actor, { ...unit, refillCharges: hasCharges });
+    } else if (hasCharges) {
       const next = Math.max(0, currentCharges - 1);
       if (usage === 'consumable' && next === 0) {
         // A multi-dose consumable took its last dose: one unit becomes its used form, and any units left start full.
@@ -219,6 +267,7 @@ export async function useItem(item, options = {}) {
   /** The "remaining" line of a card: charges for a counter, the stack for a consumable, nothing to count for the rest. */
   const remainingLabel = () => {
     const taken = unitSpent ? 1 : 0;
+    if (hasCharges && coatOnly && usage === 'consumable' && unitSpent) return `<strong>Remaining Charges:</strong> ${currentQty > 1 ? escapeAttr(sys.charges.max) : 0} / ${escapeAttr(sys.charges.max)}`;
     if (hasCharges) return `<strong>Remaining Charges:</strong> ${Math.max(0, currentCharges - taken)} / ${escapeAttr(sys.charges.max)}`;
     if (spendsQuantity) return `<strong>Remaining Uses:</strong> ${Math.max(0, currentQty - taken)}`;
     return `<strong>${escapeAttr(usageLabel(usage))}</strong>`;
@@ -261,7 +310,7 @@ export async function useItem(item, options = {}) {
       const {
         outcomeHtml, isDamageCard, evaluatedDmg, damageType, healBars, healAmount, buff, debuff, targetActor,
         enchantAttempts, enchantApplied, enchantDestroyed
-      } = await resolveSingleOutcome(chosenOutcome, actor, item, false, { enchantTarget, recipient, recharge });
+      } = await resolveSingleOutcome(chosenOutcome, actor, item, false, { enchantTarget, recipient, recharge, ...coat });
       // A refused or cancelled enchantment keeps the unit; a destroyed item still spends the scroll (the book's roll).
       if (enchantWasRefused({ enchantAttempts, enchantApplied, enchantDestroyed })) unitSpent = false;
       else await consumeItemUse();
@@ -320,7 +369,7 @@ export async function useItem(item, options = {}) {
       const {
         outcomeHtml, evaluatedDmg, damageType, healAmount, healBars, buff, debuff, isDamageCard, targetActor, targetName,
         enchantAttempts, enchantApplied, enchantDestroyed
-      } = await resolveSingleOutcome(out, actor, item, true, { enchantTarget, recipient, recharge });
+      } = await resolveSingleOutcome(out, actor, item, true, { enchantTarget, recipient, recharge, ...coat });
       outcomeHtmls.push(outcomeHtml);
       // The stored result keeps every field the outcome resolver returned.
       appliedResults.push({

@@ -64,6 +64,8 @@ import { SPECS as refillStationItems } from './items/refill-station.mjs';
 import { SPECS as technicalDifficultiesItems } from './items/technical-difficulties.mjs';
 import { SPECS as technicalDifficultiesMobs } from './mobs/technical-difficulties.mjs';
 import { SPECS as fanMailItems } from './items/fan-mail.mjs';
+import { SPECS as recipeBindersItems } from './items/recipe-binders.mjs';
+import { SPECS as loyaltyProgramItems } from './items/loyalty-program.mjs';
 import { SPECS as bossMapsItems } from './items/boss-maps.mjs';
 import { SPECS as propDepartmentItems } from './items/prop-department.mjs';
 import { SPECS as propDepartmentMobs } from './mobs/prop-department.mjs';
@@ -78,8 +80,44 @@ import { SPECS as creatureFeatureItems } from './items/creature-feature.mjs';
 import { SPECS as creatureFeatureMobs } from './mobs/creature-feature.mjs';
 import { SPECS as stageHandsItems } from './items/stage-hands.mjs';
 import { SPECS as scenicRouteItems } from './items/scenic-route.mjs';
+import { SPECS as snackBreakItems } from './items/snack-break.mjs';
+import { SPECS as hitYourMarkItems } from './items/hit-your-mark.mjs';
+import { SPECS as appraisalSegmentItems } from './items/appraisal-segment.mjs';
+import { SPECS as giftShopItems } from './items/gift-shop.mjs';
+import { SPECS as giftShopActors } from './actors/gift-shop.mjs';
+import { SPECS as popUpShopItems } from './items/pop-up-shop.mjs';
+import { SPECS as popUpShopActors } from './actors/pop-up-shop.mjs';
+import { SPECS as backstagePassItems } from './items/backstage-pass.mjs';
+import { SPECS as backstagePassMobs } from './mobs/backstage-pass.mjs';
+import { SPECS as backstagePassActors } from './actors/backstage-pass.mjs';
+import { SPECS as costumeChangeItems } from './items/costume-change.mjs';
+import { SPECS as costumeChangeMobs } from './mobs/costume-change.mjs';
+import { SPECS as costumeChangeActors } from './actors/costume-change.mjs';
+import { SPECS as hotSetItems } from './items/hot-set.mjs';
+import { SPECS as weaponBenchItems } from './items/weapon-bench.mjs';
+import { SPECS as bottomlessRefillsItems } from './items/bottomless-refills.mjs';
+import { SPECS as aftershockItems } from './items/aftershock.mjs';
+import { SPECS as crowdBarrierItems } from './items/crowd-barrier.mjs';
+import { SPECS as healDiceItems } from './items/heal-dice.mjs';
+import { SPECS as stageFrightItems } from './items/stage-fright.mjs';
+import { SPECS as safetyNetItems } from './items/safety-net.mjs';
+import { SPECS as secondWindItems } from './items/second-wind.mjs';
+import { SPECS as encoreItems } from './items/encore.mjs';
+import { SPECS as frontRowItems } from './items/front-row.mjs';
+import { SPECS as luckyNumbersItems } from './items/lucky-numbers.mjs';
+import { SPECS as propSwordItems } from './items/prop-sword.mjs';
+import { SPECS as cuttingRoomItems } from './items/cutting-room.mjs';
+import { SPECS as slowDripItems } from './items/slow-drip.mjs';
+import { SPECS as pawnCounterItems } from './items/pawn-counter.mjs';
+import { SPECS as lostPropertyItems } from './items/lost-property.mjs';
+import { SPECS as lostPropertyMobs } from './mobs/lost-property.mjs';
+import { SPECS as slidingScaleItems } from './items/sliding-scale.mjs';
 import { SPECS as termsApplyItems } from './items/terms-apply.mjs';
 import { SPECS as happyHourItems } from './items/happy-hour.mjs';
+import { SPECS as advancedOptionsItems } from './items/advanced-options.mjs';
+import { SPECS as overtimePayItems } from './items/overtime-pay.mjs';
+import { SPECS as setDressingItems } from './items/set-dressing.mjs';
+import { SPECS as trophyCaseItems } from './items/trophy-case.mjs';
 
 export { COVERAGE_SPECS } from './coverage.mjs';
 export { EXAMPLE_EFFECT_SPECS } from './effects.mjs';
@@ -127,6 +165,7 @@ const RELEASE_FILES = Object.freeze([
   { set: 'animal-segment', kind: 'items', specs: animalSegmentItems },
   { set: 'animal-segment', kind: 'actors', specs: animalSegmentActors },
   { set: 'fan-mail', kind: 'items', specs: fanMailItems },
+  { set: 'recipe-binders', kind: 'items', specs: recipeBindersItems },
   { set: 'craft-services', kind: 'items', specs: craftServicesItems },
   { set: 'boss-maps', kind: 'items', specs: bossMapsItems },
   { set: 'prop-department', kind: 'items', specs: propDepartmentItems },
@@ -148,7 +187,44 @@ const RELEASE_FILES = Object.freeze([
   { set: 'scenic-route', kind: 'items', specs: scenicRouteItems },
   { set: 'terms-apply', kind: 'items', specs: termsApplyItems },
   { set: 'carry-on', kind: 'actors', specs: carryOnActors },
-  { set: 'happy-hour', kind: 'items', specs: happyHourItems }
+  { set: 'happy-hour', kind: 'items', specs: happyHourItems },
+  { set: 'advanced-options', kind: 'items', specs: advancedOptionsItems },
+  { set: 'overtime-pay', kind: 'items', specs: overtimePayItems },
+  { set: 'set-dressing', kind: 'items', specs: setDressingItems },
+  { set: 'snack-break', kind: 'items', specs: snackBreakItems },
+  { set: 'hit-your-mark', kind: 'items', specs: hitYourMarkItems },
+  { set: 'gift-shop', kind: 'items', specs: giftShopItems },
+  { set: 'gift-shop', kind: 'actors', specs: giftShopActors },
+  { set: 'loyalty-program', kind: 'items', specs: loyaltyProgramItems },
+  { set: 'backstage-pass', kind: 'items', specs: backstagePassItems },
+  { set: 'backstage-pass', kind: 'mobs', specs: backstagePassMobs },
+  { set: 'backstage-pass', kind: 'actors', specs: backstagePassActors },
+  { set: 'appraisal-segment', kind: 'items', specs: appraisalSegmentItems },
+  { set: 'pop-up-shop', kind: 'items', specs: popUpShopItems },
+  { set: 'pop-up-shop', kind: 'actors', specs: popUpShopActors },
+  { set: 'costume-change', kind: 'items', specs: costumeChangeItems },
+  { set: 'costume-change', kind: 'mobs', specs: costumeChangeMobs },
+  { set: 'costume-change', kind: 'actors', specs: costumeChangeActors },
+  { set: 'hot-set', kind: 'items', specs: hotSetItems },
+  { set: 'weapon-bench', kind: 'items', specs: weaponBenchItems },
+  { set: 'bottomless-refills', kind: 'items', specs: bottomlessRefillsItems },
+  { set: 'aftershock', kind: 'items', specs: aftershockItems },
+  { set: 'crowd-barrier', kind: 'items', specs: crowdBarrierItems },
+  { set: 'heal-dice', kind: 'items', specs: healDiceItems },
+  { set: 'stage-fright', kind: 'items', specs: stageFrightItems },
+  { set: 'safety-net', kind: 'items', specs: safetyNetItems },
+  { set: 'second-wind', kind: 'items', specs: secondWindItems },
+  { set: 'encore', kind: 'items', specs: encoreItems },
+  { set: 'front-row', kind: 'items', specs: frontRowItems },
+  { set: 'lucky-numbers', kind: 'items', specs: luckyNumbersItems },
+  { set: 'prop-sword', kind: 'items', specs: propSwordItems },
+  { set: 'cutting-room', kind: 'items', specs: cuttingRoomItems },
+  { set: 'trophy-case', kind: 'items', specs: trophyCaseItems },
+  { set: 'slow-drip', kind: 'items', specs: slowDripItems },
+  { set: 'sliding-scale', kind: 'items', specs: slidingScaleItems },
+  { set: 'pawn-counter', kind: 'items', specs: pawnCounterItems },
+  { set: 'lost-property', kind: 'items', specs: lostPropertyItems },
+  { set: 'lost-property', kind: 'mobs', specs: lostPropertyMobs }
 ]);
 
 /** Kind order inside a set's `specs`: referenced documents come first. `mobs` are Actors (the examples-actors pack). */

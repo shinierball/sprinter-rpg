@@ -19,25 +19,23 @@ import { COGCombat } from '../documents/combat.mjs';
 import { COMBAT_STEPS, COMBAT_STEP_DEFINITIONS } from '../documents/combat/steps.mjs';
 import { COG_ACTION_TYPES, hasEvadeAction } from '../documents/combat/action-ledger.mjs';
 import { getCalledPlays, mayDiscardCalledPlay } from '../documents/combat/called-plays.mjs';
-import { combatantOfActor, findCombatant } from '../documents/combat/combatants.mjs';
-import { guidanceOfCombatant } from '../documents/actor/pet-guidance.mjs';
+import { combatantOfActor, findCombatant, combatantActor, canEditCombatantActions } from '../documents/combat/combatants.mjs';
+import { guidanceStanding, minionStanding, ownerCombatantOf } from '../documents/combat/combatant-standing.mjs';
 import { guidePet } from '../documents/actor/pet-checks.mjs';
 import { minionState } from '../documents/actor/minion-orders.mjs';
 import { commandMinion } from '../documents/actor/minion-command.mjs';
-import { MINION_STATES } from '../data/rules/minion-rules.mjs';
-import { PET_GUIDANCE } from '../data/rules/pet-rules.mjs';
 import { COGCombatMetricsApp } from './combat-metrics.mjs';
 import { COGCombatArchiveApp } from './combat-archive.mjs';
 import { COGSessionManagerApp } from './session-manager/manager-app.mjs';
 import { confirmRuleBreak } from '../utils/rule-break.mjs';
 import { combatText } from '../utils/combat/combat-round-text.mjs';
-import { DECLARATION_STATUS, TARGET_STATUS, TARGET_VIA, findDeclarationTarget, targetStatus } from '../utils/combat/declared-attacks.mjs';
+import { DECLARATION_STATUS, findDeclarationTarget } from '../utils/combat/declared-attacks.mjs';
+import { targetStandingView } from '../documents/combat/incoming-attacks.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { zeroHealthBadge } from '../documents/actor/zero-health-state.mjs';
 import { adversaryPower } from '../data/rules/adversary-power.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { isPvpCombatant, pvpRoundsActive, pvpRoundsOffered, pvpText, pvpTurnLabel, startPvpRounds, endPvpRounds } from '../documents/combat/pvp-rounds.mjs';
-import { RULE_FLAGS, hasRuleFlag } from '../utils/tag/tag-behaviour.mjs';
 
 const BaseCombatTracker = globalThis.foundry?.applications?.sidebar?.tabs?.CombatTracker ?? class {};
 
@@ -93,21 +91,6 @@ function combatantIdOf(target) {
 }
 
 /**
- * May this user change a combatant's action tracking (pips, counter, picker)? A GM may; a player needs
- * ownership of the combatant's actor.
- * @param {object|null} combatant
- * @param {object|null} [user]
- * @returns {boolean}
- */
-export function canEditCombatantActions(combatant, user = globalThis.game?.user) {
-  if (!user || user.isGM) return true;
-  if (!combatant) return false;
-  if (typeof combatant.isOwner === 'boolean') return combatant.isOwner;
-  const actor = combatant.actor ?? globalThis.game?.actors?.get?.(combatant.actorId);
-  return Boolean(actor?.testUserPermission?.(user, 'OWNER'));
-}
-
-/**
  * The declared mob attacks of a round as tracker rows: each target with its Step 2 standing (`targetStatus`).
  * @param {object|null} combat
  * @param {number} round
@@ -126,15 +109,7 @@ export function declarationRows(combat, round) {
       evadeLabel: combatText('COG.Combat.EvadeDC', { dc: decl.evadeDC }),
       isArea: decl.isArea,
       isResolved,
-      targets: decl.targets.map(t => {
-        const status = targetStatus(t, decl);
-        return {
-          name: t.name,
-          status,
-          statusLabel: combatText(`COG.Combat.TargetStatus.${Object.values(TARGET_STATUS).includes(status) ? status : TARGET_STATUS.PENDING}`),
-          viaLabel: t.via === TARGET_VIA.REDIRECT ? combatText('COG.Combat.Redirected') : t.via === TARGET_VIA.INTERCEPT ? combatText('COG.Combat.Intercepted') : ''
-        };
-      })
+      targets: decl.targets.map(t => ({ name: t.name, ...targetStandingView(t, decl) }))
     };
   });
 }
@@ -490,7 +465,7 @@ export class COGCombatTracker extends BaseCombatTracker {
     const turn = await super._prepareTurnContext(combat, combatant, index);
     const viewedRound = this._getViewedRound(combat);
 
-    const actor = combatant.actor || (globalThis.game?.actors?.get ? globalThis.game.actors.get(combatant.actorId) : null);
+    const actor = combatantActor(combatant);
     const isMob = COGCombat.isMobCombatant(combatant);
     const isBoss = Boolean(actor?.isBoss);
     const healthThreshold = COGCombat.getHealthThreshold(actor);
@@ -544,6 +519,8 @@ export class COGCombatTracker extends BaseCombatTracker {
     const hasTempBars = tbCount > 0 && tbHpPerSlot > 0;
     const tempBarsTotalHp = hasTempBars ? ((tbCount - 1) * tbHpPerSlot + tbCurrentSlotHp) : 0;
     const tempHp = Number(hp?.temp) || 0;
+    // A player who does not own a mob sees its health as the colour band and a percentage, never the numbers.
+    const hpMasked = isMob && !canEdit;
 
     // Interrupt evaluation
     const evadeCovered = hasEvadeAction(combat, combatant, viewedRound);
@@ -581,15 +558,18 @@ export class COGCombatTracker extends BaseCombatTracker {
       canPing,
       isMob,
       healthThreshold,
-      hpValue: hp?.value ?? 0,
-      hpMax: hp?.max ?? 0,
-      hasTempBars,
+      hpMasked,
+      hpValue: hpMasked ? 0 : (hp?.value ?? 0),
+      hpMax: hpMasked ? 0 : (hp?.max ?? 0),
+      // The interrupt pill, button and drawer are for whoever may act for the combatant.
+      showInterruptControls: canEdit,
+      hasTempBars: hpMasked ? false : hasTempBars,
       tempBarsCount: tbCount,
       tempBarsHpPerSlot: tbHpPerSlot,
       tempBarsCurrentSlotHp: tbCurrentSlotHp,
       tempBarsTotalHp,
       tempBarsSource: tb?.source || '',
-      tempHp,
+      tempHp: hpMasked ? 0 : tempHp,
       actions,
       slotList,
       remainingActions,
@@ -921,19 +901,9 @@ export class COGCombatTracker extends BaseCombatTracker {
     else if (res?.error) globalThis.ui?.notifications?.warn?.(res.error);
   }
 
-  /** The owner's combatant of a pet's combatant in this combat, or null. */
-  static #ownerCombatantOf(combat, combatant) {
-    const ownerId = combatant?.actor?.system?.details?.ownerId;
-    return ownerId ? combatantOfActor(combat, globalThis.game?.actors?.get?.(ownerId)) : null;
-  }
-
   /** A pet's guidance badge and whether this user may use the Guide control (only while it is not yet guided, in the live round). */
   static #guidanceContext(combat, combatant, isLiveRound) {
-    const state = guidanceOfCombatant(combatant);
-    if (!state) return null;
-    const def = PET_GUIDANCE[state];
-    const owner = COGCombatTracker.#ownerCombatantOf(combat, combatant);
-    return { state, label: def.label, badge: def.badge, canGuide: state === 'none' && isLiveRound && Boolean(owner) && canEditCombatantActions(owner) };
+    return guidanceStanding(combat, combatant, { isLiveRound });
   }
 
   /** Guide a pet: the owner's Action, then the guiding check (see `guidePet`). */
@@ -941,7 +911,7 @@ export class COGCombatTracker extends BaseCombatTracker {
     const combat = this.activeCombat;
     if (!combat) return;
     const c = findCombatant(combat, combatantIdOf(target));
-    const owner = COGCombatTracker.#ownerCombatantOf(combat, c);
+    const owner = ownerCombatantOf(combat, c);
     if (!c || !owner || !canEditCombatantActions(owner)) return;
     await guidePet(combat, c, { round: this._getViewedRound(combat) });
     this.render();
@@ -949,19 +919,7 @@ export class COGCombatTracker extends BaseCombatTracker {
 
   /** A minion's state badge and whether this user may command it (the controller's combatant is theirs, in the live round). */
   static #minionContext(combat, combatant, isLiveRound) {
-    if (!combatant?.actor) return null;
-    const here = minionState(combat, combatant.actor);
-    if (!here) return null;
-    const def = MINION_STATES[here.state];
-    const controllerCombatant = combatantOfActor(combat, here.controller);
-    const commandable = here.state === 'uncommanded' || here.state === 'commanded';
-    return {
-      state: here.state,
-      label: def.label,
-      badge: def.badge,
-      check: hasRuleFlag(here.buff, RULE_FLAGS.commandCheck),
-      canCommand: commandable && isLiveRound && Boolean(controllerCombatant) && canEditCombatantActions(controllerCombatant)
-    };
+    return minionStanding(combat, combatant, { isLiveRound });
   }
 
   /** Command a minion: its controller's Action (see `commandMinion`). */
@@ -989,6 +947,7 @@ export class COGCombatTracker extends BaseCombatTracker {
   /* -------------------------------------------- */
 
   static #onOpenInterruptDrawer(event, target) {
+    if (!this.#mayEditActions(this.activeCombat, target)) return; // inert for non-owners
     // Both triggers (the status pill and the INTERRUPT button) carry the combatant id; find the drawer by it so a trigger
     // outside the row's own subtree (or a re-rendered row) still opens the right one.
     const row = target.closest('.cog-combatant-row');
@@ -1008,6 +967,7 @@ export class COGCombatTracker extends BaseCombatTracker {
   static async #onTriggerInterrupt(event, target) {
     const combat = this.activeCombat;
     if (!combat) return;
+    if (!this.#mayEditActions(combat, target.closest('.cog-interrupt-drawer') ?? target)) return;
     const drawer = target.closest('.cog-interrupt-drawer');
     const combatantId = drawer?.dataset.combatantId;
     const interruptId = target.dataset.interruptId;

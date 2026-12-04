@@ -11,7 +11,7 @@ export function isSkillUnusable(skillItem) {
 }
 
 /**
- * Ask a Rule Break before rolling an unusable skill: an animal skill after a non-animal race, a skill of a form that is not in force, or one a smite suppresses.
+ * Ask a Rule Break before rolling an unusable skill: an animal skill after a non-animal race, a skill of a form that is not in force, one a smite suppresses, or a Skill, Spell or attack locked to another form.
  * @param {Item} skillItem
  * @param {object} [options] passed to confirmRuleBreak (`ruleBreak: true` pre-confirms)
  * @returns {Promise<{ proceed: boolean, ruleBreak: boolean }>} `ruleBreak` is true only when a prompt was confirmed
@@ -21,13 +21,16 @@ export async function confirmUnusableSkill(skillItem, options = {}) {
   const reason = skillItem.system?.unusableReason ?? skillItem.unusableReason;
   const smite = reason === 'smite';
   const form = reason === 'form';
+  const shape = reason === 'shape';
   const res = await confirmRuleBreak({
-    title: smite ? 'Suppressed Skill' : form ? 'Skill of Another Form' : 'Unusable Animal Skill',
+    title: smite ? 'Suppressed Skill' : form ? 'Skill of Another Form' : shape ? 'Locked to Another Form' : 'Unusable Animal Skill',
     message: smite
       ? `${skillItem.name} is suppressed by a smite. Use it anyway as a Rule Break?`
       : form
         ? `${skillItem.name} belongs to a form that is not the one in force. Use it anyway as a Rule Break?`
-        : `${skillItem.name} is an animal Skill and you are no longer an animal. Use it anyway as a Rule Break?`,
+        : shape
+          ? `${skillItem.name} can be used only in another form. Use it anyway as a Rule Break?`
+          : `${skillItem.name} is an animal Skill and you are no longer an animal. Use it anyway as a Rule Break?`,
     options
   });
   return res.confirmed ? { proceed: true, ruleBreak: true } : { proceed: false, ruleBreak: false };

@@ -95,6 +95,42 @@
   padding: 0;
 }
 
+.cog-forced-move-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.cog-forced-move-text {
+  flex: 1 1 0;
+  min-width: 10ch;
+}
+
+.cog-forced-move-btn {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0 6px;
+  line-height: 18px;
+  font-size: 11px;
+  background: var(--cog-surface-alt);
+  color: var(--cog-text);
+  border: 1px solid var(--cog-divider);
+  border-radius: 3px;
+}
+
+.cog-forced-move-btn:hover {
+  border-color: var(--cog-accent);
+}
+
+.cog-forced-move-record {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--cog-text-muted);
+}
+
 .cog-per-target-label {
   font-style: italic;
   color: var(--cog-text);
@@ -250,6 +286,15 @@
 .cog-party-card .cog-party-success { background: var(--cog-success-fill); }
 .cog-party-card .cog-party-failure { background: var(--cog-accent-fill); }
 
+/* Hunger and thirst card: a name, a degree badge and three compact buttons per crawler; the buttons wrap under the name when narrow */
+.cog-hunger-card { font-family: 'Oswald', sans-serif; color: var(--cog-text); background: var(--cog-surface); border: 1px solid var(--cog-divider); border-radius: 4px; padding: 4px 6px; }
+.cog-hunger-card .cog-hunger-title { font-size: 13px; font-weight: bold; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; margin-bottom: 4px; }
+.cog-hunger-card .cog-hunger-lede { font-size: 12px; color: var(--cog-text-secondary); margin: 2px 0 4px; }
+.cog-hunger-card .cog-hunger-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px 0; border-top: 1px solid var(--cog-divider); }
+.cog-hunger-card .cog-hunger-name { flex: 1 1 8em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cog-hunger-card .cog-hunger-buttons { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 3px; }
+.cog-hunger-card .cog-hunger-btn { width: auto; min-height: 0; height: auto; padding: 1px 6px; font-size: 11px; line-height: 1.4; }
+
 /* A spell or skill name on a card that opens its definition (the render turns the inert .cog-card-item-name span into this button) */
 button.cog-card-definition { display: inline; width: auto; height: auto; min-height: 0; padding: 0; border: 0; background: none; line-height: inherit; font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
 button.cog-card-definition:hover { text-decoration: underline; color: var(--cog-accent); }
@@ -261,3 +306,99 @@ button.cog-card-definition:hover { text-decoration: underline; color: var(--cog-
 .cog-item-definition-window .cog-item-definition-name { font-size: 16px; font-weight: bold; color: var(--cog-text-strong); overflow-wrap: anywhere; }
 .cog-item-definition-window .cog-item-definition-type { font-size: 11px; text-transform: uppercase; color: var(--cog-text-secondary); }
 
+
+/* Interrupt offers on the attack and movement cards; the name wraps, the detail sits under it. */
+.cog-interrupt-offers {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--cog-warning);
+  border-radius: 4px;
+  font-family: var(--font-primary, 'Oswald', sans-serif);
+}
+.cog-interrupt-offers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.cog-interrupt-offers-hint { font-size: 9px; }
+.cog-interrupt-offers-note { font-size: 11px; margin-top: 2px; }
+.cog-interrupt-offer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  height: auto;
+  margin-top: 4px;
+  padding: 5px 8px;
+  border: 1px solid var(--cog-warning);
+  border-radius: 3px;
+  font-family: var(--font-primary, 'Oswald', sans-serif);
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1.25;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: normal;
+  cursor: pointer;
+}
+.cog-interrupt-offer-name {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.cog-interrupt-offer-label { min-width: 0; overflow-wrap: anywhere; }
+.cog-interrupt-offer-detail {
+  font-size: 10px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.cog-interrupt-offer-free {
+  margin-left: 4px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  font-size: 9px;
+  font-weight: bold;
+}
+
+/* ==========================================================================
+   Obstacle check cards: what the GM's client settled (lines for the roller, rows and buttons for the GM)
+   ========================================================================== */
+
+.cog-obstacle-check {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--cog-divider);
+  font-family: 'Oswald', sans-serif;
+}
+.cog-obstacle-check__line,
+.cog-obstacle-check__note { margin: 0 0 2px; font-size: 11px; color: var(--cog-text); }
+.cog-obstacle-check__line[data-tone="good"] { color: var(--cog-success); font-weight: bold; }
+.cog-obstacle-check__line[data-tone="bad"] { color: var(--cog-accent); font-weight: bold; }
+.cog-obstacle-check__note { color: var(--cog-text-muted); }
+.cog-obstacle-check__target { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 2px; font-size: 11px; }
+.cog-obstacle-check__name { font-weight: bold; color: var(--cog-text); }
+.cog-obstacle-check__badge { font-size: 10px; font-weight: bold; color: var(--cog-text-muted); }
+.cog-obstacle-check__target[data-found="true"] .cog-obstacle-check__badge { color: var(--cog-success); }
+.cog-obstacle-check__chip {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 5px;
+  border: 1px solid var(--cog-divider);
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: bold;
+  text-align: center;
+  color: var(--cog-text);
+}
+.cog-obstacle-check__detail { font-size: 10px; color: var(--cog-text-muted); }
+.cog-obstacle-check__buttons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.cog-obstacle-check__buttons .cog-apply-damage-btn { width: auto; }

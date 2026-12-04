@@ -30,7 +30,7 @@ function catalogDebuffRefs() {
  * @param {object[]} [debuffs]
  * @returns {{ name: string, identifier: string }[]}
  */
-export function upgradeTextDebuffs(debuffs = []) {
+function upgradeTextDebuffs(debuffs = []) {
   const divine = d => Array.isArray(d?.system?.tags) && d.system.tags.includes(WORSHIP_TAGS.divine);
   return (Array.isArray(debuffs) ? debuffs : []).filter(d => !divine(d))
     .map(d => ({ name: typeof d?.name === 'string' ? d.name : '', identifier: String(d?.system?.identifier ?? '') }));
@@ -74,8 +74,9 @@ const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * Extracts damageDice, baseDiceCountMod, rankDamageDice, debuff, buffsResistances, and notes.
  *
  * @param {string} text
- * @param {(string|{ name: string, identifier?: string })[]} [knownDebuffs=[]] names, or debuffs whose match stores the
- *   identifier; when empty, {@link catalogDebuffRefs}
+ * @param {(string|{ name: string, identifier?: string }|{ name: string, system: object })[]} [knownDebuffs=[]] names,
+ *   `{ name, identifier }` pairs whose match stores the identifier, or debuff documents or specs (a Divine Debuff among
+ *   them is left out, see {@link upgradeTextDebuffs}); when empty, {@link catalogDebuffRefs}
  * @returns {{ damageDice: string, baseDiceCountMod: string, rankDamageDice: number, buffsResistances: string, debuff: string, notes: string }}
  */
 export function parseUpgradeTextToRankBreak(text, knownDebuffs = []) {
@@ -113,7 +114,9 @@ export function parseUpgradeTextToRankBreak(text, knownDebuffs = []) {
   // 4. Debuff match against known canonical debuffs (data-driven). A match stores the debuff's identifier when the list gives one.
   // A debuff the text hangs on an Amazing Success belongs to the attack roll (a buff's Amazing Success trigger), not to the
   // cast or use itself, so it is not an unconditional rank-break debuff.
-  const debuffList = Array.isArray(knownDebuffs) && knownDebuffs.length > 0 ? knownDebuffs : catalogDebuffRefs();
+  const debuffList = Array.isArray(knownDebuffs) && knownDebuffs.length > 0
+    ? knownDebuffs.flatMap((entry) => (entry && typeof entry === 'object' && entry.system ? upgradeTextDebuffs([entry]) : [entry]))
+    : catalogDebuffRefs();
   for (const known of /\bon\s+an?\s+Amazing\s+Success\b/i.test(t) ? [] : debuffList) {
     const { name: dName, ref } = knownDebuff(known);
     if (!dName.trim()) continue;
@@ -145,32 +148,6 @@ export function parseUpgradeTextToRankBreak(text, knownDebuffs = []) {
   return result;
 }
 
-const PARSED_BREAK_FIELDS = ['damageDice', 'damageType', 'baseDiceCountMod', 'rankDamageDice', 'buffsResistances', 'debuff', 'notes'];
-
-/**
- * The structured rank-break fields the upgrade text would fill, for the item sheet's explicit
- * "Parse upgrade text into rank breaks" action. Only fields that are empty in `existingRankBreaks`
- * and that the text actually yields are returned, keyed by their form input name, so a value the
- * author already entered is never overwritten.
- * @param {object} [existingRankBreaks]
- * @param {object|string} [rawUpgrades]
- * @param {string[]} [knownDebuffs]
- * @returns {Record<string, string|number>} e.g. `{ 'system.rankBreaks.rank5.damageDice': '1d6' }`
- */
-export function rankBreakFillPatch(existingRankBreaks = {}, rawUpgrades = {}, knownDebuffs = []) {
-  const isEmpty = (v) => v === undefined || v === null || v === '' || v === 0;
-  const patch = {};
-  const upgrades = parseUpgrades(rawUpgrades);
-  for (const rKey of ['rank5', 'rank10', 'rank15', 'rank20']) {
-    const existing = existingRankBreaks?.[rKey] || {};
-    const parsed = parseUpgradeTextToRankBreak(upgrades[rKey] || '', knownDebuffs);
-    for (const field of PARSED_BREAK_FIELDS) {
-      if (!isEmpty(parsed[field]) && isEmpty(existing[field])) patch[`system.rankBreaks.${rKey}.${field}`] = parsed[field];
-    }
-  }
-  return patch;
-}
-
 /**
  * Build-time pass: run the upgrade-text parser once over a bundled spell or skill `system` so no
  * shipped item depends on a render-time fallback. Values already set are kept.
@@ -183,8 +160,9 @@ export function withParsedRankBreaks(system, knownDebuffs = []) {
 }
 
 /**
- * One parsed field of a merged tier. A field the tier lists in `noParse` is the authored value, or `''` when it has none:
- * the upgrade text never fills it (it names a condition on the user, not one inflicted). `noParse` stays on the tier so
+ * One parsed field of a merged tier. `debuff` and `buffsResistances` take the authored value, or `''` when the
+ * tier lists the field in `noParse` and has none: the upgrade text never fills it (a `debuff` names a condition on the user, not one inflicted; a
+ * `buffsResistances` is a number a row of the Skill already carries). `noParse` stays on the tier so
  * the pack build's second pass over the redacted spec honours it too.
  */
 function authoredField(existing, field, parsedValue) {
@@ -222,7 +200,7 @@ function mergeParsedRankBreaks(existingRankBreaks = {}, rawUpgrades = {}, knownD
       damageType: existing.damageType !== undefined && existing.damageType !== '' ? String(existing.damageType).trim() : (parsed.damageType || ''),
       baseDiceCountMod: existing.baseDiceCountMod !== undefined && existing.baseDiceCountMod !== '' ? String(existing.baseDiceCountMod).trim() : parsed.baseDiceCountMod,
       rankDamageDice: existing.rankDamageDice !== undefined && existing.rankDamageDice !== null && existing.rankDamageDice !== '' && Number.isFinite(Number(existing.rankDamageDice)) ? Number(existing.rankDamageDice) : parsed.rankDamageDice,
-      buffsResistances: existing.buffsResistances !== undefined && existing.buffsResistances !== '' ? String(existing.buffsResistances).trim() : parsed.buffsResistances,
+      buffsResistances: authoredField(existing, 'buffsResistances', parsed.buffsResistances),
       debuff: authoredField(existing, 'debuff', parsed.debuff),
       notes: existing.notes !== undefined && existing.notes !== '' ? String(existing.notes).trim() : (parsed.notes || ''),
       contest: {

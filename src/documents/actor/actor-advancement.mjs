@@ -7,6 +7,7 @@ import { withFlags } from '../../utils/flags.mjs';
 import { collectCheckModifiers, collectRollAdvantage } from '../../utils/roll/damage-modifiers.mjs';
 import { CHECK_TAGS, isPassiveSkill } from '../../utils/tag/tag-mechanics.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../../utils/tag/tag-behaviour.mjs';
+import { isAmazingOrBetterOutcome } from '../../utils/roll/amazing-success.mjs';
 import { resolveFloorRows } from '../../utils/floor/floor-limited-rows.mjs';
 import { buildRollContext, resolveRowAdvantage } from '../../utils/roll/roll-context.mjs';
 import { confirmRuleBreak, markRuleBreak } from '../../utils/rule-break.mjs';
@@ -20,7 +21,7 @@ import { openWindow, isWithinWindow, formatWindow } from '../../utils/time/time-
 import { currentTimeContext } from './dungeon-time.mjs';
 import { petLevelsFor } from '../../data/rules/pet-rules.mjs';
 import { petsOwnedBy } from '../../utils/pet/pet-lookup.mjs';
-import { levelGainDelta } from '../../utils/character/advancement-delta.mjs';
+import { levelGainDelta, levelLossDelta } from '../../utils/character/advancement-delta.mjs';
 import { buildAdvancementCard } from '../../chat/advancement-card.mjs';
 import { DAY_HOURS } from '../../utils/time/timing.mjs';
 import { fireLevelUpTriggers } from './event-triggers.mjs';
@@ -66,6 +67,38 @@ export async function markSkillUsed(actor, skillItem, { reason, allowPassive = f
   } catch {
     return false;
   }
+}
+
+/**
+ * Marks the Skill that carries each ticked maneuver (core pp. 184, 190). A maneuver whose offering row says `markOn: 'amazing'`
+ * (a `declare` row's option) marks only when `outcomeId` is an Amazing Success or better.
+ * @param {object} actor
+ * @param {Array<{ tag: string, carrierId?: string, markOn?: 'amazing' }>} maneuvers the model's maneuvers (`buildAttackOptions(...).maneuvers`)
+ * @param {string[]} ticked the roll's situation tags
+ * @param {{ outcomeId?: string|null }} [opts] the degree of the Attack
+ * @returns {Promise<string[]>} ids of the Skills marked
+ */
+export async function markTickedManeuvers(actor, maneuvers, ticked, { outcomeId = null } = {}) {
+  const marked = [];
+  for (const maneuver of (maneuvers ?? []).filter(m => ticked.includes(m.tag))) {
+    if (maneuver.markOn === 'amazing' && !isAmazingOrBetterOutcome(outcomeId)) continue;
+    const carrier = maneuver.carrierId ? actor.items.get(maneuver.carrierId) : null;
+    if (carrier?.type === 'skill' && await actor.markSkillUsed(carrier, { reason: 'maneuver', allowPassive: true })) marked.push(carrier.id);
+  }
+  return marked;
+}
+
+/** The Dodge Skill's identifier: an Evade marks it (core p. 190). */
+const DODGE_IDENTIFIER = 'dodge';
+
+/**
+ * An Evade marks Dodge for advancement while its use route is open (below Rank 5; core p. 190). A Passive Skill, so the
+ * mark is `allowPassive`.
+ * @returns {Promise<boolean>} True when a mark was written
+ */
+export async function markDodgeForEvade(actor) {
+  const dodge = actor.items.find(i => i.type === 'skill' && i.system?.identifier === DODGE_IDENTIFIER);
+  return dodge ? markSkillUsed(actor, dodge, { reason: 'evade', allowPassive: true }) : false;
 }
 
 /**
@@ -329,6 +362,20 @@ export async function gainLevels(actor, n, { source, options = {} } = {}) {
   await fireLevelUpTriggers(actor, levels, options);
   const pets = isPet ? [] : await followOwnerLevels(actor, levels, options);
   return { previousLevel, newLevel, levelsGained: levels, pointsGained, ruleBreak, pets };
+}
+
+/**
+ * Take back Levels an XP award gave, with the Stat points it banked (the undo of `gainLevels`). Writes the recorded
+ * numbers, never a Level recomputed from XP. Pets that followed keep their Levels.
+ * @param {Actor} actor
+ * @param {number} levels Levels to take back
+ * @param {number} points Stat points those Levels banked
+ * @returns {Promise<{levelsTaken: number, newLevel: number}>}
+ */
+export async function takeBackLevels(actor, levels, points) {
+  const delta = levelLossDelta(actor.system?.details, levels, points);
+  if (Object.keys(delta.update).length) await actor.update(delta.update);
+  return { levelsTaken: delta.levelsTaken, newLevel: delta.newLevel };
 }
 
 /**

@@ -1,0 +1,13 @@
+{{!-- What a player sees of a debuff the GM hid: the stand-in picture, name and description, nothing editable. Context: `maskedView` from COGItemSheet._prepareContext. --}}
+<section class="cog-item-masked">
+<header class="cog-item-header">
+  <img class="cog-item-header-img" src="{{maskedView.img}}" alt="{{maskedView.name}}" />
+  <div style="flex: 1;">
+    <h1 style="margin: 0; padding: 0; border: none;">{{maskedView.name}}</h1>
+    <div class="cog-text-accent" style="font-family: 'Oswald', sans-serif; font-size: 12px; text-transform: uppercase; margin-top: 4px;">
+      <span class="cog-state-badge cog-badge-undone">{{localize "COG.Debuff.Masked.Badge"}}</span>
+    </div>
+  </div>
+</header>
+<p class="cog-text" style="padding: 8px 12px;">{{maskedView.description}}</p>
+</section>

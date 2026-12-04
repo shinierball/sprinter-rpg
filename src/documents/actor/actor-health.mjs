@@ -1,5 +1,7 @@
 import { COGDamage } from './damage-pipeline.mjs';
+import { extractD20Result } from '../session/roll-outcomes.mjs';
 import { COGSessionEngine } from '../session/session-engine.mjs';
+import { publicDebuffName } from '../../utils/effects/debuff-mask.mjs';
 import { damageTypeToElement, elementToDamageType, normalizeElementTag } from '../../data/tag-vocabulary.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { collectDefenseModifiers, collectCheckModifiers, collectRollAdvantage } from '../../utils/roll/damage-modifiers.mjs';
@@ -12,9 +14,11 @@ import { getCOGStatModifier } from './actor-constants.mjs';
 import { getCurrentFloor } from './actor-environment.mjs';
 import { statCheckDifficulty } from '../../data/rules/difficulty-rules.mjs';
 import { auraRegionFlags, madeByAura } from '../../utils/area/aura-flags.mjs';
+import { auraConfigOf } from '../../utils/area/aura-config.mjs';
 import { buildRegionData, buildAuraRingData, withoutCoverageFill, createRegion } from '../../utils/area/region-shapes.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { findActorToken } from '../../utils/combat/interrupts.mjs';
+import { combatantActor } from '../combat/combatants.mjs';
 import { emitsLight, igniteLight, extinguish as extinguishLight } from './light-source.mjs';
 import { auraRank, computeAuraTempBars } from './aura-effects.mjs';
 import { clearAllyAuraEffects } from './aura-relay.mjs';
@@ -27,6 +31,14 @@ import {
   syncAuraMembership, enterAuraCaster, enterAuraAllies, fallbackAuraAllies
 } from './aura-pulse.mjs';
 
+
+/** The Con check's result: a Natural 20 saves and a Natural 1 fails whatever the total (pp. 60, 79). */
+function fatalCheckPasses(roll, dc) {
+  const face = extractD20Result(roll);
+  if (face === 20) return true;
+  if (face === 1) return false;
+  return roll.total >= dc;
+}
 
 /**
  * Automatic CON Stat Check against fatal debuff damage.
@@ -67,13 +79,13 @@ export async function checkFatalDebuffProtection(actor, debuff, damageVal, optio
   const resistTotal = conMod + resistMods.flatBonus;
   const resistDice = resistMods.diceParts.map(d => ` + ${d}`).join('');
   const roll = await new Roll(`${resistAdv.formula} + ${resistTotal}${resistDice}`, { mod: conMod }).evaluate();
-  const success = roll.total >= dc;
+  const success = fatalCheckPasses(roll, dc);
 
   COGSessionEngine.recordRoll({
     actor: actor,
     roll,
     type: 'stat',
-    name: `CON Check vs Fatal ${debuff?.name || 'Debuff'}`,
+    name: `CON Check vs Fatal ${publicDebuffName(debuff) || 'Debuff'}`,
     isUntrained: false,
     dc,
     // An automatic check, not an Action.
@@ -96,7 +108,7 @@ export async function checkFatalDebuffProtection(actor, debuff, damageVal, optio
         <span class="cog-bg-surface-strong" style="font-size: 11px; padding: 1px 6px; border-radius: 3px;">Difficulty ${dc} (10 + Floor ${escapeAttr(currentFloor)})</span>
       </div>
       <div style="font-size: 13px; margin-bottom: 6px;">
-        <strong>${escapeAttr(actor.name)}</strong> faces fatal damage from <strong>${escapeAttr(debuff?.name || 'Debuff')}</strong>!
+        <strong>${escapeAttr(actor.name)}</strong> faces fatal damage from <strong>${escapeAttr(publicDebuffName(debuff) || 'Debuff')}</strong>!
       </div>
       <div class="cog-bg-surface-muted" style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 6px; border-radius: 3px;">
         <span class="cog-text-secondary" style="font-size: 14px;">CON Roll (${resistAdv.formula} + ${escapeAttr(resistTotal)}${escapeAttr(resistDice)}):</span>
@@ -107,7 +119,7 @@ export async function checkFatalDebuffProtection(actor, debuff, damageVal, optio
       </div>
       <div class="${success ? 'cog-text-success' : 'cog-text-danger'}" style="font-size: 12px; font-style: italic;">
         ${success
-          ? escapeAttr(`On a Success, ${debuff?.name || 'the Debuff'} ends, and ${actor.name} avoids the damage!`)
+          ? escapeAttr(`On a Success, ${publicDebuffName(debuff) || 'the Debuff'} ends, and ${actor.name} avoids the damage!`)
           : 'The check failed. Fatal damage is applied.'}
       </div>
     </div>
@@ -198,7 +210,7 @@ export async function grantTempBars(actor, { count, hpPerSlot, source = '', sour
 export async function activateAura(actor, spellItem, options = {}) {
   if (!spellItem) return { active: false, error: 'No item provided' };
   const sys = spellItem.system || {};
-  const areaConfig = sys.area;
+  const areaConfig = auraConfigOf(spellItem);
   const resolvedBreaks = resolveReachedRankBreaks(spellItem, auraRank(actor, spellItem));
   const radius = auraRadius(actor, spellItem);
 
@@ -355,7 +367,7 @@ export async function deactivateAura(actor, spellItem, options = {}) {
       : []);
   if (combatants) {
     for (const c of combatants) {
-      const act = c.actor || (globalThis.game?.actors?.get ? globalThis.game.actors.get(c.actorId) : null);
+      const act = combatantActor(c);
       if (act) addCandidate(act);
     }
   }
@@ -487,7 +499,7 @@ export function getDamageReduction(actor, damageType, context) {
   const sources = [];
   const acc = {
     percent: 0, flat: 0, dr: 0, rounding: 'up', isResistant: actor.hasResistance(damageType) || (elementTag && actor.hasResistance(elementTag)),
-    immune: null, vulnerable: false, suppressDr: false, hbFactor: 1, hbSource: '', hbAdd: 0, hbAddSources: []
+    immune: null, vulnerable: false, suppressDr: false, hbFactor: 1, hbSource: '', hbAdd: 0, hbAddSources: [], extra: 0, extraSources: []
   };
   if (acc.isResistant) {
     acc.percent += 0.5;
@@ -533,6 +545,8 @@ export function getDamageReduction(actor, damageType, context) {
     hbSource: acc.hbSource,
     hbAdd: acc.hbAdd,
     hbAddSources: acc.hbAddSources,
+    extra: acc.extra,
+    extraSources: acc.extraSources,
     sources
   };
 }

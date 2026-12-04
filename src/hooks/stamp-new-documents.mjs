@@ -15,6 +15,7 @@
  * - an actor made with embedded items stamps the ones that have no stamp;
  * - an item made on an actor by the sheet's own "new" buttons passes `cogHomebrew: true` and is stamped.
  */
+import { stampHolderOnCreate } from '../documents/item/item-history-record.mjs';
 import { isMigrationWrite } from '../documents/migrations/world-migration.mjs';
 import { authorshipUpdatePath, readSourceStamp, setSourceStamp } from '../utils/content-source.mjs';
 
@@ -119,6 +120,8 @@ export function registerStampNewDocumentHooks() {
   for (const name of ['Item', 'Actor', 'RollTable']) {
     Hooks.on(`preCreate${name}`, (doc, data, options, userId) => { stampNewDocument(doc, data, options, userId); });
   }
+  // The holder stamp of an item history (12.28a); like the others it returns nothing.
+  Hooks.on('preCreateItem', (item) => { stampHolderOnCreate(item); });
   for (const name of ['Item', 'Actor']) {
     Hooks.on(`preUpdate${name}`, (doc, changes, options) => { flipEditedAuthorship(doc, changes, options); });
   }

@@ -11,14 +11,20 @@ import { COG_ACTION_TYPES } from '../documents/combat/action-ledger.mjs';
 import { metricsOf, roundHistoryOf } from '../documents/combat/combat-flags.mjs';
 import { readFlag, writeFlag, clearFlag } from '../utils/flags.mjs';
 import { getRequiredXPForLevel } from '../documents/actor.mjs';
+import { takeBackLevels } from '../documents/actor/actor-advancement.mjs';
 import { SYSTEM_ID } from '../constants.mjs';
-import { resolveActorByUuid } from '../utils/actor-uuid.mjs';
+import { resolveRecordedActor } from '../utils/actor-uuid.mjs';
 import { XP_CONFIG_SETTING, DEFAULT_XP_WEIGHTS } from '../utils/combat/xp-config.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 
 /** What a live combat stores once its XP is awarded (`{ xpAwarded, awardedCrawlers, ... }`), so an award is not paid twice. */
 const XP_AWARDED_FLAG = 'xpAwarded';
 const xpAwardOf = (combat) => readFlag(combat, XP_AWARDED_FLAG);
+
+/** Levels are the GM's to give: a player's call into the award engine stops here, before any actor is paid. */
+function requireGM() {
+  if (globalThis.game?.user?.isGM === false) throw new Error('Only the GM can award or undo encounter XP.');
+}
 
 export class COGExperienceTracker {
   /**
@@ -58,7 +64,7 @@ export class COGExperienceTracker {
    */
   static calculateMobXP(mob) {
     if (!mob) return 0;
-    const actor = mob.actor || resolveActorByUuid(mob.actorUuid || mob.actorId) || (globalThis.game?.actors?.get ? globalThis.game.actors.get(mob.actorId) : null) || mob;
+    const actor = mob.actor || resolveRecordedActor(mob) || mob;
     const explicitXp = Number(mob.xpValue ?? actor.xpValue ?? actor.system?.details?.xpValue);
     if (Number.isFinite(explicitXp) && explicitXp > 0) {
       return explicitXp;
@@ -244,7 +250,7 @@ export class COGExperienceTracker {
       const xpAward = Math.round((totalPool * earnedPct) / 100);
 
       // Actor info & progression projection
-      const actor = resolveActorByUuid(c.actorUuid || c.actorId) || (globalThis.game?.actors?.get ? globalThis.game.actors.get(c.actorId) : null);
+      const actor = resolveRecordedActor(c);
       const currentLevel = Math.max(1, Number(actor?.system?.details?.level) || 1);
       const currentXP = Number(actor?.system?.details?.xp?.value) || 0;
       const projectedXP = currentXP + xpAward;
@@ -294,6 +300,7 @@ export class COGExperienceTracker {
    * @returns {Promise<object>}
    */
   static async awardEncounterXP(combatOrId, options = {}) {
+    requireGM();
     const id = typeof combatOrId === 'string' ? combatOrId : combatOrId?.id;
     let combatRecord;
     let liveCombat = null;
@@ -321,7 +328,7 @@ export class COGExperienceTracker {
 
     // Award to each crawler actor
     for (const c of calculated.crawlers) {
-      const actor = resolveActorByUuid(c.actorUuid || c.actorId) || (globalThis.game?.actors?.get ? globalThis.game.actors.get(c.actorId) : null);
+      const actor = resolveRecordedActor(c);
       if (actor && typeof actor.awardExperience === 'function') {
         const result = await actor.awardExperience(c.xpAward, { notify: false });
         awardedList.push({
@@ -333,7 +340,9 @@ export class COGExperienceTracker {
           newXP: result?.newXP ?? c.projectedXP,
           oldLevel: result?.oldLevel ?? c.currentLevel,
           newLevel: result?.newLevel ?? c.projectedLevel,
-          leveledUp: result?.leveledUp ?? c.willLevelUp
+          leveledUp: result?.leveledUp ?? c.willLevelUp,
+          levelsGained: Math.max(0, (result?.newLevel ?? c.projectedLevel) - (result?.oldLevel ?? c.currentLevel)),
+          pointsGained: result?.pointsGained ?? 0
         });
       }
     }
@@ -418,6 +427,17 @@ export class COGExperienceTracker {
    * @returns {Promise<object>}
    */
   static async undoAwardEncounterXP(combatOrId) {
+    requireGM();
+    // Takes back exactly what each award row recorded: the XP, plus the Levels and Stat points that award crossed.
+    // A row recorded before those numbers were kept (no `levelsGained`) takes back only its XP.
+    return this.#undoAward(combatOrId, async (actor, a) => {
+      const currentXP = Number(actor.system.details.xp.value) || 0;
+      await actor.update({ 'system.details.xp.value': Math.max(0, currentXP - (Number(a.awardedXP) || 0)) });
+      if (a.levelsGained !== undefined) await takeBackLevels(actor, a.levelsGained, a.pointsGained);
+    });
+  }
+
+  static async #undoAward(combatOrId, takeBack) {
     const id = typeof combatOrId === 'string' ? combatOrId : combatOrId?.id;
     let combatRecord;
     let liveCombat = null;
@@ -438,21 +458,8 @@ export class COGExperienceTracker {
 
     const previouslyAwarded = combatRecord?.awardedCrawlers || liveAwardFlag?.awardedCrawlers || [];
     for (const a of previouslyAwarded) {
-      const actor = resolveActorByUuid(a.actorUuid || a.actorId) || (globalThis.game?.actors?.get ? globalThis.game.actors.get(a.actorId) : null);
-      if (actor && actor.system?.details?.xp) {
-        const currentXP = Number(actor.system.details.xp.value) || 0;
-        const restoredXP = Math.max(0, currentXP - (Number(a.awardedXP) || 0));
-        
-        let restoredLevel = 1;
-        while (restoredXP >= getRequiredXPForLevel(restoredLevel)) {
-          restoredLevel++;
-        }
-
-        await actor.update({
-          'system.details.xp.value': restoredXP,
-          'system.details.level': restoredLevel
-        });
-      }
+      const actor = resolveRecordedActor(a);
+      if (actor && actor.system?.details?.xp) await takeBack(actor, a);
     }
 
     // Clear flags

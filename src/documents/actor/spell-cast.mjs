@@ -15,21 +15,25 @@ import { gateAttackRange, findOutOfRange } from '../../utils/attack/attack-range
 import { rankBreakConditionRounds } from '../../utils/time/durations.mjs';
 import { buildRollContext, extendContext } from '../../utils/roll/roll-context.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
-import { gateItemCooldown, gateGrantedSpellCooldown } from './cooldown-gate.mjs';
+import { gateItemCooldown, gateGrantedCooldown } from './cooldown-gate.mjs';
 import { confirmHealing, settleHealed } from './healing.mjs';
 import { gateActionBlock, actionBlockApplies, ACTION_BLOCK_CLEAR } from './action-block.mjs';
 import { gateZeroZone, zeroZoneApplies, ZERO_ZONE_CLEAR } from './zero-zone-gate.mjs';
 import { computeManaCost, resolveManaCostSituations } from '../../utils/roll/narrow-modifiers.mjs';
 import { isAuraItem, isAreaTagSet, isHealingItem } from '../../utils/tag/tag-mechanics.mjs';
 import { igniteLight, isLit, isSelfLightSpell, extinguish as extinguishLight } from './light-source.mjs';
-import { auraDismissedMessage, grantItemTempBars, healingBarsFor, healBonusSlots, isSingleTargetHeal, cleanseListFor } from './use-card-parts.mjs';
+import { auraDismissedMessage, grantItemTempBars, rollHealing, healBonusSlots, isSingleTargetHeal, cleanseListFor } from './use-card-parts.mjs';
 import { spellFailedCardHtml } from './spell-cast-card.mjs';
 import { cardMessageOptions } from '../../utils/card/chat-mode.mjs';
 import { restoredValue } from '../../utils/damage/resource-restore.mjs';
 import { attackTargetEntries } from './attack-targets.mjs';
 import { spendActivationUses } from './buff-activation.mjs';
 import { getItemInflictedConditions } from './inflicted-conditions.mjs';
+import { confirmUnusableSkill, isSkillUnusable } from '../../utils/skill/animal-skills.mjs';
 import { castRankOf } from '../../utils/skill/rank-source.mjs';
+import { areaSystemAt } from '../../utils/area/area-geometry.mjs';
+import { castOptionsOffered, castOptionOf, askCastOption, confirmCastOptionRank } from '../../utils/skill/cast-options.mjs';
+import { conditionLabel } from './condition-data.mjs';
 
 /**
  * Casting an active aura dismisses it, and recasting a lit self light puts it out without spending Mana (3.16c).
@@ -68,11 +72,20 @@ async function putOutLight(actor, spell) {
 }
 
 /**
+ * Whether the spell is an inherent one granted by gear (3.12c, Q-F).
+ * @param {Item} spell
+ * @returns {boolean}
+ */
+function isGrantedSpellOf(spell) {
+  return Boolean(spell.isGranted && spell.grantSources?.length);
+}
+
+/**
  * The cooldown gate and the range gate (each a Rule Break the caster can confirm).
  * @param {Actor} actor
  * @param {Item} spell
  * @param {object} opts
- * @returns {Promise<{ isAura: boolean, isSelfLight: boolean, isGrantedSpell: boolean, zeroZoneGate: object, actionBlockGate: object, cooldownGate: object, castRange: object }|null>}
+ * @returns {Promise<{ isAura: boolean, isSelfLight: boolean, isGrantedSpell: boolean, shapeGate: object, zeroZoneGate: object, actionBlockGate: object, cooldownGate: object, castRange: object }|null>}
  *   null when the caster declined a gate
  */
 export async function gateSpellCast(actor, spell, opts) {
@@ -80,10 +93,14 @@ export async function gateSpellCast(actor, spell, opts) {
   const isSelfLight = !isAura && isSelfLightSpell(spell);
 
   // A spell granted by gear is an inherent spell: it costs no Mana and its grant's cooldown limits it (3.12c, Q-F)
-  const isGrantedSpell = Boolean(spell.isGranted && spell.grantSources?.length);
+  const isGrantedSpell = isGrantedSpellOf(spell);
 
   // A scroll or gear that casts the spell carries its limits itself (`useLoot` asked the zero-zone Rule Break and the cooldown).
   const carriedByItem = Boolean(opts.originItem || opts.isConsumable || opts.isItemEffect);
+  // A spell locked to another form (`usableWhile`) asks a Rule Break, recorded on the card
+  // (asked only when locked: the gates below stay in the same tick as the caller)
+  const shapeGate = isSkillUnusable(spell) ? await confirmUnusableSkill(spell, opts) : { proceed: true, ruleBreak: false };
+  if (!shapeGate.proceed) return null;
   const actionBlockGate = carriedByItem || !actionBlockApplies(actor, 'cast', opts)
     ? ACTION_BLOCK_CLEAR
     : await gateActionBlock(actor, 'cast', { options: opts });
@@ -97,7 +114,7 @@ export async function gateSpellCast(actor, spell, opts) {
   const cooldownGate = carriedByItem
     ? { proceed: true, flags: {}, commit: async () => {} }
     : (isGrantedSpell
-        ? await gateGrantedSpellCooldown(actor, spell, { options: opts })
+        ? await gateGrantedCooldown(actor, spell, { options: opts })
         : await gateItemCooldown(actor, spell, { options: opts }));
   if (!cooldownGate.proceed) return null;
 
@@ -109,7 +126,54 @@ export async function gateSpellCast(actor, spell, opts) {
   if (!castRange.proceed) return null;
 
   await spendActivationUses(actor, [spell]);
-  return { isAura, isSelfLight, isGrantedSpell, zeroZoneGate, actionBlockGate, cooldownGate, castRange };
+  return { isAura, isSelfLight, isGrantedSpell, shapeGate, zeroZoneGate, actionBlockGate, cooldownGate, castRange };
+}
+
+/**
+ * Whether a cast costs no Mana: a granted spell, an item effect, a scroll or any caller's `freeCast`.
+ * @param {Item} spell
+ * @param {object} opts the cast's options
+ * @param {{ isGrantedSpell?: boolean }} gates
+ * @returns {boolean}
+ */
+function isFreeSpellCast(spell, opts, { isGrantedSpell }) {
+  return Boolean(
+    isGrantedSpell ||
+    opts.freeCast ||
+    opts.noMana ||
+    opts.manaCost === 0 ||
+    opts.originItem ||
+    opts.isConsumable ||
+    opts.isItemEffect ||
+    spell.system?.freeCast
+  );
+}
+
+/**
+ * The cast option this cast uses (12.19), settled before the gates, so closing the dialog spends nothing. `opts.castOption`
+ * answers outright ('' = a standard cast; an option whose break the Rank has not reached asks a Rule Break); otherwise the
+ * caster is asked when at least one option is offered, unless the cast is not interactive (`interactive: false`, a
+ * Shift-click's `skipDialog`) and so standard.
+ * @param {Actor} actor
+ * @param {Item} spell
+ * @param {object} opts the cast's options
+ * @returns {Promise<object|null>} the options to cast with (`castOption`, `resolvedCastOption`, `castOptionRuleBreak`), or null when the cast is cancelled
+ */
+export async function resolveCastOption(actor, spell, opts) {
+  const standard = { ...opts, castOption: '', resolvedCastOption: null, castOptionRuleBreak: false };
+  let id = opts.castOption;
+  if (id === undefined) {
+    if (opts.interactive === false || opts.skipDialog) return standard;
+    const offered = castOptionsOffered(spell, castRankOf(spell, opts), { freeCast: isFreeSpellCast(spell, opts, { isGrantedSpell: isGrantedSpellOf(spell) }) });
+    if (!offered.length) return standard;
+    id = await askCastOption(spell, offered, { labelOf: conditionLabel });
+    if (id === null) return null;
+  }
+  const found = castOptionOf(spell, { ...opts, castOption: id });
+  if (!found) return standard;
+  const check = await confirmCastOptionRank(spell, found, opts, { labelOf: conditionLabel });
+  if (!check.confirmed) return null;
+  return { ...opts, castOption: found.option.id, resolvedCastOption: found.option, castOptionRuleBreak: check.ruleBreak };
 }
 
 /**
@@ -123,17 +187,10 @@ export async function gateSpellCast(actor, spell, opts) {
 export async function resolveSpellCost(actor, spell, opts, { isGrantedSpell }) {
   const sys = spell.system || {};
   const spellTags = spell.allTags || getItemAllTags(spell);
-  const isFreeCast = Boolean(
-    isGrantedSpell ||
-    opts.freeCast ||
-    opts.noMana ||
-    opts.manaCost === 0 ||
-    opts.originItem ||
-    opts.isConsumable ||
-    opts.isItemEffect ||
-    sys.freeCast
-  );
-  const baseManaCost = Math.max(0, Number(sys.manaCost) || 0);
+  const isFreeCast = isFreeSpellCast(spell, opts, { isGrantedSpell });
+  // A cast option with a Mana cost (12.19, `resolvedCastOption`) replaces the spell's own; the favored penalty and the rows follow it
+  const optionMana = opts.resolvedCastOption?.manaCost;
+  const baseManaCost = Math.max(0, Number(optionMana ?? sys.manaCost) || 0);
 
   // Check Favored spell mechanics (+1 MP for non-favored classes when caster has a class)
   const favoredTags = Array.from(spellTags).filter(t => typeof t === 'string' && t.startsWith('favored.'));
@@ -236,8 +293,9 @@ export async function paySpellCost(actor, cost, { cooldownGate }) {
 }
 
 /**
- * A healing spell's heal on the caster: Health Bars (or a HoT) and the cleanses.
- * Mutates `updates`: a self heal adds its hp keys, so Mana and hp reach the actor in one update.
+ * A healing spell's heal on the caster: the heal formula is rolled (`rollHealing`), a reached rank break may replace it,
+ * `full` heals the caster to their maximum and an unreadable formula heals nothing. Mutates `updates`: a self heal adds
+ * its hp keys, so Mana and hp reach the actor in one update. The record adds `full`, `readable`, `formulaText` and the evaluated `roll` (the cast card posts it with the message's rolls).
  * @param {Actor} actor
  * @param {Item} spell
  * @param {object} opts
@@ -250,8 +308,6 @@ export async function applySpellHealing(actor, spell, opts, updates) {
   const cleansedDebuffs = [];
   const hpPerBar = getHpPerBar(actor);
   const effectiveRank = castRankOf(spell, opts);
-
-  // Calculate bars to heal from barsFormula, with the cumulative healing bonuses from rank breaks
   const resolvedBreaks = resolveReachedRankBreaks(spell, effectiveRank);
   const debuffsToCleanse = cleanseListFor(sys, resolvedBreaks);
 
@@ -260,9 +316,10 @@ export async function applySpellHealing(actor, spell, opts, updates) {
   const isExplicitNonSelf = (targetFilter === 'ally' || targetFilter === 'allies' || targetFilter === 'area') && !isExplicitSelf;
   const isSelfTarget = isExplicitSelf || !isExplicitNonSelf;
   const singleTarget = isSingleTargetHeal(spell, { isSelfTarget, targetCount: globalThis.game?.user?.targets?.size ?? 0, targetFilter });
-  const barsToHeal = healingBarsFor(actor, sys.healing?.barsFormula || '1', resolvedBreaks) + healBonusSlots(actor, spell, { singleTarget });
+  const rolled = await rollHealing(actor, spell, { rank: effectiveRank, resolvedBreaks });
+  const barsToHeal = rolled.readable && !rolled.full ? rolled.bars + healBonusSlots(actor, spell, { singleTarget }) : 0;
 
-  const isHoT = Boolean(sys.healing?.isHoT);
+  const isHoT = Boolean(sys.healing?.isHoT) && rolled.readable && !rolled.full;
   const hotRounds = Number(sys.healing?.hotRounds) || 3;
 
   const currentHp = Number(actor.system?.attributes?.hp?.value ?? actor.system?.attributes?.hp?.max ?? 0);
@@ -271,14 +328,15 @@ export async function applySpellHealing(actor, spell, opts, updates) {
   let actualHealed = 0;
   let newPct = maxHp > 0 ? Math.min(100, Math.max(0, Math.round((currentHp / maxHp) * 100))) : 100;
 
+  let restBenefit = false;
   if (isSelfTarget) {
     if (isHoT) {
       await actor.applyHoT({ name: `${spell.name} (HoT)`, healBars: barsToHeal, rounds: hotRounds });
-    } else {
+    } else if (rolled.readable) {
       const gate = await confirmHealing(actor, { interactive: opts.interactive });
       if (gate.proceed) {
-        const healAmt = barsToHeal * hpPerBar;
-        newHp = restoredValue(currentHp, healAmt, maxHp);
+        restBenefit = resolvedBreaks.healing?.restBenefit === 'short';
+        newHp = restoredValue(currentHp, rolled.full ? maxHp - currentHp : barsToHeal * hpPerBar, maxHp);
         actualHealed = Math.max(0, newHp - currentHp);
         newPct = maxHp > 0 ? Math.min(100, Math.max(0, Math.round((newHp / maxHp) * 100))) : 100;
         if (actor.system?.attributes?.hp) {
@@ -298,7 +356,7 @@ export async function applySpellHealing(actor, spell, opts, updates) {
     hasHealing: true,
     hpPerBar,
     barsToHeal,
-    maxHealAmount: barsToHeal * hpPerBar,
+    maxHealAmount: rolled.full ? maxHp : barsToHeal * hpPerBar,
     actualHealed,
     currentHp,
     newHp,
@@ -309,7 +367,12 @@ export async function applySpellHealing(actor, spell, opts, updates) {
     isHoT,
     hotRounds,
     debuffsToCleanse,
-    cleansedDebuffs
+    cleansedDebuffs,
+    full: rolled.full,
+    readable: rolled.readable,
+    formulaText: rolled.text,
+    roll: rolled.roll,
+    restBenefit
   };
 }
 
@@ -346,7 +409,7 @@ export async function applySpellCastEffects(actor, spell, { isAura, isSelfLight 
  * @param {Item} spell
  * @param {object} opts
  * @param {{ isAura: boolean, castRange: object }} gates
- * @returns {Promise<{ offersAttack: boolean, conditionTags: string[], isBurstOrArea: boolean, conditionRounds: *, appliedConditionTargets: object[], pendingConditions: object[], conditionTargetUuids: string[] }>}
+ * @returns {Promise<{ offersAttack: boolean, conditionTags: string[], isBurstOrArea: boolean, conditionRounds: *, appliedConditionTargets: object[], pendingConditions: object[], conditionTargetUuids: string[], contestTargets: object[] }>} `contestTargets`: the in-range targets of a non-attack spell with a contest
  */
 export async function applySpellCastConditions(actor, spell, opts, { isAura, castRange }) {
   const sys = spell.system || {};
@@ -355,7 +418,7 @@ export async function applySpellCastConditions(actor, spell, opts, { isAura, cas
   const offersAttack = offersSpellAttack(spell);
 
   // Evaluate condition tags to inflict (Targeted or Burst Area)
-  const conditionTags = getItemInflictedConditions(actor, spell, { isCrit: opts.isCrit === true });
+  const conditionTags = getItemInflictedConditions(actor, spell, { isCrit: opts.isCrit === true, castOption: opts.resolvedCastOption });
   if (opts.conditionTag) conditionTags.push(opts.conditionTag);
   if (Array.isArray(opts.conditionTags)) {
     for (const ct of opts.conditionTags) {
@@ -364,7 +427,7 @@ export async function applySpellCastConditions(actor, spell, opts, { isAura, cas
   }
 
   const isBurstOrArea = Boolean(
-    (sys.area?.hasArea && !isAura) ||
+    (areaSystemAt(spell, castRankOf(spell, opts)).area?.hasArea && !isAura) ||
     (sys.delivery === 'burst') ||
     (isAreaTagSet(spellTags) && (Number(sys.area?.radius) > 0 || Number(sys.area?.lineLength) > 0)) ||
     opts.isBurst
@@ -376,14 +439,17 @@ export async function applySpellCastConditions(actor, spell, opts, { isAura, cas
   const conditionRounds = rankBreakConditionRounds(spell);
 
   // An aura never applies its debuffs at the cast: the Step 5 pulse stamps them (3.40 d). An attack spell's hit card applies them (3.47).
+  const inRangeTargets = () => actor.resolveActionTargets(spell, opts).filter(t => !findOutOfRange(castRange.outOfRange, {
+    uuid: (t.actor ?? t)?.uuid ?? null, actorId: (t.actor ?? t)?.id ?? null, tokenId: t.actor ? (t.id ?? t.document?.id ?? null) : null
+  }));
+  // The cast card's contest block splits its defenders: a mob never rolls the save.
+  const contestTargets = !offersAttack && sys.contest?.hasContest ? inRangeTargets() : [];
   if (!isAura && !offersAttack && conditionTags.length > 0 && opts.applyConditions !== false && opts.applyDebuffs !== false) {
-    const targets = actor.resolveActionTargets(spell, opts).filter(t => !findOutOfRange(castRange.outOfRange, {
-      uuid: (t.actor ?? t)?.uuid ?? null, actorId: (t.actor ?? t)?.id ?? null, tokenId: t.actor ? (t.id ?? t.document?.id ?? null) : null
-    }));
+    const targets = inRangeTargets();
     conditionTargetUuids = targets.filter(t => !spellSkipsCaster(actor, spell, t.actor ?? t, isBurstOrArea)).map(t => (t.actor ?? t)?.uuid).filter(Boolean);
     appliedConditionTargets.push(...await applySpellConditions(actor, spell, targets, { conditionTags, isBurstOrArea, conditionRounds, pending: pendingConditions }));
   }
-  return { offersAttack, conditionTags, isBurstOrArea, conditionRounds, appliedConditionTargets, pendingConditions, conditionTargetUuids };
+  return { offersAttack, conditionTags, isBurstOrArea, conditionRounds, appliedConditionTargets, pendingConditions, conditionTargetUuids, contestTargets };
 }
 
 /**
