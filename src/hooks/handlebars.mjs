@@ -152,6 +152,8 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/gear/weapon-skills.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/weapon-type.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/weapon-hands.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-type-control.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-duration-control.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/weapon-damage.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/weapon-readout.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/weapon-to-hit.hbs`,
@@ -160,6 +162,7 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/gear/skill-spell-grants.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/aura.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/area.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/gear/picks.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/ability.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/persistent-effects.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/healing.hbs`,
@@ -208,6 +211,7 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/modifier-row.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/worth-readout.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/workbench-blank.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/pick-one.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/skill-order-list.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/identity-rows.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/grant-rows.hbs`,
@@ -217,6 +221,14 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/requirement-rows.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/row-scale-editor.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/timing.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/duration-amount.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/debuff-severity.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-debuff-control.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/loot-type-select.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/loot-spell.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-loot-type-control.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-loot-spell-control.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-condition-readout.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/usage-readout.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/feature-list.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/pick-list.hbs`,
@@ -232,6 +244,7 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/outcome-buff-grant.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/outcome-coat-weapon.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/outcome-recharge-query.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/outcome-target-meta.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/charges-recharge.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/reward-boxes.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/craft-materials.hbs`,
@@ -248,8 +261,12 @@ export const TEMPLATE_PATHS = Object.freeze([
 ]);
 
 /** Sheet classes whose PARTS declare their own templates (CONTRIBUTING §5: sheets register themselves). */
-// The Workbench's "Start from one like it" opens the item library in pick mode; the window cannot import the library (an import cycle), so it is wired here.
-COGWorkbenchApp.libraryOpener = (options) => new COGItemManager(options).render({ force: true });
+// The Workbench's "Start from one like it" opens a library in pick mode (a kind names its library; rows add theirs); the window cannot import the library (an import cycle), so it is wired here.
+COGWorkbenchApp.libraryOpeners = {
+  items: (options) => new COGItemManager(options).render({ force: true }),
+  buffs: (options) => new COGBuffDebuffManager(options).render({ force: true }),
+  debuffs: (options) => new COGBuffDebuffManager(options).render({ force: true })
+};
 
 const SHEET_CLASSES = [COGCrawlerSheet, COGPetSheet, COGMercenarySheet, COGVehicleSheet, COGMobSheet, COGPersonalSpaceSheet, COGMarkerSheet, COGItemSheet];
 

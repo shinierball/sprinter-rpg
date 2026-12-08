@@ -52,7 +52,6 @@ export function buildSpellContext(context, item) {
   context.statOptions = statOptions(sys.stat);
   buildHealingContext(context);
   context.deliveryOptions = pickOptions(deliveryModes(), sys.delivery);
-  context.hasAuraConfigured = Boolean(sys.area?.hasArea);
   context.hasArmorPiercingConfigured = Boolean(sys.ignoreDR);
   context.hasRankDamagePartsConfigured = sys.rankDamageParts?.length > 0;
   context.hasConditionTriggersConfigured = Boolean(

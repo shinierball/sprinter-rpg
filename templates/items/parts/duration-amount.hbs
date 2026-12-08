@@ -1,0 +1,14 @@
+{{!--
+  The amount and unit inputs of the shared timing editor (timing.hbs includes this), also the buff Workbench's "How long" control.
+  Parameter: timing = TimingEditorView (valueName, value, unitName, unit.options).
+--}}
+<div class="cog-field-group small">
+  <span class="cog-field-label">{{localize "COG.Timing.Amount"}}</span>
+  <input class="cog-field-input" type="number" min="0" step="any" name="{{timing.valueName}}" value="{{timing.value}}" style="font-size: 11px;" />
+</div>
+<div class="cog-field-group">
+  <span class="cog-field-label">{{localize "COG.Timing.Unit.Label"}}</span>
+  <select class="cog-field-input" name="{{timing.unitName}}" style="font-size: 11px;">
+    {{#each timing.unit.options as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+  </select>
+</div>

@@ -18,6 +18,7 @@ import { buildClassContext, buildRaceContext } from './context-race-class.mjs';
 import { buildDeityContext } from './context-deity.mjs';
 import { buildPatronContext } from './context-patron.mjs';
 import { buildSummaryContext } from './context-summary.mjs';
+import { itemViewer } from '../../documents/actor/item-viewer.mjs';
 import { buildFindingsContext } from './context-findings.mjs';
 import { buildTransformContext } from './context-transform.mjs';
 import { buildDebuffSuppressesContext, buildDebuffSeverityContext, buildDebuffRepeatContext, buildDebuffLightGateContext, buildDebuffCuredByContext, buildDebuffEscapeContext } from './context-debuff.mjs';
@@ -55,9 +56,10 @@ export const ITEM_CONTEXT_BUILDERS = Object.freeze({
  * Fill `context` (already holding the window's base context) for `item`.
  * @param {object} context
  * @param {Item} item
- * @param {{rowPreview?: object, requirementsOpen?: boolean, rankBreaksOpen?: Map<string, boolean>}} [state] The window's own in-play state.
+ * @param {{rowPreview?: object, requirementsOpen?: boolean, rankBreaksOpen?: Map<string, boolean>, viewer?: object}} [state] The window's own in-play
+ *   state; `viewer` is a built `itemViewer` (a draft window passes one with `drafting`), else one is built for the item's parent Actor.
  */
-export async function prepareItemContext(context, item, { rowPreview, requirementsOpen, rankBreaksOpen } = {}) {
+export async function prepareItemContext(context, item, { rowPreview, requirementsOpen, rankBreaksOpen, viewer } = {}) {
   // Builders normalise and decorate the system data; they work on a copy so nothing leaks into the document.
   context.system = cloneSystem(item.system);
   // The header names the type in words (`TYPES.Item.<type>`), never the raw type id; a module's own type falls back to its id.
@@ -94,6 +96,6 @@ export async function prepareItemContext(context, item, { rowPreview, requiremen
   }
   buildTimingContext(context, item);
   buildFindingsContext(context, item);
-  await buildSummaryContext(context, item);
+  await buildSummaryContext(context, item, { viewer: viewer ?? itemViewer({ actor: item.parent?.documentName === 'Actor' ? item.parent : null }) });
   return context;
 }

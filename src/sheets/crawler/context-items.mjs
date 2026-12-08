@@ -34,6 +34,7 @@ import { maskRowView } from './debuff-mask-controls.mjs';
 import { activationView } from './activation-view.mjs';
 import { catalogEntries } from '../../content/catalog-lookup.mjs';
 import { isActivatableGear } from '../../utils/ui/hotlist.mjs';
+import { itemViewer } from '../../documents/actor/item-viewer.mjs';
 import { describeItem, summaryText, summaryTooltip, emptyLine, linesInGroups } from '../../utils/item-describer/index.mjs';
 import { htmlSnippet } from '../../utils/ui/html-snippet.mjs';
 import { sourceBadge } from '../../utils/content-source.mjs';
@@ -204,10 +205,12 @@ export async function prepareItemSummaries(context, actor) {
   const rows = [...context.races, ...context.classes, ...context.spells, ...context.skills, ...context.gear, ...context.loot,
     ...context.attacks, ...context.stowedAttacks, ...context.buffs, ...context.debuffs];
   const seen = new Set();
+  // One viewer per render: who may read a trap's lines and which recipes a book counts (10.60 section 5.1)
+  const viewer = itemViewer({ actor });
   await Promise.all(rows.filter(item => !seen.has(item) && seen.add(item)).map(async (item) => {
     // What a hidden debuff does is not shown to the players it is hidden from
     if (item.mask?.masked) return;
-    const lines = await describeItem(item, { actor });
+    const lines = await describeItem(item, { actor, viewer });
     if (isRaceOrClass(item)) item.featureLines = lines;
     if (!TOOLTIP_TYPES.has(item.type)) return;
     item.summaryTip = summaryTooltip(lines);
@@ -228,12 +231,13 @@ export async function prepareItemSummaries(context, actor) {
  * @param {Actor} actor
  */
 export async function prepareGrantedSummaries(rows, actor) {
+  const viewer = itemViewer({ actor });
   await Promise.all([...rows].map(async (row) => {
     const kind = row.type === 'spell' ? 'spells' : 'skills';
     const identifier = row.system?.identifier;
     const official = identifier ? catalogEntries(kind).find((entry) => entry.system?.identifier === identifier) : null;
     const rank = Number(row.system?.modifiedRank ?? row.system?.rank ?? row.rank) || undefined;
-    const lines = await describeItem(official ?? row, { actor, rank });
+    const lines = await describeItem(official ?? row, { actor, rank, viewer });
     row.summaryTip = summaryTooltip(lines);
     row.summaryLines = lines;
     row.definitionSource = official ?? row;

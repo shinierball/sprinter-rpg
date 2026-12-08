@@ -265,6 +265,14 @@ export function prepareSkillsAndSpells(context, actor) {
     grantedSkills.set(skill.id, skill);
     context.skills.push(skill);
   }
+  // 12.43m: a Skill only a worn item's rank_raise row gives (given if missing) is listed at its granted Rank
+  for (const row of rankRaises) {
+    const identifier = row.fromCarrier ? String(row.identifier ?? '').trim() : '';
+    if (!identifier || ownedSkillIds.has(identifier) || grantedSkills.has(`granted-${identifier}`)) continue;
+    const skill = grantedSkill({ identifier, label: identifier, sources: [], itemIds: [], bonus: 0 }, actor);
+    grantedSkills.set(skill.id, skill);
+    context.skills.push(skill);
+  }
   for (const use of grantedSkillUses(actor, context).values()) {
     grantedSkills.set(use.id, use);
     context.skills.push(use);
@@ -314,7 +322,9 @@ export function prepareSkillsAndSpells(context, actor) {
   context.spells.sort(sortItems);
 
   const now = currentTimeContext(actor);
+  // 12.44 piece 1 (Question 4985 b): a granted Skill row's RANK cell reads its modified Rank, not a fixed 0
   for (const skill of context.skills) {
+    if (skill.isGranted && !skill.isSkillUse) skill.grantedRankShown = Number(skill.modifiedRank) || 0;
     if (!skill.isGranted) skill.cooldownBadge = cooldownBadge(actor, skill, now);
     else if (skill.isSkillUse) skill.cooldownBadge = grantedCooldownBadge(actor, skill, now);
     skill.checkTypeLabel = checkTypeLabel(skill.system?.checkType);

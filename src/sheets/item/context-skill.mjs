@@ -86,5 +86,4 @@ export function buildSkillContext(context, item) {
     || hasOnHitDebuff(sys)
   );
   context.hasRankDamagePartsConfigured = sys.rankDamageParts?.length > 0;
-  context.hasAuraConfigured = Boolean(sys.area?.hasArea);
 }

@@ -30,6 +30,7 @@
             <span class="cog-badge cog-bg-accent-fill cog-text-on-fill" style="font-size: 9px; padding: 1px 4px; border-radius: 2px;">EQUIPPED</span>
           {{/if}}
           {{#if item.isOffline}}<span class="cog-state-badge cog-badge-undone cog-badge-offline" data-tooltip-text="{{item.offlineTip}}">[{{item.offlineBadge}}]</span>{{/if}}
+          {{#if item.hasPendingPick}}<span class="cog-state-badge" data-tooltip-text="{{localize "COG.GearSheet.PicksTitle"}}">[{{localize "COG.GearSheet.PicksUnchosen"}}]</span>{{/if}}
           {{#if item.brokenState}}
             <span class="cog-badge cog-bg-danger-fill cog-text-on-fill" style="font-size: 9px; padding: 1px 4px; border-radius: 2px;">{{item.brokenLabel}}</span>
           {{/if}}

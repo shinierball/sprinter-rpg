@@ -42,6 +42,6 @@ function drawBlade(options, d) {
   };
 }
 
-registerWorkbenchShape({ id: 'longsword', tags: ['weapon.longsword'], draw: (options = {}) => drawBlade(options, LONGSWORD) });
-registerWorkbenchShape({ id: 'dagger', tags: ['weapon.dagger'], draw: (options = {}) => drawBlade(options, DAGGER) });
-registerWorkbenchShape({ id: 'rapier', tags: ['weapon.rapier'], draw: (options = {}) => drawBlade(options, RAPIER) });
+registerWorkbenchShape({ id: 'longsword', labelKey: 'COG.Workbench.Shape.longsword', tags: ['weapon.longsword'], draw: (options = {}) => drawBlade(options, LONGSWORD) });
+registerWorkbenchShape({ id: 'dagger', labelKey: 'COG.Workbench.Shape.dagger', tags: ['weapon.dagger'], draw: (options = {}) => drawBlade(options, DAGGER) });
+registerWorkbenchShape({ id: 'rapier', labelKey: 'COG.Workbench.Shape.rapier', tags: ['weapon.rapier'], draw: (options = {}) => drawBlade(options, RAPIER) });

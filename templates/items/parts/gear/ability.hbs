@@ -223,6 +223,7 @@
                     <input class="cog-field-input" type="text" name="system.outcomes.{{idx}}.description" value="{{out.description}}" placeholder="{{localize "COG.GearSheet.Ability.DescriptionPlaceholder"}}" style="width: 100%; font-size: 11px;" />
                   </td>
                 </tr>
+            {{> "systems/sprinter-rpg/templates/items/parts/outcome-target-meta.hbs" out=out idx=idx colspan=6}}
             {{#if out.isRecharge}}
               {{> "systems/sprinter-rpg/templates/items/parts/outcome-recharge-query.hbs" out=out colspan=6}}
             {{/if}}

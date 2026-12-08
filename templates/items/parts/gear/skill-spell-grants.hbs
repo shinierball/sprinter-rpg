@@ -32,25 +32,35 @@
         <tbody>
           {{#each gearGrantRows as |row|}}
             <tr>
-              <td><span class="cog-badge">{{#if row.isSpell}}[SPELL]{{else}}[SKILL]{{/if}}</span>{{#if row.enchantment}} <span class="cog-badge cog-badge-info">{{localize "COG.CraftSheet.Badge.Enchantment"}}</span>{{/if}}</td>
+              <td><span class="cog-badge">{{#if row.isRaise}}[RANK FLOOR]{{else if row.isSpell}}[SPELL]{{else}}[SKILL]{{/if}}</span>{{#if row.enchantment}} <span class="cog-badge cog-badge-info">{{localize "COG.CraftSheet.Badge.Enchantment"}}</span>{{/if}}</td>
               <td>
                 <div style="display: flex; align-items: center; gap: 4px;">
+                  {{#if row.isRaise}}{{#unless row.identifier}}<span class="cog-text" style="flex: 1;">{{row.name}}</span>{{/unless}}{{/if}}
+                  {{#if row.options.length}}
                   <select class="cog-field-input" name="system.grants.{{row.idx}}.identifier" style="font-size: 11px; flex: 1;">
                     {{#each row.options as |opt|}}
                       <option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>
                     {{/each}}
                   </select>
+                  {{/if}}
                   {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=row.sourceBadge}}
-                  {{#unless row.isSpell}}
+                  {{#unless row.isSpell}}{{#unless row.isRaise}}
                     <a class="cog-text" data-action="openSkillPicker" data-index="{{row.idx}}" data-tooltip="{{localize "COG.Content.PickFromCompendium"}}" style="cursor: pointer; padding: 2px 4px;"><i class="fa-solid fa-book-bookmark"></i></a>
-                  {{/unless}}
+                  {{/unless}}{{/unless}}
                 </div>
                 <input class="cog-field-input" type="text" name="system.grants.{{row.idx}}.label" value="{{row.label}}" placeholder="{{localize "COG.Content.GrantLabelPlaceholder"}}" title="{{localize "COG.Content.GrantLabelTooltip"}}" style="font-size: 11px; width: 100%; margin-top: 3px;" />
               </td>
               <td>
+                {{#if row.isRaise}}
+                  <input class="cog-stat-input" type="number" min="1" step="1" name="system.grants.{{row.idx}}.floor" value="{{row.floor}}" title="{{localize "COG.GearSheet.Grants.RaiseFloorTip"}}" style="width: 100%; font-size: 11px;" />
+                {{else}}
                 <input class="cog-stat-input" type="number" name="system.grants.{{row.idx}}.value" value="{{row.value}}" style="width: 100%; font-size: 11px;" />
+                {{/if}}
               </td>
               <td>
+                {{#if row.isRaise}}
+                  <input class="cog-stat-input" type="number" name="system.grants.{{row.idx}}.value" value="{{row.value}}" title="{{localize "COG.GearSheet.Grants.RaiseStepTip"}}" style="width: 100%; font-size: 11px;" />
+                {{/if}}
                 {{#if row.isSpell}}
                   <input class="cog-stat-input" type="number" min="1" step="1" name="system.grants.{{row.idx}}.rank" value="{{row.rank}}" style="width: 100%; font-size: 11px;" />
                   {{> "systems/sprinter-rpg/templates/items/parts/timing.hbs" timing=row.cooldownEditor}}

@@ -16,5 +16,12 @@
         {{> "systems/sprinter-rpg/templates/items/parts/target-filter-select.hbs" base="system.area" options=areaTargetFilterOptions}}
       </div>
     </div>
+    <div class="cog-field-row" style="align-items: flex-end; gap: 8px; flex-wrap: wrap;">
+      <label class="cog-text" style="display: flex; align-items: center; gap: 4px; font-weight: bold; font-size: 11px; cursor: pointer;" data-tooltip-text="{{localize "COG.GearSheet.AreaObscuresHint"}}">
+        <input type="checkbox" name="system.area.obscures" {{#if system.area.obscures}}checked{{/if}} />
+        <span>{{localize "COG.GearSheet.AreaObscures"}}</span>
+      </label>
+      {{> "systems/sprinter-rpg/templates/items/parts/timing.hbs" timing=areaLastsEditor}}
+    </div>
   </div>
 </details>

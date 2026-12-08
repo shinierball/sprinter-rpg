@@ -142,6 +142,7 @@ function starterSkillCopy(identifier) {
  * @param {Function} [options.snapshot] snapshot source for the floor start (default `snapshotFromPayload`)
  * @param {Function} [options.lookup] sync grant document lookup for Race and Class
  * @param {object} [options.tables] floor table snapshots by key
+ * @param {boolean} [options.companions] offer a class's companion entries in the floor start's Race and Class plan (live flag `class-companions`)
  * @param {{ race?: Function, class?: Function }} [options.definitions] finds a Race or Class definition by reference before the catalog and world items are asked (a build with no registry, such as build:packs)
  * @param {Array} [options.warnings] receives the loadout warnings (a pack build collects them and fails on any); without it they are printed
  * @param {object} [options.out] receives `{ results, raceClass, raceClassBase, ruleBreaks, choicesNeeded, warnings }` of a floor start
@@ -450,7 +451,7 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
   if (!hasRun) return payload;
 
   const compiled = compileFloorStart(payload, { ...floorStart, startFloor: floorNumber }, {
-    ids, rng: options.rng, snapshot: options.snapshot, lookup: options.lookup, tables: options.tables, definitions: options.definitions
+    ids, rng: options.rng, snapshot: options.snapshot, lookup: options.lookup, tables: options.tables, definitions: options.definitions, companions: options.companions
   });
   if (options.out && typeof options.out === 'object') {
     Object.assign(options.out, { results: compiled.results, raceClass: compiled.raceClass, raceClassBase: compiled.raceClassBase, ruleBreaks: compiled.ruleBreaks, choicesNeeded: compiled.choicesNeeded, warnings: compiled.warnings });

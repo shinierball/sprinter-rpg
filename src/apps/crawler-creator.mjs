@@ -31,6 +31,8 @@ import { confirmRuleBreak, isRuleBreak, withRuleBreak } from '../utils/rule-brea
 import { floorLabel } from '../documents/actor/actor-environment.mjs';
 import { CREATOR_START_FLOORS, startLevelForFloor } from '../data/floor-arrivals.mjs';
 import { buildFloorArrivalCard } from '../chat/floor-arrival-card.mjs';
+import { offerClassCompanions } from '../documents/actor/class-companion-offer.mjs';
+import { RACE_CLASS_TYPES } from '../utils/document-types.mjs';
 import { sourceryNotPrimary } from '../content/sourcery-content-provider.mjs';
 import { buildPayload } from '../data/builders/item-payload.mjs';
 import { CrawlerCreatorController, INDUCTION_STOP, RACE_CLASS_STOP, unsavedActorSnapshot } from './crawler-creator/controller.mjs';
@@ -1045,6 +1047,7 @@ export class COGCrawlerCreatorApp extends COGToolApp {
         ui.notifications?.info(`Crawler "${actor.name}" has entered the dungeon!`);
         this.close();
         if (built) await this._postArrivalCards(actor, built);
+        if (built) await this._offerCompanions(actor, built);
         if (actor.sheet) actor.sheet.render({ force: true });
         return actor;
       }
@@ -1054,6 +1057,26 @@ export class COGCrawlerCreatorApp extends COGToolApp {
     }
 
     return null;
+  }
+
+  /**
+   * The companion card of each Race or Class that offered a pet or a mount (live flag `class-companions`; the plan lists
+   * offers only with the flag on). A card that fails to post is a warning and never undoes the creation.
+   * @param {Actor} actor
+   * @param {{ raceClass?: object|null }} built the controller's build
+   */
+  async _offerCompanions(actor, built) {
+    for (const kind of RACE_CLASS_TYPES) {
+      const plan = built.raceClass?.[kind];
+      const offers = plan?.companionOffers ?? [];
+      if (!offers.length) continue;
+      try {
+        await offerClassCompanions(actor, { sourceKey: offers[0].sourceKey, sourceName: plan.def?.name ?? '', entries: offers });
+      } catch (err) {
+        console.error('Sprinter RPG | Companion card failed:', err);
+        ui.notifications?.warn(`The companion card for ${plan.def?.name ?? kind} could not be posted: ${err.message}`);
+      }
+    }
   }
 
   /**

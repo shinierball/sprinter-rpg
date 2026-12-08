@@ -1,9 +1,10 @@
 import { tagQueryField } from '../fields/tag-fields.mjs';
 import { BaseItemDataModel } from './base-item-model.mjs';
-import { baseDamageField, onHitField, contestField, areaSchemaField, interruptSchemaField, rankDamagePartsField, lightSchemaField, auraStateField, appliedBuffsField, itemTempBarsField } from '../fields/effect-fields.mjs';
+import { baseDamageField, onHitField, contestField, areaSchemaField, auraSchemaField, interruptSchemaField, rankDamagePartsField, lightSchemaField, auraStateField, appliedBuffsField, itemTempBarsField } from '../fields/effect-fields.mjs';
 import { rollModifiersField, damageModifiersField, defenseModifiersField, eventTriggersField, asTriggersField } from '../fields/modifier-fields.mjs';
 import { advancementStateFields, cooldownField, rankBreakTimingFields, useRecordsField, durationConfigField } from '../fields/timing-fields.mjs';
 import { rankBreaksField } from '../../utils/skill/rank-breaks.mjs';
+import './migrate-spell-skill-aura.mjs';
 
 /**
  * Data Model for Sprinter RPG Spell Items.
@@ -43,7 +44,7 @@ export class SpellDataModel extends BaseItemDataModel {
         targetFilter: new fields.StringField({ initial: 'allies' }),
         isHoT: new fields.BooleanField({ initial: false }),
         hotRounds: new fields.NumberField({ integer: true, min: 1, initial: 3 }),
-        cleanseDebuffs: new fields.ArrayField(new fields.StringField(), { initial: [] })
+        cleanseDebuffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
       }),
       contest: contestField(fields),
       aiFavor: new fields.NumberField({ integer: true, initial: 0 }),
@@ -70,14 +71,16 @@ export class SpellDataModel extends BaseItemDataModel {
       interrupt: interruptSchemaField(fields),
       rankBreaks: rankBreaksField(fields, rankBreakTimingFields(fields)),
       area: areaSchemaField(fields),
-      // The buffs this item's card applies to people (see appliedBuffsField); an aura's `area.grantedBuffs` is separate.
+      // The aura this item emits around its caster (its own block: `area` keeps the attack's shape or the placed zone).
+      aura: auraSchemaField(fields),
+      // The buffs this item's card applies to people (see appliedBuffsField); an aura's `aura.grantedBuffs` is separate.
       appliedBuffs: appliedBuffsField(fields),
       delivery: new fields.StringField({ initial: 'target' }),
       tempBars: itemTempBarsField(fields),
       durationConfig: durationConfigField(fields),
       light: lightSchemaField(fields),
       active: new fields.BooleanField({ initial: false }),
-      appliedAllyUuids: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      appliedAllyUuids: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       auraState: auraStateField(fields)
     };
   }

@@ -15,16 +15,6 @@ export function digitsOnly(text) {
   return [...String(text ?? '')].filter((c) => c >= '0' && c <= '9').join('');
 }
 
-/** Spread 100 across the rows' `weight` as evenly as possible (earlier rows take the remainder). Mutates and returns `rows`. */
-export function balanceWeights(rows) {
-  const count = rows.length;
-  if (count === 0) return rows;
-  const base = Math.floor(100 / count);
-  const remainder = 100 % count;
-  rows.forEach((row, i) => { row.weight = base + (i < remainder ? 1 : 0); });
-  return rows;
-}
-
 /** True when the item's system schema declares `field` (structured check; no type-name lists). */
 export function hasSystemField(item, field) {
   const fields = item?.system?.constructor?.schema?.fields;
@@ -87,7 +77,7 @@ let outcomeTemplatesField = null;
  * (tag queries) resolve against the template schema.
  */
 function enchantItemTemplates() {
-  outcomeTemplatesField ??= new foundry.data.fields.ArrayField(enchantmentTemplateField(foundry.data.fields), { initial: [] });
+  outcomeTemplatesField ??= new foundry.data.fields.ArrayField(enchantmentTemplateField(foundry.data.fields), { initial: () => [] });
   return outcomeTemplatesField;
 }
 
@@ -102,7 +92,7 @@ function rechargeQuery() {
 /**
  * The schema field at a dotted path (`system.a.b.0.c`; array segments are indexes), or null when the path leaves
  * the schema. A SchemaField is followed by `fields`, an ArrayField by `element`; any other field ends the walk,
- * except the `enchantments` list of an outcome row (see {@link enchantItemTemplates}) and a `recharge` row's `query` (see {@link rechargeQuery}).
+ * except the `enchantments` list of an outcome row (see {@link enchantItemTemplates}) and a `recharge` row's `query` or any row's `targetQuery` / an enchant row's `targetItemQuery` (see {@link rechargeQuery}).
  */
 export function schemaFieldAt(item, path) {
   const segments = String(path ?? '').split('.');
@@ -113,7 +103,7 @@ export function schemaFieldAt(item, path) {
     if (field?.element) field = field.element;
     else if (field?.fields && Object.hasOwn(field.fields, segment)) field = field.fields[segment];
     else if (segment === 'enchantments' && previous !== '' && Number.isInteger(Number(previous)) && field instanceof foundry.data.fields.ObjectField) field = enchantItemTemplates();
-    else if (segment === 'query' && previous !== '' && Number.isInteger(Number(previous)) && field instanceof foundry.data.fields.ObjectField) field = rechargeQuery();
+    else if ((segment === 'query' || segment === 'targetQuery' || segment === 'targetItemQuery') && previous !== '' && Number.isInteger(Number(previous)) && field instanceof foundry.data.fields.ObjectField) field = rechargeQuery();
     else return null;
     previous = segment;
   }

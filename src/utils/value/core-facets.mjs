@@ -98,13 +98,17 @@ registerValueFacet({
 
 // --- grants -----------------------------------------------------------------------------------------------------------
 
+/** The Floor a Stat row that reads the Floor is priced at: the lowest, where it adds 1. */
+const STAT_FLOOR_PRICED_AT = 1;
+
 /** A Stat grant's part label as the item sheet reads it: "+3 Strength", "+10% Strength", or both. */
 function statGrantLabel(grant) {
   const name = statName(text(grant.stat));
   const flat = Number(grant.value) || 0;
   const percent = Number(grant.percent) || 0;
   const parts = [];
-  if (flat !== 0) parts.push(`${signed(flat)} ${name}`);
+  if (grant.valueFrom === 'floor') parts.push(`+Floor ${name}`);
+  else if (flat !== 0) parts.push(`${signed(flat)} ${name}`);
   if (percent !== 0) parts.push(`${signed(percent)}% ${name}`);
   return parts.join(', ') || name;
 }
@@ -122,7 +126,8 @@ registerValueFacet({
       const kind = text(grant.kind);
       const label = text(grant.label) || (kind === 'stat' ? statGrantLabel(grant) : `${kind} ${text(grant.identifier) || text(grant.tag)}`.trim());
       if (kind === 'stat') {
-        const level = (Number(grant.value) || 0) + (Number(grant.percent) || 0);
+        // A row that reads the Floor is priced at its value on Floor 1
+        const level = (grant.valueFrom === 'floor' ? STAT_FLOOR_PRICED_AT : Number(grant.value) || 0) + (Number(grant.percent) || 0);
         if (level !== 0) out.push(effect(source, label, level, 'stat'));
       } else if (kind === 'skill') {
         const rank = Number(grant.value) || Number(grant.rank) || 0;
@@ -327,7 +332,9 @@ registerValueFacet({
       } else if (type === 'cure_debuff') {
         out.push(effect(source, label, 3, 'other', mode));
       } else if (isDamageOutcome(o)) {
-        const level = damageOutcomeLevel(o, data, type === 'damage' ? '1d6' : '');
+        // A row in slots (12.43b) is worth the same slots healed (Table 46); the dice are ignored.
+        const slots = type === 'damage' ? Math.floor(Number(o.bars)) : 0;
+        const level = slots > 0 ? healBarsBonus(slots) : damageOutcomeLevel(o, data, type === 'damage' ? '1d6' : '');
         out.push(level > 0 ? effect(source, label, level, 'other', mode) : unpricedEntry(source, label));
       } else if (type === 'debuff') {
         const worth = debuffWorth(o.debuffIdentifier, ctx);

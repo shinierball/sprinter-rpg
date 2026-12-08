@@ -36,4 +36,4 @@ function drawCrossbow(options = {}) {
   };
 }
 
-registerWorkbenchShape({ id: 'crossbow', tags: ['weapon.crossbow'], draw: drawCrossbow });
+registerWorkbenchShape({ id: 'crossbow', labelKey: 'COG.Workbench.Shape.crossbow', tags: ['weapon.crossbow'], draw: drawCrossbow });

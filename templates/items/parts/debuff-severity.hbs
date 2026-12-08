@@ -1,0 +1,6 @@
+<div class="cog-field-group small">
+    <span class="cog-field-label">{{localize "COG.Debuff.Sheet.Severity"}}</span>
+    <select name="system.severity" class="cog-field-input" title="{{localize 'COG.Debuff.Sheet.SeverityHint'}}">
+      {{#each severityOptions as |sOpt|}}<option value="{{sOpt.value}}" {{#if sOpt.selected}}selected{{/if}}>{{sOpt.label}}</option>{{/each}}
+    </select>
+  </div>

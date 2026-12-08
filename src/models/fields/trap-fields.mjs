@@ -36,7 +36,7 @@ const DEFAULT_MAJOR_FAIL_DEBUFFS = Object.freeze(['minor-injury']);
 const DEFAULT_CRITICAL_FAIL_DEBUFFS = Object.freeze(['major-injury']);
 
 const whole = (fields, options = {}) => new fields.NumberField({ integer: true, initial: 0, ...options });
-const debuffIds = (fields, initial = []) => new fields.ArrayField(new fields.StringField(), { initial: [...initial] });
+const debuffIds = (fields, initial = []) => new fields.ArrayField(new fields.StringField(), { initial: () => [...initial] });
 
 /**
  * The schema fields of one trap.
@@ -64,7 +64,7 @@ export function trapSchemaFields(fields) {
       dc: new fields.NumberField({ nullable: true, initial: null })
     }),
     disarm: new fields.SchemaField({
-      query: tagQueryField(fields, { initial: { all: [...DEFAULT_DISARM_QUERY.all], any: [...DEFAULT_DISARM_QUERY.any], none: [...DEFAULT_DISARM_QUERY.none] } }),
+      query: tagQueryField(fields, { initial: () => ({ all: [...DEFAULT_DISARM_QUERY.all], any: [...DEFAULT_DISARM_QUERY.any], none: [...DEFAULT_DISARM_QUERY.none] }) }),
       // Successful checks it takes (p. 258: one for a simple trap, three or more for a complex one)
       checks: whole(fields, { min: 1, initial: DEFAULT_DISARM_CHECKS }),
       dc: new fields.NumberField({ nullable: true, initial: null })

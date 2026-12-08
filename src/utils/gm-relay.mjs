@@ -289,6 +289,24 @@ export async function askUser(userId, type, payload, { timeoutMs }) {
   }
 }
 
+/**
+ * The players (not a GM, not this client's user) who own the actor, by id. Connected or not: a crawler whose owner is away
+ * still has a player owner, whom a GM's own dialog must not stand in for.
+ * @param {Actor} actor
+ * @returns {object[]}
+ */
+export function playerOwnersOf(actor) {
+  const me = globalThis.game?.user;
+  return usersList()
+    .filter(u => u && !u.isGM && u.id !== me?.id && actor?.testUserPermission?.(u, 'OWNER'))
+    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+}
+
+/** The connected player who owns the actor (not the GM running the work), or null. */
+export function connectedOwnerOf(actor) {
+  return playerOwnersOf(actor).find(u => u.active) ?? null;
+}
+
 /** Test helper: forget transport state so initGMRelay can be re-run. */
 export function resetGMRelayForTests() {
   hooked = false;

@@ -24,6 +24,8 @@ import { shapeLocked } from '../../utils/skill/form-locks.mjs';
 import { transformationOfItem, formSkillInForce } from '../../utils/character/overlay-state.mjs';
 import { highRankActive } from '../../utils/skill/rank-limits.mjs';
 import { overlayContext, applyOverlayToAttributes } from './transform-overlay.mjs';
+import { scaledDr } from '../../utils/damage/dr-scale.mjs';
+import { derivedSlotLayout } from '../../utils/damage/slot-math.mjs';
 import { isRankedItem } from '../../utils/document-types.mjs';
 
 /**
@@ -87,7 +89,7 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
    */
   static defineTagsField() {
     const fields = globalThis.foundry.data.fields;
-    return new fields.ArrayField(new fields.StringField(), { initial: [] });
+    return new fields.ArrayField(new fields.StringField(), { initial: () => [] });
   }
 
   /**
@@ -390,7 +392,13 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
         this.attributes.dr.offline = offline ? offline.armor + offline.defense.dr : 0;
         this.attributes.dr.fromModifiers = modifierDR;
         this.attributes.dr.fromTransform = overlayCtx?.drDelta ?? 0;
-        this.attributes.dr.total = drArmor + drBuffs + modifierDR + gearDR + this.attributes.dr.fromTransform;
+        const unscaled = drArmor + drBuffs + modifierDR + gearDR + this.attributes.dr.fromTransform;
+        // `drScale` rows multiply the DR in force once (the product of the factors)
+        const scale = gearDefense.drFactor * otherDefense.drFactor;
+        this.attributes.dr.unscaled = unscaled;
+        this.attributes.dr.scale = scale;
+        this.attributes.dr.scaleSources = scale === 1 ? [] : [...gearDefense.drFactorSources, ...otherDefense.drFactorSources];
+        this.attributes.dr.total = scaledDr(unscaled, scale);
       }
 
       // Lift limit (book): Strength score x 15 lb; a `lift` statSubstitutions row swaps the stat. Shown, never enforced.
@@ -407,6 +415,9 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
           const hbSub = actor ? resolveStatSubstitution(actor, 'healthBar', 'con', derivedContext) : null;
           const conMod = hbSub?.substituted ? hbSub.mod : (this.abilities?.con?.mod ?? 1);
           this.attributes.hp.max = 10 * conMod;
+          // Health Bar slot rows (12.43e): the slot count and the top slot change the maximum
+          const layout = derivedSlotLayout(conMod, [gearDefense, otherDefense]);
+          Object.assign(this.attributes.hp, { slots: layout.slots, topSlotAdd: layout.topSlotAdd, max: layout.max });
           if (hbSub?.substituted) this.attributes.hp.hpPerBar = Math.max(1, conMod);
         }
         if (this.attributes.hp.bars === undefined) {

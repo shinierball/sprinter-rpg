@@ -52,7 +52,7 @@ export function lootBoxSchemaFields(fields) {
     tier: new fields.StringField({ initial: 'bronze' }),
     // A `lootbox.<slug>` tag id ('' = a plain box of its tier); named in the entry, kept apart when stacking
     kind: new fields.StringField({ initial: '' }),
-    contents: new fields.ArrayField(lootBoxRowField(fields), { initial: [] }),
+    contents: new fields.ArrayField(lootBoxRowField(fields), { initial: () => [] }),
     // What an unfilled box does: '' = the tier's default contents; 'keep' = not spent, the GM is warned
     whenEmpty: new fields.StringField({ initial: '' })
   };
@@ -92,7 +92,7 @@ function craftMaterialsField(fields) {
     query: tagQueryField(fields, { nullable: true, initial: null }),
     quantity: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
     salvageable: new fields.BooleanField({ initial: true })
-  }), { initial: [] });
+  }), { initial: () => [] });
 }
 
 /**
@@ -159,7 +159,7 @@ export function blueprintSchemaField(fields) {
   minTableTier: new fields.NumberField({ integer: true, min: 0, nullable: false, initial: 0 }),
   // The base step's materials
   materials: craftMaterialsField(fields),
-  enchantments: new fields.ArrayField(enchantmentTemplateField(fields), { initial: [] })
+  enchantments: new fields.ArrayField(enchantmentTemplateField(fields), { initial: () => [] })
 });
 }
 
@@ -175,13 +175,13 @@ function recipeEntryField(fields) {
     name: new fields.StringField({ initial: '' }),
     img: new fields.StringField({ initial: '' }),
     identifier: new fields.StringField({ initial: '' }),
-    tags: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+    tags: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
     description: new fields.HTMLField({ initial: '' }),
     blueprint: blueprintSchemaField(fields),
     visibility: new fields.SchemaField({
       hidden: new fields.BooleanField({ initial: false }),
       requires: requirementsField(fields),
-      seenBy: new fields.ArrayField(new fields.StringField(), { initial: [] })
+      seenBy: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
     })
   });
 }
@@ -194,7 +194,7 @@ function recipeEntryField(fields) {
 export function recipeBookSchemaFields(fields) {
   return {
     discipline: new fields.StringField({ initial: '' }),
-    recipes: new fields.ArrayField(recipeEntryField(fields), { initial: [] })
+    recipes: new fields.ArrayField(recipeEntryField(fields), { initial: () => [] })
   };
 }
 
@@ -215,10 +215,10 @@ export function enchantmentLedgerField(fields) {
     // the world time this entry ends (the dungeon clock sweeps it); null means permanent
     expiresAt: new fields.NumberField({ nullable: true, initial: null }),
     ruleBreak: new fields.BooleanField({ initial: false }),
-    tags: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+    tags: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
     // 7.3 D15: a generated magic item's property the GM is still to finish (recorded with the table row's words, no rows)
     pending: new fields.BooleanField({ initial: false }),
     // The name the item had just before this enchantment renamed it; '' = this entry did not rename (the compendium sync keeps a renamed item's name)
     renamedFrom: new fields.StringField({ initial: '' })
-  }), { initial: [] });
+  }), { initial: () => [] });
 }

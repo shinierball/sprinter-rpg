@@ -30,6 +30,7 @@ import { decideSalvage, rollSalvageCheck } from '../actor/craft-salvage.mjs';
 import { findItemSource, grantItemUnits, leaveUsedFormById } from '../actor/used-items.mjs';
 import { kindOf } from '../../utils/row-kinds/registry.mjs';
 import { catalogEntries } from '../../content/catalog-lookup.mjs';
+import './migrate-salvage-check-rows.mjs';
 
 /** The identifier of the catalog Salvage Skill, the untrained stand-in. */
 const SALVAGE_SKILL_IDENTIFIER = 'salvage';

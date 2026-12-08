@@ -14,7 +14,7 @@ import { workingGear } from '../effects/gear-suppression.mjs';
 import { specialtyOf } from '../skill/skill-specialty.mjs';
 import { partitionTicks } from './ticked-subject.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
-import { USE_TAG_PREFIX, splitRoleTag, ROLE_TAG_PREFIXES, ENGINE_SITUATIONS, EVADE_DEGREE_SITUATIONS, SAME_SIZE_SITUATION, LARGER_FOE_SITUATION, SMALLER_FOE_SITUATION, SIZE_SITUATIONS, FOE_HALF_LEVEL_SITUATION, healthFractionTags, MARK_PREFIX, selfTag, wieldingTag } from '../../data/tag-vocabulary.mjs';
+import { USE_TAG_PREFIX, splitRoleTag, ROLE_TAG_PREFIXES, ENGINE_SITUATIONS, EVADE_DEGREE_SITUATIONS, SAME_SIZE_SITUATION, LARGER_FOE_SITUATION, SMALLER_FOE_SITUATION, SIZE_SITUATIONS, FOE_HALF_LEVEL_SITUATION, FOE_HIGHER_LEVEL_SITUATION, healthFractionTags, MARK_PREFIX, selfTag, wieldingTag } from '../../data/tag-vocabulary.mjs';
 import { isUniversalTagSource } from '../tag/tag-behaviour.mjs';
 import { stockSituationsOpenWindow } from '../attack/stock-situations.mjs';
 import { detectSituations } from '../attack/situation-detectors.mjs';
@@ -306,9 +306,11 @@ export function actionTagsOf(contextOrTags) {
  */
 export function buildKillContext({ attacker, victim = null, attackTags = [], subjectTags = [] }) {
   // The level situation is judged here from the two actors, never taken from the tags a record or a request carries
-  const base = { actor: attacker, phase: 'popularity', tags: [...(attackTags ?? [])].filter(t => t !== FOE_HALF_LEVEL_SITUATION) };
+  const base = { actor: attacker, phase: 'popularity', tags: [...(attackTags ?? [])].filter(t => !KILL_LEVEL_SITUATIONS.includes(t)) };
   const context = buildRollContext({ ...base, other: victim ?? null, otherTags: [...(subjectTags ?? [])] });
-  return withFoeHalfLevel(context, attacker, victim);
+  const judged = withFoeHalfLevel(context, attacker, victim);
+  // Book item gaps (12.43f): a victim above the killer's Level also carries `situation.foe_higher_level`
+  return withFoeHigherLevel(judged, attacker, victim);
 }
 
 /** An actor's Level, or null when it has none to read (a missing actor, or a Level that is not a number above 0). */
@@ -328,9 +330,20 @@ function withFoeHalfLevel(context, attacker, victim) {
   return extendContext(context, { tags: [FOE_HALF_LEVEL_SITUATION] });
 }
 
+/** The situations the engine judges from the two Levels of a kill; a record or a request never carries them. */
+const KILL_LEVEL_SITUATIONS = Object.freeze([FOE_HALF_LEVEL_SITUATION, FOE_HIGHER_LEVEL_SITUATION]);
+
+/** The kill context with `situation.foe_higher_level` when both Levels are known and the victim's is above the killer's. */
+function withFoeHigherLevel(context, attacker, victim) {
+  const mine = levelOf(attacker);
+  const theirs = levelOf(victim);
+  if (mine === null || theirs === null || theirs <= mine) return context;
+  return extendContext(context, { tags: [FOE_HIGHER_LEVEL_SITUATION] });
+}
+
 /** What an undo record keeps to rebuild the kill context later: the attack's action tags and the victim's inner tags. */
 export function killContextRecordOf(context) {
-  return { attackTags: [...actionTagsOf(context)].filter(t => t !== FOE_HALF_LEVEL_SITUATION).sort(), subjectTags: [...roleTagsOf(context, 'subject')].sort() };
+  return { attackTags: [...actionTagsOf(context)].filter(t => !KILL_LEVEL_SITUATIONS.includes(t)).sort(), subjectTags: [...roleTagsOf(context, 'subject')].sort() };
 }
 
 /** The inner tags of one role in a context (or a tag list), without the role prefix. */

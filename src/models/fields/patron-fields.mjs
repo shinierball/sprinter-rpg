@@ -27,7 +27,7 @@ export function patronageField(fields, { status }) {
         event: new fields.StringField({ initial: '', blank: true, choices: [...AUDITION_EVENTS] }),
         messageId: new fields.StringField({ initial: '' }),
         at: new fields.NumberField({ nullable: true, initial: null })
-      }), { initial: [] })
+      }), { initial: () => [] })
     }),
     earned: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     endedBy: new fields.StringField({ initial: '', blank: true, choices: [...PATRONAGE_ENDINGS] }),

@@ -20,7 +20,7 @@
  */
 import { transformationBody } from '../../utils/effects/debuff-force.mjs';
 import { auraSourceUuidOf } from '../../utils/area/aura-flags.mjs';
-import { auraConfigOf } from '../../utils/area/aura-config.mjs';
+import { pulseConfigOf } from '../../utils/area/aura-config.mjs';
 import { registerRelayAction, dispatchRelay } from '../../utils/gm-relay.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { maxOfDiceFormula } from '../../utils/roll/dice-max.mjs';
@@ -267,7 +267,7 @@ export async function removeAuraItems(actor, sourceItem, { types = [], keepTimed
 /** The source aura item and its structured aura config, resolved from a UUID. */
 function auraSourceOf(sourceItemUuid) {
   const source = typeof sourceItemUuid === 'string' && sourceItemUuid ? globalThis.fromUuidSync?.(sourceItemUuid) : null;
-  return { source, area: auraConfigOf(source) };
+  return { source, area: pulseConfigOf(source) };
 }
 
 const cleanseList = (area) => (Array.isArray(area?.cleanseDebuffs) ? area.cleanseDebuffs.filter(Boolean) : []);
@@ -341,7 +341,7 @@ registerRelayAction(AURA_DAMAGE, {
  */
 export async function healAllyFromAura(actor, sourceItem) {
   if (canWriteActor(actor) || !actor.uuid) {
-    await applyAuraHeal(actor, sourceItem.name, auraConfigOf(sourceItem));
+    await applyAuraHeal(actor, sourceItem.name, pulseConfigOf(sourceItem));
     return true;
   }
   return dispatchRelay(AURA_HEAL, { actorUuid: actor.uuid, sourceItemUuid: sourceItem.uuid || '' }, { direct: false });
@@ -364,7 +364,7 @@ export async function cleanseAllyFromAura(actor, sourceItem, debuff) {
  * @returns {Promise<boolean>} false when a non-owner could not reach a GM
  */
 export async function damageTargetFromAura(actor, sourceItem, amount) {
-  const damageType = auraConfigOf(sourceItem).periodicDamageType || 'Physical';
+  const damageType = pulseConfigOf(sourceItem).periodicDamageType || 'Physical';
   if (canWriteActor(actor) || !actor.uuid) {
     await applyAuraDamage(actor, amount, damageType);
     return true;

@@ -92,7 +92,7 @@
               {{else if skill.isSkillUse}}
                 <span class="cog-text" style="font-size: 11px;" data-tooltip-text="{{localize "COG.Skill.UseTip"}}">{{skill.baseRank}}</span>
               {{else if skill.isGranted}}
-                <span class="cog-text" style="font-size: 11px;" title="Base Rank 0 (Granted by gear)">0</span>
+                <span class="cog-text" style="font-size: 11px;" title="Rank (Granted by gear)">{{skill.grantedRankShown}}</span>
               {{else if ../isPet}}
                 <span class="cog-text" style="font-size: 11px;" title="Rank = Floor">{{skill.baseRank}}</span>
               {{else}}

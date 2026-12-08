@@ -10,7 +10,7 @@ import { registerStoredCopy } from '../../utils/migrations/stored-copies.mjs';
 registerStoredCopy({ of: 'Item.loot', at: 'field:Item.loot:book' });
 
 /** The scratch-off ticket loot type: the only value that is a scratch ticket. */
-const SCRATCH_LOOT_TYPE = 'scratch_ticket';
+export const SCRATCH_LOOT_TYPE = 'scratch_ticket';
 
 /**
  * Whether a loot type is a scratch-off ticket: exactly `scratch_ticket` (no substring or legacy spellings).
@@ -146,7 +146,7 @@ export class LootDataModel extends BaseItemDataModel {
       spellRank: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
       // The god a scroll of prayer names, by deity identifier: reading it adds that god to the reader's known gods (p. 163).
       deity: new fields.StringField({ initial: '' }),
-      outcomes: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
+      outcomes: new fields.ArrayField(new fields.ObjectField(), { initial: () => [] }),
       // What the item has been enchanted with (3.15)
       enchantments: enchantmentLedgerField(fields),
       // The crafting recipe, used when lootType is 'blueprint' (3.15, crafting-system.md 5.2)

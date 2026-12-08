@@ -177,7 +177,7 @@ export class BaseItemDataModel extends (globalThis.foundry?.abstract?.TypeDataMo
     if (!fields) return {};
     return {
       identifier: new fields.StringField({ initial: '' }),
-      tags: new fields.ArrayField(new fields.StringField(), { initial: [] })
+      tags: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
     };
   }
 

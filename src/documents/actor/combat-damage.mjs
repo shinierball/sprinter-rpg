@@ -123,6 +123,12 @@ function markStandby(parts, from, effectData) {
   for (let i = from; i < parts.length; i++) Object.assign(parts[i], { standby: true, rowKey });
 }
 
+/** The Stat a damage row's `stat: 'roll'` reads: the roll's own Base Damage stat (12.43i), '' for none. */
+function rollStatOf(baseStat) {
+  const stat = String(baseStat ?? '').toLowerCase().trim();
+  return stat === 'none' ? '' : stat;
+}
+
 /**
  * Resolve all damage parts for an attack from the weapon/attack item itself,
  * equipped gear bonuses, active skill modifiers (with rank gating),
@@ -231,7 +237,7 @@ export function getAttackDamageParts(actor, attackItem, options = {}) {
 
     // 7. Outgoing damage modifiers via unified engine (replacing aux skills, buffs, attributes.damageBonus)
     const rollContext = resolveDamageContext(actor, options, { item: attackItem });
-    const dmod = collectDamageModifiers(actor, rollContext, { primaryType: sData.damageType || 'Physical', split: options.withTargetRows === true });
+    const dmod = collectDamageModifiers(actor, rollContext, { primaryType: sData.damageType || 'Physical', split: options.withTargetRows === true, rollStat: rollStatOf(sData.stat) });
 
     parts.push(...dmod.addParts, ...dmod.targetAddParts);
 
@@ -331,7 +337,7 @@ export function getAttackDamageParts(actor, attackItem, options = {}) {
   }
 
   // 3. Outgoing damage modifiers via unified engine (replaces aux skills, buff damageBonus, attributes.damageBonus)
-  const dmod = collectDamageModifiers(actor, rollContext, { primaryType, split: options.withTargetRows === true });
+  const dmod = collectDamageModifiers(actor, rollContext, { primaryType, split: options.withTargetRows === true, rollStat: rollStatOf(scaled.stat) });
 
   parts.push(...dmod.addParts, ...dmod.targetAddParts);
 

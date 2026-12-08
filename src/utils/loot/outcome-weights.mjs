@@ -46,3 +46,13 @@ export function outcomeChancePercent(outcome, outcomes) {
   const total = outcomeWeightTotal(outcomes);
   return total > 0 ? Math.round((100 * outcomeWeight(outcome)) / total) : 0;
 }
+
+/** Spread 100 across the rows' `weight` as evenly as possible (earlier rows take the remainder). Mutates and returns `rows`. */
+export function balanceWeights(rows) {
+  const count = rows.length;
+  if (count === 0) return rows;
+  const base = Math.floor(100 / count);
+  const remainder = 100 % count;
+  rows.forEach((row, i) => { row.weight = base + (i < remainder ? 1 : 0); });
+  return rows;
+}

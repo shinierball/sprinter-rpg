@@ -19,7 +19,7 @@ import { outcomeWeightTotal, outcomeChancePercent } from '../loot/outcome-weight
 import { outcomeBuffRank, outcomeBuffDuration } from '../loot/outcome-buff.mjs';
 import { outcomeHealBars, outcomeRounds, outcomeRestoreRounds, outcomeRankBonus, outcomeLearnRank, outcomeStatValue, outcomeRestore } from '../loot/outcome-defaults.mjs';
 import { cooldownLabel, hasCooldown } from '../time/cooldowns.mjs';
-import { TIME_UNITS, timingAmount, formatTiming, formatDayClock } from '../time/timing.mjs';
+import { TIME_UNITS, timingAmount, formatTiming, formatDayClock, normalizeTiming } from '../time/timing.mjs';
 import { normalizeRecharge } from '../time/recharge.mjs';
 import { resolveReachedRankBreaks, rankBreakThresholdReader } from '../skill/rank-breaks.mjs';
 import { rankBreakLine, rankBreakHeld } from './rank-break-text.mjs';
@@ -28,21 +28,25 @@ import { resolveGrantName } from '../../data/race-class-grants.mjs';
 import { isScratchLootType, lootTypeLabel } from '../../models/items/loot-model.mjs';
 import { itemUsage, USAGE_KINDS } from '../tag/tag-mechanics.mjs';
 import { isAuraSwitchedOn } from '../area/aura-config.mjs';
-import { describeAreaEffects } from './blocks-spell-skill.mjs';
+import { describeAuraEffects } from './blocks-spell-skill.mjs';
 import { getUsedForm } from '../../data/rules/used-forms.mjs';
 import { enchantOutcomeEffect, queryText } from './blocks-crafting.mjs';
 import { ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME, COAT_WEAPON_OUTCOME, outcomeRecharge, outcomeCoatBonus, outcomeCoatDebuff } from '../loot/outcome-defaults.mjs';
 import { isRankedItem, isWeaponCapable } from '../document-types.mjs';
 import { isContainer, contentsOf, containerKindLabel } from '../gear/containers.mjs';
+import { deityName } from '../deity/deity-names.mjs';
 
 const K = 'COG.ItemSummary.GearLoot.';
 
 defineItemSummaryTemplates({
+  [`${K}Prayer`]: 'Reading it adds a god: {name}',
   [`${K}Slot`]: '{slot} slot (only while equipped)',
   [`${K}WieldOne`]: 'One-handed',
   [`${K}WieldTwo`]: 'Two-handed',
   [`${K}WieldTwoOrOne`]: 'Two-handed; can be used one-handed at Disadvantage',
   [`${K}WeaponFlag`]: 'Counts as a weapon',
+  [`${K}AreaObscures`]: 'Obscures the area it is placed on until removed',
+  [`${K}AreaObscuresFor`]: 'Obscures the area it is placed on for {time}',
   [`${K}WeaponSkills`]: 'Uses the skill: {skills}',
   [`${K}WeaponSkillsOrdered`]: 'Uses the first of these you are trained in: {skills}',
   [`${K}ToHitOwned`]: 'To hit: {formula} ({stat})',
@@ -102,6 +106,8 @@ defineItemSummaryTemplates({
   [`${K}OutcomeLearn`]: 'Teaches {name} at Rank {rank}',
   [`${K}OutcomeSpell`]: 'Casts {name}',
   [`${K}OutcomeDamage`]: 'Deals {damage} {type} damage',
+  [`${K}OutcomeSlots`]: 'Takes {n} Health Bar slot(s)',
+  [`${K}OutcomeMeantFor`]: '{text} (meant for: {query})',
   [`${K}OutcomeDamageNoRoll`]: 'Rolls no damage: enter dice as NdM',
   [`${K}OutcomeTable`]: 'Rolls on {name}',
   [`${K}OutcomeTableUnnamed`]: 'Rolls on a table',
@@ -166,7 +172,18 @@ const gearAreaEffects = {
   id: 'gear-area-effects',
   group: 'effect',
   applies: (item) => isGear(item) && isAuraSwitchedOn(item),
-  describe: (item) => describeAreaEffects(item)
+  describe: (item) => describeAuraEffects(item)
+};
+
+/** A placed area that hides what is inside it (smoke), with how long it stays (12.43c). */
+const areaObscures = {
+  id: 'gear-area-obscures',
+  group: 'effect',
+  applies: (item) => isGear(item) && sysOf(item).area?.obscures === true,
+  describe: (item) => {
+    const lasts = sysOf(item).area.lasts;
+    return [itemLine('area', t(`${K}${normalizeTiming(lasts).unit ? 'AreaObscuresFor' : 'AreaObscures'}`, { time: formatTiming(lasts, { use: 'duration' }) }), 'system.area.obscures')];
+  }
 };
 
 const weaponSkills = {
@@ -454,6 +471,8 @@ const linkedSpell = {
 
 /** "Deals 2d6 + Int Fire damage", flagged when the dice are not plain NdM (the roll adds no damage then, 393 a). */
 function outcomeDamageText(out, defaultType) {
+  const slots = Math.floor(Number(out.bars));
+  if (slots > 0) return t(`${K}OutcomeSlots`, { n: slots });
   const dice = str(out.damage) || '1d6';
   const shown = structuredDamageText({ dice, stat: str(out.damageStat) || 'none' });
   const line = t(`${K}OutcomeDamage`, { damage: shown, type: str(out.damageType) || defaultType });
@@ -566,6 +585,8 @@ const outcomes = {
       if (!effect && !name) continue;
       // Weights are relative (333 a): the chance printed is the share the roll itself uses.
       let generated = effect || name;
+      const meantFor = queryText(out.targetQuery);
+      if (meantFor) generated = t(`${K}OutcomeMeantFor`, { text: generated, query: meantFor });
       if (random && outcomeWeightTotal(table) > 0) generated = t(`${K}OutcomeChance`, { text: generated, percent: outcomeChancePercent(out, table) });
       const row = itemLine(kind, generated, `system.outcomes.${i}`);
       if (effect && name) row.pendingLabel = name;
@@ -574,6 +595,17 @@ const outcomes = {
     }
     applyRowLabels(lines, item?.name);
     return lines;
+  }
+};
+
+/** A scroll of prayer: reading it teaches a god (`system.deity`, an identifier); the god's name when an installed deity has it. */
+const lootPrayer = {
+  id: 'loot-prayer',
+  group: 'effect',
+  applies: (item) => isLoot(item) && Boolean(str(sysOf(item).deity)),
+  describe: (item) => {
+    const id = str(sysOf(item).deity);
+    return [itemLine('use', t(`${K}Prayer`, { name: deityName(id) || humanizeId(id) }), 'system.deity')];
   }
 };
 
@@ -598,8 +630,8 @@ const container = {
 
 /** @type {ReadonlyArray<import('./shared.mjs').ItemSummaryBlock>} */
 export const BLOCKS = Object.freeze([
-  gearSlot, wieldMode, weaponFlag, gearAreaEffects, weaponSkills, optionalEffects,
+  gearSlot, wieldMode, weaponFlag, gearAreaEffects, areaObscures, weaponSkills, optionalEffects,
   weaponToHit, weaponDamage, weaponCrit, ignoreDR, asTriggers, weaponRankBreaks,
   persistentBuffs, persistentDebuffs, gearHealing, gearTempBars,
-  activatedAbility, lootType, usageLine, charges, lootCooldown, linkedSpell, outcomes, container
+  activatedAbility, lootType, usageLine, charges, lootCooldown, linkedSpell, lootPrayer, outcomes, container
 ]);

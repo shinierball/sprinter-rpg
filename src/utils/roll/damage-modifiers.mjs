@@ -1,6 +1,7 @@
 import { getItemAllTags } from '../../documents/active-tags.mjs';
 import { identityTag, isApplySensitiveTag, SIZE_SITUATIONS, USE_TAG_PREFIX, useTagFor } from '../../data/tag-vocabulary.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
+import { rowWaitsForPick } from '../../models/items/grant-validation.mjs';
 import { isWeaponGear } from '../gear/wield-mode.mjs';
 import { floorRowsUsed } from '../floor/floor-row-usage.mjs';
 import { matchesTagQuery, matchesTagQueryIgnoring, queryReferences } from '../tag/tag-query.mjs';
@@ -223,7 +224,7 @@ function rowKindRejected(key, row) {
  * @param {Iterable<string>} [opts.skip] row keys to leave out (already applied, or unticked optional rows)
  * @param {boolean} [opts.explain=false] also return the rejected rows, with a reason
  * @param {Array<object>} [opts.extraSources] item-like sources that are not the actor's own (a table or attachment in a personal space)
- * @returns {Array<{ source: object, row: object, rawRow: object, scale: ({ source: string, n: number, note: string }|null), index: number, key: string, matched: boolean, reason?: 'skipped'|'kind'|'minRank'|'maxRank'|'scope'|'scale'|'deferred'|'condition'|'floorLimit'|'disabled' }>}
+ * @returns {Array<{ source: object, row: object, rawRow: object, scale: ({ source: string, n: number, note: string }|null), index: number, key: string, matched: boolean, reason?: 'skipped'|'kind'|'minRank'|'maxRank'|'scope'|'scale'|'deferred'|'condition'|'floorLimit'|'disabled'|'pick' }>}
  *   the matched rows, or every row when `explain`
  */
 export function evaluateRows(actor, key, context, opts = {}) {
@@ -252,6 +253,7 @@ export function evaluateRows(actor, key, context, opts = {}) {
       let reason;
       if (actionOnly && (!SCOPED_ARRAYS.has(key) || row.scope === 'owner' || !isScopedSource(source))) reason = 'scope';
       else if (row.disabled === true) reason = 'disabled';
+      else if (rowWaitsForPick(row)) reason = 'pick';
       else if (skip.has(rowKey)) reason = 'skipped';
       else if (rowKindRejected(key, row)) reason = 'kind';
       else if (!meetsMinRank(source, row)) reason = 'minRank';
@@ -288,6 +290,7 @@ export function evaluateRows(actor, key, context, opts = {}) {
  * @param {object} context - a `damage` RollContext
  * @param {object} [opts]
  * @param {string} [opts.primaryType='Physical'] - Action's primary damage type
+ * @param {string} [opts.rollStat=''] - The Stat the roll's own Base Damage uses: what an `add` row's `stat: 'roll'` reads (12.43i; blank: none)
  * @param {boolean} [opts.split=false] - Leave the target rows (conditions on `subject.*` or
  *   `situation.critical_hit`) out of the frozen numbers and return them as `targetRows`, with `targetAddParts` for
  *   the candidate `add` rows (each a standby part). Off, every matched row is frozen (today's behaviour).
@@ -303,7 +306,7 @@ export function evaluateRows(actor, key, context, opts = {}) {
  *   targetAddParts: Array<object>
  * }} `appliedKeys` lists the frozen rows whose effect is in the result; each `addParts` entry carries its `rowKey`
  */
-export function collectDamageModifiers(actor, context, { primaryType: primary, split = false } = {}) {
+export function collectDamageModifiers(actor, context, { primaryType: primary, split = false, rollStat = '' } = {}) {
   const primaryType = primary || 'Physical';
 
   const acc = { addParts: [], multipliers: { all: 1, byType: {} }, multiplierSources: [], suppressStat: false, suppressStatTypes: new Set() };
@@ -318,7 +321,7 @@ export function collectDamageModifiers(actor, context, { primaryType: primary, s
     const def = getRowKind('damageModifiers', kindId);
     // A kind with no stage of the damage roll (`healAdd`, `forcedMove`) is read by its own collector, never here.
     if (!def || (!def.apply.damage && !def.apply.target)) continue;
-    const ctx = { actor, source, rowKey, context, tags: context.tags, primaryType, scale, label: rowSourceLabel(row, source) };
+    const ctx = { actor, source, rowKey, context, tags: context.tags, primaryType, scale, rollStat, label: rowSourceLabel(row, source) };
     let asTarget = split && (queryReferences(row.condition, isApplySensitiveTag) || Boolean(scale?.deferred));
     if (asTarget && !def.apply.target) {
       // A kind with no Stage A handler cannot be judged per target: it is judged against the roll subject.
@@ -841,6 +844,25 @@ export function collectPaidDr(target, defenseContext) {
     const def = getRowKind('defenseModifiers', kindOf('defenseModifiers', row));
     if (!def?.apply?.paid) continue;
     applyRowKind('defenseModifiers', def, 'paid', acc, row, { actor: target, source, context: defenseContext, key, label: rowSourceLabel(row, source) || 'Paid DR' });
+  }
+  return acc;
+}
+
+/**
+ * The `safeFall` rows of a faller, one entry per matching row, judged against `context` (a `defense` RollContext of the faller).
+ * Nothing is applied here: the fall card offers a button for the best one.
+ * @param {object} actor - the faller
+ * @param {object} context - `buildRollContext({ actor, phase: 'defense', tags: [] })`
+ * @param {{ extraSources?: object[] }} [opts] items judged as well as the actor's own (an activated buff not yet Used)
+ * @returns {Array<{ label: string, minFeet: number, sourceId: string }>}
+ */
+export function collectSafeFalls(actor, context, { extraSources = [] } = {}) {
+  const acc = [];
+  if (!actor || !context) return acc;
+  for (const { source, row, key } of evaluateRows(actor, 'defenseModifiers', context, { extraSources })) {
+    const def = getRowKind('defenseModifiers', kindOf('defenseModifiers', row));
+    if (!def?.apply?.fall) continue;
+    applyRowKind('defenseModifiers', def, 'fall', acc, row, { actor, source, context, key, label: rowSourceLabel(row, source) || 'Safe Fall' });
   }
   return acc;
 }

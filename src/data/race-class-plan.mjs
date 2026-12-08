@@ -234,7 +234,7 @@ function kindItemData(kind, { def, grantDef, bonuses, resolved, ruleBreak }) {
  * @param {'race'|'class'} kind
  * @param {object} def the race or class definition
  * @param {{ choices?: object, statPools?: object, startingItems?: false|{accept?: number[], choices?: object} }} [selections]
- * @param {{ ids?: (item?: object) => string, lookup?: Function, worldFloor?: number, confirmed?: string[], startingItems?: boolean, strict?: boolean }} [ctx]
+ * @param {{ ids?: (item?: object) => string, lookup?: Function, worldFloor?: number, confirmed?: string[], startingItems?: boolean, companions?: boolean, strict?: boolean }} [ctx]
  * @returns {object} the KindPlan
  */
 export function planRaceClassKind(view, kind, def, selections = {}, ctx = {}) {
@@ -363,11 +363,12 @@ export function planRaceClassKind(view, kind, def, selections = {}, ctx = {}) {
   };
 
   // 10. Starting items, when the caller wants them in the plan (the live writer gives them after the write)
-  const startingForm = { items: [], pending: [], skipped: [], accepted: [] };
+  const startingForm = { items: [], pending: [], companions: [], skipped: [], accepted: [] };
+  const companionOffers = [];
   if (ctx.startingItems && sel.startingItems !== false && startingEntriesOf({ def: grantDef }).length) {
     const source = { type: kind, def: grantDef };
     const answer = sel.startingItems && typeof sel.startingItems === 'object' ? sel.startingItems : null;
-    const startPlan = planStartingItemsSync(source, { choices: answer?.choices }, lookup);
+    const startPlan = planStartingItemsSync(source, { choices: answer?.choices, companions: ctx.companions === true }, lookup);
     const records = startingRecordsOf(view);
     const previous = startPlan.sourceKey ? records[startPlan.sourceKey] : undefined;
     const againKey = raceClassBreakKey(kind, 'startingItemsAgain');
@@ -382,9 +383,12 @@ export function planRaceClassKind(view, kind, def, selections = {}, ctx = {}) {
     for (const p of startPlan.pending) choicesNeeded.push({ path: `${kind}.startingItems.choices.${p.index}`, label: p.label, reason: 'starting-choice-open' });
     startingForm.items = startPlan.items.map(i => ({ index: i.index, label: i.label, entry: i.entry }));
     startingForm.pending = startPlan.pending.map(p => ({ index: p.index, label: p.label, entry: p.entry }));
+    startingForm.companions = startPlan.companions.map(c => ({ index: c.index, label: c.label, kind: c.kind, entry: c.entry }));
     startingForm.skipped = startPlan.skipped;
-    startingForm.accepted = chosen.map(i => i.index);
-    if (chosen.length) {
+    const offered = dropped ? [] : startPlan.companions.filter(c => !accept || accept.has(c.index));
+    startingForm.accepted = [...chosen.map(i => i.index), ...offered.map(c => c.index)];
+    for (const c of offered) companionOffers.push({ sourceKey: startPlan.sourceKey, index: c.index, label: c.label, kind: c.kind });
+    if (chosen.length || offered.length) {
       // A box template on a crawler is a held box (`system.lootBoxes`), never an item
       const boxes = view.type === 'crawler' ? chosen.filter(i => isBoxTemplate(i.data)) : [];
       for (const item of chosen) {
@@ -396,7 +400,7 @@ export function planRaceClassKind(view, kind, def, selections = {}, ctx = {}) {
       if (boxes.length) {
         actorUpdate['system.lootBoxes'] = stackLootBoxes(view.system?.lootBoxes, boxes.map(i => startingBoxEntry(i, { id: ids(i.data) }))).list;
       }
-      Object.assign(flagUpdates, startingRecordsUpdate({ ...records, [startPlan.sourceKey]: recordFor({ items: chosen }, givenAgain, previous) }));
+      Object.assign(flagUpdates, startingRecordsUpdate({ ...records, [startPlan.sourceKey]: recordFor({ items: chosen, companions: offered }, givenAgain, previous) }));
     }
   }
 
@@ -413,6 +417,7 @@ export function planRaceClassKind(view, kind, def, selections = {}, ctx = {}) {
     itemUpdates,
     flagUpdates,
     form: { choices: choiceForm, pools: poolForm, startingItems: startingForm },
+    companionOffers,
     requirements: requirement.rows,
     choicesNeeded,
     ruleBreaks: { pending, confirmed },

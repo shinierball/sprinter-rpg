@@ -27,6 +27,8 @@ function dataAttrHtml(key, value) {
     case 'driver-uuid': return ` data-driver-uuid="${v}"`;
     case 'target-dc': return ` data-target-dc="${v}"`;
     case 'condition-tag': return ` data-condition-tag="${v}"`;
+    case 'fall-feet': return ` data-fall-feet="${v}"`;
+    case 'row-label': return ` data-row-label="${v}"`;
     case 'ram': return ` data-ram="${v}"`;
     default: return '';
   }

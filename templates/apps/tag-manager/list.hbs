@@ -31,6 +31,9 @@
               {{#if tag.description}}
                 <div class="cog-tm-tag-desc cog-text-muted" style="font-size: 10px;">{{tag.description}}</div>
               {{/if}}
+              {{#if tag.workbenchShapeText}}
+                <div class="cog-tm-tag-shape cog-text-muted" style="font-size: 10px;">{{tag.workbenchShapeText}}</div>
+              {{/if}}
             </td>
             <td style="padding: 6px 8px;">
               <span class="cog-tm-namespace-pill cog-bg-info-tint cog-text-info" style="display: inline-block; padding: 1px 6px; font-size: 10px; text-transform: uppercase; border: 1px solid var(--cog-info-border); border-radius: 8px;">

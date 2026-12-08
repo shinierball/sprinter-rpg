@@ -1,6 +1,7 @@
 /** Gear-only context: list display strings, outcome table and disclosure flags. */
 import { buildOutcomesContext, executionModeOptions } from './context-outcomes.mjs';
 import { gearGrantRows } from './gear-grants.mjs';
+import { pendingPicks } from '../../utils/gear/row-pick.mjs';
 import { buildAsTriggerContext } from './context-as-triggers.mjs';
 import { buildOnHitContext } from './context-on-hit.mjs';
 import { buildAmmunitionContext } from './context-ammunition.mjs';
@@ -11,9 +12,9 @@ import { buildBaseDamageContext } from './context-common.mjs';
 import { isWeaponFlagShown } from '../../utils/gear/wield-mode.mjs';
 import { gearSlotOptions } from '../../utils/gear/gear-slots.mjs';
 import { buildPickList, identifierEntries } from './context-pick-list.mjs';
-import { isAuraSwitchedOn } from '../../utils/area/aura-config.mjs';
 import { buildWeaponContext } from './context-weapon.mjs';
 import { buildRequirementRowsContext } from './context-requirements.mjs';
+import { timingEditorView } from './context-timing.mjs';
 
 /** Gear row arrays whose rows a cooldown can gate (a once-per-scene modifier). */
 const COOLDOWN_ROW_FIELDS = Object.freeze([
@@ -59,6 +60,9 @@ export function buildGearContext(context, item) {
   context.cleanseDebuffsString = listString(sys.healing?.cleanseDebuffs);
 
   context.gearGrantRows = gearGrantRows(sys.grants, { skills: context.availableSkills, spells: context.availableSpells });
+  // Rows waiting for the pick made when the item is received (12.43d): a Choose button each
+  context.pendingPicks = pendingPicks(item).map((p) => ({ arrayKey: p.arrayKey, index: p.index, isSkill: p.kind === 'skill', label: p.label }));
+  context.hasPendingPicks = context.pendingPicks.length > 0;
   context.executionModeOptions = executionModeOptions(sys.executionMode);
   buildOutcomesContext(context);
   buildBaseDamageContext(context, { ownStatLabel: "Skill's stat" });
@@ -71,8 +75,8 @@ export function buildGearContext(context, item) {
   buildRequirementRowsContext(context, sys.requirements, { item, open: context.requirementsOpen, prerequisitesName: null });
   context.hasGearGrantsConfigured = context.gearGrantRows.length > 0;
   context.hasBaseDamageConfigured = Object.values(normalizeBaseDamage(sys.baseDamage)).some(Boolean);
-  context.hasAuraConfigured = isAuraSwitchedOn({ type: 'gear', system: sys });
   context.hasAreaConfigured = Boolean(sys.area?.hasArea);
+  context.areaLastsEditor = timingEditorView({ path: 'system.area.lasts', spec: sys.area?.lasts, use: 'cooldown', item, label: globalThis.game?.i18n?.localize?.('COG.GearSheet.AreaLasts') ?? 'Lasts' });
   context.hasActivatedAbilityConfigured = Boolean(sys.hasActivatedAbility || sys.outcomes?.length > 0);
   if (context.isWeaponChecked) buildWeaponContext(context, item);
 }

@@ -5,6 +5,7 @@
 
 import { COG_DAMAGE_TYPES } from '../../data/damage-types.mjs';
 import { COG_TAGS } from '../../data/tag-catalog.mjs';
+import { AURA_DELIVERY_TAG } from '../../data/tag-vocabulary.mjs';
 import { toStringList } from '../first-scalar.mjs';
 import { getCustomTags } from '../../data/tag-definitions.mjs';
 
@@ -52,13 +53,16 @@ export const CONTEST_TYPES = Object.freeze([
 ]);
 /**
  * How a spell or skill reaches its target (`system.delivery`): the `delivery.*` tag entries, built-in and homebrew.
- * The stored value is the id after `delivery.`.
+ * The stored value is the id after `delivery.`. `aura` is not offered: a spell's or Skill's aura is switched on by its Aura
+ * block (`system.aura.hasAura`), and the `delivery.aura` tag is derived from that.
  */
 export function deliveryModes() {
   return [...COG_TAGS, ...getCustomTags()]
     .filter((t) => t?.id && (t.namespace || String(t.id).split('.')[0]) === 'delivery')
-    .map((t) => ({ id: String(t.id).slice('delivery.'.length), label: t.label || t.id }));
+    .map((t) => ({ id: String(t.id).slice('delivery.'.length), label: t.label || t.id }))
+    .filter((mode) => mode.id !== NOT_A_DELIVERY_CHOICE);
 }
+const NOT_A_DELIVERY_CHOICE = AURA_DELIVERY_TAG.slice('delivery.'.length);
 /** A skill's `rankSource`: its own Rank, or the current Floor (the schema's two choices). */
 export const RANK_SOURCES = Object.freeze([
   { id: 'own', label: 'Own Rank' },

@@ -14,14 +14,15 @@ import { attackerTokenOf } from './attack-range.mjs';
 import { tokenEdgeFeet } from '../combat/interrupts.mjs';
 import { lightBandAt } from './scene-light.mjs';
 import { gmFacts } from './situation-marks.mjs';
+import { obscuringRegionsAt } from '../area/region-shapes.mjs';
 import { isMobSide } from '../combat/combat-sides.mjs';
 import { getItemAllTags } from '../../documents/active-tags.mjs';
 import { MELEE_REACH_FEET, REACH_WEAPON_FEET, WEAPON_PROP_REACH, WEAPON_GROUP_REACH, REACH_INCREMENT_FEET } from '../../data/rules/attack-situation-rules.mjs';
 
 /**
  * @typedef {object} AttackFacts
- * @property {{ size: number, unseen: boolean, tokenHidden: boolean, hasToken: boolean, darkSight: { feet: number, unlimited: boolean } }} attacker
- * @property {{ size: number, unseen: boolean, hasToken: boolean, name: string }|null} target the first target; null when none
+ * @property {{ size: number, unseen: boolean, tokenHidden: boolean, hasToken: boolean, inSmoke: boolean, darkSight: { feet: number, unlimited: boolean } }} attacker
+ * @property {{ size: number, unseen: boolean, hasToken: boolean, inSmoke: boolean, name: string }|null} target the first target; null when none
  * @property {{ ranged: boolean, spell: boolean, melee: boolean, rangeFeet: number }} attack from the context's tags and the item's `rangeFeet`
  * @property {number|null} targetFeet null = cannot tell
  * @property {Array<{ feet: number, reach: number }>|null} threats null = cannot tell
@@ -86,6 +87,12 @@ function safely(read, fallback) {
   }
 }
 
+/** Whether a token (placeable or document) stands in a placed obscuring area (smoke) on its scene. */
+function inSmoke(token) {
+  const doc = token?.document ?? token;
+  return safely(() => obscuringRegionsAt(doc?.parent, doc).length > 0, false);
+}
+
 /**
  * @param {object} actor the attacker
  * @param {object} item the attack, weapon, skill or spell
@@ -106,12 +113,14 @@ export function readAttackFacts(actor, item, context, targets, opts = {}) {
       unseen: safely(() => hasRuleFlag(actor, RULE_FLAGS.unseen), false),
       tokenHidden: token?.document?.hidden === true,
       hasToken: Boolean(token),
+      inSmoke: inSmoke(token),
       darkSight: { feet: Number(senses.darkvision) || 0, unlimited: senses.darkvisionUnlimited === true }
     },
     target: first ? {
       size: actorSizeNumber(first.actor),
       unseen: safely(() => hasRuleFlag(first.actor, RULE_FLAGS.unseen), false),
       hasToken: Boolean(first.token),
+      inSmoke: inSmoke(first.token),
       name: String(first.actor.name ?? '')
     } : null,
     attack: {

@@ -269,7 +269,7 @@ export const COGDamage = {
     const types = typeEntriesFor(targetActor, { damageBuckets, factors, defenseContext });
     const capLine = factors.slotMode ? null : applySpellBaseCap(targetActor, types.entries, defenseContext, spellBase);
     const takenLine = factors.slotMode ? null : addDamageTaken(types.entries, types.damageTaken);
-    const { dr, antiPiercingDr, interruptDr } = totalDrFor(targetActor, { ignoreDR, slotMode: factors.slotMode, extraDr, conditionalDr: types.conditionalDr });
+    const { dr, antiPiercingDr, interruptDr } = totalDrFor(targetActor, { ignoreDR, slotMode: factors.slotMode, extraDr, conditionalDr: types.conditionalDr, conditionalDrFactor: types.conditionalDrFactor });
     const { typeBreakdown, totalAdjustedRaw, rawTotal } = spendDr(types.entries, dr);
 
     const isImmune = types.anyImmune && totalAdjustedRaw === 0;

@@ -21,6 +21,8 @@ const SHOWN_ELSEWHERE = new Set([DAMAGE_ARRAY, ATTACK_ARRAY]);
  */
 export function weaponPageContext(context, host, resolver) {
   context.draftName = host.name;
+  // The name Create uses when none is typed: the suggestion a Workbench handed over, else the type's default ("New Weapon").
+  context.draftNamePlaceholder = host.placeholder;
   context.draftImg = host.img || 'icons/svg/sword.svg';
 
   const blocks = context.rowEditors?.blocks ?? [];

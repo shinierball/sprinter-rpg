@@ -182,7 +182,7 @@
       <div class="cog-hp-input-group">
         <input class="cog-hp-input" name="system.attributes.hp.value" type="number" value="{{system.attributes.hp.value}}" title="Current HP" />
         <span class="cog-hp-slash">/</span>
-        <input class="cog-hp-input" name="system.attributes.hp.max" type="number" value="{{system.attributes.hp.max}}" title="Max HP ({{#if (or isMob isPet)}}{{system.attributes.hp.bars}} bars × {{system.attributes.hp.hpPerBar}} HP{{else}}10 × CON Mod{{/if}})" readonly />
+        <input class="cog-hp-input" name="system.attributes.hp.max" type="number" value="{{system.attributes.hp.max}}" title="Max HP ({{#if (or isMob isPet)}}{{system.attributes.hp.bars}} bars × {{system.attributes.hp.hpPerBar}} HP{{else}}{{hpMaxFormula}}{{/if}})" readonly />
       </div>
       {{#if isPet}}
       <span class="cog-field-label" style="margin-left: 10px;" data-tooltip-text="{{petSlots.text}}">{{system.attributes.hp.bars}} slots{{#if petSlots.overridden}} <span class="cog-state-badge">[OVERRIDE]</span>{{/if}}</span>
@@ -248,7 +248,7 @@
     </div>
     {{/if}}
 
-    <div class="cog-health-bar-wrapper" style="--hp-val: {{system.attributes.hp.value}}; --hp-max: {{system.attributes.hp.max}}; --hp-pct: {{system.attributes.hp.pct}}; --hp-segments: {{healthSegments.length}};" data-tooltip-text="HP: {{system.attributes.hp.value}} / {{system.attributes.hp.max}} ({{hpPerBar}} HP per bar)">
+    <div class="cog-health-bar-wrapper" style="--hp-val: {{system.attributes.hp.value}}; --hp-max: {{system.attributes.hp.max}}; --hp-pct: {{system.attributes.hp.pct}}; --hp-segments: {{healthSegments.length}};" data-tooltip-text="HP: {{system.attributes.hp.value}} / {{system.attributes.hp.max}} ({{hpPerBar}} HP per bar{{#if topSlotAdd}}, +{{topSlotAdd}} in the top slot{{/if}})">
       <div class="cog-health-fill-overlay"></div>
       <div class="cog-health-segments" style="grid-template-columns: repeat({{healthSegments.length}}, 1fr);">
         {{#each healthSegments}}
@@ -453,7 +453,7 @@
           <div class="cog-formula-row cog-centered-row">
             <div class="cog-formula-item">
               <input class="cog-box-input medium" name="system.attributes.speed.move" type="number" value="{{storedMove}}" placeholder="20" />
-              <span class="cog-stat-sublabel">Move (ft){{#if moveNow}} <strong title="{{moveNow.title}}">now {{moveNow.rated}}</strong>{{/if}}</span>
+              <span class="cog-stat-sublabel">Move (ft){{#if moveNow}} <strong title="{{moveNow.title}}">now {{moveNow.rated}}</strong>{{/if}}{{#each moveModes}} <strong title="{{title}}">{{label}} {{feet}}</strong>{{/each}}</span>
             </div>
             <div class="cog-formula-item">
               <input class="cog-box-input medium" name="system.attributes.speed.step" type="number" value="{{system.attributes.speed.step}}" placeholder="10" />

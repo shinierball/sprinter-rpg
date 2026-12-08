@@ -398,6 +398,26 @@ export const EXAMPLE_SET_META = Object.freeze([
     id: 'lost-property', symbol: 'LO', code: 'lo', label: 'Lost Property', release: '8.5.0',
     authorship: 'ai',
     premise: 'A baggage-carousel mob guarding a chest it will not stop polishing, the sack and box inside it, an apothecary cart carrying an alchemy starter chest stocked with five ingredients, and a regulation contestant backpack.'
+  }),
+  Object.freeze({
+    id: 'plus-one', symbol: 'PO', code: 'po', label: 'Plus One', release: '8.6.0',
+    authorship: 'ai',
+    premise: 'A class whose starting items are a pet and a mount, and the two pet templates they name: a Friendly goose with one natural attack, and a warthog mount with Trample, an authored Move and a worn saddle blanket.'
+  }),
+  Object.freeze({
+    id: 'rest-stop', symbol: 'RZ', code: 'rz', label: 'Rest Stop', release: '8.6.0',
+    authorship: 'ai',
+    premise: 'The studio\'s contestant lounge, where the perks are real and the fine print is longer: a nap that adds the Floor to every Stat, a lacquer that doubles the Damage Resistance you have, a button that refills Health and Mana on Use, a drip that restores Mana every five minutes by your Charisma Mod, a tape job that gives a Climb Move, and a clause that lets a long fall land on its feet.'
+  }),
+  Object.freeze({
+    id: 'gem-counter', symbol: 'GC', code: 'gc', label: 'Gem Counter', release: '8.6.0',
+    authorship: 'ai',
+    premise: 'Two weapons set with the Workbench\'s gems: a club with a Strength gem and a guard gem, and a saber with a Skill gem and a ward gem against fire.'
+  }),
+  Object.freeze({
+    id: 'book-gaps', symbol: 'BQ', code: 'bq', label: 'Book Gaps', release: '8.6.0',
+    authorship: 'ai',
+    premise: 'The row kinds the book items needed: a pair of loafers that lets a Dying contestant keep Moving, a rented fog machine whose cloud sits on the map for two minutes and hides whoever stands in it, goggles that read that cloud for a bonus to hit, and a badge that waits until you say which Skill and which crowd you like.'
   })
 ]);
 

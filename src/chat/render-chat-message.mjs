@@ -8,6 +8,7 @@ import { addSenderBadges } from './render/sender-badges.mjs';
 import { renderCameraAward, renderCameraPrompt } from './render/cameras.mjs';
 import { renderDamageApplications } from './render/damage-applications.mjs';
 import { renderForcedMoves } from './render/forced-move-records.mjs';
+import { renderSafeFall } from './render/safe-fall-record.mjs';
 import { renderCheckAssists } from './render/check-assists.mjs';
 import { renderGradedHealLabel } from './render/graded-heal.mjs';
 import { renderCheckDifficulty } from './render/check-difficulty.mjs';
@@ -48,6 +49,7 @@ export function onRenderChatMessage(message, root, data) {
   renderCameraPrompt(root, message);
   renderDamageApplications(root, message);
   renderForcedMoves(root, message);
+  renderSafeFall(root, message);
   hideForeignInterruptButtons(root);
   hideForeignContestButtons(root);
   renderContestDifficulty(root, message);

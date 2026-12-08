@@ -366,8 +366,11 @@ export function processItemFormData(item, data, { isGM } = {}) {
     sys.charges.recharge = cleanTiming(sys.charges.recharge);
     if (sys.charges.recharge.amount !== undefined) sys.charges.recharge.amount = blankToNull(sys.charges.recharge.amount);
   }
+  // A buff's Mana scale: a blank Scale by stores no scaling
+  if (sys.manaScaleBy && typeof sys.manaScaleBy === 'object' && !String(sys.manaScaleBy.source ?? '').trim()) sys.manaScaleBy = null;
   // A buff's activation cooldown is a timing too: a blank Scale by stores no scaling.
   if (sys.activation?.cooldown && typeof sys.activation.cooldown === 'object') sys.activation.cooldown = cleanTiming(sys.activation.cooldown);
+  if (sys.area?.lasts && typeof sys.area.lasts === 'object') sys.area.lasts = cleanTiming(sys.area.lasts);
   // The Light section is always on the sheet, so its burn time posts on every save; an amount of 0 is an untimed light (null).
   if (sys.light?.duration && typeof sys.light.duration === 'object') {
     const burn = cleanTiming(sys.light.duration);

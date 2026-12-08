@@ -18,10 +18,11 @@ import { damageTypesOfRarity } from '../../utils/damage/damage-types.mjs';
 import { getStarterWeaponDefinition, starterPotionPayload, weaponTagsForSkill } from '../../content/creation-loadouts.mjs';
 import { buildPayload } from '../builders/item-payload.mjs';
 import { skillPotionPayload } from '../skill-potion-payload.mjs';
-import { POTION_LOOT_TYPE, subjectTag, identityTag } from '../tag-vocabulary.mjs';
-import { COGRaceClassApplier } from '../race-class-applier.mjs';
+import { POTION_LOOT_TYPE, subjectTag } from '../tag-vocabulary.mjs';
+import { raceTagFor } from '../race-tags.mjs';
 import { cleanText } from './state.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { USAGE_KINDS } from '../../utils/tag/tag-mechanics.mjs';
 import { stableId } from '../../utils/stable-id.mjs';
 import { prefillAiFavorRating } from '../../utils/character/ai-favor.mjs';
 import { HAZARD_BREAKS_ON, HAZARD_ENCHANTMENTS, breakItemUpdate, buildEnchantmentWrite, enchantmentCount } from '../../utils/crafting/crafting-engine.mjs';
@@ -141,8 +142,8 @@ export const LOOT_TIERS = Object.freeze({
   consumable: Object.freeze({
     bronze: slotTier('bronze', 'bronze consumable', false, {
       options: [
-        consumable('healing', '10 Healing Potions (5 Health Bar slots)', 'Healing Potion', 10, [heal('Healing', 5)], { usedInto: 'empty-bottle', lootType: POTION_LOOT_TYPE }),
-        consumable('bandages', '10 Bandages (remove Blood Trail)', 'Bandages', 10, [{ name: 'Bind the wound', type: 'cure_debuff', debuffTarget: 'blood-trail', targetType: 'self' }]),
+        consumable('healing', '1 Healing Potion (5 Health Bar slots)', 'Healing Potion', 1, [heal('Healing', 5)], { usedInto: 'empty-bottle', lootType: POTION_LOOT_TYPE }),
+        consumable('bandages', '1d6 Bandages (remove Blood Trail)', 'Bandages', 1, [{ name: 'Bind the wound', type: 'cure_debuff', debuffTarget: 'blood-trail', targetType: 'self' }], { quantityDice: '1d6' }),
         consumable('torches', '10 Torches (20 ft bright, 20 ft dim, about an hour)', 'Torch', 10, [], { light: { ...TORCH_LIGHT }, tags: [...TORCH_TAGS], notes: 'Each Use lights one torch. It burns for about an hour, or until you put it out from the token controls.' }),
         explosive('dynamite', '1 stick of basic dynamite', 'Stick of Dynamite', '1d6', 0, 5)
       ]
@@ -239,16 +240,21 @@ function lootSpec(option) {
   };
 }
 
-/** A thrown explosive: consumable gear that names its area, with one damage row on the closest mob (Question 3020 a). */
+/**
+ * A thrown explosive: a consumable gear weapon thrown as an Area Attack (core pp. 83, 183, 200). One Attack roll with the
+ * Throwing skill, the Blast radius takes the damage, the Splash ring beyond it takes half, a target's Evade halves it
+ * (Question 4450 a). `usage.consumable` makes the throw spend one unit.
+ */
 function explosiveSpec(option) {
   const { damage, damageType, radius, splash } = option.explosive;
   return {
     name: option.name,
     system: {
-      slot: 'accessory', quantity: option.quantity ?? 1, equipped: false, isWeapon: false, hasActivatedAbility: true, executionMode: 'all',
-      tags: ['usage.consumable'],
-      area: { hasArea: true, shape: 'blast', radius, splash, targetFilter: 'enemies' },
-      outcomes: [{ name: 'Blast', type: 'damage', damage, damageType, targetType: 'closest_mob' }],
+      slot: 'hands', quantity: option.quantity ?? 1, equipped: false, isWeapon: true, executionMode: 'all',
+      associatedSkills: ['throwing'],
+      tags: [USAGE_KINDS.consumable, 'weapon.explosive', 'weaponClass.ranged', 'rule.scatter'],
+      baseDamage: { dice: damage, stat: 'none', damageType },
+      area: { hasArea: true, shape: 'blast', radius, splash, targetFilter: 'both' },
       description: `<p>Thrown. ${escapeAttr(damage)} ${escapeAttr(damageType)} damage, ${escapeAttr(radius)} ft Blast radius plus ${escapeAttr(splash)} ft Splash.</p>`
     }
   };
@@ -393,36 +399,17 @@ function compileArmor(option, tierSpec, choice, ctx, out, label) {
   out.summary = `${name} (+${b.dr} DR)`;
 }
 
-/**
- * The bracelet's race word (the d10 on p. 217; a singular noun too) to the `creature.*` tag Mobs and NPCs carry. The d10's
- * withheld race is not spelled here: once imported it is an installed race, so it falls through to its identity tag.
- */
-const BRACELET_RACE_TAGS = Object.freeze({
-  dwarven: 'creature.dwarf', dwarf: 'creature.dwarf', elven: 'creature.elf', elf: 'creature.elf',
-  fairy: 'creature.fairy', orc: 'creature.orc'
-});
-
-/**
- * The tag an NPC or Mob of the bracelet's race carries: the book's word maps to its `creature.*` tag; any other race
- * that is installed is the identity tag its race item gives the actor (`id.race.<identifier>`); else ''.
- */
-function braceletRaceTag(race) {
-  if (Object.hasOwn(BRACELET_RACE_TAGS, race)) return BRACELET_RACE_TAGS[race];
-  const def = COGRaceClassApplier.findRace(race);
-  return def ? identityTag('race', def.system?.identifier ?? race) : '';
-}
-
 /** The bracelet carrying its reaction (core p. 217): its Race is not automatically hostile to the wearer, for the Floor. */
 function compileBraceletReaction(name, choice, out, label) {
   const race = cleanText(choice.race).toLowerCase();
-  const tag = race ? braceletRaceTag(race) : '';
+  const tag = race ? raceTagFor(race) : '';
   if (!race) out.warnings.push(`${label}: no race was chosen for the bracelet; it was created without a reaction.`);
   else if (!tag) out.warnings.push(`${label}: the bracelet's race "${race}" is neither one the bracelet table names nor an installed race; it was created without a reaction.`);
   out.creates.push(build(out, 'gear', {
     name: race ? `${name} of ${race} kind` : name,
     system: {
       slot: 'accessory', quantity: 1, equipped: false,
-      ...(tag ? { reactions: [{ reactor: 'other', kind: 'attitude', option: 'reluctant', lapse: 'hostileFloor', label: 'Not automatically hostile', condition: { all: [subjectTag(tag)], any: [], none: [] } }] } : {})
+      ...(tag ? { reactions: [{ reactor: 'other', kind: 'attitude', option: 'reluctant', lapse: 'hostileFloor', label: 'Hostility held off', condition: { all: [subjectTag(tag)], any: [], none: [] } }] } : {})
     }
   }, label));
 }
@@ -453,7 +440,7 @@ function compileItem(option, tierSpec, choice, ctx, out, label) {
   out.summary = out.creates.at(-1)?.name ?? '';
 }
 
-function compileConsumable(option, state, choice, ctx, out, label) {
+function compileConsumable(option, state, choice, ctx, out, label, rollQuantity) {
   if (option.kind === 'scrollSpell') {
     const identifier = cleanText(choice.spell);
     if (!identifier) { out.warnings.push(`${label}: no spell was rolled or chosen for the scroll; nothing was created.`); return; }
@@ -470,7 +457,9 @@ function compileConsumable(option, state, choice, ctx, out, label) {
     out.summary = `Scroll of ${name}`;
     return;
   }
-  const quantity = option.quantity ?? 1;
+  // A box that prints a count as dice (core p. 216: 1d6 Bandages) rolls it; without a roller the one printed unit is kept.
+  const rolled = option.quantityDice && typeof rollQuantity === 'function' ? rollQuantity(option.quantityDice) : null;
+  const quantity = Math.max(1, Math.trunc(rolled?.total ?? option.quantity ?? 1));
   const fromCatalog = option.catalog ? catalogCopy(option.catalog, quantity) : null;
   if (fromCatalog) out.creates.push(build(out, option.explosive ? 'gear' : 'loot', fromCatalog, label));
   else if (option.explosive) out.creates.push(build(out, 'gear', explosiveSpec(option), label));
@@ -485,7 +474,7 @@ function compileConsumable(option, state, choice, ctx, out, label) {
  * @param {object} choice `{ option, weaponId?, skill?, stat?, name?, weapon?, slot?, resistance?, race?, spell? }`
  * @param {object} state the working state (reads `state.weapons`)
  * @param {object} ctx the FloorSimContext (`ctx.lootTiers`, `ctx.catalog`)
- * @param {{ rollHazard?: () => ({ total: number, dice?: number[] }|null) }} [hooks] `rollHazard` rolls the over-enchanting 1d10 when an upgraded weapon already carries the hazard count; without it nothing is rolled
+ * @param {{ rollHazard?: () => ({ total: number, dice?: number[] }|null), rollQuantity?: (formula: string) => ({ total: number }|null) }} [hooks] `rollHazard` rolls the over-enchanting 1d10 when an upgraded weapon already carries the hazard count; without it nothing is rolled. `rollQuantity` rolls an option's `quantityDice` (the Bandages' 1d6); without it the option's `quantity` stands
  * @returns {{ creates: object[], updates: object[], unequip: string[], newWeapon: object|null, upgrade?: object, notes: string[],
  *   warnings: string[], breaks: Array<{key: string, reason: string}>, scrollPending: boolean, summary: string }}
  */
@@ -505,7 +494,7 @@ export function compileLootPick(slot, tier, choice, state, ctx, hooks = {}) {
   }
   if (option.kind === 'weaponUpgrade' || option.kind === 'weaponNew') compileWeapon(option, tierSpec, ch, state, ctx, out, label, hooks.rollHazard);
   else if (option.kind === 'armor') compileArmor(option, tierSpec, ch, ctx, out, label);
-  else if (slot === 'consumable') compileConsumable(option, state, ch, ctx, out, label);
+  else if (slot === 'consumable') compileConsumable(option, state, ch, ctx, out, label, hooks.rollQuantity);
   else compileItem(option, tierSpec, ch, ctx, out, label);
   return out;
 }

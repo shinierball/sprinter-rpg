@@ -4,7 +4,7 @@
  */
 import { recommendedWeaponSkillIdentifiers, recommendedOptionalEffects } from './weapon-recommendations.mjs';
 import { getItemAllTags } from '../../documents/active-tags.mjs';
-import { getCustomTags } from '../../data/tag-definitions.mjs';
+import { getCustomTags, isAroundCasterBurst } from '../../data/tag-definitions.mjs';
 import { COG_TAGS } from '../../data/tag-catalog.mjs';
 import { normalizeElementTag } from '../../data/tag-vocabulary.mjs';
 import { isAuraItem, isInterruptItem, getInterruptRange, getInterruptTriggers } from '../../utils/tag/tag-mechanics.mjs';
@@ -17,7 +17,7 @@ import { hasSystemField } from './util.mjs';
 import { toStringList } from '../../utils/first-scalar.mjs';
 import { conditionRefName } from '../../utils/item-describer/shared.mjs';
 import { PERCENT_STAT_MODES, percentStatMode } from '../../utils/character/stat-percent.mjs';
-import { toRowArray } from '../../models/items/grant-validation.mjs';
+import { toRowArray, GRANT_VALUE_SOURCES } from '../../models/items/grant-validation.mjs';
 import { checkTypeOptions } from '../../data/rules/check-types.mjs';
 import { sizeOptions } from '../../data/sizes.mjs';
 import { heritageOptions } from '../../data/rules/heritages.mjs';
@@ -25,7 +25,7 @@ import { buildTagPills } from '../base/tag-editor.mjs';
 import { buildQueryView } from './context-query.mjs';
 import { tagPickerOptions } from './row-host.mjs';
 import { kindGrantRows } from './context-identity-rows.mjs';
-import { auraConfigOf, auraRootOf, auraSwitchKeyOf, isAuraSwitchedOn } from '../../utils/area/aura-config.mjs';
+import { AURA_BLOCK_TYPES, AURA_SWITCH_KEY, auraConfigOf } from '../../utils/area/aura-config.mjs';
 import { listAreaShapes, resolveAreaGeometry, resolveAreaShapeId, areaReach } from '../../utils/area/area-geometry.mjs';
 import { collectAreaBonus } from '../../utils/area/area-bonus.mjs';
 import { identifierLabel, identifierOptions } from '../../utils/ui/identifier-options.mjs';
@@ -39,33 +39,41 @@ const APPLIES_QUERY_BUCKETS = Object.freeze(['all', 'any', 'none']);
 /**
  * The aura block's damage-type pickers: what allies inside the aura resist and are immune to. Damage types
  * come from `CONFIG.COG.damageTypes`, so a module's types are offered; a typed type the registry lacks is kept.
- * @param {object} area `system.area`
+ * @param {object} block the item's `system.area` or `system.aura`
  * @param {string[]} damageTypes
+ * @param {string} root which block `block` is (`'area'` or `'aura'`): the controls carry it as `data-effect-root`
  */
-function buildAuraProtectionPickers(area, damageTypes) {
+function buildAuraProtectionPickers(block, damageTypes, root) {
   const entries = plainEntries(damageTypes);
   const picker = (list, label, icon, stored) => buildPickList({
     label, icon, emptyText: 'None.', choose: '+ Add damage type...', placeholder: 'Or another damage type...',
-    lists: [{ list, stored, entries, customLabel: 'Add' }]
+    lists: [{ list, root, stored, entries, customLabel: 'Add' }]
   });
   return {
-    areaGrantedResistancesPicker: picker('grantedResistances', 'Granted Resistances', 'fa-shield-virus', area?.grantedResistances),
-    areaGrantedImmunitiesPicker: picker('grantedImmunities', 'Granted Immunities', 'fa-shield', area?.grantedImmunities)
+    grantedResistances: picker('grantedResistances', 'Granted Resistances', 'fa-shield-virus', block?.grantedResistances),
+    grantedImmunities: picker('grantedImmunities', 'Granted Immunities', 'fa-shield', block?.grantedImmunities)
   };
 }
 
 /**
- * What the shared aura partial (`aura.hbs`) needs to name and fill its inputs: the `name` prefix of the item's aura block, its
- * data, the checkbox that switches it on (`hasAura` on gear, `hasArea` on a spell or skill) and whether it carries the area's
- * shape inputs (gear keeps its attack's shape in a separate Area block).
- * @param {object} item
+ * What one include of the shared aura partial (`aura.hbs`) needs to name and fill its inputs: the `root` (`'aura'`, or `'area'` on a
+ * spell or Skill, whose area keeps a placed zone's effects), the `name` prefix, its data, the checkbox that switches it on, whether
+ * it carries the area's shape inputs and the item's temp-bar inputs (only the aura block does, so no `name` repeats), its pickers
+ * and whether it has anything set.
  * @param {object} sys the render copy of `item.system`
+ * @param {'aura'|'area'} root
+ * @param {{availableBuffs: object[], availableDebuffs: object[], damageTypes: string[]}} catalogs
  */
-function buildAuraBlock(item, sys) {
-  const root = auraRootOf(item);
-  const gear = root !== 'area';
+function buildAuraBlock(sys, root, { availableBuffs, availableDebuffs, damageTypes }) {
+  const isArea = root === 'area';
+  const switchKey = isArea ? 'hasArea' : AURA_SWITCH_KEY;
   const data = sys[root] ?? {};
-  return { base: `system.${root}`, data, switchKey: auraSwitchKeyOf(item), switchOn: isAuraSwitchedOn({ type: item.type, system: sys }), showShape: !gear, targetFilterOptions: auraTargetFilterOptions(data.targetFilter) };
+  return {
+    root, base: `system.${root}`, data, switchKey, switchOn: data[switchKey] === true, configured: data[switchKey] === true,
+    periodicDamageTypeOptions: pickOptions(damageTypes, data.periodicDamageType, { blankLabel: '-- Damage Type --' }),
+    showShape: isArea, showTempBars: !isArea, targetFilterOptions: auraTargetFilterOptions(data.targetFilter),
+    pickers: { ...buildAuraProtectionPickers(data, damageTypes, root), ...buildAuraEffectPickers(data, { availableBuffs, availableDebuffs }, root) }
+  };
 }
 
 /** The registered `condition.*` tags as pick entries (value = the tag id, which is what the engine reads as a condition reference). */
@@ -80,7 +88,7 @@ function conditionEntries() {
   return out.sort((a, b) => a.label.localeCompare(b.label));
 }
 
-/** Field of the item's aura block (`system.area`, or `system.aura` on gear) behind each aura effect picker key (the keys are `PICK_LISTS` entries in actions-lists.mjs). */
+/** Field of an aura block (`system.aura`, or a spell's or Skill's `system.area`) behind each aura effect picker key (the keys are `PICK_LISTS` entries in actions-lists.mjs). */
 const AREA_PICK_FIELDS = Object.freeze({
   areaGrantedBuffs: 'grantedBuffs',
   areaCleanseDebuffs: 'cleanseDebuffs',
@@ -90,24 +98,25 @@ const AREA_PICK_FIELDS = Object.freeze({
 
 /**
  * The aura block's effect pickers: buffs granted inside the aura, debuffs and conditions it inflicts, conditions applied
- * each pulse, and debuffs it cleanses. Each is the shared multi-pick list over its `system.area` string array. Buffs and
+ * each pulse, and debuffs it cleanses. Each is the shared multi-pick list over the block's string array. Buffs and
  * debuffs are stored by identifier; conditions by their `condition.<id>` tag, the reference the aura and pulse code resolves.
- * @param {object} area `system.area`
+ * @param {object} block `system.aura` or `system.area`
  * @param {{availableBuffs?: object[], availableDebuffs?: object[]}} catalogs
+ * @param {string} root which block `block` is (`'area'` or `'aura'`)
  */
-function buildAuraEffectPickers(area, { availableBuffs = [], availableDebuffs = [] } = {}) {
+function buildAuraEffectPickers(block, { availableBuffs = [], availableDebuffs = [] } = {}, root) {
   const buffs = identifierEntries(availableBuffs);
   const debuffs = identifierEntries(availableDebuffs);
   const effects = [...conditionEntries(), ...debuffs];
   const picker = (list, label, icon, entries, choose, customLabel) => buildPickList({
     label, icon, emptyText: 'None.', choose, placeholder: 'Or an identifier...',
-    lists: [{ list, stored: area?.[AREA_PICK_FIELDS[list]], entries, customLabel }]
+    lists: [{ list, root, stored: block?.[AREA_PICK_FIELDS[list]], entries, customLabel }]
   });
   return {
-    areaGrantedBuffsPicker: picker('areaGrantedBuffs', 'Granted Buffs (to characters inside the aura)', 'fa-sparkles', buffs, '+ Add buff...', 'Buff'),
-    areaCleanseDebuffsPicker: picker('areaCleanseDebuffs', 'Cleanse Debuffs Inside Aura', 'fa-sparkles', debuffs, '+ Add debuff...', 'Debuff'),
-    areaInflictedDebuffsPicker: picker('areaInflictedDebuffs', 'Inflicted Aura Debuffs & Conditions', 'fa-skull', effects, '+ Add debuff or condition...', 'Add'),
-    areaPulseConditionsPicker: picker('areaPulseConditions', 'Conditions Applied Each Pulse', 'fa-hourglass-half', effects, '+ Add condition...', 'Add')
+    grantedBuffs: picker('areaGrantedBuffs', 'Granted Buffs (to characters inside the aura)', 'fa-sparkles', buffs, '+ Add buff...', 'Buff'),
+    cleanseDebuffs: picker('areaCleanseDebuffs', 'Cleanse Debuffs Inside Aura', 'fa-sparkles', debuffs, '+ Add debuff...', 'Debuff'),
+    inflictedDebuffs: picker('areaInflictedDebuffs', 'Inflicted Aura Debuffs & Conditions', 'fa-skull', effects, '+ Add debuff or condition...', 'Add'),
+    pulseConditions: picker('areaPulseConditions', 'Conditions Applied Each Pulse', 'fa-hourglass-half', effects, '+ Add condition...', 'Add')
   };
 }
 
@@ -122,13 +131,15 @@ function buildAreaShapeView(area, item) {
   const shapes = listAreaShapes();
   const current = resolveAreaShapeId(area?.shape);
   const anchorHint = (s) => (s.anchor === 'point' ? 'placed' : 'from caster');
-  const options = shapes.map((s) => ({ value: s.id, label: `${s.label} (${anchorHint(s)})`, selected: s.id === current }));
+  // A Burst covers everyone within its radius of the caster, so it reads "around you" rather than "from caster"
+  const labelOf = (s) => (isAroundCasterBurst(s.id, s) ? `${s.label} (around you)` : `${s.label} (${anchorHint(s)})`);
+  const options = shapes.map((s) => ({ value: s.id, label: labelOf(s), selected: s.id === current }));
   const active = shapes.find((s) => s.id === current);
   const showLength = active?.size === 'length';
   let summary = '';
   const geometry = resolveAreaGeometry(item, { extra: collectAreaBonus(item?.actor, item) });
   if (geometry) {
-    const label = active?.label || geometry.shape;
+    const label = active ? (isAroundCasterBurst(active.id, active) ? `${active.label} (around you)` : active.label) : geometry.shape;
     const size = geometry.size === 'length' ? `${geometry.lengthFormula ? `${geometry.lengthFormula} (rolled when placed)` : geometry.length} ft long by ${geometry.width} ft wide` : `${areaReach(geometry)} ft radius`;
     const angle = geometry.angle ? `, ${geometry.angle} degrees` : '';
     const splash = geometry.splash > 0 ? `, plus ${geometry.splash} ft splash` : '';
@@ -205,7 +216,6 @@ export function buildCommonContext(context, item, catalogs) {
 
   // Select options (CONTRIBUTING §5)
   context.wieldModeOptions = pickOptions(WIELD_MODES, sys.wieldMode);
-  context.periodicDamageTypeOptions = pickOptions(context.damageTypes, auraConfigOf(item).periodicDamageType, { blankLabel: '-- Damage Type --' });
   context.targetFilterOptions = TARGET_FILTERS;
   context.archetypeOptions = ARCHETYPES;
   // `system.duration` stays human text (E4.5 S19); the cooldown and duration editors come from context-timing.mjs.
@@ -260,11 +270,10 @@ export function buildCommonContext(context, item, catalogs) {
   context.optionalEffectPills = context.optionalEffectsList.map((id) => ({ id, label: identifierLabel(skills, id) }));
   context.availableBuffs = buffs;
   context.availableDebuffs = debuffs;
-  if (hasSystemField(item, 'area')) {
-    context.auraBlock = buildAuraBlock(item, sys);
-    Object.assign(context, buildAuraProtectionPickers(auraConfigOf(item), context.damageTypes));
-    Object.assign(context, buildAuraEffectPickers(auraConfigOf(item), { availableBuffs: buffs, availableDebuffs: debuffs }));
-  }
+  const auraCatalogs = { availableBuffs: buffs, availableDebuffs: debuffs, damageTypes: context.damageTypes };
+  // A spell or Skill has an Area block (an attack's shape, or a placed zone's effects) and an Aura block; gear has only the Aura block here.
+  if (hasSystemField(item, 'aura')) context.auraBlock = buildAuraBlock(sys, 'aura', auraCatalogs);
+  if (AURA_BLOCK_TYPES.has(item.type) && item.type !== 'gear' && hasSystemField(item, 'area')) context.areaBlock = buildAuraBlock(sys, 'area', auraCatalogs);
   context.availableSpells = spells;
   context.spellIdentifierOptions = pickOptions(spells.filter(sp => sp?.system?.identifier).map(sp => ({ id: sp.system.identifier, label: sp.name })), sys.spellIdentifier);
   context.availableRollTables = tables;
@@ -394,6 +403,7 @@ export function statGrantRows(grants, { showLocked = false } = {}) {
       // An empty Minimum is no minimum (not 0)
       floor: row.floor === null || row.floor === undefined || row.floor === '' ? '' : Number(row.floor),
       showLocked,
+      valueFromOptions: pickOptions(GRANT_VALUE_SOURCES.map((id) => ({ id, label: loc(`COG.StatGrant.ValueFrom.${id || 'row'}`) })), row.valueFrom),
       options: Object.entries(ABILITIES).map(([value, label]) => ({ value, label: `${value.toUpperCase()} (${label})`, selected: value === stat }))
     }];
   });

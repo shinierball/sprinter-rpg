@@ -1,3 +1,4 @@
+import { pickField } from './grant-fields.mjs';
 import { tagQueryField, scaleByField, rowScopeField, enchantmentRef } from './tag-fields.mjs';
 import { SELF_TARGET_TAG } from '../../data/tag-vocabulary.mjs';
 
@@ -13,7 +14,7 @@ export function damageModifierField(fields) {
     mode: new fields.StringField({ initial: 'add', blank: false }),
     value: new fields.NumberField({ initial: 0 }),
     dice: new fields.StringField({ initial: '' }),
-    stat: new fields.StringField({ initial: '', blank: true, choices: ['', 'str', 'dex', 'con', 'int', 'cha'] }),
+    stat: new fields.StringField({ initial: '', blank: true, choices: ['', 'str', 'dex', 'con', 'int', 'cha', 'roll'] }),
     multiplier: new fields.NumberField({ initial: 1, min: 0 }),
     damageType: new fields.StringField({ initial: '' }),
     option: new fields.StringField({ initial: '', blank: true }),
@@ -33,7 +34,7 @@ export function damageModifierField(fields) {
  * @param {object} fields foundry.data.fields
  */
 export function damageModifiersField(fields) {
-  return new fields.ArrayField(damageModifierField(fields), { initial: [] });
+  return new fields.ArrayField(damageModifierField(fields), { initial: () => [] });
 }
 
 /**
@@ -65,7 +66,7 @@ export function asTriggerField(fields) {
  * @param {object} fields foundry.data.fields
  */
 export function asTriggersField(fields) {
-  return new fields.ArrayField(asTriggerField(fields), { initial: [] });
+  return new fields.ArrayField(asTriggerField(fields), { initial: () => [] });
 }
 
 /** How often a defence trigger row (`reflect`, `retaliate`) may fire before it asks for a Rule Break: never limited, once a combat, once a floor. */
@@ -102,7 +103,7 @@ export function defenseModifierField(fields) {
  * @param {object} fields foundry.data.fields
  */
 export function defenseModifiersField(fields) {
-  return new fields.ArrayField(defenseModifierField(fields), { initial: [] });
+  return new fields.ArrayField(defenseModifierField(fields), { initial: () => [] });
 }
 
 /**
@@ -138,7 +139,7 @@ export function rollModifierField(fields) {
  * @param {object} fields foundry.data.fields
  */
 export function rollModifiersField(fields) {
-  return new fields.ArrayField(rollModifierField(fields), { initial: [] });
+  return new fields.ArrayField(rollModifierField(fields), { initial: () => [] });
 }
 
 /**
@@ -167,7 +168,7 @@ function craftModifierField(fields) {
  * @param {object} fields foundry.data.fields
  */
 export function craftModifiersField(fields) {
-  return new fields.ArrayField(craftModifierField(fields), { initial: [] });
+  return new fields.ArrayField(craftModifierField(fields), { initial: () => [] });
 }
 
 /**
@@ -196,7 +197,7 @@ function vehicleModifierField(fields) {
  * @param {object} fields foundry.data.fields
  */
 export function vehicleModifiersField(fields) {
-  return new fields.ArrayField(vehicleModifierField(fields), { initial: [] });
+  return new fields.ArrayField(vehicleModifierField(fields), { initial: () => [] });
 }
 
 /**
@@ -236,7 +237,7 @@ export function manaCostModifiersField(fields) {
     multiplier: new fields.NumberField({ initial: 1, min: 0 }),
     scaleBy: scaleByField(fields),
     condition: tagQueryField(fields)
-  }), { initial: [] });
+  }), { initial: () => [] });
 }
 
 /**
@@ -251,7 +252,7 @@ export function recoveryModifiersField(fields) {
     multiplier: new fields.NumberField({ initial: 1, min: 0 }),
     scaleBy: scaleByField(fields),
     condition: tagQueryField(fields)
-  }), { initial: [] });
+  }), { initial: () => [] });
 }
 
 /**
@@ -284,17 +285,18 @@ export function popularityTriggersField(fields) {
     // Rank, so only its rows are gated: `evaluateRows` skips a skill's row below `minRank`.
     minRank: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     maxRank: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null })
-  }), { initial: [] });
+  }), { initial: () => [] });
 }
 
 /**
  * Moments an event trigger can fire on. `kill` is lethal damage applied by the actor, the moment kill Popularity uses.
  * `use` is a posted use card of a skill, attack or spell (`fireUseTriggers`). `levelUp` is each Level a crawler gains
  * (`gainLevels`); it has no limit. `checkOutcome` is offered on a check card whose current outcome matches the row's condition
- * (`outcomeEffectOffers`); it has no limit, the card records that it landed. Later events join this list beside the engine
+ * (`outcomeEffectOffers`); it has no limit, the card records that it landed. `activate` is the Use of the activated buff the
+ * row is on (`useBuffActivation`); the activation cooldown is its limit. Later events join this list beside the engine
  * code that detects them.
  */
-export const TRIGGER_EVENTS = Object.freeze(['kill', 'use', 'levelUp', 'checkOutcome']);
+export const TRIGGER_EVENTS = Object.freeze(['kill', 'use', 'levelUp', 'checkOutcome', 'activate']);
 
 /** How often an event trigger may fire before it asks for a Rule Break: never limited, within one combat, within one floor. */
 const TRIGGER_ONCE_PER = Object.freeze(['', 'combat', 'floor']);
@@ -314,10 +316,12 @@ export function eventTriggersField(fields) {
     event: new fields.StringField({ initial: 'kill', choices: [...TRIGGER_EVENTS] }),
     kind: new fields.StringField({ initial: 'heal' }),
     value: new fields.NumberField({ initial: 1 }),
+    // A dice formula (`1d2+1d4`), read by the `heal` kind: when set it is rolled for the slots and `value` is ignored
+    dice: new fields.StringField({ initial: '' }),
     // A debuff identifier (never a name), read by the `debuff` kind
     debuff: new fields.StringField({ initial: '' }),
     // A catalog buff identifier, who it reaches (a `target.*` tag with a recipients block) and how far in feet (0: no limit, or
-    // the carrier's own Range for one chosen creature), read by the `buff` kind
+    // the carrier's own Range for one chosen creature), read by the `buff` and `heal` kinds
     identifier: new fields.StringField({ initial: '' }),
     target: new fields.StringField({ initial: SELF_TARGET_TAG }),
     range: new fields.NumberField({ min: 0, initial: 0 }),
@@ -330,7 +334,7 @@ export function eventTriggersField(fields) {
     limit: new fields.NumberField({ initial: 1, integer: true, min: 1 }),
     minRank: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     maxRank: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null })
-  }), { initial: [] });
+  }), { initial: () => [] });
 }
 
 /**
@@ -347,7 +351,7 @@ export function aiFavorRatingsField(fields) {
     condition: tagQueryField(fields),
     minRank: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     maxRank: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null })
-  }), { initial: [] });
+  }), { initial: () => [] });
 }
 
 /**
@@ -366,7 +370,7 @@ export function statSubstitutionsField(fields) {
     to: stat(),
     optional: new fields.BooleanField({ initial: false }),
     condition: tagQueryField(fields)
-  }), { initial: [] });
+  }), { initial: () => [] });
 }
 
 /**
@@ -387,8 +391,10 @@ export function reactionsField(fields) {
     lapse: new fields.StringField({ initial: '', blank: true, choices: ['', 'hostileFloor'] }),
     notoriety: new fields.NumberField({ initial: 0, integer: true, min: 0 }),
     condition: tagQueryField(fields),
-    disabled: new fields.BooleanField({ initial: false })
-  }), { initial: [] });
+    disabled: new fields.BooleanField({ initial: false }),
+    // A race chosen when the item is received (12.43d): an unpicked row is inert
+    pick: pickField(fields)
+  }), { initial: () => [] });
 }
 
 /**
@@ -412,5 +418,5 @@ function tradeModifierField(fields) {
  * @param {object} fields foundry.data.fields
  */
 export function tradeModifiersField(fields) {
-  return new fields.ArrayField(tradeModifierField(fields), { initial: [] });
+  return new fields.ArrayField(tradeModifierField(fields), { initial: () => [] });
 }

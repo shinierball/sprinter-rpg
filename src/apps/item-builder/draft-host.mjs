@@ -10,19 +10,21 @@
 import { startItemDraft } from '../../data/builders/item-builder-pages.mjs';
 import { DEFAULT_NAMES, payloadDocumentType } from '../../data/builders/item-payload.mjs';
 import { RUNTIME_ONLY_SYSTEM_KEYS } from '../../models/items/base-item-model.mjs';
+import { setPath } from '../../utils/set-path.mjs';
 
 export class ItemDraftHost {
   /**
    * @param {string} createType a document type, or the `weapon` pseudo-type
    * @param {object} [seed] a partial spec (`{ name, img, system, folder, flags }`)
-   * @param {{ onChange?: Function }} [options] `onChange` runs after every update (the window re-renders)
+   * @param {{ onChange?: Function, placeholder?: string }} [options] `onChange` runs after every update (the window re-renders);
+   *   `placeholder` is the name the draft carries until one is typed (the suggestion a window handed over; the type's default when absent)
    */
-  constructor(createType, seed = {}, { onChange = null } = {}) {
+  constructor(createType, seed = {}, { onChange = null, placeholder = '' } = {}) {
     const draft = startItemDraft(createType, seed);
     const docType = payloadDocumentType(createType);
     const { name, img, system, type, ...rest } = draft;
     /** An unsaved Item's name may not be blank, so the document carries this until the creator types one. */
-    this.placeholder = DEFAULT_NAMES[createType] ?? DEFAULT_NAMES[docType] ?? 'New Item';
+    this.placeholder = String(placeholder ?? '').trim() || (DEFAULT_NAMES[createType] ?? DEFAULT_NAMES[docType] ?? 'New Item');
     this.name = String(name ?? '');
     this._rest = rest;
     this.createType = createType;
@@ -82,9 +84,40 @@ export class ItemDraftHost {
       this.name = String(next.name ?? '');
       next.name = this.name.trim() ? this.name : this.placeholder;
     }
-    this.document.updateSource(next);
+    this.document.updateSource(this.#wholeArrays(next));
     this.document.reset();
     await this._onChange?.(this);
     return this;
+  }
+
+  /**
+   * Foundry's `ArrayField` replaces a whole array when a change steps into it by index (`system.rows.1.dice` leaves only the
+   * entry it names), so a change on one row is turned into the array with that row changed: every other row, and the rest of
+   * this one, stay as they are. The one place a draft's index path becomes a whole-array write.
+   * @param {object} changes dotted paths or nested keys, as `update` takes them
+   * @returns {object} the changes, each indexed path folded into its array
+   */
+  #wholeArrays(changes) {
+    const source = this.document.toObject();
+    const out = {};
+    const arrays = new Map();
+    for (const [key, value] of Object.entries(changes)) {
+      const parts = key.split('.');
+      let cur = source;
+      let folded = false;
+      for (let i = 0; i < parts.length - 1 && cur && typeof cur === 'object'; i++) {
+        cur = cur[parts[i]];
+        if (Array.isArray(cur) && /^\d+$/.test(parts[i + 1])) {
+          const arrayKey = parts.slice(0, i + 1).join('.');
+          if (!arrays.has(arrayKey)) arrays.set(arrayKey, structuredClone(cur));
+          setPath(arrays.get(arrayKey), parts.slice(i + 1).join('.'), value);
+          folded = true;
+          break;
+        }
+      }
+      if (!folded) out[key] = value;
+    }
+    for (const [arrayKey, array] of arrays) out[arrayKey] = array;
+    return out;
   }
 }

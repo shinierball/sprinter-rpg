@@ -1,10 +1,19 @@
 import { EFFECT_ITEM_TYPES } from '../../utils/document-types.mjs';
 
 /** Grant kinds. Roll, damage, DR and defense modifiers live in the `*Modifiers[]` fields, not here. */
+/** What a row's `pick` asks for when the item is received (12.43d): a Skill (grant rows) or a race (reaction rows). */
+export const PICK_KINDS = Object.freeze(['skill', 'race']);
+
+/** Whether a row still waits for its pick: it names a kind. An unpicked row is inert until the owner resolves it. */
+export const rowWaitsForPick = (row) => PICK_KINDS.includes(row?.pick?.kind);
+
 export const GRANT_KINDS = ['stat', 'skill', 'spell', 'rank_bonus', 'rank_cap', 'rank_raise', 'skill_use'];
 
 /** Where a skill_use row's Rank comes from: '' its own `rank`; 'floor' the current Floor Number. */
 export const GRANT_RANK_SOURCES = Object.freeze(['', 'floor']);
+
+/** Where a fixed stat row's value comes from: '' its own `value`; 'floor' the current Floor Number. */
+export const GRANT_VALUE_SOURCES = Object.freeze(['', 'floor']);
 
 /** A skill_use row's `stat` that rolls with no Stat Mod at all (`''` is the Skill's own Stat). */
 export const GRANT_NO_STAT = 'none';
@@ -68,7 +77,13 @@ export function grantRowErrors(grant) {
     if (!GRANT_RANK_SOURCES.includes(grant.rankFrom)) errors.push(`rankFrom "${grant.rankFrom}" is not one of ${GRANT_RANK_SOURCES.map((v) => `"${v}"`).join(', ')}`);
     else if (grant.rankFrom !== '' && kind !== 'skill_use') errors.push('rankFrom is only valid on a skill_use row');
   }
-  if (grant.giveIfMissing === true && (kind !== 'rank_raise' || grant.floorFrom !== 'rank')) errors.push('giveIfMissing is only valid on a rank_raise row that takes its Rank from the buff (floorFrom "rank")');
+  if (grant.valueFrom !== undefined && grant.valueFrom !== null) {
+    if (!GRANT_VALUE_SOURCES.includes(grant.valueFrom)) errors.push(`valueFrom "${grant.valueFrom}" is not one of ${GRANT_VALUE_SOURCES.map((v) => `"${v}"`).join(', ')}`);
+    else if (grant.valueFrom !== '' && (kind !== 'stat' || (grant.mode !== undefined && grant.mode !== '' && grant.mode !== 'fixed'))) errors.push('valueFrom is only valid on a fixed stat row');
+  }
+  if (grant.giveIfMissing === true && kind !== 'rank_raise') errors.push('giveIfMissing is only valid on a rank_raise row');
+  // A row that waits for its pick names no Skill yet (12.43d)
+  const awaiting = rowWaitsForPick(grant) && grant.pick.kind === 'skill';
 
   if (grant.mode !== undefined && grant.mode !== '' && !GRANT_MODES.includes(grant.mode)) {
     errors.push(`mode "${grant.mode}" is not one of ${GRANT_MODES.join(', ')}`);
@@ -104,7 +119,7 @@ export function grantRowErrors(grant) {
     if (!isFiniteNumeric(grant.floor) || !Number.isInteger(Number(grant.floor)) || Number(grant.floor) < 1) errors.push('rank_raise needs a floor (Rank N) of 1 or more');
     if (!isFiniteNumeric(grant.value)) errors.push('rank_raise needs a numeric value');
     if (grant.mode === 'choice' || grant.mode === 'pool') errors.push('rank_raise is fixed only');
-    if (!nonEmptyString(grant.identifier) && !nonEmptyString(grant.tag) && !hasTagQuery(grant.query)) errors.push('rank_raise needs an identifier, a tag or a query');
+    if (!awaiting && !nonEmptyString(grant.identifier) && !nonEmptyString(grant.tag) && !hasTagQuery(grant.query)) errors.push('rank_raise needs an identifier, a tag or a query');
     return errors;
   }
 
@@ -141,7 +156,7 @@ export function grantRowErrors(grant) {
     if (!hasTagQuery(grant.query) && !hasOptions && !nonEmptyString(grant.category)) {
       errors.push(`${kind} choice needs a query, options or category`);
     }
-  } else if (!nonEmptyString(grant.uuid) && !nonEmptyString(grant.identifier)) {
+  } else if (!awaiting && !nonEmptyString(grant.uuid) && !nonEmptyString(grant.identifier)) {
     errors.push(`${kind} grant needs a uuid or identifier`);
   }
   if (grant.rank !== undefined && grant.rank !== null) {
@@ -159,6 +174,17 @@ export function grantRowErrors(grant) {
  */
 export function validateGrantRow(grant) {
   return grantRowErrors(grant).length === 0;
+}
+
+/** Kinds whose `value` is a Skill or Spell bonus (the gear bonus table, the Workbench gem, the skill manager). */
+export const GEAR_BONUS_KINDS = Object.freeze(['skill', 'spell']);
+
+/** Kinds the gear grant table lists: the bonus kinds, and `rank_raise` (a Rank floor, not a bonus: 12.44, Question 4920 b). */
+export const GEAR_GRANT_KINDS = Object.freeze([...GEAR_BONUS_KINDS, 'rank_raise']);
+
+/** Whether a grant row is a gear skill/spell bonus row (fixed, not a choice). A `rank_raise` row never is: its `value` is no bonus. */
+export function isGearBonusGrant(row) {
+  return GEAR_BONUS_KINDS.includes(row?.kind) && row.mode !== 'choice';
 }
 
 /**

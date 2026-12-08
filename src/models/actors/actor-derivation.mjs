@@ -7,13 +7,14 @@
 import { ANIMAL_TAGS } from '../../data/tag-vocabulary.mjs';
 import { getItemAllTags } from '../../documents/active-tags.mjs';
 import { roundPercent } from '../../utils/character/stat-percent.mjs';
-import { gearSkillGrantBonus } from '../items/grant-validation.mjs';
+import { gearSkillGrantBonus, rowWaitsForPick } from '../items/grant-validation.mjs';
 import { catalogEntries, findCatalogEntry } from '../../content/catalog-lookup.mjs';
 import { slugifyIdentifier } from '../../utils/identifier.mjs';
 import { normalizeTiming } from '../../utils/time/timing.mjs';
 import { isNonEmptyTagQuery, matchesTagQuery } from '../../utils/tag/tag-query.mjs';
 import { matchesAnySuppression } from '../../utils/effects/debuff-suppresses.mjs';
 import { baseRankOf } from '../../utils/skill/rank-source.mjs';
+import { statGrantFloor, statGrantValue } from '../../utils/character/stat-grant-value.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { SKILL_SOFT_CAP } from '../../utils/skill/rank-limits.mjs';
 import { isStaticDefenseRow, meetsMinRank } from '../../utils/roll/damage-modifiers.mjs';
@@ -98,6 +99,7 @@ export function collectGearBonuses(equippedGear, mode = 'fixed') {
     stats: emptyStatMap(() => ({ flat: 0, pct: 0, early: 0 })),
     dr: 0
   };
+  const floor = statGrantFloor();
   for (const item of (equippedGear || [])) {
     const sys = item?.system;
     if (!sys) continue;
@@ -106,8 +108,9 @@ export function collectGearBonuses(equippedGear, mode = 'fixed') {
         if (g?.kind !== 'stat' || (g.mode && g.mode !== 'fixed')) continue;
         const slot = out.stats[String(g.stat ?? '').toLowerCase().trim()];
         if (!slot) continue;
-        slot.flat += Number(g.value) || 0;
-        if (g.beforePercent === true) slot.early += Number(g.value) || 0;
+        const value = statGrantValue(g, { floor });
+        slot.flat += value;
+        if (g.beforePercent === true) slot.early += value;
         const percent = Number(g.percent) || 0;
         if (!percent) continue;
         const locked = g.locked === null || g.locked === undefined || g.locked === '' ? NaN : Number(g.locked);
@@ -130,7 +133,7 @@ export function collectGearBonuses(equippedGear, mode = 'fixed') {
  * @param {{ tags: Iterable<string> }} derivedContext a `derived` RollContext of the defender (its `self.*` tags)
  */
 export function collectStaticDefense(sources, derivedContext) {
-  const out = { dr: 0, evade: 0, tempHp: 0, resistances: new Set(), immunities: new Set() };
+  const out = { dr: 0, drFactor: 1, drFactorSources: [], evade: 0, tempHp: 0, slotCount: 0, topSlotAdd: 0, resistances: new Set(), immunities: new Set() };
   for (const source of (sources || [])) {
     const rows = source?.system?.defenseModifiers ?? source?.defenseModifiers;
     if (!Array.isArray(rows)) continue;
@@ -147,21 +150,21 @@ export function collectStaticDefense(sources, derivedContext) {
  * Buff and debuff percents are always live whatever the setting: they never lock. A `beforePercent` row's flat is
  * also summed into `early` (the base the percents are taken from).
  */
-function addStatGrants(sys, stats, pct, floored, early) {
+function addStatGrants(sys, stats, pct, floored, early, floor) {
   for (const g of (Array.isArray(sys?.grants) ? sys.grants : [])) {
     if (g?.kind !== 'stat' || (g.mode && g.mode !== 'fixed')) continue;
     const key = String(g.stat ?? '').toLowerCase().trim();
     if (!key || stats[key] === undefined) continue;
-    const value = Number(g.value) || 0;
+    const value = statGrantValue(g, { floor });
     stats[key] += value;
     pct[key] += Number(g.percent) || 0;
     if (g.beforePercent === true) early[key] += value;
     // A negative row with a `floor` never takes the score below it (D5); the highest floor on a stat wins.
-    const floor = Number(g.floor);
-    if (floored && value < 0 && Number.isFinite(floor) && floor > 0) {
+    const minimum = Number(g.floor);
+    if (floored && value < 0 && Number.isFinite(minimum) && minimum > 0) {
       const slot = floored[key] ?? (floored[key] = { sum: 0, floor: 0 });
       slot.sum += value;
-      slot.floor = Math.max(slot.floor, floor);
+      slot.floor = Math.max(slot.floor, minimum);
     }
   }
 }
@@ -192,12 +195,13 @@ export function collectBuffBonuses(activeBuffs) {
     limbs: { arms: 0, legs: 0, hands: 0 },
     floored: {}
   };
+  const floor = statGrantFloor();
 
   for (const buff of (activeBuffs || [])) {
     if (!buff) continue;
     const bSys = buff.system || buff;
     addLimbs(bSys, out.limbs);
-    addStatGrants(bSys, out.stats, out.pct, out.floored, out.early);
+    addStatGrants(bSys, out.stats, out.pct, out.floored, out.early, floor);
   }
   return out;
 }
@@ -243,10 +247,11 @@ export function resolvePersistentDebuffs(items, equippedGear) {
  */
 export function collectDebuffEffects(debuffItems) {
   const out = { stats: emptyStatMap(() => 0), pct: emptyStatMap(() => 0), early: emptyStatMap(() => 0), limbs: { arms: 0, legs: 0, hands: 0 }, floored: {} };
+  const floor = statGrantFloor();
   for (const debuff of (debuffItems || [])) {
     const dSys = debuff.system || {};
     addLimbs(dSys, out.limbs);
-    addStatGrants(dSys, out.stats, out.pct, out.floored, out.early);
+    addStatGrants(dSys, out.stats, out.pct, out.floored, out.early, floor);
   }
   return out;
 }
@@ -284,8 +289,9 @@ export function collectRankRaiseGrants({ sources = [], items = [] } = {}) {
     const list = item?.system?.grants;
     if (!Array.isArray(list)) return;
     for (const g of list) {
-      if (g?.kind !== 'rank_raise' || (g.mode && g.mode !== 'fixed')) continue;
-      if (g.floorFrom !== 'rank') { out.push(g); continue; }
+      if (g?.kind !== 'rank_raise' || (g.mode && g.mode !== 'fixed') || rowWaitsForPick(g)) continue;
+      // A row that names its Skill and opts in (`giveIfMissing`) gives the Skill at its own `floor` to a holder who has none (12.43d)
+      if (g.floorFrom !== 'rank') { out.push(g.giveIfMissing === true && g.identifier ? { ...g, fromCarrier: true } : g); continue; }
       // Rank N is the stored Rank of the buff carrying the row; a carrier with no Rank (any other item, a buff nothing
       // applied) drops the row, since with floor 0 its value would raise every Rank.
       const rank = item.type === 'buff' ? Number(item.system?.rank) || 0 : 0;
@@ -377,7 +383,7 @@ export function collectGearSkillBonuses(equippedGear) {
     const grants = item?.system?.grants;
     if (!Array.isArray(grants)) continue;
     for (const [grantIndex, g] of grants.entries()) {
-      if ((g?.kind !== 'skill' && g?.kind !== 'spell') || g.mode === 'choice') continue;
+      if ((g?.kind !== 'skill' && g?.kind !== 'spell') || g.mode === 'choice' || rowWaitsForPick(g)) continue;
       const identifier = String(g.identifier ?? '').trim();
       if (!identifier) continue;
       const key = gearGrantKey(g.kind, identifier);

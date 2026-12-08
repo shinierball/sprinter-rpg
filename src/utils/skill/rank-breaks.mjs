@@ -90,14 +90,14 @@ export function rankBreakTierField(fields, extras = () => ({})) {
       damageBonus: new fields.NumberField({ integer: true, initial: 0 }),
       rankDamageDice: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
       replacesDamage: new fields.BooleanField({ initial: false }),
-      debuffs: new fields.ArrayField(new fields.StringField(), { initial: [] })
-    }), { initial: [] }),
+      debuffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
+    }), { initial: () => [] }),
     buffsResistances: new fields.StringField({ initial: '' }),
     debuff: new fields.StringField({ initial: '' }),
     debuffOn: new fields.StringField({ initial: 'hit', choices: ['hit', 'crit'] }),
     notes: new fields.StringField({ initial: '' }),
     isArmorPiercing: new fields.BooleanField({ initial: false }),
-    tags: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+    tags: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
     rangeBonus: new fields.NumberField({ min: 0, initial: 0 }),
     durationBonus: new fields.NumberField({ min: 0, initial: 0 }),
     toHitBonus: new fields.NumberField({ integer: true, initial: 0 }),
@@ -154,7 +154,7 @@ export function rankBreakTierField(fields, extras = () => ({})) {
  * @returns {fields.TypedObjectField}
  */
 export function rankBreaksField(fields, extras = () => ({})) {
-  return new fields.TypedObjectField(rankBreakTierField(fields, extras), { initial: {} });
+  return new fields.TypedObjectField(rankBreakTierField(fields, extras), { initial: () => ({}) });
 }
 
 /**

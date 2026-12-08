@@ -5,6 +5,7 @@ import { outcomeWeight, outcomeWeightTotal } from '../../utils/loot/outcome-weig
 import { ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME, COAT_WEAPON_OUTCOME } from '../../utils/loot/outcome-defaults.mjs';
 import { coatTargetsOf, confirmCoat } from './weapon-coat.mjs';
 import { pickOwnedItem } from './item-pick.mjs';
+import { enchantTargetQuery, pickEnchantTarget } from './enchant-target.mjs';
 import { pickRechargeTarget } from './recharge.mjs';
 import { withFlags } from '../../utils/flags.mjs';
 import { isScratchLootType } from '../../models/items/loot-model.mjs';
@@ -20,6 +21,7 @@ import { gatePotionUse, askPotionRecipient, pourThroughGm, POTION_GATE_CLEAR } f
 import { gateActionBlock, actionBlockApplies, ACTION_BLOCK_CLEAR } from '../actor/action-block.mjs';
 import { gateZeroZone, zeroZoneApplies, ZERO_ZONE_CLEAR } from '../actor/zero-zone-gate.mjs';
 import { isActivatedGearAura, toggleGearAura } from '../actor/gear-aura.mjs';
+import { gateOutcomeTarget } from './outcome-target.mjs';
 import { resolveSingleOutcome, enchantWasRefused, outcomeCardSummary } from './resolve-outcome.mjs';
 import { addKnownDeity } from '../actor/worship.mjs';
 import { deityRecords } from '../../utils/deity/deity-names.mjs';
@@ -31,6 +33,7 @@ import { rollSpellCard } from './spell-card.mjs';
 import { isBoxTemplate } from '../actor/gm-only-items.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { recordItemUse } from './item-history-record.mjs';
+import { useCardAreaHtml } from './use-card-area.mjs';
 
 const coatText = langText(Object.freeze({
   'COG.WeaponCoat.PickLabel': 'Weapon to coat',
@@ -189,16 +192,26 @@ async function runUseItem(item, options = {}) {
   // pick ends the use with nothing spent. With nothing equipped the unit is spent and nothing is applied (wasted below).
   const enchantOutcomes = (Array.isArray(sys.outcomes) ? sys.outcomes : []).filter((o) => String(o?.type || '').toLowerCase().trim() === ENCHANT_ITEM_OUTCOME);
   let enchantTarget = null;
+  let enchantRuleBreak = false;
   const nothingEquipped = enchantOutcomes.length > 0
     && ![...(actor?.items ?? [])].some((i) => i.type === 'gear' && i.system?.equipped === true);
   if (enchantOutcomes.length && !nothingEquipped) {
     const equipped = [...(actor?.items ?? [])].filter((i) => i.type === 'gear' && i.system?.equipped === true);
-    enchantTarget = await pickOwnedItem(actor, {
-      candidates: equipped.map((item) => ({ item })),
-      title: itemName,
-      label: 'Item to enchant',
-      okLabel: 'Enchant'
-    });
+    const fitQuery = enchantTargetQuery(enchantOutcomes);
+    if (fitQuery) {
+      // The row names the gear it fits (12.43i): fitting gear first, a pick outside it a Rule Break.
+      const picked = await pickEnchantTarget(actor, equipped, fitQuery, { itemName, options });
+      if (picked.declined) return { error: 'enchant_cancelled', message: `"${itemName}" was not used.` };
+      enchantTarget = picked.item;
+      enchantRuleBreak = picked.ruleBreak;
+    } else {
+      enchantTarget = await pickOwnedItem(actor, {
+        candidates: equipped.map((item) => ({ item })),
+        title: itemName,
+        label: 'Item to enchant',
+        okLabel: 'Enchant'
+      });
+    }
     if (!enchantTarget) return { error: 'no_enchant_target', message: `"${itemName}" needs an equipped item to enchant. It was not used.` };
   }
 
@@ -218,8 +231,12 @@ async function runUseItem(item, options = {}) {
     coat = { coatTarget, coatRuleBreak: verdict.ruleBreak };
   }
 
+  // Rows meant for one kind of target (12.43b): the target's tags pick the rows; off-target asks a Rule Break before anything is spent.
+  const targetGate = await gateOutcomeTarget(actor, item, sys.outcomes, { recipient, options });
+  if (!targetGate.proceed) return { error: 'target_cancelled', message: `"${itemName}" was not used.` };
+
   if (actor) await spendActivationUses(actor, [item]);
-  const gateFlags = { ...cooldownGate.flags, ...usageFlags, ...(recharge?.ruleBreak ? { ruleBreak: true, rechargeRuleBreak: true } : {}), ...zeroZoneGate.flags, ...actionBlockGate.flags, ...potionGate.flags, ...(coat.coatRuleBreak ? { ruleBreak: true, coatRuleBreak: true } : {}) };
+  const gateFlags = { ...cooldownGate.flags, ...usageFlags, ...(recharge?.ruleBreak ? { ruleBreak: true, rechargeRuleBreak: true } : {}), ...zeroZoneGate.flags, ...actionBlockGate.flags, ...potionGate.flags, ...targetGate.flags, ...(enchantRuleBreak ? { ruleBreak: true, enchantRuleBreak: true } : {}), ...(coat.coatRuleBreak ? { ruleBreak: true, coatRuleBreak: true } : {}) };
   // A confirmed Rule Break (no charges, used up, on cooldown) shows on the card like every other Rule Break card.
   const ruleBreakBadge = gateFlags.ruleBreak ? ` ${ruleBreakBadgeHtml()}` : '';
 
@@ -274,7 +291,7 @@ async function runUseItem(item, options = {}) {
   };
 
   // 3. Multi-Outcome Logic
-  const outcomes = Array.isArray(sys.outcomes) ? sys.outcomes : [];
+  const outcomes = targetGate.rows;
   let executionMode = String(sys.executionMode || '').toLowerCase().trim();
   if (!executionMode) {
     executionMode = isScratch ? 'random' : (outcomes.length > 0 ? 'all' : 'none');
@@ -416,6 +433,7 @@ async function runUseItem(item, options = {}) {
           ${outcomeHtmls.join('')}
         </div>
         ${summaryHtml}
+        ${useCardAreaHtml(actor, item)}
       </div>
     `;
 
@@ -486,6 +504,7 @@ async function runUseItem(item, options = {}) {
         ${sys.notes ? `<p style="margin: 4px 0; font-size: 12px;">${escapeAttr(sys.notes)}</p>` : ''}
         ${sys.description ? `<div style="font-size: 12px; margin-top: 4px;">${trustedHtml(item.system.description)}</div>` : ''}
         ${plainSummaryHtml}
+        ${useCardAreaHtml(actor, item)}
       </div>
     `
   }, { ...gateFlags }), cardMessageOptions(actor));

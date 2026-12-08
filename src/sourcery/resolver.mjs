@@ -113,6 +113,15 @@ const wordsFromStart = (line, last, skip = 0) => {
   return words.length >= skip + last ? words.slice(skip, skip + last).join(' ') : '';
 };
 
+/**
+ * The `last` words that start at word `word` (1-based) of a line ('' when the line has too few words). What a `word` selector
+ * keeps: a name the book prints mid-paragraph.
+ */
+const wordsFrom = (line, word, last) => wordsFromStart(line, last, word - 1);
+
+/** A name pick's text without its trailing comma or colon (the book prints a mid-line name in front of one). */
+const dropTrailingMark = text => text.replace(/[,:]+$/, '');
+
 /** The text after the `n`th colon of a line (the part a `stat` selector with `after` keeps), trimmed; '' when the line has fewer colons. */
 export const afterColon = (line, n) => String(line ?? '').split(':').slice(n).join(':').trim();
 
@@ -156,7 +165,8 @@ export function applyPicks(block, picks = []) {
     const k = byKey.get(p.into) ?? { lines: [], append: false };
     if (i >= 0) {
       const line = linesFor(block, listOf(p))[i];
-      const text = p.lead ? leadLabel(line) : p.tail ? wordsBeforeEnd(line, p.last, p.skip) : p.head ? wordsFromStart(line, p.last, p.skip) : p.last ? wordsBeforeColon(line, p.after, p.last, p.skip) : p.after ? afterColon(line, p.after) : line;
+      const picked = p.lead ? leadLabel(line) : p.word ? wordsFrom(line, p.word, p.last) : p.tail ? wordsBeforeEnd(line, p.last, p.skip) : p.head ? wordsFromStart(line, p.last, p.skip) : p.last ? wordsBeforeColon(line, p.after, p.last, p.skip) : p.after ? afterColon(line, p.after) : line;
+      const text = p.into === 'name' ? dropTrailingMark(picked) : picked;
       // A `stat` line whose colon is missing yields nothing: the field stays empty and flagged, never the whole stat line.
       if (text) k.lines.push(text); else report[report.length - 1].matched = false;
     }

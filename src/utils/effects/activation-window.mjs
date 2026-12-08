@@ -12,6 +12,13 @@ export const ACTIVATION_WINDOW_UNITS = Object.freeze(['use', 'hit', 'seconds', '
 /** The key of an activation's cooldown record in the buff's `useRecords`. */
 export const ACTIVATION_RECORD_KEY = 'activation';
 
+/** A window of this unit and value (0 seconds) opens on Use, lets the buff's `activate` rows fire, and closes at once. */
+export const INSTANT_WINDOW_UNIT = 'seconds';
+export const INSTANT_WINDOW_VALUE = 0;
+
+/** @returns {boolean} whether the sanitised block's window is the instant one (0 seconds) */
+export const isInstantWindow = (activation) => activation.window.unit === INSTANT_WINDOW_UNIT && activation.window.value === INSTANT_WINDOW_VALUE;
+
 const EVENT_UNITS = Object.freeze(['use', 'hit']);
 const FALLBACK_UNIT = 'use';
 

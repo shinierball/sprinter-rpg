@@ -156,6 +156,13 @@ import { moveIntoContainer, takeOutOfContainer } from '../documents/item/contain
 import { DEFAULT_LIGHT } from '../documents/actor/light-source.mjs';
 import { DEFAULT_GEAR_CONTRIBUTIONS } from '../utils/effects/gear-suppression.mjs';
 
+/** The options the public item windows document (`game.cog.openItemSetup` and the two builders); the windows' internal ones (a position, a placeholder, open groups) are dropped. */
+const CREATOR_OPTION_KEYS = Object.freeze(['kind', 'actor', 'seed', 'createOptions', 'onCreated']);
+
+function creatorOptions(options) {
+  return Object.fromEntries(CREATOR_OPTION_KEYS.filter((key) => options?.[key] !== undefined).map((key) => [key, options[key]]));
+}
+
 export function buildGameNamespace() {
   return {
     unpauseGame,
@@ -217,7 +224,7 @@ export function buildGameNamespace() {
     // The PDF exporter loads pdf-lib, so it is imported when first used, as the crawler sheet does
     exportCrawlerToPdf: async (actor, options = {}) => (await import('../apps/pdf-exporter.mjs')).exportCrawlerToPdf(actor, options),
     saveCrawlerPdf: async (actor, options = {}) => (await import('../apps/pdf-exporter.mjs')).saveCrawlerPdf(actor, options),
-    openItemSetup: (options = {}) => COGItemSetupApp.open(options),
+    openItemSetup: (options = {}) => COGItemSetupApp.open(creatorOptions(options)),
     itemFromWords: {
       describeVocabulary,
       buildItemPrompt,
@@ -228,8 +235,8 @@ export function buildGameNamespace() {
       openReview: (options = {}) => new COGDraftReviewApp({ createItem: createAndEditItem, ...options }).render({ force: true })
     },
     openMobCreator: (options = {}) => COGMobCreatorV2App.open(options),
-    openWeaponBuilder: (options = {}) => COGItemBuilderApp.open({ ...options, kind: 'weapon' }),
-    openItemBuilder: (options = {}) => COGItemBuilderApp.open(options),
+    openWeaponBuilder: (options = {}) => COGItemBuilderApp.open({ ...creatorOptions(options), kind: 'weapon' }),
+    openItemBuilder: (options = {}) => COGItemBuilderApp.open(creatorOptions(options)),
     TagIndex,
     tags: tagIndex,
     hasRuleFlag,
@@ -355,7 +362,7 @@ export function buildConfigCOG() {
     petGuidance: PET_GUIDANCE,
     // A pet's roles (Tank, Aggressive, Utility): id, label, ability picks and the role buff's identifier
     petRoles: PET_ROLES,
-    // The Moves a `moveSet` row may name (move, swim, fly, burrow, jump)
+    // The Moves a `moveSet` row may name (move, swim, fly, burrow, climb, jump)
     moveModes: MOVE_MODES,
     vehicleCheckResults: VEHICLE_CHECK_RESULTS,
     vehicleCheckKinds: VEHICLE_CHECK_KINDS,

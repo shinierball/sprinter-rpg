@@ -1,4 +1,5 @@
 import { getCurrentFloor } from '../../documents/actor/actor-environment.mjs';
+import { scaledDr } from '../../utils/damage/dr-scale.mjs';
 import { resolveHpPerBar } from '../../utils/damage/hp-per-bar.mjs';
 import { BaseActorDataModel } from './base-actor-model.mjs';
 import { resolveStatSubstitution } from '../../utils/roll/narrow-modifiers.mjs';
@@ -183,6 +184,8 @@ export class MobDataModel extends BaseActorDataModel {
     // The base model's dr.total is armor + buffs + modifier rows + gear + transformation, without the Floor.
     // MobDataModel adds F and exposes dr.floor = F.
     this.attributes.dr.floor = F;
-    this.attributes.dr.total = mobTotalDr(this.attributes.dr.total, F);
+    // The Floor joins the DR before a `drScale` multiplier (base.dr.unscaled is the sum without it)
+    this.attributes.dr.unscaled = mobTotalDr(this.attributes.dr.unscaled, F);
+    this.attributes.dr.total = scaledDr(this.attributes.dr.unscaled, this.attributes.dr.scale);
   }
 }

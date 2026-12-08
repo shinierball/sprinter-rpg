@@ -12,6 +12,7 @@ import { handleApplyHealing, handleApplyMana, handleApplyHoT, handleApplyManaOve
 import { handleApplyBuff } from './apply-buff.mjs';
 import { handleApplyItemBuff, handleRemoveItemBuff } from './apply-item-buff.mjs';
 import { handleApplyCondition } from './apply-condition.mjs';
+import { handleSafeFall } from './safe-fall.mjs';
 import { handleChangeVictim, handleSwitchForm, handleRevertTransformation, handleRevealSecret, handleLandUnknownSecret, handleKeepSecret, handleChangeSecret } from './transformation.mjs';
 import { handleCleanseDebuff, handleMendInjury, handleCureDebuff } from './cure.mjs';
 import { handleGrantSkillRank, handleGrantStat } from './grant-progression.mjs';
@@ -55,6 +56,7 @@ import { handleExtraAttack } from './extra-attack.mjs';
 import { handlePopularityChecklistUndo } from './popularity-checklist.mjs';
 import { handlePopularityChecklistOpen } from './popularity-checklist-open.mjs';
 import { handleMerchantTradeOpen } from './merchant-trade-open.mjs';
+import { handleCreateClassCompanion } from './class-companion.mjs';
 import { handleFanBoxAlertAward, handleFanBoxAlertDismiss } from './fan-box-alert.mjs';
 import { handleHitVehicle, handleVehicleEvade } from './vehicle-combat.mjs';
 import { handlePetThrown } from './pet-thrown.mjs';
@@ -114,6 +116,7 @@ export const CHAT_ACTIONS = Object.freeze({
   crawlerApplyItemBuff: handleApplyItemBuff,
   crawlerRemoveItemBuff: handleRemoveItemBuff,
   crawlerApplyCondition: handleApplyCondition,
+  crawlerSafeFall: handleSafeFall,
   crawlerCleanseDebuff: handleCleanseDebuff,
   crawlerMendInjury: handleMendInjury,
   crawlerCureDebuff: handleCureDebuff,
@@ -174,5 +177,7 @@ export const CHAT_ACTIONS = Object.freeze({
   // 7.3c: the spec names it without the `crawler` prefix (no core chat-log action has this name)
   lootBoxWatch: handleLootBoxWatch,
   // The merchant's shop card: named without the `crawler` prefix (any user may press it)
-  merchantTradeOpen: handleMerchantTradeOpen
+  merchantTradeOpen: handleMerchantTradeOpen,
+  // 12.25c: the Create button on a class-companion card
+  crawlerCreateClassCompanion: handleCreateClassCompanion
 });

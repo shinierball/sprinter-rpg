@@ -1,7 +1,7 @@
 import { EVADE_FAIL_DEGREES } from '../../utils/attack/evade-degrees.mjs';
 import { tagQueryField } from './tag-fields.mjs';
 import { SELF_TARGET_TAG } from '../../data/tag-vocabulary.mjs';
-import { durationSpecField } from './timing-fields.mjs';
+import { cooldownField, durationSpecField } from './timing-fields.mjs';
 
 /**
  * Interrupt range schema shared by items that can be used as interrupts.
@@ -45,7 +45,7 @@ export function itemTempBarsField(fields, { slotsFormula = '', hpPerSlot = 0, in
  * @param {object} fields foundry.data.fields
  */
 export function auraStateField(fields) {
-  const uuids = () => new fields.ArrayField(new fields.StringField(), { initial: [] });
+  const uuids = () => new fields.ArrayField(new fields.StringField(), { initial: () => [] });
   const count = () => new fields.NumberField({ integer: true, min: 0, initial: 0 });
   return new fields.SchemaField({
     sceneId: new fields.StringField({ initial: '' }),
@@ -62,7 +62,7 @@ export function auraStateField(fields) {
       currentSlotHp: count(),
       element: new fields.StringField({ initial: '' }),
       passTag: new fields.StringField({ initial: '' })
-    }), { initial: [] }),
+    }), { initial: () => [] }),
     pulseCombatId: new fields.StringField({ initial: '' }),
     pulseRound: count()
   });
@@ -103,9 +103,9 @@ export function transformField(fields) {
       label: new fields.StringField({ initial: '' }),     // '' = the race's name
       tokenImg: new fields.StringField({ initial: '' }),  // '' = token image unchanged
       atHealth: new fields.NumberField({ integer: true, min: 0, max: 100, initial: 0 }), // percent of Health that offers this form to the GM; 0 = never
-      onEnter: new fields.ArrayField(new fields.StringField(), { initial: [] })           // debuff refs landed on each change into this form
-    }), { initial: [] }),
-    effects: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      onEnter: new fields.ArrayField(new fields.StringField(), { initial: () => [] })           // debuff refs landed on each change into this form
+    }), { initial: () => [] }),
+    effects: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
     cue: new fields.StringField({ initial: '' }),
     curable: new fields.StringField({ initial: 'never' })
   }, { nullable: true, initial: null });
@@ -132,7 +132,7 @@ function damagePartFields(fields) {
  * @param {object} fields foundry.data.fields
  */
 export function onHitField(fields) {
-  const debuffList = () => new fields.ArrayField(new fields.StringField(), { initial: [] });
+  const debuffList = () => new fields.ArrayField(new fields.StringField(), { initial: () => [] });
   const mode = () => new fields.StringField({ initial: 'all', choices: ON_HIT_MODES });
   return new fields.SchemaField({
     // Three debuff lists, one per moment (3.48 T-a). Each entry is a plain debuff reference. `mode` `all` applies every
@@ -206,7 +206,7 @@ export function rankDamagePartsField(fields) {
     label: new fields.StringField({ initial: '' }),
     source: new fields.StringField({ initial: '' }),
     minRank: new fields.NumberField({ integer: true, min: 0, initial: 0 })
-  }), { initial: [] });
+  }), { initial: () => [] });
 }
 
 /**
@@ -230,7 +230,8 @@ const AREA_TARGET_CHOICES = ['allies', 'enemies', 'both'];
  * Sizes are feet: `radius` for burst, blast and cone; `lineLength` x `lineWidth` for line, wall and rect; `splash` is
  * the add-on ring beyond the full-damage area.
  * `lineLengthFormula` is a dice string rolled when the area is placed; when set it
- * stands in for `lineLength` (`area-line-roll.mjs`).
+ * stands in for `lineLength` (`area-line-roll.mjs`). `lasts` is a timing spec, `obscures` marks a placed area attackers
+ * cannot see through (12.43c).
  */
 function areaShapeFields(fields) {
   return {
@@ -241,7 +242,10 @@ function areaShapeFields(fields) {
     lineLengthFormula: new fields.StringField({ initial: '' }),
     lineWidth: new fields.NumberField({ integer: true, min: 0, initial: 5 }),
     splash: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
-    targetFilter: new fields.StringField({ initial: 'allies', choices: AREA_TARGET_CHOICES })
+    targetFilter: new fields.StringField({ initial: 'allies', choices: AREA_TARGET_CHOICES }),
+    // How long a placed area stays on the map (a time unit; no unit = until someone deletes it) and whether it hides what is inside it (smoke).
+    lasts: cooldownField(fields),
+    obscures: new fields.BooleanField({ initial: false })
   };
 }
 
@@ -255,7 +259,7 @@ export function areaSchemaField(fields) {
 }
 
 /**
- * A gear item's `area`: only the shape of its attacks and uses, no aura effects (those are `gearAuraField`).
+ * A gear item's `area`: only the shape of its attacks and uses, no aura effects (those are `auraSchemaField`).
  * @param {object} fields foundry.data.fields
  */
 export function areaShapeField(fields) {
@@ -263,11 +267,11 @@ export function areaShapeField(fields) {
 }
 
 /**
- * A gear item's aura: the circle `radius` around its wielder, whom it affects, and what it does (the area effect keys).
+ * An item's aura (gear, spell, Skill): the circle `radius` around its wielder, whom it affects, and what it does (the area effect keys).
  * A `radius` of 0 or less reads as 5 feet.
  * @param {object} fields foundry.data.fields
  */
-export function gearAuraField(fields) {
+export function auraSchemaField(fields) {
   return new fields.SchemaField({
     hasAura: new fields.BooleanField({ initial: false }),
     radius: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
@@ -282,20 +286,20 @@ function areaEffectFields(fields) {
     hasPeriodicDamage: new fields.BooleanField({ initial: false }),
     periodicDamageFormula: new fields.StringField({ initial: '' }),
     periodicDamageType: new fields.StringField({ initial: '' }),
-    inflictedDebuffs: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-    pulseConditions: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+    inflictedDebuffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+    pulseConditions: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
     healingBars: new fields.NumberField({ integer: true, initial: 0 }),
     isHoT: new fields.BooleanField({ initial: false }),
     // Blank means unset (0). The sheet renders 0 as a blank box, and a blank number input submits null.
     hotRounds: new fields.NumberField({ integer: true, nullable: false, initial: 0 }),
-    cleanseDebuffs: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-    grantedResistances: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-    grantedImmunities: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+    cleanseDebuffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+    grantedResistances: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+    grantedImmunities: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
     absorbElement: new fields.StringField({ initial: '' }),
     evadeBonus: new fields.NumberField({ integer: true, initial: 0 }),
     attackBonus: new fields.NumberField({ integer: true, initial: 0 }),
     damageBonus: new fields.NumberField({ integer: true, initial: 0 }),
-    grantedBuffs: new fields.ArrayField(new fields.StringField(), { initial: [] })
+    grantedBuffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
   };
 }
 
@@ -331,5 +335,5 @@ export function appliedBuffsField(fields) {
     maxRank: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null }),
     rank: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     rankSkill: new fields.StringField({ initial: '' })
-  }), { initial: [] });
+  }), { initial: () => [] });
 }

@@ -6,9 +6,9 @@
  * inside it is written by dropping an element or a debuff on its sentence (`aura-drop.mjs`). Removing the part switches the aura
  * off and clears what the part and its drops wrote.
  */
-import { auraConfigOf, auraSwitchKeyOf, isAuraSwitchedOn } from '../../../utils/area/aura-config.mjs';
+import { AURA_SWITCH_KEY, auraConfigOf, isAuraSwitchedOn } from '../../../utils/area/aura-config.mjs';
 import { registerWorkbenchPart } from '../registry.mjs';
-import { auraDrop } from '../aura-drop.mjs';
+import { auraDropAt } from '../aura-drop.mjs';
 import { colourKey } from './elements.mjs';
 
 /** The radius a new aura starts with, in feet; the part's blank edits it. */
@@ -39,10 +39,10 @@ registerWorkbenchPart({
   lineBlanks: [{ line: AFFECTS_LINE, key: 'targetFilter' }, { line: PERIODIC_LINE, key: 'dice', field: PERIODIC_LINE }],
   // Every aura line takes an element, a debuff or a gem dropped on it (`aura-drop.mjs`).
   dropZone: AURA_LINES,
-  drop: auraDrop,
+  drop: auraDropAt('aura'),
   // A weapon's aura burns whoever stands near the wielder, so the filter starts at enemies (the schema's default is allies).
   add: () => ({
-    [`system.aura.${auraSwitchKeyOf(asGear({}))}`]: true,
+    [`system.aura.${AURA_SWITCH_KEY}`]: true,
     'system.aura.radius': AURA_START_RADIUS_FEET,
     'system.aura.targetFilter': 'enemies'
   }),
@@ -55,12 +55,15 @@ registerWorkbenchPart({
   },
   // Off, and everything the part and the drops on it wrote goes back to its default.
   remove: () => ({
-    [`system.aura.${auraSwitchKeyOf(asGear({}))}`]: false,
+    [`system.aura.${AURA_SWITCH_KEY}`]: false,
     'system.aura.radius': 0,
     'system.aura.targetFilter': 'allies',
     'system.aura.hasPeriodicDamage': false,
     'system.aura.periodicDamageFormula': '',
     'system.aura.periodicDamageType': '',
-    'system.aura.inflictedDebuffs': []
+    'system.aura.inflictedDebuffs': [],
+    // The attack bonus and resistances an element or gem dropped on the aura wrote (10.57h C2).
+    'system.aura.attackBonus': 0,
+    'system.aura.grantedResistances': []
   })
 });

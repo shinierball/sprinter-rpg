@@ -108,9 +108,14 @@ import { SPECS as luckyNumbersItems } from './items/lucky-numbers.mjs';
 import { SPECS as propSwordItems } from './items/prop-sword.mjs';
 import { SPECS as cuttingRoomItems } from './items/cutting-room.mjs';
 import { SPECS as slowDripItems } from './items/slow-drip.mjs';
+import { SPECS as restStopItems } from './items/rest-stop.mjs';
+import { SPECS as bookGapsItems } from './items/book-gaps.mjs';
+import { SPECS as gemCounterItems } from './items/gem-counter.mjs';
 import { SPECS as pawnCounterItems } from './items/pawn-counter.mjs';
 import { SPECS as lostPropertyItems } from './items/lost-property.mjs';
 import { SPECS as lostPropertyMobs } from './mobs/lost-property.mjs';
+import { SPECS as plusOneItems } from './items/plus-one.mjs';
+import { SPECS as plusOneActors } from './actors/plus-one.mjs';
 import { SPECS as slidingScaleItems } from './items/sliding-scale.mjs';
 import { SPECS as termsApplyItems } from './items/terms-apply.mjs';
 import { SPECS as happyHourItems } from './items/happy-hour.mjs';
@@ -224,7 +229,12 @@ const RELEASE_FILES = Object.freeze([
   { set: 'sliding-scale', kind: 'items', specs: slidingScaleItems },
   { set: 'pawn-counter', kind: 'items', specs: pawnCounterItems },
   { set: 'lost-property', kind: 'items', specs: lostPropertyItems },
-  { set: 'lost-property', kind: 'mobs', specs: lostPropertyMobs }
+  { set: 'lost-property', kind: 'mobs', specs: lostPropertyMobs },
+  { set: 'plus-one', kind: 'items', specs: plusOneItems },
+  { set: 'plus-one', kind: 'actors', specs: plusOneActors },
+  { set: 'rest-stop', kind: 'items', specs: restStopItems },
+  { set: 'gem-counter', kind: 'items', specs: gemCounterItems },
+  { set: 'book-gaps', kind: 'items', specs: bookGapsItems }
 ]);
 
 /** Kind order inside a set's `specs`: referenced documents come first. `mobs` are Actors (the examples-actors pack). */

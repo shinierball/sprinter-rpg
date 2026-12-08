@@ -11,16 +11,28 @@
  * wrote. The blanks a part carries come from the vocabulary in `blanks.mjs`; what may be dropped on a part's zone is read through
  * `dropZone` / `drop` and the dropped part's `offers`.
  *
- * A shape `{ id, tags, draw(options) }`: `tags` are the weapon type tags it draws; `draw` is pure geometry in the fixed box
+ * A shape `{ id, tags, draw(options), createTypes?, matches?(system), labelKey? }`: `tags` are the type tags it draws (empty when `matches` is given),
+ * `createTypes` the drafts it draws (the weapon by default), `matches(system)` picks it by a field of the draft, `labelKey` names it in a list; `draw` is pure geometry in the fixed box
  * (`geometry.mjs`) and returns `{ body, strike, strikeCls?, over, edge, drip, socket, grip, tip }`, where `body` and `over`
  * are lists of drawing primitives `{ el: 'rect' | 'circle' | 'line' | 'path', cls, ...attributes }` (no HTML) and the rest
  * are the slots marks attach to. `options` are `{ twoHanded, reach, heavy }` read from the draft.
+ *
+ * A shape's `id` is permanent: a custom tag's `workbenchShape` stores it in the world's `customTags` setting, so renaming or
+ * removing a registered shape needs a migration of `customTags[*].workbenchShape` (`shapeFor` falls back to the kind's drawing for
+ * an id it does not know, so nothing breaks in the meantime).
  */
 import { PLAIN_SHAPE } from './shapes/plain.mjs';
 import { WORKBENCH_BLANKS } from './blanks.mjs';
 
-/** Where in the bin a part is listed, in the order the bin shows its groups. */
-export const WORKBENCH_GROUPS = Object.freeze(['elements', 'shape', 'sockets', 'onHit', 'conditions', 'fields']);
+/**
+ * Where in the bin a part is listed: the one closed list of every group of every item type (a kind lists its own subset in the
+ * order its bin shows them). The first six are the weapon's; the rest are provisional until the flag that owns each is removed.
+ */
+export const WORKBENCH_GROUPS = Object.freeze([
+  'elements', 'shape', 'sockets', 'onHit', 'conditions', 'fields',
+  'defense', 'stats', 'rolls', 'perRound', 'timing', 'stacking', 'uses', 'rewards', 'springs', 'struck', 'ranks', 'support',
+  'gifts', 'offering', 'access', 'facilities', 'comforts'
+]);
 
 /** Where on the drawing a part lands. */
 const SLOTS = Object.freeze(['strike', 'grip', 'socket', 'tip', 'tag', 'ring']);
@@ -30,7 +42,7 @@ const REQUIRED_PART_TEXT = Object.freeze(['id', 'labelKey']);
 /** Every key a part definition may carry: the promise of the guide, and the set `registerWorkbenchPart` accepts. */
 const WORKBENCH_PART_KEYS = Object.freeze([
   'id', 'group', 'createTypes', 'slot', 'labelKey', 'labelData', 'hintKey', 'mark', 'nameWordKey', 'nameWordText',
-  'takesConditions', 'add', 'find', 'remove', 'addNote',
+  'takesConditions', 'add', 'find', 'remove', 'addNote', 'sentenceText',
   'blanks', 'lineBlanks', 'blankValue', 'setBlank',
   'conditionTag', 'offers', 'dropZone', 'drop'
 ]);
@@ -41,20 +53,27 @@ const WORKBENCH_MARK_KEYS = Object.freeze(['kind', 'colour', 'offset', 'along', 
 /** The drawings a mark can be (`motes` is the shared one for a type the system does not ship; `tagNone` is a struck-through tag). */
 const WORKBENCH_MARK_KINDS = Object.freeze([
   'flame', 'shard', 'drip', 'bolt', 'bubble', 'impact', 'ring', 'rays', 'wisp', 'spike', 'eye', 'slash', 'wave', 'ember',
-  'motes', 'gem', 'fan', 'blast', 'bar', 'burst', 'tag', 'tagNone'
+  'motes', 'gem', 'fan', 'blast', 'bar', 'burst', 'tag', 'tagNone',
+  // Drawn as `motes` until the partial of its own exists (the row that owns the drawing adds it).
+  'medal', 'medalCracked', 'arrowUp', 'arrowDown', 'heart', 'sparkle', 'bulb', 'moon', 'key', 'tally', 'ward', 'wardFull',
+  'bullseye', 'feather', 'rivets',
+  'gift', 'coin', 'bell', 'hourglass', 'pips', 'balloon', 'sign',
+  'stitch', 'lens', 'mirror', 'swirl', 'button', 'sticker',
+  'star', 'dots', 'shield',
+  'crate', 'bed', 'bunk', 'dumbbell', 'anvil', 'easel', 'till', 'door', 'poster'
 ]);
 
 /** The colour tokens a mark is drawn in (each a theme token). */
 const WORKBENCH_MARK_COLOURS = Object.freeze([
   'acid', 'bludgeoning', 'electric', 'fire', 'force', 'holy', 'ice', 'necrotic', 'piercing', 'poison', 'psychic', 'slashing',
-  'sonic', 'brimstone', 'gold', 'neutral'
+  'sonic', 'brimstone', 'gold', 'neutral', 'jewel', 'heal', 'mana', 'signal'
 ]);
 
 /** The values `mark.along` takes. */
 const MARK_ALONG = Object.freeze(['drip']);
 
 /** The keys of `offers`: what a part gives to a zone another part declares (`dropZone`) when it is dropped on it. */
-const WORKBENCH_OFFER_KEYS = Object.freeze(['damageType', 'debuff', 'attackBonus']);
+const WORKBENCH_OFFER_KEYS = Object.freeze(['damageType', 'debuff', 'attackBonus', 'resistance']);
 
 /** @type {Map<string, object>} */
 const PARTS = new Map();
@@ -89,7 +108,7 @@ function checkedPart(def) {
   for (const key of ['add', 'find']) {
     if (typeof def[key] !== 'function') throw new Error(`registerWorkbenchPart: part "${def.id}" needs a function "${key}"`);
   }
-  for (const key of ['remove', 'addNote', 'blankValue', 'setBlank', 'drop']) {
+  for (const key of ['remove', 'addNote', 'sentenceText', 'blankValue', 'setBlank', 'drop']) {
     if (def[key] !== undefined && typeof def[key] !== 'function') throw new Error(name(`has "${key}" that is not a function`));
   }
   checkedMark(def, name);
@@ -138,11 +157,17 @@ function checkedBlanks(def, name) {
  */
 export function registerWorkbenchShape(def) {
   if (typeof def?.id !== 'string' || !def.id.trim()) throw new Error('registerWorkbenchShape: a shape needs a text "id"');
-  if (!Array.isArray(def.tags) || !def.tags.length || def.tags.some((tag) => typeof tag !== 'string')) {
-    throw new Error(`registerWorkbenchShape: shape "${def.id}" needs tags, a list of the weapon type tags it draws`);
+  const name = (message) => `registerWorkbenchShape: shape "${def.id}" ${message}`;
+  const hasTags = Array.isArray(def.tags) && def.tags.length > 0;
+  if (def.tags !== undefined && (!Array.isArray(def.tags) || def.tags.some((tag) => typeof tag !== 'string'))) throw new Error(name('needs "tags" as a list of tag ids'));
+  if (def.matches !== undefined && typeof def.matches !== 'function') throw new Error(name('has "matches" that is not a function'));
+  if (!hasTags && typeof def.matches !== 'function') throw new Error(name('needs tags (the type tags it draws) or a function "matches(system)"'));
+  if (def.createTypes !== undefined && (!Array.isArray(def.createTypes) || !def.createTypes.length || def.createTypes.some((type) => typeof type !== 'string'))) {
+    throw new Error(name('needs "createTypes" as a list such as [\'weapon\']'));
   }
-  if (typeof def.draw !== 'function') throw new Error(`registerWorkbenchShape: shape "${def.id}" needs a function "draw"`);
-  const shape = Object.freeze({ ...def, tags: Object.freeze([...def.tags]) });
+  if (def.labelKey !== undefined && (typeof def.labelKey !== 'string' || !def.labelKey)) throw new Error(name('needs a text "labelKey"'));
+  if (typeof def.draw !== 'function') throw new Error(name('needs a function "draw"'));
+  const shape = Object.freeze({ ...def, tags: Object.freeze([...(def.tags ?? [])]), createTypes: Object.freeze([...(def.createTypes ?? ['weapon'])]) });
   SHAPES.set(shape.id, shape);
   return shape;
 }
@@ -188,12 +213,40 @@ export function workbenchParts(createType, ctx = {}) {
 }
 
 /**
- * The shape to draw for a draft: the first registered shape that draws one of its type tags, else the plain fallback.
+ * @param {string} id a shape id
+ * @returns {object|null} the registered shape, or null
+ */
+export function workbenchShape(id) {
+  return SHAPES.get(id) ?? null;
+}
+
+/**
+ * The shapes registered for a create type, in registration order (the "Draw it like" list).
+ * @param {string} createType
+ * @returns {object[]}
+ */
+export function workbenchShapes(createType) {
+  return [...SHAPES.values()].filter((shape) => shape.createTypes.includes(createType));
+}
+
+/**
+ * The shape to draw for a draft, among the shapes registered for its create type: the first whose `tags` meet the draft's tags,
+ * then the first whose `matches(system)` is true (registration order), then the shape a custom tag of the draft names (the first
+ * draft tag whose definition names a registered `workbenchShape` that is registered for this create type), else the kind's
+ * fallback drawing. An id that is not registered, or is registered for other create types only, falls through.
  * @param {string[]} tags the draft's `system.tags`
+ * @param {{ createType?: string, system?: object, fallback?: object, tagShape?: (tagId: string) => string|undefined }} [options] `fallback` is the kind's
+ *   `fallbackShape` (the plain staff by default; it is passed in so this file does not import the kinds); `tagShape` reads a
+ *   tag's `workbenchShape` (passed in so this file does not read the world's tags)
  * @returns {object}
  */
-export function shapeFor(tags) {
-  const have = new Set(Array.isArray(tags) ? tags : []);
-  for (const shape of SHAPES.values()) if (shape.tags.some((tag) => have.has(tag))) return shape;
-  return PLAIN_SHAPE;
+export function shapeFor(tags, { createType = 'weapon', system = {}, fallback = PLAIN_SHAPE, tagShape } = {}) {
+  const list = Array.isArray(tags) ? tags : [];
+  const have = new Set(list);
+  const shapes = workbenchShapes(createType);
+  const named = () => (typeof tagShape === 'function' ? list.map((tag) => shapes.find((shape) => shape.id === tagShape(tag))).find(Boolean) : undefined);
+  return shapes.find((shape) => shape.tags.some((tag) => have.has(tag)))
+    ?? shapes.find((shape) => shape.matches?.(system))
+    ?? named()
+    ?? fallback;
 }

@@ -1,6 +1,12 @@
 <div class="cog-pet-creator">
   <section class="cog-builder-section">
     <div class="cog-section-title"><i class="fa-solid fa-paw"></i> New Pet or Mount</div>
+    {{#if companion}}
+      <p class="cog-label-hint cog-pet-companion-for">{{companion.forLine}}</p>
+      {{#if companion.missingTemplate}}<p class="cog-label-hint">{{companion.missingTemplate}}</p>{{/if}}
+      {{#if companion.sizeHint}}<p class="cog-label-hint">{{companion.sizeHint}}</p>{{/if}}
+      <p class="cog-label-hint">{{companion.templateLine}}</p>
+    {{/if}}
     <div class="cog-form-grid">
       <div class="cog-form-group cog-span-2">
         <label>Name</label>
@@ -24,6 +30,12 @@
         {{#if typedCreatureType}}
           <input type="text" class="cog-field-input" data-change-action="setField" data-prop="creatureType" value="{{spec.creatureType}}" placeholder="Beast" />
         {{/if}}
+      </div>
+      {{#unless companion}}
+      <div class="cog-form-group cog-span-2">
+        <label>Template identifier</label>
+        <input type="text" class="cog-field-input" data-change-action="setField" data-prop="templateIdentifier" value="{{spec.templateIdentifier}}" placeholder="Blank for an ordinary pet" />
+        <p class="cog-label-hint">Fill in to make this pet a class companion template: it gets the tag id.pet.&lt;identifier&gt; that a class's companion entry looks up.</p>
       </div>
       <div class="cog-form-group">
         <label>Attitude</label>
@@ -57,8 +69,9 @@
           </label>
         </div>
       {{/if}}
+      {{/unless}}
     </div>
-    <p class="cog-label-hint">A new pet starts at Level 1 with the base stats. Roles, Levels and links are set on its sheet afterwards.</p>
+    {{#unless companion}}<p class="cog-label-hint">A new pet starts at Level 1 with the base stats. Roles, Levels and links are set on its sheet afterwards.</p>{{/unless}}
     <div class="cog-form-actions">
       <button type="button" class="cog-btn cog-bg-accent-fill cog-text-on-fill" data-action="createPet"><i class="fa-solid fa-plus"></i> Create Pet</button>
     </div>

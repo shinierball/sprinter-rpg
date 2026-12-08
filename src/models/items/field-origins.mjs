@@ -79,7 +79,7 @@ const SKILL = {
     'range', 'rangeFeet', 'baseDamage', 'notes', 'limitations', 'upgrades', 'popularityTriggers', 'eventTriggers', 'craftModifiers',
     'vehicleModifiers', 'rankDamageParts', 'isTechnique', 'appliesToQuery', 'assist', 'aiFavorRatings', 'requires', 'techniqueConfig',
     'optionalEffects', 'persistentBuffs', 'fumbleDebuff', 'onHit', 'critMultiplierR5', 'critMultiplierR15', 'healing', 'contest', 'interrupt', 'light',
-    'rankBreaks', 'area', 'ammunition', 'appliedBuffs', 'delivery', 'tempBars'
+    'rankBreaks', 'area', 'aura', 'ammunition', 'appliedBuffs', 'delivery', 'tempBars'
   )
 };
 
@@ -90,7 +90,7 @@ const SPELL = {
   ...book(
     'rankCeiling', 'usableWhile', 'stat', 'manaCost', 'range', 'rangeFeet', 'duration', 'cooldown', 'checkType', 'baseDamage',
     'rankDamageParts', 'critMultiplierR5', 'critMultiplierR15', 'fumbleDebuff', 'onHit', 'optionalEffects', 'ignoreDR', 'healing',
-    'contest', 'aiFavor', 'limitations', 'eventTriggers', 'quote', 'notes', 'upgrades', 'interrupt', 'rankBreaks', 'area', 'appliedBuffs',
+    'contest', 'aiFavor', 'limitations', 'eventTriggers', 'quote', 'notes', 'upgrades', 'interrupt', 'rankBreaks', 'area', 'aura', 'appliedBuffs',
     'delivery', 'tempBars', 'light'
   )
 };
@@ -134,14 +134,14 @@ const BUFF = {
   ...play('active', 'rank', 'useRecords', 'durationConfig', 'duration'),
   ...rows('grants', 'damageModifiers', 'defenseModifiers', 'attackModifiers', 'checkModifiers', 'asTriggers', 'tradeModifiers'),
   ...book(
-    'healingPerRound', 'manaPerRound', 'healingCadence', 'debuffTimers', 'damageType', 'limbModifiers', 'vehicleModifiers', 'manaCostModifiers', 'recoveryModifiers', 'statSubstitutions',
+    'healingPerRound', 'manaPerRound', 'manaCadence', 'manaScaleBy', 'healingCadence', 'debuffTimers', 'damageType', 'limbModifiers', 'vehicleModifiers', 'manaCostModifiers', 'recoveryModifiers', 'statSubstitutions',
     'popularityTriggers', 'eventTriggers', 'reactions', 'senses', 'light', 'repeat'
   )
 };
 
 const DEBUFF = {
   ...DESCRIBED,
-  ...play('paused', 'roundDamageBonus', 'durationConfig', 'duration'),
+  ...play('paused', 'roundDamageBonus', 'durationConfig', 'duration', 'awaitingPrivations'),
   ...rows('grants', 'damageModifiers', 'defenseModifiers', 'attackModifiers', 'checkModifiers'),
   ...book(
     'severity', 'damageType', 'damagePerRound', 'limbModifiers', 'vehicleModifiers', 'manaCostModifiers', 'recoveryModifiers',

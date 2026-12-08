@@ -6,17 +6,21 @@
  * Strings live in `lang/en.json` under `COG.AttackMechanics`; the table below is the fallback when no i18n catalogue
  * is loaded (headless tests), the way `attack-text.mjs` does it.
  */
-import { resolveAreaShape, getTagDefinition } from '../../data/tag-definitions.mjs';
+import { resolveAreaShape, getTagDefinition, isAroundCasterBurst } from '../../data/tag-definitions.mjs';
 import { formatTiming, normalizeTiming } from '../time/timing.mjs';
 import { isWeaponCapable } from '../document-types.mjs';
 import { lineLengthFormulaOf } from '../area/area-line-roll.mjs';
 import { langText } from '../lang-text.mjs';
+import { firstScalar } from '../first-scalar.mjs';
 
 const TEXT = Object.freeze({
   'COG.AttackMechanics.ToHit': '{n}+F to hit',
   'COG.AttackMechanics.Range': '{n}ft range',
   'COG.AttackMechanics.AreaRadius': '{n}ft {label} radius',
   'COG.AttackMechanics.AreaSized': '{n}ft {label}',
+  'COG.AttackMechanics.AreaAroundYou': 'everyone within {n} ft of you',
+  'COG.AttackMechanics.AreaAroundYouAllies': 'every ally within {n} ft of you',
+  'COG.AttackMechanics.AreaAroundYouEnemies': 'every enemy within {n} ft of you',
   'COG.AttackMechanics.AreaWide': '{n}ft by {w}ft {label}',
   'COG.AttackMechanics.Splash': '+{n}ft Splash',
   'COG.AttackMechanics.OnHit': 'On hit{rank}: {list}.',
@@ -46,6 +50,11 @@ const wholeFeet = (v) => {
 /** Parts printed together as one comma-joined sentence. */
 const FIRST_SENTENCE = new Set(['toHit', 'range', 'area']);
 
+/** The "around you" wording of a Burst by whom it affects (any other filter reads as everyone). */
+const AROUND_YOU_KEYS = Object.freeze({
+  allies: 'COG.AttackMechanics.AreaAroundYouAllies', enemies: 'COG.AttackMechanics.AreaAroundYouEnemies', both: 'COG.AttackMechanics.AreaAroundYou'
+});
+
 /** The area clause, or '' when the shape has no size. The label and size kind come from the shape tag registry. */
 function areaText(area, extraSplash = 0) {
   if (!area || typeof area !== 'object') return '';
@@ -58,7 +67,10 @@ function areaText(area, extraSplash = 0) {
   // A line, wall or rect also has a width; an unset one falls back to the shape's default, as the template does
   const width = isLength ? wholeFeet(area.lineWidth ?? def?.defaults?.width ?? 5) : 0;
   let base;
-  if (width) base = mechText('COG.AttackMechanics.AreaWide', { n: size, w: width, label });
+  // Only the core Burst as written (an unregistered shape falls back to a Burst for geometry, but keeps the plain wording)
+  const written = String(firstScalar(area.shape)).trim().toLowerCase().replace(/^shape\./, '');
+  if ((!written || written === id) && isAroundCasterBurst(id, def)) base = mechText(AROUND_YOU_KEYS[String(firstScalar(area.targetFilter)).trim().toLowerCase()] ?? AROUND_YOU_KEYS.both, { n: size });
+  else if (width) base = mechText('COG.AttackMechanics.AreaWide', { n: size, w: width, label });
   else if (isLength || def?.region === 'cone') base = mechText('COG.AttackMechanics.AreaSized', { n: size, label });
   else base = mechText('COG.AttackMechanics.AreaRadius', { n: size, label });
   const splash = wholeFeet(area.splash) + wholeFeet(extraSplash);

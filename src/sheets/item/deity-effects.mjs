@@ -6,10 +6,8 @@
 import { grantedEffectErrors } from '../../models/items/grant-validation.mjs';
 import { getAvailableBuffs, getAvailableDebuffs } from './catalogs.mjs';
 import { EFFECT_ITEM_TYPES } from '../../utils/document-types.mjs';
+import { giftEntry, withGift, withoutGift, withGiftTier } from '../../utils/deity/gift-entries.mjs';
 
-/** The effect lists of a deity, as the sheet names them. */
-const LISTS = Object.freeze({ signature: 'signatureEffects', tier: 'tierEffects' });
-const TIERS = Object.freeze({ min: 1, max: 3 });
 const EFFECT_TYPES = EFFECT_ITEM_TYPES;
 
 const notify = (level, key, fallback, data) => {
@@ -18,63 +16,27 @@ const notify = (level, key, fallback, data) => {
   globalThis.ui?.notifications?.[level]?.(text);
 };
 
-/** A document's (or a catalog row's) system data as plain data. */
-function systemOf(doc) {
-  const sys = doc?.system;
-  if (typeof sys?.toObject === 'function') return sys.toObject();
-  return sys && typeof sys === 'object' ? structuredClone(sys) : {};
+/** Apply a gift-entries change to the deity; false when it is empty. */
+async function applyGiftChange(item, change) {
+  if (!Object.keys(change).length) return false;
+  await item.update(Object.fromEntries(Object.entries(change).map(([key, list]) => [`system.${key}`, list])));
+  return true;
 }
-
-const storedList = (item, key) => (Array.isArray(item.system?.[key]) ? item.system[key].map((entry) => foundry.utils.deepClone(entry)) : []);
 
 /**
  * Add a buff or debuff to a deity's signature effects or to one worship tier. An entry that is not a buff or a debuff,
- * or that has no name or identifier, is refused with a notification. A signature list holds one buff and one debuff, so
- * a second of the same type replaces the first.
- * @param {object} item the deity item
- * @param {object} effectDoc a buff or debuff item, or a catalog row of one
- * @param {{ list: 'signature'|'tier', tier?: number }} target
- * @returns {Promise<boolean>} true when the item changed
+ * or that has no name or identifier, is refused with a notification.
  */
-async function addDeityEffect(item, effectDoc, { list, tier = TIERS.min } = {}) {
-  const key = LISTS[list];
-  if (!key) return false;
-  const entry = { type: effectDoc?.type, name: String(effectDoc?.name ?? ''), img: String(effectDoc?.img ?? ''), system: systemOf(effectDoc) };
+async function addDeityEffect(item, effectDoc, zone) {
+  const entry = giftEntry(effectDoc);
+  const change = withGift(item.system, entry, zone);
+  if (!Object.keys(change).length) return false;
   const errors = grantedEffectErrors(entry);
   if (errors.length) {
     notify('warn', 'COG.Deity.Sheet.EffectRefused', `Not added: ${errors.join('; ')}`, { reason: errors.join('; ') });
     return false;
   }
-  const entries = storedList(item, key);
-  if (list === 'tier') {
-    entries.push({ ...entry, tier: Math.min(TIERS.max, Math.max(TIERS.min, Math.round(Number(tier) || TIERS.min))) });
-  } else {
-    const at = entries.findIndex((e) => e.type === entry.type);
-    if (at >= 0) entries[at] = entry; else entries.push(entry);
-  }
-  await item.update({ [`system.${key}`]: entries });
-  return true;
-}
-
-/** Remove the entry at `index` from a list. */
-async function removeDeityEffect(item, list, index) {
-  const key = LISTS[list];
-  const entries = storedList(item, key);
-  if (!key || !Number.isInteger(index) || index < 0 || index >= entries.length) return false;
-  entries.splice(index, 1);
-  await item.update({ [`system.${key}`]: entries });
-  return true;
-}
-
-/** Move a tier entry to `tier`, held between the lowest and the highest tier. */
-async function setDeityEffectTier(item, index, tier) {
-  const entries = storedList(item, LISTS.tier);
-  if (!Number.isInteger(index) || index < 0 || index >= entries.length) return false;
-  const next = Math.min(TIERS.max, Math.max(TIERS.min, Math.round(Number(tier) || TIERS.min)));
-  if (entries[index].tier === next) return false;
-  entries[index].tier = next;
-  await item.update({ [`system.${LISTS.tier}`]: entries });
-  return true;
+  return applyGiftChange(item, change);
 }
 
 /**
@@ -83,9 +45,7 @@ async function setDeityEffectTier(item, index, tier) {
  */
 export async function dropDeityEffect(item, effectDoc, zone) {
   if (!EFFECT_TYPES.includes(effectDoc?.type)) return false;
-  if (zone === 'signature') return addDeityEffect(item, effectDoc, { list: 'signature' });
-  const tier = Number(zone);
-  return Number.isInteger(tier) && tier >= TIERS.min && tier <= TIERS.max ? addDeityEffect(item, effectDoc, { list: 'tier', tier }) : false;
+  return addDeityEffect(item, effectDoc, zone);
 }
 
 /** The catalog row a select names (`<type>:<id>`) among the sheet's buffs and debuffs. */
@@ -106,16 +66,16 @@ export const DEITY_EFFECT_ACTIONS = {
   },
   async removeDeityEffect(event, target) {
     if (!this.isEditable) return;
-    await removeDeityEffect(this.item, target.dataset.list, Number(target.dataset.index));
+    await applyGiftChange(this.item, withoutGift(this.item.system, target.dataset.list, Number(target.dataset.index)));
   },
   async deityEffectTierUp(event, target) {
     if (!this.isEditable) return;
     const index = Number(target.dataset.index);
-    await setDeityEffectTier(this.item, index, Number(this.item.system?.tierEffects?.[index]?.tier) + 1);
+    await applyGiftChange(this.item, withGiftTier(this.item.system, index, Number(this.item.system?.tierEffects?.[index]?.tier) + 1));
   },
   async deityEffectTierDown(event, target) {
     if (!this.isEditable) return;
     const index = Number(target.dataset.index);
-    await setDeityEffectTier(this.item, index, Number(this.item.system?.tierEffects?.[index]?.tier) - 1);
+    await applyGiftChange(this.item, withGiftTier(this.item.system, index, Number(this.item.system?.tierEffects?.[index]?.tier) - 1));
   }
 };

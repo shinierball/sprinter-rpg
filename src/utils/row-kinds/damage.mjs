@@ -1,5 +1,5 @@
 /** Core kinds of `damageModifiers` (discriminator `mode`), registered at import. */
-import { registerCoreKind, damagePartOf, multiplyInto, suppressInto, appraisal, pricedAs } from './registry.mjs';
+import { registerCoreKind, ROLL_STAT, damagePartOf, multiplyInto, suppressInto, appraisal, pricedAs } from './registry.mjs';
 import { diceBonusLevel, tierLevel, RANK_DAMAGE_DIE_LEVEL } from '../../data/rules/value-rules.mjs';
 import { signed, typeSuffix } from './summary-text.mjs';
 import { rowSourceLabel } from '../effects/row-source-label.mjs';
@@ -30,7 +30,8 @@ registerCoreKind('damageModifiers', {
     return appraisal((Number(row.value) || 0) + diceBonusLevel(row.dice), 'other');
   },
   summarize(row) {
-    const amount = [row.dice, row.value ? signed(Number(row.value)) : '', row.stat ? row.stat.toUpperCase() : ''].filter(Boolean).join(' ');
+    const stat = row.stat === ROLL_STAT ? "the roll's Stat Mod" : (row.stat ? row.stat.toUpperCase() : '');
+    const amount = [row.dice, row.value ? signed(Number(row.value)) : '', stat].filter(Boolean).join(' ');
     return `${amount || '+0'}${typeSuffix(row)} Dmg${row.option === 'rank' ? ' (Rank die)' : ''}`;
   },
   describeTarget(row, { standby }) {

@@ -23,6 +23,17 @@ export function healCadenceOf(buff) {
 }
 
 /**
+ * A buff's sanitised Mana cadence (`system.manaCadence`), in the shape `healsOnRound` and `healsOverClock` take; a missing or bad
+ * block reads as every round. It names no Stat: a Mana restore has no fast lane.
+ * @param {object} buff a buff item, or a buff-shaped entry
+ * @returns {{ every: number, fastAtStat: '' }}
+ */
+export function manaCadenceOf(buff) {
+  const every = Math.floor(Number(buff?.system?.manaCadence?.every));
+  return { every: every >= 1 ? every : 1, fastAtStat: '' };
+}
+
+/**
  * Whether it heals every round: the cadence is every round, or it names a Stat and the Rank has reached the score. A Rank of 0
  * (a copy nothing ranked) is below every score.
  * @param {{ every: number, fastAtStat: string }} cadence

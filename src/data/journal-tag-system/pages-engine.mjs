@@ -240,8 +240,12 @@ scaled = number &times; (base + per &times; n), kept between min and max
       <tr><td><code>retaliate</code></td><td>Every hit that lands and matches the row's condition lets the holder hit the attacker back for the row's dice plus its flat value. Once per limits how often.</td></tr>
       <tr><td><code>damageTaken</code></td><td>Each hit on the holder deals that much more damage, once per hit, added before Damage Reduction and Vulnerability; a row that scales by Floor adds the Floor number.</td></tr>
       <tr><td><code>forcedMoveResist</code></td><td>The holder is moved that many feet less by a push, pull or slide; a row that scales by Rank cuts one foot per Rank. Two rows: the largest counts.</td></tr>
+      <tr><td><code>healthBarCount</code></td><td>Adds that many Health Bar slots to the ten (negative takes slots away, never below one); maximum Health is slots times Con Mod.</td></tr>
+      <tr><td><code>topSlotAdd</code></td><td>The 100% Health Bar slot holds that many more HP; maximum Health rises by it, and the first that much damage taken at full health is part of that slot.</td></tr>
       <tr><td><code>healthBarAdd</code></td><td>Each Health Bar slot holds that many more HP for the hit being judged; maximum Health is not raised.</td></tr>
       <tr><td><code>spellBaseCap</code></td><td>A matching spell hit is taken only down to that spell's Rank 1 base (its die and Stat Mod); DR then applies.</td></tr>
+      <tr><td><code>drScale</code></td><td>The Damage Resistance the holder has is multiplied by the row's factor (2 doubles it); two rows multiply together. DR bought for one hit is not multiplied.</td></tr>
+      <tr><td><code>safeFall</code></td><td>From a fall of at least the row's feet (blank reads as 10), the fall card offers a Safe Fall button: pressed, the fall deals no damage and the holder does not land prone. A buff with an activation is Used by it.</td></tr>
       <tr><td><code>healthBarScale</code></td><td>Each Health Bar slot holds that many times its HP: damage reaching the bar is divided by it.</td></tr>
     </tbody>
   </table>
@@ -269,10 +273,12 @@ scaled = number &times; (base + per &times; n), kept between min and max
       <tr><td><code>manaCostModifiers</code>: <code>multiply</code></td><td>A matching spell's Mana cost is multiplied after the adds, and rounds up.</td></tr>
       <tr><td><code>recoveryModifiers</code></td><td>A matching rest restores more or less Mana or HP: the row multiplies the resource it names.</td></tr>
       <tr><td><code>popularityTriggers</code></td><td>The named event (a natural 20 or 1 on a roll, or a kill) awards or takes Popularity. A once-per limit asks for a Rule Break before the award.</td></tr>
-      <tr><td><code>eventTriggers</code>: <code>heal</code></td><td>When the row's event happens (a kill), the holder heals the row's value in Health Bar slots. Once per and a limit cap it in a combat or a floor; past the cap a Rule Break is asked.</td></tr>
+      <tr><td><code>eventTriggers</code>: <code>heal</code></td><td>When the row's event happens (a kill), the holder heals the row's value (or its dice, rolled) in Health Bar slots; a Target other than Self Only heals the people it reaches instead. Once per and a limit cap it in a combat or a floor; past the cap a Rule Break is asked.</td></tr>
       <tr><td><code>eventTriggers</code>: <code>gold</code></td><td>When the row's event happens (a kill), the holder is paid the row's value in gold, under the same cap.</td></tr>
       <tr><td><code>eventTriggers</code>: <code>check</code></td><td>When the row's event happens (a kill), the holder is offered a roll of the skill the row names, with one button on a card, against the Unopposed Difficulty. An <code>amazing</code> Popularity row on <code>situation.after_kill</code> pays for an Amazing Success on it.</td></tr>
       <tr><td><code>eventTriggers</code>: <code>aiFavor</code></td><td>When the row's event happens (a kill, or each Level gained), the holder gains the row's value in AI Favor. A Level gained has no limit.</td></tr>
+      <tr><td><code>eventTriggers</code>: <code>healFull</code></td><td>On the event <code>activate</code> (the Use of the activated buff the row is on), the holder's Health is restored to full; a holder who cannot be healed is asked first. The buff's activation cooldown is the limit.</td></tr>
+      <tr><td><code>eventTriggers</code>: <code>manaFull</code></td><td>On the event <code>activate</code>, the holder's Mana is restored to its maximum.</td></tr>
       <tr><td><code>eventTriggers</code>: <code>debuff</code></td><td>When the row's event happens (a use of the skill, attack or spell that carries the row), the user gains the debuff the row names, with the usual immunity and repeat rules.</td></tr>
       <tr><td><code>eventTriggers</code>: <code>buff</code></td><td>When the row's event happens, the catalog buff the row names lands on the people its target reaches within its range, on the buff's own Duration, through the one buff landing rule. A recipient out of reach, of the wrong kind or immune is skipped and named on the trigger card; nothing is asked.</td></tr>
       <tr><td><code>aiFavorRatings</code></td><td>A matching weapon, weapon Skill or attack has this AI Favor rating. The highest matching rating applies; ratings do not stack.</td></tr>
@@ -285,7 +291,8 @@ scaled = number &times; (base + per &times; n), kept between min and max
     <thead><tr><th>Kind</th><th>In play</th></tr></thead>
     <tbody>
       <tr><td><code>moveAdd</code></td><td>The vehicle's Move gains this many feet. Rows add together, then the multipliers apply.</td></tr>
-      <tr><td><code>moveSet</code></td><td>The creature has at least this Move in the mode named by the option (ground Move, swim, fly, burrow or jump). A raised ground Move comes before the additions.</td></tr>
+      <tr><td><code>moveSet</code></td><td>The creature has at least this Move in the mode named by the option (ground Move, swim, fly, burrow, climb or jump). A raised ground Move comes before the additions.</td></tr>
+      <tr><td><code>moveMode</code></td><td>The creature has the mode named by the option (climb, swim, fly or burrow) at its own Move now, so a Move that is halved or raised carries over.</td></tr>
       <tr><td><code>moveMultiply</code></td><td>The vehicle's Move is multiplied after the additions (1.5 adds half again). Matching rows multiply.</td></tr>
     </tbody>
   </table>

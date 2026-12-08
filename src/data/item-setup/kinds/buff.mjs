@@ -8,8 +8,8 @@ import { NAME_FIELD, durationSpec, nameSpec } from '../answers.mjs';
 import { firstEffectRows, FIRST_EFFECTS } from '../first-effect.mjs';
 import { durationConfigText } from '../../../utils/time/durations.mjs';
 
-/** How long a new buff lasts when the answer is unusable. */
-const START_DURATION = Object.freeze({ value: 1, unit: 'hours' });
+/** How long a new buff lasts when the answer is unusable (the buff Workbench's seed reads it too). */
+export const START_DURATION = Object.freeze({ value: 1, unit: 'hours' });
 
 /** The "Duration (text)" note beside the timed answer; nothing when the config has no words, so the model default stays. */
 const durationNote = (cfg) => { const duration = durationConfigText(cfg); return duration ? { duration } : {}; };

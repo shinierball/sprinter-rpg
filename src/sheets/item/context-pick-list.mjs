@@ -38,26 +38,27 @@ export function plainEntries(values) {
  * @param {string} spec.choose the select's blank option
  * @param {string} [spec.placeholder] the custom entry's placeholder ('' hides the custom entry)
  * @param {string} [spec.inputId] DOM id of the custom entry's text input (apps need one so core can restore focus)
- * @param {Array<{list: string, badge?: string, stored: *, entries: Array<{value: string, label: string}>, groupLabel?: string, customLabel?: string}>} spec.lists
+ * @param {Array<{list: string, root?: string, badge?: string, stored: *, entries: Array<{value: string, label: string}>, groupLabel?: string, customLabel?: string}>} spec.lists
  * @returns {{ label: string, icon: string, hint: string, emptyText: string, choose: string, placeholder: string, hasValues: boolean,
- *   chips: Array<{list: string, value: string, label: string, badge: string, unknown: boolean}>,
- *   groups: Array<{label: string, options: Array<{list: string, value: string, label: string}>}>,
- *   buttons: Array<{list: string, label: string}> }}
+ *   chips: Array<{list: string, root: string, value: string, label: string, badge: string, unknown: boolean}>,
+ *   groups: Array<{label: string, options: Array<{list: string, root: string, value: string, label: string}>}>,
+ *   buttons: Array<{list: string, root: string, label: string}> }}
+ * A list's `root` ('area' or 'aura') says which block of the item an aura list is in; its controls carry it as `data-effect-root`.
  */
 export function buildPickList({ label, icon = '', hint = '', emptyText, choose, placeholder = '', inputId = '', lists }) {
   const chips = [];
   const groups = [];
   const buttons = [];
-  for (const { list, badge = '', stored, entries = [], groupLabel = '', customLabel = 'Add' } of lists ?? []) {
+  for (const { list, root = '', badge = '', stored, entries = [], groupLabel = '', customLabel = 'Add' } of lists ?? []) {
     const values = toStringList(stored);
     const picked = new Set(values.map(lower));
     for (const value of values) {
       const entry = entries.find((e) => lower(e.value) === lower(value));
-      chips.push({ list, value, label: entry?.label ?? value, badge, unknown: !entry });
+      chips.push({ list, root, value, label: entry?.label ?? value, badge, unknown: !entry });
     }
-    const options = entries.filter((e) => !picked.has(lower(e.value))).map((e) => ({ list, value: e.value, label: e.label }));
+    const options = entries.filter((e) => !picked.has(lower(e.value))).map((e) => ({ list, root, value: e.value, label: e.label }));
     if (options.length) groups.push({ label: groupLabel, options });
-    buttons.push({ list, label: customLabel });
+    buttons.push({ list, root, label: customLabel });
   }
   return {
     label, icon, hint, emptyText, choose, placeholder, inputId, hasValues: chips.length > 0,

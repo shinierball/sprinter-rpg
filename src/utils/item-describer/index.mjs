@@ -18,9 +18,19 @@ import { BLOCKS as GEAR_LOOT_BLOCKS } from './blocks-gear-loot.mjs';
 import { BLOCKS as EFFECT_BLOCKS } from './blocks-effects.mjs';
 import { BLOCKS as IDENTITY_BLOCKS } from './blocks-identity.mjs';
 import { BLOCKS as CRAFTING_BLOCKS } from './blocks-crafting.mjs';
+import { BLOCKS as TRAP_BOX_BLOCKS } from './blocks-trap-box.mjs';
 import { isRaceOrClass, isWeaponCapable } from '../document-types.mjs';
+import { liveFlag } from '../live-flags.mjs';
 
 export { ITEM_SUMMARY_BADGES, ITEM_SUMMARY_KINDS, ITEM_SUMMARY_GROUPS, itemSummaryTemplates, defineItemSummaryTemplates } from './shared.mjs';
+
+/**
+ * One small function per live flag, read once by `describeItem` into `ctx.flags` (10.57 D17): a block that shows a line to fewer
+ * readers than everyone, or changes an existing line, reads `ctx.flags.<key>`. A later row adds its own function and key beside this one.
+ */
+function effectsFlagOn() {
+  return liveFlag('workbench-effects');
+}
 
 /** Block ids for the wrapped `DESCRIBERS`, in the same order as that list. */
 const WRAPPED_IDS = Object.freeze([
@@ -65,7 +75,7 @@ const grantedEffectsBlock = {
 
 /** Every block, in registry order. */
 export const ITEM_SUMMARY_BLOCKS = Object.freeze([
-  ...wrapped, attackBlock, grantedEffectsBlock, ...SPELL_SKILL_BLOCKS, ...GEAR_LOOT_BLOCKS, ...EFFECT_BLOCKS, ...IDENTITY_BLOCKS, ...CRAFTING_BLOCKS
+  ...wrapped, attackBlock, grantedEffectsBlock, ...SPELL_SKILL_BLOCKS, ...GEAR_LOOT_BLOCKS, ...EFFECT_BLOCKS, ...IDENTITY_BLOCKS, ...CRAFTING_BLOCKS, ...TRAP_BOX_BLOCKS
 ]);
 
 /** The ids of all blocks. */
@@ -75,8 +85,9 @@ export const ITEM_SUMMARY_BLOCK_IDS = Object.freeze(ITEM_SUMMARY_BLOCKS.map((b) 
  * Describe what an item does as ordered, read-only lines. Returns `[]` for an item with nothing structured to say
  * (see `emptyLine` for the muted line a sheet may show) and for input that is not an item.
  * @param {object} item
- * @param {{ actor?: object|null, rank?: number, viewer?: { isGM?: boolean, reader?: object|null, readers?: object } }} [opts] `actor` defaults
- *   to the item's parent when that is an Actor; `viewer` (as `recipeView` takes it) makes a recipe book count what that viewer's list shows
+ * @param {{ actor?: object|null, rank?: number, viewer?: { isGM?: boolean, reader?: object|null, readers?: object, trapReader?: boolean, drafting?: boolean } }} [opts]
+ *   `actor` defaults to the item's parent when that is an Actor; `viewer` (`itemViewer`'s shape) makes a recipe book count what that viewer's list
+ *   shows (a reader, or the GM) and gates a trap's and a loot box's lines
  * @returns {Promise<import('./shared.mjs').FeatureLine[]>}
  */
 export async function describeItem(item, opts = {}) {
@@ -90,7 +101,7 @@ export async function describeWithBlocks(item, { actor, rank, viewer } = {}, blo
   const isActor = parent && typeof parent === 'object'
     && (parent.documentName === 'Actor' || (typeof Actor === 'function' && parent instanceof Actor));
   const owner = actor ?? (isActor ? parent : null);
-  const ctx = { actor: owner, rank, viewer };
+  const ctx = { actor: owner, rank, viewer, flags: { effects: effectsFlagOn() } };
   const buckets = new Map(ITEM_SUMMARY_GROUPS.map((g) => [g, []]));
   for (const block of blocks) {
     let lines;

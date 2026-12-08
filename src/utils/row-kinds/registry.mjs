@@ -13,7 +13,7 @@
 import { rowSourceLabel } from '../effects/row-source-label.mjs';
 
 /**
- * @typedef {'damage'|'target'|'forced'|'defense'|'derived'|'evade'|'reflect'|'retaliate'|'cap'|'fire'|'effect'|'incoming'|'rollBonus'|'rollAdvantage'|'assist'|'craft'|'boxChoose'|'boxOpen'|'magicItem'|'require'|'react'|'trade'|'waive'|'area'} Stage
+ * @typedef {'damage'|'target'|'forced'|'defense'|'derived'|'evade'|'reflect'|'retaliate'|'cap'|'fall'|'fire'|'effect'|'incoming'|'rollBonus'|'rollAdvantage'|'assist'|'craft'|'boxChoose'|'boxOpen'|'magicItem'|'require'|'react'|'trade'|'waive'|'area'} Stage
  * @typedef {object} RowKindDef
  * @property {string} id /^[A-Za-z][\w.-]*$/ ; built-ins unprefixed, modules prefixed ('my-module.ward')
  * @property {string} label i18n key (or plain text from a module) for the kind select
@@ -55,7 +55,7 @@ const ROLL_FIELDS = Object.freeze(['value', 'dice', 'stat', 'advantage', 'option
  */
 export const ROW_ARRAYS = Object.freeze({
   damageModifiers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: 'mode', default: 'add', open: true, enforce: true, stages: Object.freeze(['damage', 'target', 'heal', 'forced']), fields: Object.freeze(['value', 'dice', 'stat', 'multiplier', 'damageType', 'option']) }),
-  defenseModifiers: Object.freeze({ roles: Object.freeze(['self', 'attacker']), kindField: 'kind', default: 'resistance', open: true, enforce: true, stages: Object.freeze(['defense', 'derived', 'evade', 'reflect', 'retaliate', 'paid', 'cap', 'effect', 'incoming', 'forcedResist']), fields: Object.freeze(['damageType', 'value', 'percent', 'flat', 'rounding', 'option', 'dice', 'oncePer']) }),
+  defenseModifiers: Object.freeze({ roles: Object.freeze(['self', 'attacker']), kindField: 'kind', default: 'resistance', open: true, enforce: true, stages: Object.freeze(['defense', 'derived', 'evade', 'reflect', 'retaliate', 'paid', 'cap', 'effect', 'incoming', 'forcedResist', 'fall']), fields: Object.freeze(['damageType', 'value', 'percent', 'flat', 'rounding', 'option', 'dice', 'oncePer']) }),
   attackModifiers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: 'kind', default: 'bonus', open: true, enforce: true, stages: Object.freeze(['rollBonus', 'rollAdvantage', 'waive', 'area']), fields: ROLL_FIELDS }),
   // 3.44c: `afterRoll` is offered after the roll (reroll, degree shift); `waive` lifts an engine roll penalty (a `rollPenalties` id).
   checkModifiers: Object.freeze({ roles: Object.freeze(['self', 'subject', 'attacker']), kindField: 'kind', default: 'bonus', open: true, enforce: true, stages: Object.freeze(['rollBonus', 'rollAdvantage', 'assist', 'afterRoll', 'waive']), fields: ROLL_FIELDS }),
@@ -69,7 +69,7 @@ export const ROW_ARRAYS = Object.freeze({
   recoveryModifiers: Object.freeze({ roles: Object.freeze(['self']), kindField: null, default: 'default', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['resource', 'multiplier']) }),
   popularityTriggers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: null, default: 'default', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['event', 'value', 'oncePer']) }),
   // 9.6c: effects that fire at a moment (a kill heals or pays). `fire` is the one stage, read by `fireEventTriggers` (documents/actor/event-triggers.mjs); each kind pushes a plain effect description and writes nothing.
-  eventTriggers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: 'kind', default: 'heal', open: true, enforce: true, stages: Object.freeze(['fire']), fields: Object.freeze(['value', 'debuff', 'identifier', 'target', 'range', 'skill', 'oncePer', 'limit']) }),
+  eventTriggers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: 'kind', default: 'heal', open: true, enforce: true, stages: Object.freeze(['fire']), fields: Object.freeze(['value', 'dice', 'debuff', 'identifier', 'target', 'range', 'skill', 'oncePer', 'limit']) }),
   aiFavorRatings: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: null, default: 'default', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['value']) }),
   statSubstitutions: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: null, default: 'default', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['scope', 'from', 'to', 'optional']) }),
   // How a Mob or NPC reacts to a crawler. `react` is the one stage; each kind pushes a plain entry onto `acc[kind]` and writes nothing.
@@ -303,6 +303,9 @@ export function percentToFraction(pct) {
 // Shared accumulator helpers
 // ---------------------------------------------------------------------------
 
+/** A damage row's `stat` that means "the Stat Mod the damage roll itself uses" (its weapon's or Skill's Base Damage stat). */
+export const ROLL_STAT = 'roll';
+
 const lowerTrim = (value) => String(value ?? '').toLowerCase().trim();
 
 /** Multiplies a damage accumulator's `all` factor, or its `byType` factor when the row names a type. */
@@ -321,10 +324,12 @@ export function suppressInto(acc, row) {
 
 /**
  * The damage part a damage `add` row contributes, or null when the row has no dice, no value and no stat.
- * `ctx`: { actor, source, serial, rowKey, primaryType, scale }.
+ * `ctx`: { actor, source, serial, rowKey, primaryType, scale, rollStat }; `rollStat` is what a row's `stat: 'roll'` reads.
  */
 export function damagePartOf(row, ctx) {
-  const statKey = (row.stat || '').toLowerCase().trim();
+  const rawStat = (row.stat || '').toLowerCase().trim();
+  // `roll` is the Stat the damage roll itself uses (12.43i); with none handed in the row has no stat.
+  const statKey = rawStat === ROLL_STAT ? lowerTrim(ctx.rollStat) : rawStat;
   const actor = ctx.actor;
   const statMod = statKey && actor?.system?.abilities?.[statKey] ? (actor.system.abilities[statKey].mod ?? 0) : 0;
   const val = Number(row.value) || 0;

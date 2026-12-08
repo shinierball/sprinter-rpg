@@ -50,7 +50,7 @@ export const DRAFT_FIELDS = deepFreeze({
   gear: { scalars: GEAR_SCALARS, arrays: GEAR_ARRAYS },
   weapon: { scalars: [...GEAR_SCALARS, 'wieldMode', 'critMultiplier', 'baseDamage.dice', 'baseDamage.stat', 'baseDamage.damageType'], arrays: [...GEAR_ARRAYS, 'tags', 'associatedSkills', 'onHit.debuffs'] },
   // `debuffTimers` is not drafted: its rows hold a tag query beside a time, a shape no draft row has (grants and modifier rows only)
-  buff: { scalars: ['healingPerRound', 'manaPerRound', 'healingCadence.every', 'healingCadence.fastAtStat', 'repeat.mode', 'durationConfig.type', 'durationConfig.value'], arrays: EFFECT_ARRAYS },
+  buff: { scalars: ['healingPerRound', 'manaPerRound', 'healingCadence.every', 'healingCadence.fastAtStat', 'manaCadence.every', 'repeat.mode', 'durationConfig.type', 'durationConfig.value'], arrays: EFFECT_ARRAYS },
   debuff: { scalars: ['severity', 'damagePerRound', 'damageType', 'repeat.mode', 'repeat.into', 'durationConfig.type', 'durationConfig.value'], arrays: [...EFFECT_ARRAYS, 'alsoApplies'] },
   loot: { scalars: ['lootType', 'quantity', 'value', 'executionMode', 'charges.value', 'charges.max', 'spellIdentifier'], arrays: ['outcomes'] }
 });

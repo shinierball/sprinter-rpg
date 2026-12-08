@@ -16,6 +16,7 @@ import { auraSourceUuidOf } from '../../utils/area/aura-flags.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../../utils/tag/tag-behaviour.mjs';
 import { auraRank } from './aura-effects.mjs';
 import { ownsAuraSource } from './aura-relay.mjs';
+import { areaLasts } from '../../utils/area/area-lasts.mjs';
 
 export const AREA_CREATE_REGIONS = 'areaCreateRegions';
 export const AREA_DELETE_REGIONS = 'areaDeleteRegions';
@@ -48,6 +49,22 @@ export function findHolderToken(scene, holder) {
   if (!holder?.uuid) return null;
   const tokens = scene?.tokens;
   return Array.from(tokens?.contents ?? tokens ?? []).find(t => (t.actor?.uuid ?? '') === holder.uuid) ?? null;
+}
+
+/**
+ * What a placed area carries beyond its shape (12.43c): `obscures` from the item's area, and `expiresAt` (the world time
+ * its `lasts` runs out; none when `lasts` has no length, the GM deletes it).
+ * @param {Item} item
+ * @param {Actor|null} holder
+ * @returns {{ obscures?: boolean, expiresAt?: number }}
+ */
+function placedAreaExtras(item, holder) {
+  const area = item?.system?.area;
+  const { seconds } = areaLasts(item, holder);
+  return {
+    ...(area?.obscures === true ? { obscures: true } : {}),
+    ...(seconds > 0 ? { expiresAt: (Number(globalThis.game?.time?.worldTime) || 0) + seconds } : {})
+  };
 }
 
 /**
@@ -84,6 +101,7 @@ function planAreaRegions(item, { scene, origin, rotation = 0, userId, messageId 
     sourceItemUuid: item.uuid || '',
     casterUuid: holder?.uuid || '',
     messageId,
+    ...placedAreaExtras(item, holder),
     ...(bonus.evadeAdvantage.length ? { splashAdvantage: bonus.evadeAdvantage } : {})
   });
 }

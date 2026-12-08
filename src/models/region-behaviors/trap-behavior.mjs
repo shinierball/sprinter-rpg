@@ -44,7 +44,7 @@ export class TrapBehaviorType extends BaseType {
     return {
       name: new fields.StringField({ initial: '' }),
       img: new fields.FilePathField({ categories: ['IMAGE'], initial: '' }),
-      tags: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      tags: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       sourceUuid: new fields.StringField({ initial: '' }),
       trap: new fields.SchemaField(trapSchemaFields(fields)),
       // Mobs and NPCs spring a trap only when this is ticked
@@ -57,9 +57,9 @@ export class TrapBehaviorType extends BaseType {
       }),
       state: new fields.SchemaField({
         armed: new fields.BooleanField({ initial: true }),
-        found: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+        found: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
         disarmed: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
-        warned: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+        warned: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
         sprungAt: new fields.NumberField({ integer: true, min: 0, initial: 0 })
       })
     };

@@ -19,8 +19,8 @@ export class AttackDataModel extends BaseItemDataModel {
         choices: ['one_handed', 'two_handed', 'two_handed_disadv_1h']
       }),
       wieldedOneHanded: new fields.BooleanField({ initial: false }),
-      associatedSkills: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-      requires: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      associatedSkills: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+      requires: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       // Usable only while the bearer's tags match this query ("only in shark form"); null = always. A race's tags count only while it is in force.
       usableWhile: tagQueryField(fields, { nullable: true, initial: null }),
       toHitStat: new fields.StringField({ initial: 'dex' }),
@@ -33,7 +33,7 @@ export class AttackDataModel extends BaseItemDataModel {
       aiFavorRatings: aiFavorRatingsField(fields),
       effects: new fields.StringField({ initial: '' }),
       critMultiplier: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
-      optionalEffects: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      optionalEffects: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       ignoreDR: new fields.BooleanField({ initial: false }),
       interrupt: interruptSchemaField(fields),
       rankBreaks: rankBreaksField(fields, rankBreakTimingFields(fields)),

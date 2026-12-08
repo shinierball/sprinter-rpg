@@ -10,7 +10,7 @@ import { durationConfigText } from '../../../utils/time/durations.mjs';
 import { DEBUFF_SEVERITIES } from '../../../models/items/debuff-model.mjs';
 
 /** What ends a new debuff when the answer is unusable. */
-const START_DURATION = Object.freeze({ value: 0, unit: 'combat' });
+export const START_DURATION = Object.freeze({ value: 0, unit: 'combat' });
 
 /** The "Duration (text)" note beside the timed answer; nothing when the config has no words, so the model default stays. */
 const durationNote = (cfg) => { const duration = durationConfigText(cfg); return duration ? { duration } : {}; };

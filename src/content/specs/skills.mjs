@@ -15992,6 +15992,8 @@ export const COG_SKILLS = [
       "identifier": "throwing",
       "tags": [
         "rule.scatter",
+        "weapon.explosive",
+        "weapon.improvised",
         "kind.skill",
         "skillGroup.utility",
         "stat.str"

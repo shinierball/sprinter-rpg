@@ -18,12 +18,7 @@
   <div class="cog-field-group">
     {{> "systems/sprinter-rpg/templates/items/parts/timing.hbs" timing=cooldownEditor}}
   </div>
-  <div class="cog-field-group">
-    <span class="cog-field-label">{{localize "COG.Loot.Sheet.LootType"}}</span>
-    <select class="cog-field-input" name="system.lootType">
-      {{#each lootTypeOptions as |tOpt|}}<option value="{{tOpt.value}}" {{#if tOpt.selected}}selected{{/if}}>{{tOpt.label}}</option>{{/each}}
-    </select>
-  </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/loot-type-select.hbs"}}
   {{#if canDeconstruct}}
     <div class="cog-field-group">
       <button type="button" class="cog-btn" data-action="deconstructItem" data-tooltip="{{localize "COG.Deconstruct.Tooltip"}}" style="font-size: 11px; padding: 3px 8px; border-radius: 3px; cursor: pointer;"><i class="fa-solid fa-recycle"></i> {{localize "COG.Deconstruct.Button"}}</button>
@@ -67,28 +62,9 @@
   {{> "systems/sprinter-rpg/templates/items/parts/trap.hbs"}}
 {{/if}}
 
-{{#if (or (eq system.lootType "scroll") (eq system.lootType "wand"))}}
-<div class="cog-stat-block cog-bg-info-tint" style="margin-top: 8px; margin-bottom: 8px; border: 1px solid var(--cog-info); padding: 6px 8px;">
-  <div style="display: flex; align-items: center; gap: 8px;">
-    <span class="cog-text-info" style="font-weight: bold; font-size: 12px;"><i class="fa-solid fa-scroll"></i> {{localize "COG.Loot.Sheet.InscribedSpell"}}</span>
-    <select class="cog-field-input" data-change-action="selectScrollSpell" style="flex: 1; font-size: 11px;">
-      <option value="">{{localize "COG.Loot.Sheet.ChooseSpell"}}</option>
-      {{#each spellIdentifierOptions as |sp|}}
-        <option value="{{sp.value}}" {{#if sp.selected}}selected{{/if}}>{{sp.label}}</option>
-      {{/each}}
-    </select>
-  </div>
-</div>
-{{/if}}
+{{> "systems/sprinter-rpg/templates/items/parts/loot-spell.hbs"}}
 
 {{#if (eq system.lootType "scroll")}}
-<div class="cog-field-row" style="margin-bottom: 8px;">
-  <div class="cog-field-group">
-    <span class="cog-field-label"><i class="fa-solid fa-stairs"></i> {{localize "COG.SpellCast.ScrollRankLabel"}}</span>
-    <input class="cog-field-input" type="number" name="system.spellRank" value="{{system.spellRank}}" min="1" step="1" title="{{localize 'COG.SpellCast.ScrollRankHint'}}" />
-    <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.SpellCast.ScrollRankHint"}}</p>
-  </div>
-</div>
 <div class="cog-field-row" style="margin-bottom: 8px;">
   <div class="cog-field-group">
     <span class="cog-field-label"><i class="fa-solid fa-hands-praying"></i> {{localize "COG.Loot.Sheet.Deity"}}</span>
@@ -275,6 +251,7 @@
                 <input class="cog-field-input" type="text" name="system.outcomes.{{idx}}.description" value="{{out.description}}" placeholder="{{localize "COG.Loot.Sheet.Outcome.DescriptionPlaceholder"}}" style="width: 100%; font-size: 11px;" />
               </td>
             </tr>
+            {{> "systems/sprinter-rpg/templates/items/parts/outcome-target-meta.hbs" out=out idx=idx colspan=6}}
             {{#if out.isRecharge}}
               {{> "systems/sprinter-rpg/templates/items/parts/outcome-recharge-query.hbs" out=out colspan=6}}
             {{/if}}
@@ -496,6 +473,7 @@
                 <input class="cog-field-input" type="text" name="system.outcomes.{{idx}}.description" value="{{out.description}}" placeholder="{{localize "COG.Loot.Sheet.Outcome.DescriptionPlaceholder"}}" style="width: 100%; font-size: 11px;" />
               </td>
             </tr>
+            {{> "systems/sprinter-rpg/templates/items/parts/outcome-target-meta.hbs" out=out idx=idx colspan=6}}
             {{#if out.isRecharge}}
               {{> "systems/sprinter-rpg/templates/items/parts/outcome-recharge-query.hbs" out=out colspan=6}}
             {{/if}}

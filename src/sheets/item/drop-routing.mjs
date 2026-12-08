@@ -19,6 +19,24 @@ async function dropBlueprintOutput(host, item) {
 }
 
 /**
+ * Which of the sheet's own drop rules an Item dropped on `host` takes, or null when the sheet gives it no meaning (the one
+ * rule `dropItemOnItem` runs and the Workbench asks before it reads a drop as "Start from").
+ * @param {{ type?: string, system?: object }} host The item dropped on.
+ * @param {{ type?: string }} item The dropped item (its creation data or a document).
+ * @param {{ editable?: boolean }} [options]
+ * @returns {'box'|'reward'|'deity'|'blueprint'|'grant'|null}
+ */
+export function itemDropRoute(host, item, { editable = true } = {}) {
+  if (!editable) return null;
+  if (host?.type === 'loot' && isLootBoxType(host.system?.lootType)) return 'box';
+  if (host?.type === 'achievement') return 'reward';
+  if (host?.type === 'deity') return 'deity';
+  if (host?.type === 'loot' && isBlueprintLootType(host.system?.lootType)) return 'blueprint';
+  if (host?.type === 'gear' && GEAR_GRANT_KINDS.includes(item?.type)) return 'grant';
+  return null;
+}
+
+/**
  * An Item dropped on an item. A loot box takes it as a row, an achievement as a reward box, a deity as a gift (in the
  * `zone` it landed on), a blueprint as its output. A skill or spell dropped on gear adds a skill/spell bonus row
  * (`grants`, by identifier): a new skill row is +1, a new spell row grants the spell at Rank 1, and dropping one the
@@ -28,11 +46,12 @@ async function dropBlueprintOutput(host, item) {
  * @param {{editable?: boolean, zone?: string}} [options]
  */
 export async function dropItemOnItem(host, item, { editable, zone } = {}) {
-  if (editable && host?.type === 'loot' && isLootBoxType(host.system?.lootType)) return dropBoxItem(itemBoxHost(host, { editable }), item);
-  if (editable && host?.type === 'achievement') return dropRewardBoxTemplate(host, item);
-  if (editable && host?.type === 'deity') return dropDeityEffect(host, item, zone);
-  if (editable && host?.type === 'loot' && isBlueprintLootType(host.system?.lootType)) return dropBlueprintOutput(host, item);
-  if (!editable || host?.type !== 'gear' || !GEAR_GRANT_KINDS.includes(item?.type)) return null;
+  const route = itemDropRoute(host, item, { editable });
+  if (route === 'box') return dropBoxItem(itemBoxHost(host, { editable }), item);
+  if (route === 'reward') return dropRewardBoxTemplate(host, item);
+  if (route === 'deity') return dropDeityEffect(host, item, zone);
+  if (route === 'blueprint') return dropBlueprintOutput(host, item);
+  if (route !== 'grant') return null;
   const identifier = itemIdentifier(item);
   if (!identifier) return null;
   const label = String(item.name ?? '').trim();

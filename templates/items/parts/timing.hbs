@@ -6,16 +6,7 @@
 <div class="cog-timing-editor" data-timing="{{timing.use}}">
   <span class="cog-field-label">{{timing.label}}</span>
   <div class="cog-field-row" style="gap: 6px; flex-wrap: wrap; align-items: flex-end;">
-    <div class="cog-field-group small">
-      <span class="cog-field-label">{{localize "COG.Timing.Amount"}}</span>
-      <input class="cog-field-input" type="number" min="0" step="any" name="{{timing.valueName}}" value="{{timing.value}}" style="font-size: 11px;" />
-    </div>
-    <div class="cog-field-group">
-      <span class="cog-field-label">{{localize "COG.Timing.Unit.Label"}}</span>
-      <select class="cog-field-input" name="{{timing.unitName}}" style="font-size: 11px;">
-        {{#each timing.unit.options as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
-      </select>
-    </div>
+    {{> "systems/sprinter-rpg/templates/items/parts/duration-amount.hbs" timing=timing}}
     {{#if timing.endsWithCombat}}
       <div class="cog-field-group small" style="text-align: center;">
         <span class="cog-field-label" title="{{localize "COG.Timing.EndsWithCombatHint"}}">{{localize "COG.Timing.EndsWithCombat"}}</span>

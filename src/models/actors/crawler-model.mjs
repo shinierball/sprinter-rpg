@@ -61,20 +61,20 @@ export class CrawlerDataModel extends BaseActorDataModel {
           legendary: new fields.NumberField({ initial: 0, integer: true, min: 0 }),
           celestial: new fields.NumberField({ initial: 0, integer: true, min: 0 })
         }),
-        bossLog: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
+        bossLog: new fields.ArrayField(new fields.ObjectField(), { initial: () => [] }),
         crawlers: new fields.SchemaField({
           count: new fields.NumberField({ initial: 0, integer: true, min: 0 })
         }),
-        crawlerLog: new fields.ArrayField(new fields.ObjectField(), { initial: [] })
+        crawlerLog: new fields.ArrayField(new fields.ObjectField(), { initial: () => [] })
       }),
       companions: new fields.SchemaField({
-        pets: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-        vehicles: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-        mercenaries: new fields.ArrayField(new fields.StringField(), { initial: [] })
+        pets: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+        vehicles: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+        mercenaries: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
       }),
       currency: BaseActorDataModel.defineCurrencyField(),
       // The unopened loot boxes this crawler holds, one entry per stack; written only through `loot-box-entries.mjs`
-      lootBoxes: new fields.ArrayField(lootBoxEntryField(fields, DEFAULT_LOOT_BOX_IMG), { initial: [] })
+      lootBoxes: new fields.ArrayField(lootBoxEntryField(fields, DEFAULT_LOOT_BOX_IMG), { initial: () => [] })
     };
   }
 

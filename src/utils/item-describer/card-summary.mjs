@@ -40,7 +40,7 @@ export const CARD_PROFILES = Object.freeze({
     'system.critMultiplier', 'system.isWeapon', 'system.tags'
   ]),
   passiveSkill: Object.freeze([...PASSIVE_SKILL]),
-  auraSkill: Object.freeze([...PASSIVE_SKILL, 'system.area', 'system.area.targetFilter', 'system.durationConfig']),
+  auraSkill: Object.freeze([...PASSIVE_SKILL, 'system.aura.radius', 'system.aura.targetFilter', 'system.durationConfig']),
   effect: Object.freeze(['system.tags'])
 });
 

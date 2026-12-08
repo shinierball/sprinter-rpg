@@ -6,6 +6,10 @@ import { addPetAbility, applyPetRole, petRoleView } from '../documents/actor/pet
 import { COGBuffDebuffManager } from '../apps/buff-manager.mjs';
 import { PET_TAGS } from '../data/tag-vocabulary.mjs';
 import { creatureTypeNameOptions } from '../data/mob-creator/draft.mjs';
+import { resolveActorByUuid } from '../utils/actor-uuid.mjs';
+import { isStowed } from '../utils/pet/pet-stow-rules.mjs';
+import { stowPet, releasePet } from '../documents/actor/pet-stow.mjs';
+import { userOwnsActor } from '../documents/actor/personal-space-links.mjs';
 
 /** The Health Bar slots line: where the number comes from, or [OVERRIDE] when a stored count wins. */
 function petSlotsReadout(system) {
@@ -16,6 +20,40 @@ function petSlotsReadout(system) {
     ? `dedicated mount, size ${system?.attributes?.sizeNumber}`
     : `size ${system?.attributes?.startingSizeNumber} + ${level - 1} Levels (max ${PET_MAX_HEALTH_BARS})`;
   return { text: `Slots: ${how} = ${hp.derivedBars}`, overridden };
+}
+
+/** The actor whose Inventory holds (or would hold) the pet: the stored holder while stowed, else its owner, else the user's character. */
+function stowHolder(pet) {
+  const stored = isStowed(pet) ? resolveActorByUuid(pet.system.details.stow.holderUuid) : null;
+  return stored ?? pet.getOwnerActor?.() ?? globalThis.game?.user?.character ?? null;
+}
+
+/** The Carried block (12.40c): who may press Stow / Release, and what the badge names. */
+function stowView(sheet) {
+  const pet = sheet.actor;
+  const holder = stowHolder(pet);
+  const show = Boolean(sheet.isEditable || userOwnsActor(holder, globalThis.game?.user));
+  const stow = pet.system?.details?.stow ?? {};
+  const carrier = stow.carrierUuid ? holder?.items?.get(stow.carrierUuid.split('.').pop()) : null;
+  return {
+    show,
+    stowed: isStowed(pet),
+    carrierName: carrier?.name ?? '',
+    holderName: holder?.name ?? '',
+    ruleBreak: Boolean(stow.ruleBreak)
+  };
+}
+
+/** Stow this pet in its holder's pet carrier (its tokens leave every scene). */
+async function petStow() {
+  if (!stowView(this).show) return;
+  await stowPet(this.actor);
+}
+
+/** Release the stowed pet beside its holder. */
+async function petRelease() {
+  if (!stowView(this).show) return;
+  await releasePet(this.actor);
 }
 
 /** Open the bonded owner's sheet. */
@@ -94,7 +132,7 @@ export class COGPetSheet extends COGCrawlerSheet {
   static DEFAULT_OPTIONS = {
     classes: ['pet'],
     window: { title: 'COG.PetSheet' },
-    actions: { petOpenOwner, petUnlinkOwner, petDismountRider, petTame, petRideCheck, petChooseRole, petAddAbility, petRemoveAbility }
+    actions: { petOpenOwner, petUnlinkOwner, petDismountRider, petTame, petRideCheck, petChooseRole, petAddAbility, petRemoveAbility, petStow, petRelease }
   };
 
   /** Open the role picker from the first-Bonded card's button (the chat handler calls this; the viewer must be able to edit). */
@@ -133,6 +171,7 @@ export class COGPetSheet extends COGCrawlerSheet {
     context.petRole = petRoleView(actor);
     context.taming = tamingReadout(actor);
     context.canRideCheck = Boolean(context.rider);
+    context.stow = stowView(this);
 
     return context;
   }

@@ -1,10 +1,12 @@
-{{!-- One blank beside a sentence or part: a field of the draft with no `name` (the open row card binds the same paths by name, Principle 5); a change runs `setBlank`. Parameter: b = { key, path, at, partId, type, value, label, options?, whole? } (`src/data/workbench/blanks.mjs`). `path` is the field the blank edits, `at` the place it was found at or the line it sits on, `partId` the part that owns it (its own `setBlank` hook writes it when it has one). --}}
+{{!-- One blank beside a sentence or part: a field of the draft with no `name` (the open row card binds the same paths by name, Principle 5); a change runs `setBlank`. Parameter: b = { key, path, at, partId, type, value, label, options?, pick?, whole? } (`src/data/workbench/blanks.mjs`). `path` is the field the blank edits, `at` the place it was found at or the line it sits on, `partId` the part that owns it (its own `setBlank` hook writes it when it has one). --}}
 <label class="cog-wb-blank" data-blank="{{b.path}}">
   <span class="cog-wb-blank-label">{{b.label}}</span>
   {{#if (eq b.type "select")}}
   <select class="cog-field-input" data-change-action="setBlank" data-path="{{b.path}}" data-key="{{b.key}}" data-at="{{b.at}}" data-for-part="{{b.partId}}">
     {{#each b.options as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
   </select>
+  {{else if (eq b.type "pick")}}
+  {{> "systems/sprinter-rpg/templates/items/parts/pick-one.hbs" b=b}}
   {{else}}
   <input class="cog-field-input" type="{{b.type}}" value="{{b.value}}" data-change-action="setBlank" data-path="{{b.path}}" data-key="{{b.key}}" data-at="{{b.at}}" data-for-part="{{b.partId}}"{{#if b.whole}} data-whole="true" step="1"{{/if}}>
   {{/if}}

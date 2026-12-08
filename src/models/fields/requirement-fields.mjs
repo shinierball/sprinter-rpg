@@ -37,5 +37,5 @@ function requirementField(fields) {
  * @param {object} fields foundry.data.fields
  */
 export function requirementsField(fields) {
-  return new fields.ArrayField(requirementField(fields), { initial: [] });
+  return new fields.ArrayField(requirementField(fields), { initial: () => [] });
 }

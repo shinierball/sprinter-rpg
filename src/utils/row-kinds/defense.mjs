@@ -333,6 +333,57 @@ registerCoreKind('defenseModifiers', {
   summarize(row) { return `Health Bars ×${healthBarFactor(row)}`; }
 });
 
+/** What a `drScale` row multiplies the DR by when it names no factor ("doubled"). */
+const DR_SCALE_DEFAULT = 2;
+const drScaleFactor = (row) => Math.max(1, Number(row?.value) || DR_SCALE_DEFAULT);
+
+// "The crawler's DR is doubled" (Iron Skin Potion): the DR in force is multiplied once by the product of the factors in
+// force (two doublers make x4; Question 4322 b). An unconditioned row folds into `attributes.dr.scale` in derivation; a
+// conditioned one is decided per hit (`acc.drFactor`). DR bought for one hit and the interrupt's DR are not multiplied.
+registerCoreKind('defenseModifiers', {
+  id: 'drScale',
+  label: 'COG.Rows.Kind.Defense.drScale.Label',
+  hint: 'COG.Rows.Kind.Defense.drScale.Hint',
+  fields: ['value'],
+  static: 'unconditional',
+  apply: {
+    defense(acc, row, ctx) {
+      acc.drFactor = (acc.drFactor ?? 1) * drScaleFactor(row);
+      (acc.drFactorSources ??= []).push(ctx.label);
+    },
+    derived(out, row, ctx) {
+      out.drFactor *= drScaleFactor(row);
+      (out.drFactorSources ??= []).push(ctx.source?.name ?? '');
+    }
+  },
+  // The DR it adds is unknown at authoring, so each doubling is priced as a major benefit (core pp. 159-160), one tier under the Health Bar doubling.
+  appraise(row, ctx) { return pricedAs((drScaleFactor(row) - 1) * tierLevel('major', ctx.prices), 'passive'); },
+  summarize(row) { return `DR ×${drScaleFactor(row)}`; }
+});
+
+/** The least fall, in feet, a `safeFall` row covers when it names none (Question 4321 a). */
+const SAFE_FALL_DEFAULT_FEET = 10;
+const safeFallFeet = (row) => (Number(row?.value) > 0 ? Math.floor(Number(row.value)) : SAFE_FALL_DEFAULT_FEET);
+
+// "No falling damage from a fall of N feet or more, and you land on your feet" (Safe Fall): an External Buff the player
+// chooses on the fall card. The engine only reports which rows cover a fall (`collectSafeFalls`); the card offers the button.
+registerCoreKind('defenseModifiers', {
+  id: 'safeFall',
+  label: 'COG.Rows.Kind.Defense.safeFall.Label',
+  hint: 'COG.Rows.Kind.Defense.safeFall.Hint',
+  fields: ['value'],
+  static: 'never',
+  apply: {
+    // acc: Array<{ label, minFeet, sourceId }>; ctx.source is the item that carries the row
+    fall(acc, row, ctx) {
+      acc.push({ label: ctx.label, minFeet: safeFallFeet(row), sourceId: ctx.source?.id ?? '' });
+    }
+  },
+  // A falling immunity is narrow: a minor benefit (core pp. 159-160).
+  appraise(_row, ctx) { return pricedAs(tierLevel('minor', ctx.prices), 'other'); },
+  summarize(row) { return `Safe Fall from ${safeFallFeet(row)} ft`; }
+});
+
 // "Plus Move / 10 to each Health Bar slot": for the hit being judged each slot holds `value` more HP (maximum Health is not
 // raised). acc.hbAdd sums the scaled values, acc.hbAddSources names the rows.
 registerCoreKind('defenseModifiers', {
@@ -352,6 +403,36 @@ registerCoreKind('defenseModifiers', {
   },
   appraise(row, ctx) { return appraisal((Number(row.value) || 0) * ctx.prices.tempHp, 'other'); },
   summarize(row) { return `Health Bar slots ${signed(Number(row.value) || 0)} HP`; }
+});
+
+/** The book's Health Bar slots in a full crawler's health (core p. 93): maximum Health is this many slots of Con Mod HP. */
+export const BASE_HEALTH_BAR_SLOTS = 10;
+
+// "One more (or fewer) Health Bar slot": `value` slots added to the ten, negative allowed, never below one slot
+// (12.43e, Question 4454 a).
+registerCoreKind('defenseModifiers', {
+  id: 'healthBarCount',
+  label: 'COG.Rows.Kind.Defense.healthBarCount.Label',
+  hint: 'COG.Rows.Kind.Defense.healthBarCount.Hint',
+  fields: ['value'],
+  static: 'derived',
+  apply: { derived: addDerivedValue('slotCount') },
+  // A slot is priced as a temporary Health Bar slot is (`tempBars.slotsFormula`): one `tempHp` price per slot; a lost slot lowers the worth.
+  appraise(row, ctx) { return appraisal((Number(row.value) || 0) * ctx.prices.tempHp, 'other'); },
+  summarize(row) { return `${signed(Number(row.value) || 0)} Health Bar slot${Math.abs(Number(row.value) || 0) === 1 ? '' : 's'}`; }
+});
+
+// "The 100% slot holds `value` more HP": raises maximum Health by `value`, and the first `value` HP of damage at full
+// are part of the top slot (`slotsRemoved`, `utils/damage/slot-math.mjs`).
+registerCoreKind('defenseModifiers', {
+  id: 'topSlotAdd',
+  label: 'COG.Rows.Kind.Defense.topSlotAdd.Label',
+  hint: 'COG.Rows.Kind.Defense.topSlotAdd.Hint',
+  fields: ['value'],
+  static: 'derived',
+  apply: { derived: addDerivedValue('topSlotAdd') },
+  appraise(row, ctx) { return appraisal((Number(row.value) || 0) * ctx.prices.tempHp, 'other'); },
+  summarize(row) { return `Top Health Bar slot ${signed(Number(row.value) || 0)} HP`; }
 });
 
 // Damage Reduction bought with a resource: when the holder is hit, their player is asked how many points to spend, and each

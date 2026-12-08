@@ -13,11 +13,12 @@ import { creatureMoveOf } from './actor-move.mjs';
 
 /**
  * Options for `contestMoveOf(participant, leg, resolve, options)`. `actorMove` is the creature's Move now (its debuffs'
- * Move rows count), used for a participant's own Move.
+ * Move rows count), used for a participant's own Move; `actorModes` its other Moves (a climb Move from a buff counts).
  */
 export const contestMoveOptions = Object.freeze({
   vehicleMove: (vehicle) => vehicleMoveOf(vehicle).rated,
-  actorMove: (actor) => creatureMoveOf(actor).rated
+  actorMove: (actor) => creatureMoveOf(actor).rated,
+  actorModes: (actor) => creatureMoveOf(actor).modes
 });
 
 /**

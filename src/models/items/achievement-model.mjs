@@ -28,7 +28,7 @@ export class AchievementDataModel extends BaseItemDataModel {
         name: new fields.StringField({ initial: '' }),
         // 'keep': the box waits for the GM to fill it (a Fan Box); '' opens to the tier's default contents. Same two values as `system.box.whenEmpty`.
         whenEmpty: new fields.StringField({ initial: '' })
-      }), { initial: [] }),
+      }), { initial: () => [] }),
       favor: new fields.NumberField({ integer: true, initial: 0 }),
       xp: new fields.NumberField({ integer: true, initial: 0 }),
       description: new fields.HTMLField({ initial: '' })

@@ -56,6 +56,7 @@ export const RULE_FLAGS = Object.freeze({
   forfeitsAction: 'forfeits-action',
   noHealing: 'no-healing',
   noMove: 'no-move',
+  movesWhileDying: 'dying-move',
   noStep: 'no-step',
   noCast: 'no-cast',
   onlyAttackMove: 'only-attack-move',
@@ -121,6 +122,7 @@ function seedFlags() {
   registerRuleFlag({ id: RULE_FLAGS.forfeitsAction, label: 'Forfeits the next Action', hint: 'A bearer with an Action left loses it (a slot is recorded) and the debuff ends; acting before it is forfeited is a Rule Break confirm.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.noHealing, label: 'Cannot be healed', hint: 'Healing the bearer is a Rule Break confirm; an automatic heal is skipped.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.noMove, label: 'Cannot take Move Actions', hint: 'A Move Action while carrying this is a Rule Break confirm (Evade and other Actions are unaffected).' }, { priority: 0 });
+  registerRuleFlag({ id: RULE_FLAGS.movesWhileDying, label: 'Moves while Dying', hint: 'A Dying bearer may take Move Actions with no Rule Break (Dying still asks for every other Action, and another source of no Actions still asks for a Move).' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.noStep, label: 'Cannot take the Step', hint: 'The token ruler counts no free Step for the bearer (a debuff that lasts until the next Action denies one Action\'s Step only).' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.noCast, label: 'Cannot cast Spells', hint: 'Casting a Spell while carrying this is a Rule Break confirm.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.onlyAttackMove, label: 'Only Attack and Move Actions', hint: 'Any Action other than an Attack or a Move while carrying this is a Rule Break confirm.' }, { priority: 0 });

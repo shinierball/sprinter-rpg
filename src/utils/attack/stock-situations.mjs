@@ -69,6 +69,13 @@ function dimLightDetector(facts) {
   return say(DETECTED.unknown, attackText('COG.AttackSituation.DimLight'));
 }
 
+/** Through smoke (12.43c): the attacker or the target stands in a placed obscuring area. */
+function smokeDetector(facts) {
+  return facts.attacker.inSmoke || facts.target?.inSmoke
+    ? say(DETECTED.yes, attackText('COG.AttackSituation.ThroughSmoke'))
+    : say(DETECTED.unknown);
+}
+
 function registerStockDetectors() {
   const core = { priority: 0 };
   registerSituationDetector(STOCK_SITUATIONS.targetLarger, sizeDetector(1), core);
@@ -87,6 +94,7 @@ function registerStockDetectors() {
       ? say(DETECTED.yes, attackText(facts.target.unseenFrom === 'gm' ? 'COG.AttackSituation.TargetUnseenGm' : 'COG.AttackSituation.TargetUnseen'))
       : say(DETECTED.unknown)
   ), core);
+  registerSituationDetector(STOCK_SITUATIONS.throughSmoke, smokeDetector, core);
 }
 
 registerStockDetectors();

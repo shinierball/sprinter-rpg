@@ -6,7 +6,9 @@
  */
 import { isActiveGM } from '../../utils/gm-relay.mjs';
 import { withFlags } from '../../utils/flags.mjs';
-import { ACTIVATION_RECORD_KEY, activationOf, isEventUnit } from '../../utils/effects/activation-window.mjs';
+import { buildRollContext } from '../../utils/roll/roll-context.mjs';
+import { fireEventTriggers } from './event-triggers.mjs';
+import { ACTIVATION_RECORD_KEY, activationOf, isEventUnit, isInstantWindow } from '../../utils/effects/activation-window.mjs';
 import { closePatch, isDueToClose, openPatch, spendPatch } from '../../utils/effects/activation-plan.mjs';
 import { activationWindowPhrase } from '../../utils/effects/activation-text.mjs';
 import { isBuffSuppressed } from '../../utils/effects/dispel.mjs';
@@ -41,7 +43,8 @@ const itemOf = (actor, buff) => (typeof buff === 'string' ? actor?.items?.get(bu
 /**
  * Use an activated buff: open its window. Already open is a no-op success (no second use). A buff withheld for another
  * reason (dispel, a lapsed god, a smite, a zero zone) cannot take effect, so nothing is spent. A spent cooldown asks a
- * Rule Break (permissive adjudication); Cancel writes nothing.
+ * Rule Break (permissive adjudication); Cancel writes nothing. Once the window is open the buff's own `activate`
+ * event-trigger rows fire (a full Health or Mana restore).
  * @param {Actor} actor the owner
  * @param {Item|string} buff the owned buff, or its id
  * @param {{ options?: object }} [params] `options` is passed to the Rule Break confirmation
@@ -63,6 +66,10 @@ export async function useBuffActivation(actor, buff, { options } = {}) {
 
   const now = currentTimeContext(actor);
   await item.update(statePaths(openPatch(activation, { now: now.time, combatId: runningCombatId(actor) })));
+  // The buff's own `activate` rows (a full restore) fire once the window is open; the cooldown above is their limit
+  await fireEventTriggers(actor, 'activate', { context: buildRollContext({ actor, phase: 'check', item }), sourceId: item.id, options });
+  // An instant window (0 seconds) has done its work once the rows have fired: close it so the buff's other rows never apply
+  if (isInstantWindow(activation)) await item.update(statePaths(closePatch()));
   const card = withFlags({
     speaker: speakerOf(actor),
     content: `<div class="cog-chat-card"><div class="cog-text-secondary">${escapeAttr(say('COG.Activation.Used', '{actor} uses {buff} {window}.', { actor: actor.name, buff: item.name, window: activationWindowPhrase(activation, say, 'COG.Activation.') }))}</div></div>`

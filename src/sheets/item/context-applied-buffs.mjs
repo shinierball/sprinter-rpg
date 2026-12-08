@@ -8,6 +8,7 @@ import { localiseKey as loc } from '../../utils/lang-text.mjs';
 import { pickOptions, statOptions } from '../../utils/ui/field-options.mjs';
 import { buffTargetTags, rowRecipients, gatherNeedsReach } from '../../utils/effects/applied-buff.mjs';
 import { effectiveDuration, durationConfigText } from '../../utils/time/durations.mjs';
+import { scaleView } from './context-scale.mjs';
 import { BUFF_REPEAT_MODES } from '../../models/items/buff-model.mjs';
 
 
@@ -63,6 +64,7 @@ export function buildAppliedBuffsContext(context, item) {
 
 /** The buff sheet's "When applied again" select and the Stat select of its heal cadence (the "Applied at Rank" input needs no options). */
 export function buildBuffAppliedContext(context, item) {
+  context.manaScale = scaleView('timing', { scaleBy: item.system?.manaScaleBy ?? null }, 'system', { item, def: { scaled: { value: 'whole' } }, field: 'manaScaleBy' });
   context.healingFastOptions = statOptions(item.system?.healingCadence?.fastAtStat, { blankLabel: loc('COG.Buff.Sheet.HealingFastNever') });
   context.repeatModeOptions = pickOptions(
     BUFF_REPEAT_MODES.map((id) => ({ id, label: loc(`COG.Buff.Sheet.RepeatMode.${id}`) })),

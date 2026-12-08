@@ -22,11 +22,16 @@ import { BONUS_NUMBERS, STOREFRONT_NUMBERS } from './space-upgrade-fields.mjs';
 import { tableTierParts, tableTierText, queryText } from './blocks-crafting.mjs';
 import { deityName, skillOrSpellName } from '../deity/deity-names.mjs';
 import { patronProfileOf } from '../patron/patron-profile.mjs';
-import { healCadenceOf } from '../effects/heal-cadence.mjs';
+import { healCadenceOf, manaCadenceOf } from '../effects/heal-cadence.mjs';
 import { activationOf } from '../effects/activation-window.mjs';
 import { activationWindowPhrase } from '../effects/activation-text.mjs';
 import { formatTiming, normalizeTiming } from '../time/timing.mjs';
+import { describeScale } from '../roll/scalars.mjs';
 import { debuffTimersOf } from '../effects/debuff-timers.mjs';
+import { knownLightGate } from '../effects/light-gate-state.mjs';
+import { localiseKey } from '../lang-text.mjs';
+import { lootBoxName } from '../../documents/actor/loot-box-entries.mjs';
+import { sanitizeRewardBoxes } from '../../data/loot-box-rows.mjs';
 
 const K = 'COG.ItemSummary.Effects.';
 
@@ -43,6 +48,8 @@ defineItemSummaryTemplates({
   [`${K}ManaPerRound`]: 'Restores {amount} Mana each round',
   [`${K}HealCadenceEvery`]: 'Heals once every {every} rounds',
   [`${K}HealCadenceFast`]: 'Heals every round while its Rank is at least {stat}',
+  [`${K}ManaCadenceEvery`]: 'Restores that Mana once every {every} rounds',
+  [`${K}ManaScale`]: 'The Mana restored is multiplied {scale}',
   [`${K}DebuffTimer`]: 'From Rank {rank}: debuffs tagged {tags} end {after} after they land',
   [`${K}DebuffTimerAlways`]: 'Debuffs tagged {tags} end {after} after they land',
   [`${K}Ammunition`]: 'Takes ammunition: {tags}, {n} per Attack',
@@ -60,6 +67,12 @@ defineItemSummaryTemplates({
   [`${K}WindowTimed`]: 'for {n} {unit}',
   [`${K}Severity`]: '{severity} severity',
   [`${K}RepeatStack`]: 'Stacks when applied again',
+  [`${K}RepeatStackMax`]: 'Stacks when applied again, up to {max} copies',
+  [`${K}RepeatStackRank`]: 'Stacks when applied again, up to its Rank in copies',
+  [`${K}CuredBy`]: 'Ends when the bearer gets {tags}',
+  [`${K}LightGate`]: 'Works only while the bearer is in {need}',
+  [`${K}RewardBox`]: 'Pays {quantity} x {box}',
+  [`${K}RewardBoxWaits`]: 'Pays {quantity} x {box} (waits for the GM)',
   [`${K}RepeatPromote`]: 'A second application becomes {into}',
   [`${K}AlsoApplies`]: 'Also lands: {list}',
   [`${K}Limbs`]: 'Limbs: {parts}',
@@ -161,7 +174,13 @@ const buffHeal = {
       if (cadence.every > 1 && cadence.fastAtStat) lines.push(itemLine('heal', t(`${K}HealCadenceFast`, { stat: cadence.fastAtStat.toUpperCase() }), 'system.healingCadence'));
     }
     const mana = str(sysOf(item).manaPerRound);
-    if (mana) lines.push(itemLine('heal', t(`${K}ManaPerRound`, { amount: mana }), 'system.manaPerRound'));
+    if (mana) {
+      lines.push(itemLine('heal', t(`${K}ManaPerRound`, { amount: mana }), 'system.manaPerRound'));
+      const every = manaCadenceOf(item).every;
+      if (every > 1) lines.push(itemLine('heal', t(`${K}ManaCadenceEvery`, { every }), 'system.manaCadence'));
+      const scale = sysOf(item).manaScaleBy;
+      if (scale && str(scale.source)) lines.push(itemLine('heal', t(`${K}ManaScale`, { scale: describeScale(scale) }), 'system.manaScaleBy'));
+    }
     const type = str(sysOf(item).damageType);
     if (type) lines.push(itemLine('damage', t(`${K}DamageType`, { type }), 'system.damageType'));
     return lines;
@@ -231,7 +250,12 @@ const buffRepeat = {
   group: 'effect',
   applies: typeIn('buff'),
   describe(item) {
-    return str(sysOf(item).repeat?.mode) === 'stack' ? [itemLine('mod', t(`${K}RepeatStack`), 'system.repeat.mode')] : [];
+    const repeat = sysOf(item).repeat;
+    if (str(repeat?.mode) !== 'stack') return [];
+    // The cap: the Rank the buff was applied at (`maxFromRank`), else a fixed number of copies, else none
+    const max = Math.trunc(Number(repeat?.max));
+    const key = repeat?.maxFromRank === true ? 'RepeatStackRank' : (max >= 1 ? 'RepeatStackMax' : 'RepeatStack');
+    return [itemLine('mod', t(`${K}${key}`, { max }), 'system.repeat.mode')];
   }
 };
 
@@ -322,6 +346,37 @@ const debuffEscape = {
     if (skills.length) checks.push(t(`${K}EscapeSkill`, { tags: skills.join(', ') }));
     if (!checks.length) return [];
     return [itemLine('mod', t(`${K}EscapeCheck`, { checks: checks.join(' or '), difficulty: t(`${K}EscapeDifficulty.${escape.difficulty}`) }), 'system.escape')];
+  }
+};
+
+/** What a `curedBy` query names, labelled: a `condition.<id>` tag by its debuff's name, any other tag by its label; `none` tags read "not X". */
+function curedByTags(raw, ctx) {
+  const q = cleanTagQuery(raw);
+  const label = (id) => (id.startsWith('condition.') ? conditionName('debuffs', id, ctx) : (getTagDefinition(id)?.label || id));
+  return [...q.all.map(label), ...q.any.map(label), ...q.none.map((id) => `not ${label(id)}`)];
+}
+
+/** What ends the debuff when another lands on its bearer (`curedBy`); a hidden debuff's line is GM-only, as its transform is. */
+const debuffCuredBy = {
+  id: 'debuff-cured-by',
+  group: 'timing',
+  applies: typeIn('debuff'),
+  describe(item, ctx) {
+    const tags = curedByTags(sysOf(item).curedBy, ctx);
+    if (!tags.length) return [];
+    const line = itemLine('timing', t(`${K}CuredBy`, { tags: tags.join(', ') }), 'system.curedBy');
+    return [readFlag(item, 'hidden') === true ? { ...line, gmOnly: true } : line];
+  }
+};
+
+/** The light a debuff works in (`lightGate`): nothing for no gate or one the engine does not know. */
+const debuffLightGate = {
+  id: 'debuff-light-gate',
+  group: 'effect',
+  applies: typeIn('debuff'),
+  describe(item) {
+    const gate = knownLightGate(item);
+    return gate ? [itemLine('mod', t(`${K}LightGate`, { need: localiseKey(`COG.Debuff.LightGate.Needs.${gate}`) }), 'system.lightGate')] : [];
   }
 };
 
@@ -445,6 +500,10 @@ const achievementReward = {
     if (xp) lines.push(itemLine('reward', t(`${K}Xp`, { amount: signed(xp) }), 'system.xp'));
     const favor = integer(sys.favor);
     if (favor) lines.push(itemLine('reward', t(`${K}Favor`, { amount: signed(favor) }), 'system.favor'));
+    sanitizeRewardBoxes(sys.rewardBoxes).forEach((row, i) => {
+      const key = row.whenEmpty === 'keep' ? 'RewardBoxWaits' : 'RewardBox';
+      lines.push(itemLine('reward', t(`${K}${key}`, { quantity: row.quantity, box: lootBoxName(row.tier, row.kind) }), `system.rewardBoxes.${i}`));
+    });
     return lines;
   }
 };
@@ -629,6 +688,6 @@ const patronFields = {
 
 /** @type {ReadonlyArray<import('./shared.mjs').ItemSummaryBlock>} */
 export const BLOCKS = Object.freeze([
-  buffHeal, buffDebuffTimers, buffActivation, buffRepeat, debuffDamage, debuffSeverity, debuffRepeat, debuffTransform, debuffSuppresses, debuffEscape, usableWhile, limbModifiers, effectDuration, interrupt, light, ammunition,
+  buffHeal, buffDebuffTimers, buffActivation, buffRepeat, debuffDamage, debuffSeverity, debuffLightGate, debuffRepeat, debuffCuredBy, debuffTransform, debuffSuppresses, debuffEscape, usableWhile, limbModifiers, effectDuration, interrupt, light, ammunition,
   achievementReward, spaceCost, spaceBonuses, spaceTraining, spaceCrafting, spaceStudio, spaceStorefront, deityFields, patronFields
 ]);

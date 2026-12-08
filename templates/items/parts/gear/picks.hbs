@@ -1,0 +1,10 @@
+{{!-- Rows that wait for the pick made when the item is received (12.43d). Context: hasPendingPicks, pendingPicks. Controls have no name: they are actions. --}}
+{{#if hasPendingPicks}}
+<div class="cog-field-row cog-pending-picks" style="align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0;">
+  <span class="cog-field-label">{{localize "COG.GearSheet.PicksTitle"}}</span>
+  {{#each pendingPicks}}
+  <span class="cog-state-badge">[{{localize "COG.GearSheet.PicksUnchosen"}}] {{#if isSkill}}{{localize "COG.GearSheet.PicksSkill"}}{{else}}{{localize "COG.GearSheet.PicksRace"}}{{/if}}{{#if label}}: {{label}}{{/if}}</span>
+  <button type="button" data-action="resolveItemPick" data-array="{{arrayKey}}" data-index="{{index}}">{{localize "COG.GearSheet.PicksChoose"}}</button>
+  {{/each}}
+</div>
+{{/if}}

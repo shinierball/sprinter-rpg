@@ -7,7 +7,7 @@ import { COG_MACROS, macroKeyOf } from '../data/macros.mjs';
 import { ensureBackgroundTables } from '../data/rules/background-table-rules.mjs';
 import { ensureTagSystemJournal } from '../data/journal-tag-system.mjs';
 import { SYSTEM_ID } from '../constants.mjs';
-import { PLAYER_PERMISSIONS_GRANTED_SETTING } from '../settings/player-permissions-setting.mjs';
+import { PLAYER_PERMISSIONS_GRANTED_SETTING, ITEM_CREATE_GRANTED_SETTING } from '../settings/player-permissions-setting.mjs';
 
 export async function runGMWorldSetup() {
   // 0. Ensure default background RollTables (Tables 11, 12, 13) and Tag System Journal exist in the world
@@ -58,6 +58,7 @@ export async function runGMWorldSetup() {
 
   // 2. Ensure standard players have permissions to create crawlers, place tokens, and upload assets
   await ensurePlayerRolePermissions();
+  await ensurePlayerItemCreate();
 
   // 3. Mobs must stay Hostile even when the world's default token configuration says Friendly
   await ensureMobTokenDisposition();
@@ -137,6 +138,7 @@ export async function ensureMobTokenDisposition() {
 
 export const REQUIRED_PLAYER_PERMISSIONS = [
   'ACTOR_CREATE',
+  'ITEM_CREATE',
   'TOKEN_CREATE',
   'REGION_CREATE',
   'FILES_UPLOAD',
@@ -144,15 +146,14 @@ export const REQUIRED_PLAYER_PERMISSIONS = [
 ];
 
 /**
- * Automatically configures world role permissions so standard players can
- * create crawlers, upload portrait/token artwork, and place tokens on scenes.
- * Runs once per world (recorded in a world setting) from the active GM's runGMWorldSetup; a permission a GM later
- * removes stays removed.
- * @returns {Promise<boolean>} True if permissions were updated, false if already granted or already configured
+ * Grant the Player role each permission in `permissions` that it lacks, once per `marker` world setting.
+ * @param {string} marker the world setting that records the grant was made
+ * @param {string[]} permissions
+ * @returns {Promise<boolean>} True if permissions were updated
  */
-export async function ensurePlayerRolePermissions() {
+async function grantPlayerPermissionsOnce(marker, permissions) {
   if (!globalThis.game?.settings) return false;
-  if (game.settings.get(SYSTEM_ID, PLAYER_PERMISSIONS_GRANTED_SETTING)) return false;
+  if (game.settings.get(SYSTEM_ID, marker)) return false;
   let currentPermissions;
   try {
     currentPermissions = game.settings.get('core', 'permissions') ?? {};
@@ -167,7 +168,7 @@ export async function ensurePlayerRolePermissions() {
     : JSON.parse(JSON.stringify(currentPermissions));
   let modified = false;
 
-  for (const perm of REQUIRED_PLAYER_PERMISSIONS) {
+  for (const perm of permissions) {
     const roles = Array.isArray(clone[perm]) ? [...clone[perm]] : [];
     if (!roles.includes(playerRole)) {
       roles.push(playerRole);
@@ -179,14 +180,34 @@ export async function ensurePlayerRolePermissions() {
   if (modified) {
     try {
       await game.settings.set('core', 'permissions', clone);
-      console.log(`Sprinter RPG | Auto-configured player role permissions (${REQUIRED_PLAYER_PERMISSIONS.join(', ')}).`);
+      console.log(`Sprinter RPG | Auto-configured player role permissions (${permissions.join(', ')}).`);
     } catch (err) {
       console.warn('Sprinter RPG | Failed to save core permissions setting:', err);
       return false;
     }
   }
 
-  await game.settings.set(SYSTEM_ID, PLAYER_PERMISSIONS_GRANTED_SETTING, true);
+  await game.settings.set(SYSTEM_ID, marker, true);
   return modified;
+}
+
+/**
+ * Automatically configures world role permissions so standard players can
+ * create crawlers, upload portrait/token artwork, and place tokens on scenes.
+ * Runs once per world (recorded in a world setting) from the active GM's runGMWorldSetup; a permission a GM later
+ * removes stays removed.
+ * @returns {Promise<boolean>} True if permissions were updated, false if already granted or already configured
+ */
+export async function ensurePlayerRolePermissions() {
+  return grantPlayerPermissionsOnce(PLAYER_PERMISSIONS_GRANTED_SETTING, REQUIRED_PLAYER_PERMISSIONS);
+}
+
+/**
+ * One-time grant of Item create to the Player role in a world set up before players could create Items (a new world
+ * already got it from `ensurePlayerRolePermissions`). Recorded in its own world setting, so a GM's later removal stands.
+ * @returns {Promise<boolean>} True if permissions were updated
+ */
+async function ensurePlayerItemCreate() {
+  return grantPlayerPermissionsOnce(ITEM_CREATE_GRANTED_SETTING, ['ITEM_CREATE']);
 }
 

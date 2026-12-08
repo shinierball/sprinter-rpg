@@ -42,7 +42,8 @@ export const PROMPT_FIELD_NOTES = Object.freeze({
   critMultiplier: 'damage multiplier on a Critical Hit',
   executionMode: '"all" runs every effect; "random" picks one effect by weight',
   'healingCadence.every': 'the heal fires once every this many rounds; 1 is every round',
-  'healingCadence.fastAtStat': 'a stat key; while the buff\'s Rank is at least the holder\'s score in it, the heal fires every round'
+  'healingCadence.fastAtStat': 'a stat key; while the buff\'s Rank is at least the holder\'s score in it, the heal fires every round',
+  'manaCadence.every': 'the Mana restore fires once every this many rounds (60 is every 10 minutes); 1 is every round'
 });
 
 /** Words that replace the bare type of a text field that holds a formula. */

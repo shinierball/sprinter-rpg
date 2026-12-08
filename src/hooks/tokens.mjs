@@ -6,6 +6,7 @@
 import { LINKED_ACTOR_TYPES } from '../utils/document-types.mjs';
 import { numberMobToken } from '../utils/token/mob-token-name.mjs';
 import { relinkCharacterTokens } from '../documents/actor/token-link.mjs';
+import { onCreateTokenClearStow } from '../documents/actor/pet-stow.mjs';
 
 /**
  * Link the token of a crawler, pet, mercenary or mount (`LINKED_ACTOR_TYPES`) to its actor,
@@ -57,4 +58,5 @@ export async function relinkAtReady() {
 export function registerTokenHooks() {
   Hooks.on('preCreateToken', onPreCreateToken);
   Hooks.on('createScene', onCreateSceneRelink);
+  Hooks.on('createToken', onCreateTokenClearStow);
 }

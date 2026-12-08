@@ -1,6 +1,6 @@
 import { COG_OUTCOME_CONFIG } from '../documents/session/roll-outcomes.mjs';
 import {
-  AIMING_CONDITION, CONTEST_TAGS, ENGINE_SITUATIONS, HEALTH_FRACTION_STEPS, healthFractionTag, NATURAL_SIDES, NATURAL_FAIL_FACES, NATURAL_HIT_FACES, naturalTag, OUTCOME_TAGS, PET_TAGS, RANGED_ANY, SAME_SIZE_SITUATION, LARGER_FOE_SITUATION, SMALLER_FOE_SITUATION, AFTER_KILL_SITUATION, FOE_HALF_LEVEL_SITUATION, STOCK_SITUATIONS, TRAVEL_SITUATIONS, VEHICLE_TAGS,
+  AIMING_CONDITION, CONTEST_TAGS, ENGINE_SITUATIONS, HEALTH_FRACTION_STEPS, healthFractionTag, NATURAL_SIDES, NATURAL_FAIL_FACES, NATURAL_HIT_FACES, naturalTag, OUTCOME_TAGS, PET_TAGS, RANGED_ANY, SAME_SIZE_SITUATION, LARGER_FOE_SITUATION, SMALLER_FOE_SITUATION, AFTER_KILL_SITUATION, FOE_HALF_LEVEL_SITUATION, FOE_HIGHER_LEVEL_SITUATION, ATTACKER_OUTSIDE_PARTY_SITUATION, COLLAPSE_NEAR_SITUATION, STOCK_SITUATIONS, TRAVEL_SITUATIONS, VEHICLE_TAGS,
   LOCK_TAGS, MARK_TAGS, TRADE_UPGRADE_TAG, PATRON_ACCESS_TAGS, PATRON_TAGS, TRAP_TAGS, CONTAINER_TAG_PREFIX, WORSHIP_TAGS, WORSHIP_TIER_TAG_PREFIX, selfTag, wieldingTag
 } from './tag-vocabulary.mjs';
 import { MELEE_ATTACK_ANY } from './rules/melee-attack.mjs';
@@ -57,7 +57,8 @@ const STOCK_SITUATION_ENTRIES = [
     }
   },
   { id: STOCK_SITUATIONS.unseenAttacker, label: 'Target Cannot See You', rows: stockRows(STOCK_SITUATIONS.unseenAttacker, 'advantage') },
-  { id: STOCK_SITUATIONS.unseenTarget, label: 'You Cannot See the Target', rows: stockRows(STOCK_SITUATIONS.unseenTarget, 'disadvantage') }
+  { id: STOCK_SITUATIONS.unseenTarget, label: 'You Cannot See the Target', rows: stockRows(STOCK_SITUATIONS.unseenTarget, 'disadvantage') },
+  { id: STOCK_SITUATIONS.throughSmoke, label: 'Attacking Through Smoke', rows: stockRows(STOCK_SITUATIONS.throughSmoke, 'disadvantage') }
 ].map((entry) => ({ namespace: 'situation', flags: ['universal'], ...entry }));
 
 /** The Perception and Survival checks the travel pace changes (core p. 71): noticing danger and finding the way. */
@@ -304,6 +305,7 @@ export const COG_TAGS = [
   { id: VEHICLE_TAGS.riding, label: 'Riding a Mount', namespace: 'situation', engine: true, description: 'Set by the engine on the rolls of a crawler who is riding a pet or mount.' },
   { id: PET_TAGS.skillRiding, label: 'Rides Mounts', namespace: 'pet', description: 'A skill that rides living mounts. The rider rules find it by this tag.' },
   { id: PET_TAGS.checkRide, label: 'Riding Check', namespace: 'pet', engine: true, description: 'Set by the engine on an Unopposed check made to stay on a mount.' },
+  { id: PET_TAGS.carrier, label: 'Pet Carrier', namespace: 'pet', description: 'Gear that holds one pet in its holder\'s Inventory (a magic carrier); the pet sheet\'s Stow looks for it.' },
   { id: PET_TAGS.skillHandling, label: 'Handles Animals', namespace: 'pet', description: 'A skill that tames and guides animals. The taming rules and the pet limit find it by this tag.' },
   { id: `${PET_TAGS.checkPrefix}tame`, label: 'Taming Check', namespace: 'pet', engine: true, description: 'Set by the engine on an Int-Opposed check made to change a pet\'s attitude.' },
   { id: `${PET_TAGS.checkPrefix}guide`, label: 'Guiding Check', namespace: 'pet', engine: true, description: 'Set by the engine on an Int-Opposed check made to guide a pet in combat.' },
@@ -485,6 +487,7 @@ export const COG_TAGS = [
   { id: 'weapon.club', label: 'Club', namespace: 'weapon', description: 'Club weapon type. A weapon of this type and the Skill that uses it share the tag, which is how the system finds that Skill for the weapon.' },
   { id: 'weapon.crossbow', label: 'Crossbow', namespace: 'weapon', description: 'Crossbow weapon type. A weapon of this type and the Skill that uses it share the tag, which is how the system finds that Skill for the weapon.' },
   { id: 'weapon.dagger', label: 'Dagger', namespace: 'weapon', description: 'Dagger weapon type. A weapon of this type and the Skill that uses it share the tag, which is how the system finds that Skill for the weapon.' },
+  { id: 'weapon.explosive', label: 'Thrown Explosive', namespace: 'weapon', description: 'Explosive weapon type: a thrown charge that hits an area. A weapon of this type and the Skill that uses it share the tag, which is how the system finds that Skill for the weapon.' },
   { id: 'weapon.handgun', label: 'Handgun', namespace: 'weapon', description: 'Handgun weapon type. A weapon of this type and the Skill that uses it share the tag, which is how the system finds that Skill for the weapon.' },
   { id: 'weapon.herding_weapon', label: 'Herding Weapon', namespace: 'weapon', description: 'Herding Weapon type. A weapon of this type and the Skill that uses it share the tag, which is how the system finds that Skill for the weapon.' },
   { id: 'weapon.herding_tools', label: 'Herding Tools', namespace: 'weapon', description: 'Herding Tools type. A weapon of this type and the Skill that uses it share the tag, which is how the system finds that Skill for the weapon.' },
@@ -570,6 +573,9 @@ export const COG_TAGS = [
   { id: LARGER_FOE_SITUATION, label: 'Larger', namespace: 'situation' },
   { id: SMALLER_FOE_SITUATION, label: 'Smaller', namespace: 'situation' },
   { id: FOE_HALF_LEVEL_SITUATION, label: 'Foe Half Level', namespace: 'situation', engine: true, description: 'Set by the engine on a kill context when the victim\'s Level times 2 is at least the killer\'s Level (or either Level is unknown).' },
+  { id: FOE_HIGHER_LEVEL_SITUATION, label: 'Foe Higher Level', namespace: 'situation', engine: true, description: 'Set by the engine on a kill context when the victim\'s Level is above the killer\'s Level (both Levels known).' },
+  { id: ATTACKER_OUTSIDE_PARTY_SITUATION, label: 'Attacker Outside the Party', namespace: 'situation', engine: true, description: 'Set by the engine on the defense context of a hit from a crawler who is not in the target\'s party.' },
+  { id: COLLAPSE_NEAR_SITUATION, label: 'Collapse Within 30 Hours', namespace: 'situation', engine: true, description: 'Set by the engine on a creature\'s Move context while fewer than 30 clock hours remain before the floor collapses.' },
   // Set only by the button of a kill trigger's `check` offer, so a row can tell that check from an ordinary one
   { id: AFTER_KILL_SITUATION, label: 'After Kill', namespace: 'situation' },
   { id: 'situation.night', label: 'At Night', namespace: 'situation' },
@@ -598,6 +604,8 @@ export const COG_TAGS = [
     description: 'Set by the engine at apply for a target whose Evade against this attack was a Natural 1 (core p. 80). For damage and forced-movement rows; a to-hit or check row never sees it.'
   },
   { id: 'situation.after_full_meal', label: 'After a Full Meal', namespace: 'situation' },
+  { id: 'situation.accused_new_way', label: 'Accusation Not Used Before', namespace: 'situation', description: 'Ticked on an Evade roll when the wearer has made an accusation they have not made against an attacker before. The GM judges what is new.' },
+  { id: 'situation.fine_detail', label: 'Reading Fine Detail', namespace: 'situation', description: 'Ticked when the check is to read or pick out fine details. The GM judges which checks are.' },
   { id: 'situation.no_talking', label: 'No Talking Needed', namespace: 'situation' },
   { id: 'situation.first_impression', label: 'First Impression in a Settlement', namespace: 'situation', description: 'Ticked on the first Charisma check made after arriving in a settlement for the first time.' },
   { id: 'situation.unwashed_company', label: 'Smelly or Dirty Company', namespace: 'situation', description: 'Ticked when the other party is smelly or dirty. The GM judges who is.' },
@@ -655,6 +663,7 @@ export const COG_TAGS = [
   { id: 'rule.forfeit-action', label: 'Forfeits the Next Action', namespace: 'rule', flags: ['forfeits-action'], description: 'The bearer loses the next Action; a slot is recorded and the debuff ends. Acting first asks a Rule Break.', price: debuffPrice(3) },
   { id: 'rule.no-step', label: 'Cannot Take the Step', namespace: 'rule', flags: ['no-step'], description: 'The bearer cannot take the free Step with an Action; the movement ruler shows it and the over-budget warning names the cause.', price: debuffPrice(2) },
   { id: 'rule.no-move', label: 'Cannot Take Move Actions', namespace: 'rule', flags: ['no-move'], description: 'The bearer cannot take Move Actions; a Move asks a Rule Break first.', price: debuffPrice(3) },
+  { id: 'rule.dying-move', label: 'Moves While Dying', namespace: 'rule', flags: ['dying-move'], description: 'While its bearer is Dying, a Move Action asks no Rule Break (every other Action still does).' },
   { id: 'rule.no-cast', label: 'Cannot Cast Spells', namespace: 'rule', flags: ['no-cast'], description: 'The bearer cannot cast Spells; a cast asks a Rule Break first.', price: debuffPrice(3) },
   { id: 'rule.attack-and-move-only', label: 'Only Attack and Move Actions', namespace: 'rule', flags: ['only-attack-move'], description: 'The bearer may only take Attack and Move Actions; any other Action asks a Rule Break first.', price: debuffPrice(2) },
   { id: 'rule.no-healing', label: 'Cannot Be Healed', namespace: 'rule', flags: ['no-healing'], description: 'The bearer cannot be healed; a heal asks a Rule Break first.', price: debuffPrice(3) },

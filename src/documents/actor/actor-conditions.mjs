@@ -347,6 +347,19 @@ export async function applyHealingBars(actor, bars = 1, options = {}) {
   return { actualHealed, newHp, maxHp, bars, hpPerBar, ruleBreak: gate.ruleBreak };
 }
 
+/**
+ * Restore the actor's Health to its maximum: `applyHealingBars` with as many bars as it takes, so the same `no-healing` gate,
+ * cap and settling apply.
+ * @param {object} actor
+ * @param {object} [options] Rule Break options (`interactive: false` for an automatic heal)
+ * @returns {Promise<object>} what `applyHealingBars` returns (`blocked: true` when healing was refused)
+ */
+export async function applyHealingFull(actor, options = {}) {
+  const hpPerBar = Math.max(1, getHpPerBar(actor));
+  const maxHp = Number(actor.system?.attributes?.hp?.max) || (10 * hpPerBar);
+  return applyHealingBars(actor, Math.ceil(maxHp / hpPerBar), options);
+}
+
 
 /**
  * Apply a Heal Over Time (HoT) buff to this actor.

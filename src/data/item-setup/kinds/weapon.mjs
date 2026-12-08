@@ -1,14 +1,12 @@
 /**
  * src/data/item-setup/kinds/weapon.mjs
- * The weapon page: its Skills in order (each with the Base Damage it will roll), its hands and its type; its damage is the
- * Skill's unless "deals different damage than its Skill" is filled.
+ * The weapon's helpers for its Workbench and the attack kinds: the Skill rows with their Base Damage, the first Skill's
+ * type tags, the type chips to offer, and the hands choices. The weapon's setup questions are retired (10.57g).
  */
-import { toStringList } from '../../../utils/first-scalar.mjs';
-import { normalizeBaseDamage, baseDamageText } from '../../../utils/damage/base-damage.mjs';
+import { baseDamageText } from '../../../utils/damage/base-damage.mjs';
 import { listedSkillEntries, readableSkillName } from '../../../utils/skill/weapon-skill-options.mjs';
 import { weaponTypeTags, DEFAULT_TAG_LOOKUP } from '../../../utils/item-check/weapon-type.mjs';
 import { registerSetupKind } from '../registry.mjs';
-import { NAME_FIELD, idList, nameSpec, text } from '../answers.mjs';
 
 /** Hands a weapon takes, as `system.wieldMode` values. */
 export const HANDS_CHOICES = Object.freeze(['one_handed', 'two_handed']);
@@ -58,28 +56,6 @@ export function weaponTypeChoices(catalog, tags = DEFAULT_TAG_LOOKUP) {
     .map((tag) => ({ id: tag.id, label: tag.label, description: tag.description ?? '' }));
 }
 
-registerSetupKind({
-  id: 'weapon',
-  icon: 'fa-crosshairs',
-  order: 10,
-  createType: 'weapon',
-  fields: Object.freeze([
-    NAME_FIELD,
-    Object.freeze({ id: 'skills', type: 'catalogList', catalog: 'attackSkills', showDamage: true }),
-    Object.freeze({ id: 'hands', type: 'choice', source: 'hands' }),
-    Object.freeze({ id: 'types', type: 'tagChips', chips: 'weaponTypes', follows: 'skills' }),
-    Object.freeze({ id: 'differentDamage', type: 'baseDamage', prefix: 'damage', inherit: true, collapsed: true })
-  ]),
-  /** @returns {object} the answers a new weapon starts with */
-  start: () => ({ name: '', skills: [], hands: HANDS_CHOICES[0], types: null, differentDamage: { dice: '', stat: '', damageType: '' } }),
-  toSpec(answers, resolver) {
-    const skills = idList(answers?.skills);
-    // Types follow the first Skill until the creator picks their own.
-    const types = Array.isArray(answers?.types) ? toStringList(answers.types) : typesFromFirstSkill(skills, resolver);
-    const hands = HANDS_CHOICES.includes(text(answers?.hands)) ? text(answers.hands) : HANDS_CHOICES[0];
-    const system = { isWeapon: true, slot: 'hands', wieldMode: hands, associatedSkills: skills, tags: types };
-    const damage = normalizeBaseDamage(answers?.differentDamage);
-    if (damage.dice || damage.stat || damage.damageType) system.baseDamage = damage;
-    return { ...nameSpec(answers), system };
-  }
-});
+// The weapon has no questions of its own: its Workbench is its page (10.57g retired the essentials page under 3902 (a)).
+// The type picker's tile names it, and `workbenchTypeFor` in the setup window routes the tile to the Workbench.
+registerSetupKind({ id: 'weapon', icon: 'fa-crosshairs', order: 10, createType: 'weapon' });

@@ -14,8 +14,9 @@
 import { getPath } from '../../utils/set-path.mjs';
 
 /**
- * The vocabulary. `kind` is how the input behaves, `options` (a select only) names the list its choices come from, `labelKey`
- * is its label.
+ * The vocabulary. `kind` is how the input behaves (`text`, `number` a decimal, `whole`, `select`, or `pick`: a select of one
+ * Skill, buff, debuff or deity that a long list needs searched), `options` (a select or pick) names the list its choices come
+ * from, `labelKey` is its label. A key no part names yet is data only; the provider of its list comes with its first user.
  */
 export const WORKBENCH_BLANKS = Object.freeze({
   dice: Object.freeze({ kind: 'text', labelKey: 'COG.Workbench.Sentences.Blank.dice' }),
@@ -25,7 +26,34 @@ export const WORKBENCH_BLANKS = Object.freeze({
   damageType: Object.freeze({ kind: 'select', options: 'damageTypes', labelKey: 'COG.Workbench.Sentences.Blank.damageType' }),
   moment: Object.freeze({ kind: 'select', options: 'moments', labelKey: 'COG.Workbench.Sentences.Blank.moment' }),
   targetFilter: Object.freeze({ kind: 'select', options: 'targetFilter', labelKey: 'COG.Workbench.Sentences.Blank.targetFilter' }),
-  hands: Object.freeze({ kind: 'select', options: 'wield', labelKey: 'COG.Workbench.Sentences.Blank.hands' })
+  hands: Object.freeze({ kind: 'select', options: 'wield', labelKey: 'COG.Workbench.Sentences.Blank.hands' }),
+  amount: Object.freeze({ kind: 'whole', labelKey: 'COG.Workbench.Sentences.Blank.amount' }),
+  stat: Object.freeze({ kind: 'select', options: 'stats', labelKey: 'COG.Workbench.Sentences.Blank.stat' }),
+  skill: Object.freeze({ kind: 'pick', options: 'skills', labelKey: 'COG.Workbench.Sentences.Blank.skill' }),
+  buff: Object.freeze({ kind: 'pick', options: 'buffs', labelKey: 'COG.Workbench.Sentences.Blank.buff' }),
+  debuff: Object.freeze({ kind: 'pick', options: 'debuffs', labelKey: 'COG.Workbench.Sentences.Blank.debuff' }),
+  cureTarget: Object.freeze({ kind: 'pick', options: 'cureTargets', labelKey: 'COG.Workbench.Sentences.Blank.cureTarget' }),
+  deity: Object.freeze({ kind: 'pick', options: 'deities', labelKey: 'COG.Workbench.Sentences.Blank.deity' }),
+  ward: Object.freeze({ kind: 'select', options: 'wards', labelKey: 'COG.Workbench.Sentences.Blank.ward' }),
+  formula: Object.freeze({ kind: 'text', labelKey: 'COG.Workbench.Sentences.Blank.formula' }),
+  quantity: Object.freeze({ kind: 'whole', labelKey: 'COG.Workbench.Sentences.Blank.quantity' }),
+  weight: Object.freeze({ kind: 'whole', labelKey: 'COG.Workbench.Sentences.Blank.weight' }),
+  outcomeTarget: Object.freeze({ kind: 'select', options: 'outcomeTargets', labelKey: 'COG.Workbench.Sentences.Blank.outcomeTarget' }),
+  lightGate: Object.freeze({ kind: 'select', options: 'lightGates', labelKey: 'COG.Workbench.Sentences.Blank.lightGate' }),
+  escapeDifficulty: Object.freeze({ kind: 'select', options: 'escapeDifficulties', labelKey: 'COG.Workbench.Sentences.Blank.escapeDifficulty' }),
+  failDegree: Object.freeze({ kind: 'select', options: 'failDegrees', labelKey: 'COG.Workbench.Sentences.Blank.failDegree' }),
+  boxTier: Object.freeze({ kind: 'select', options: 'lootBoxTiers', labelKey: 'COG.Workbench.Sentences.Blank.boxTier' }),
+  boxKind: Object.freeze({ kind: 'select', options: 'lootBoxKinds', labelKey: 'COG.Workbench.Sentences.Blank.boxKind' }),
+  whenEmpty: Object.freeze({ kind: 'select', options: 'boxWhenEmpty', labelKey: 'COG.Workbench.Sentences.Blank.whenEmpty' }),
+  usedForm: Object.freeze({ kind: 'select', options: 'usedForms', labelKey: 'COG.Workbench.Sentences.Blank.usedForm' }),
+  rank: Object.freeze({ kind: 'whole', labelKey: 'COG.Workbench.Sentences.Blank.rank' }),
+  rangeFeet: Object.freeze({ kind: 'whole', labelKey: 'COG.Workbench.Sentences.Blank.rangeFeet' }),
+  rounds: Object.freeze({ kind: 'whole', labelKey: 'COG.Workbench.Sentences.Blank.rounds' }),
+  unit: Object.freeze({ kind: 'select', options: 'cooldownUnits', labelKey: 'COG.Workbench.Sentences.Blank.unit' }),
+  buffTarget: Object.freeze({ kind: 'select', options: 'buffTargets', labelKey: 'COG.Workbench.Sentences.Blank.buffTarget' }),
+  giftZone: Object.freeze({ kind: 'select', options: 'giftZones', labelKey: 'COG.Workbench.Sentences.Blank.giftZone' }),
+  words: Object.freeze({ kind: 'text', labelKey: 'COG.Workbench.Sentences.Blank.words' }),
+  tableType: Object.freeze({ kind: 'select', options: 'tableTypes', labelKey: 'COG.Workbench.Sentences.Blank.tableType' })
 });
 
 /**
@@ -61,13 +89,14 @@ export function readBlank(part, system, place, key, field = blankField(place, ke
  * @param {string} key
  * @param {string} raw what the control holds
  * @param {string} [field] the field to write when the part does not answer; default `blankField(place, key)`
+ * @param {object} [ctx] the window's catalogs (what the part's `add` is given), passed on as `setBlank`'s fifth argument
  * @returns {object} an update for the draft (empty for a key outside the vocabulary)
  */
-export function writeBlank(part, system, place, key, raw, field = blankField(place, key)) {
+export function writeBlank(part, system, place, key, raw, field = blankField(place, key), ctx = {}) {
   const kind = WORKBENCH_BLANKS[key]?.kind;
   if (!kind) return {};
   const whole = kind === 'whole';
-  const own = part?.setBlank?.(system, place, key, blankUpdate('v', whole ? 'number' : kind, raw, { whole }).v);
+  const own = part?.setBlank?.(system, place, key, blankUpdate('v', whole ? 'number' : kind, raw, { whole }).v, ctx);
   return own ?? blankUpdate(field, whole ? 'number' : kind, raw, { whole });
 }
 

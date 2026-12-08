@@ -14,6 +14,7 @@
             <th>{{localize "COG.StatGrant.Stat"}}</th>
             <th style="width: 24%;">{{localize "COG.StatGrant.Label"}}</th>
             <th style="width: 16%;">{{localize "COG.StatGrant.Flat"}}</th>
+            <th style="width: 16%;">{{localize "COG.StatGrant.ValueFrom.Title"}}</th>
             <th style="width: 20%;">{{localize "COG.StatGrant.Percent"}}</th>
             <th style="width: 12%;" title="{{localize "COG.StatGrant.BeforePercentTooltip"}}">{{localize "COG.StatGrant.BeforePercent"}}</th>
             {{#if statGrantShowMinimum}}<th style="width: 16%;" title="{{localize "COG.StatGrant.MinimumTooltip"}}">{{localize "COG.StatGrant.Minimum"}}</th>{{/if}}
@@ -36,6 +37,13 @@
               </td>
               <td>
                 <input class="cog-stat-input" type="number" name="system.grants.{{mod.idx}}.value" value="{{mod.value}}" placeholder="0" style="width: 100%; font-size: 11px; text-align: center;" />
+              </td>
+              <td>
+                <select class="cog-field-input" name="system.grants.{{mod.idx}}.valueFrom" style="font-size: 11px;">
+                  {{#each mod.valueFromOptions as |opt|}}
+                    <option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>
+                  {{/each}}
+                </select>
               </td>
               <td>
                 <input class="cog-stat-input" type="number" name="system.grants.{{mod.idx}}.percent" value="{{mod.percent}}" placeholder="0" style="width: 100%; font-size: 11px; text-align: center;" />

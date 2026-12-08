@@ -54,9 +54,12 @@ export class DebuffDataModel extends BaseItemDataModel {
         into: new fields.StringField({ initial: '' })
       }),
       // Identifiers of the debuffs that land together with this one.
-      alsoApplies: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      alsoApplies: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       duration: new fields.StringField({ initial: 'Combat' }),
       durationConfig: durationConfigField(fields),
+      // The privations ('hunger', 'thirst') a hunger or thirst Fatigued still waits on; it ends when none remain. Empty = the
+      // duration unit alone says (a Fatigued saved before this field existed).
+      awaitingPrivations: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       // A paused debuff does nothing (rows, limbs, tags, damage per round). Buffs have their own `active`, default false.
       paused: new fields.BooleanField({ initial: false }),
       // Where it must be standing to deal its damage each round: a LIGHT_GATES id (`bright`, `lit`, `dark`), or '' for anywhere.
@@ -71,7 +74,7 @@ export class DebuffDataModel extends BaseItemDataModel {
       escape: new fields.SchemaField({
         mode: new fields.StringField({ initial: '', blank: true, choices: DEBUFF_ESCAPE_MODES }),
         // The Stat Checks offered
-        stats: new fields.ArrayField(new fields.StringField({ choices: STAT_KEYS, blank: false, initial: 'dex' }), { initial: [] }),
+        stats: new fields.ArrayField(new fields.StringField({ choices: STAT_KEYS, blank: false, initial: 'dex' }), { initial: () => [] }),
         // A Skill offered, found by tag query (the untrained stand-in when not owned)
         skill: tagQueryField(fields, { nullable: true, initial: null }),
         difficulty: new fields.StringField({ initial: 'stat', choices: DEBUFF_ESCAPE_DIFFICULTIES }),

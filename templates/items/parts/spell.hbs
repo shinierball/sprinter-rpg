@@ -109,7 +109,9 @@
 
 {{> "systems/sprinter-rpg/templates/items/parts/applied-buffs.hbs"}}
 
-{{> "systems/sprinter-rpg/templates/items/parts/aura.hbs" titleKey="COG.AuraSheet.AbilityTitle" emitsKey="COG.AuraSheet.AbilityEmits" configureKey="COG.AuraSheet.AbilityConfigure"}}
+{{> "systems/sprinter-rpg/templates/items/parts/aura.hbs" block=areaBlock titleKey="COG.AuraSheet.AreaTitle" emitsKey="COG.AuraSheet.AreaHas" configureKey="COG.AuraSheet.AreaConfigure"}}
+
+{{> "systems/sprinter-rpg/templates/items/parts/aura.hbs" block=auraBlock titleKey="COG.AuraSheet.AbilityTitle" emitsKey="COG.AuraSheet.AbilityEmits" configureKey="COG.AuraSheet.AbilityConfigure"}}
 
 {{!-- Fumble --}}
 <details class="cog-collapsible-block" {{#if hasConditionTriggersConfigured}}open{{/if}}>

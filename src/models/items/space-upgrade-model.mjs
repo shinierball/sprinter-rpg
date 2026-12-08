@@ -33,7 +33,7 @@ export class SpaceUpgradeDataModel extends BaseItemDataModel {
         tempBarsHpPerSlot: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
         removesInjuriesOnRest: new fields.BooleanField({ initial: false }),
         mercenaryDiscountPct: new fields.NumberField({ min: 0, max: 100, initial: 0 }),
-        buffs: new fields.ArrayField(new fields.StringField(), { initial: [] })
+        buffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
       }),
       training: new fields.SchemaField({
         enabled: new fields.BooleanField({ initial: false }),

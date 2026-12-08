@@ -176,6 +176,12 @@ export function buildOutcomesContext(context) {
       });
       out.coatBonusLevel = outcomeCoatBonus(out);
     }
+    // Any row may be meant for one kind of target (12.43b): its tag query and, on a damage row, the slots it takes.
+    out.targetQueryView = buildQueryView(out.targetQuery, `system.outcomes.${idx}.targetQuery`);
+    out.targetTagOptions = context.techniqueTagOptions ?? [];
+    // An enchant row also names the gear it fits (12.43i).
+    if (out.isEnchantItem) out.targetItemQueryView = buildQueryView(out.targetItemQuery, `system.outcomes.${idx}.targetItemQuery`);
+    out.isDamageRow = Boolean(out.typeIs.damage);
     if (out.type === 'cure_debuff') out.cureFilterOptions = cureFilterOptions(out, context.availableDebuffs, context.damageTypes);
     out.damageTypeOptions = context.damageTypes.map((dt) => ({
       value: dt, label: dt, selected: String(out.damageType || '').toLowerCase() === dt.toLowerCase()

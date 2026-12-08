@@ -29,7 +29,7 @@ export class CacheBehaviorType extends BaseType {
       name: new fields.StringField({ initial: '' }),
       img: new fields.FilePathField({ categories: ['IMAGE'], initial: '' }),
       // The box item's tags: its concealment and whether it is magical
-      tags: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      tags: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       sourceUuid: new fields.StringField({ initial: '' }),
       // Only a box drop sets this; with it false the prize rows below are never read, so an empty box never means the tier's default
       hasBox: new fields.BooleanField({ initial: false }),
@@ -59,7 +59,7 @@ export class CacheBehaviorType extends BaseType {
         }),
         keyId: new fields.StringField({ initial: '' }),
         state: new fields.StringField({ initial: `${LOCK_TAGS.statePrefix}locked` }),
-        bashFailDebuffs: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+        bashFailDebuffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
         pickedBy: new fields.StringField({ initial: '' }),
         trapUuid: new fields.StringField({ initial: '' })
       }),
@@ -69,7 +69,7 @@ export class CacheBehaviorType extends BaseType {
       // A hidden door this spot is the notice area of: finding the spot finds the door
       doorUuid: new fields.StringField({ initial: '' }),
       state: new fields.SchemaField({
-        found: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+        found: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
         opened: new fields.BooleanField({ initial: false }),
         openedBy: new fields.StringField({ initial: '' })
       })

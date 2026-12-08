@@ -19,10 +19,6 @@
       {{> "systems/sprinter-rpg/templates/apps/item-setup/field.hbs" field}}
     {{/each}}
 
-    {{#if showWorkbench}}
-      {{#if canBuild}}<p class="cog-item-setup-builder-link"><a data-action="openWorkbench" data-tooltip-text="{{workbenchHint}}"><i class="fa-solid fa-hammer"></i> {{workbenchLabel}}</a></p>{{/if}}
-    {{/if}}
-
     {{#if showBuilderLink}}
       {{#if canBuild}}<p class="cog-item-setup-builder-link"><a data-action="openItemBuilder" data-tooltip-text="{{weaponBuilderLinkHint}}"><i class="fa-solid fa-sliders"></i> {{weaponBuilderLink}}</a></p>{{/if}}
     {{/if}}

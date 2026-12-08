@@ -18,16 +18,34 @@ export function partMatchesSearch(haystack, query) {
   return words.every((word) => text.includes(word));
 }
 
+/** The id of the last group, which lists a part whose own group is in no kind's order, so a module part is never invisible. */
+const MORE_GROUP = 'more';
+
 /**
  * The parts in a kind's group order, each group listing its parts in registration order; a group with no part is left out.
+ * A part whose group is not among the kind's groups is listed in a last "More" group rather than dropped.
  * @param {object[]} parts
- * @param {readonly string[]} [order] the kind's `groups` (the weapon's order by default)
+ * @param {readonly string[]} [order] the groups to list (the weapon's order by default)
+ * @param {readonly string[]} [kindOrder] every group of the kind, when `order` is narrowed for the viewer (a part of a group in
+ *   the kind's order but not in `order` is not listed)
  * @returns {Array<{ id: string, parts: object[] }>}
  */
-export function groupParts(parts, order = WORKBENCH_GROUPS) {
-  return order
-    .map((id) => ({ id, parts: parts.filter((part) => part.group === id) }))
-    .filter((group) => group.parts.length);
+export function groupParts(parts, order = WORKBENCH_GROUPS, kindOrder = order) {
+  const groups = order.map((id) => ({ id, parts: parts.filter((part) => part.group === id) }));
+  if (order.length) groups.push({ id: MORE_GROUP, parts: parts.filter((part) => !kindOrder.includes(part.group)) });
+  return groups.filter((group) => group.parts.length);
+}
+
+/**
+ * The lang key of the suggested-name word a part on the draft gives: its first found place's own `nameWordKey` (the word follows the
+ * data where one part's places differ), else the kind's word for the part, else the part's own.
+ * @param {object} part
+ * @param {Array<{ nameWordKey?: string }>} found the places `part.find(system)` returned
+ * @param {object} [kindWords] the kind's `nameWords`
+ * @returns {string} '' when the part has none
+ */
+export function nameWordKeyOf(part, found, kindWords = {}) {
+  return found?.[0]?.nameWordKey ?? kindWords?.[part.id] ?? part.nameWordKey ?? '';
 }
 
 /** Most adjectives a suggested name takes: more would read as a list. */

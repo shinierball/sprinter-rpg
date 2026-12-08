@@ -21,6 +21,7 @@ import { slugifyIdentifier } from '../../utils/identifier.mjs';
 import { firstScalar } from '../../utils/first-scalar.mjs';
 import { normalizeTransform } from '../../utils/character/transform-rules.mjs';
 import { isRedacted, placeholderName, placeholderBase } from '../../sourcery/redacted.mjs';
+import { lootTypeOfCreateType } from './loot-create-types.mjs';
 import { buildRollTablePayload } from './rolltable-payload.mjs';
 import { buildJournalPayload } from './journal-payload.mjs';
 import { normalizeDeitySystem } from './deity-payload.mjs';
@@ -117,13 +118,15 @@ function sanitizeType(raw) {
 }
 
 /**
- * The document type a payload type builds: the `weapon` pseudo-type is gear, every other type is itself (sanitised).
+ * The document type a payload type builds: the `weapon` pseudo-type is gear, each of the twelve loot create types is `loot`, every
+ * other type is itself (sanitised).
  * @param {*} type
  * @returns {string}
  */
 export function payloadDocumentType(type) {
   const docType = sanitizeType(type);
-  return docType === 'weapon' ? 'gear' : docType;
+  if (docType === 'weapon') return 'gear';
+  return lootTypeOfCreateType(docType) === null ? docType : 'loot';
 }
 
 function isPlainObject(v) {
@@ -244,7 +247,9 @@ export function buildPayload(type, spec = {}, options = {}) {
   if (docType === 'journal') return buildJournalPayload(input, { warnings });
   const weaponPseudo = docType === 'weapon';
   const nameKey = docType;
-  if (weaponPseudo) docType = payloadDocumentType(docType);
+  // A loot create type (`loot-trap`) builds a `loot` item whose `lootType` it stands for; a spec's own `lootType` is kept (10.60 section 6.2).
+  const pseudoLootType = lootTypeOfCreateType(docType);
+  if (weaponPseudo || pseudoLootType !== null) docType = payloadDocumentType(docType);
   const isActor = PAYLOAD_ACTOR_TYPES.includes(docType);
   if (!isActor && !PAYLOAD_ITEM_TYPES.includes(docType)) {
     // Never lose content (rule 2): warn and hand the spec back unnormalised, for the caller or the DataModel to refuse.
@@ -282,6 +287,11 @@ export function buildPayload(type, spec = {}, options = {}) {
     }
   } else {
     payload = { ...structuredClone(input), type: docType };
+  }
+  // The document type `loot` itself is left as the schema reads it (a blank `lootType` is the consumable).
+  if (pseudoLootType !== null && nameKey !== docType) {
+    const system = isPlainObject(payload.system) ? payload.system : {};
+    if (!String(system.lootType ?? '').trim()) payload.system = { ...system, lootType: pseudoLootType };
   }
   const weaponGear = docType === 'gear' && (weaponPseudo || payload.system?.isWeapon === true);
 

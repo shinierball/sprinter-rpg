@@ -9,7 +9,7 @@
  */
 import { cleanLootBoxKind } from '../../data/loot-box-kinds.mjs';
 import { resolveLootBoxTier } from '../../data/loot-box-tiers.mjs';
-import { BOX_TABLE_AS, sanitizeBoxRow, sanitizeRewardBoxes } from '../../data/loot-box-rows.mjs';
+import { BOX_TABLE_AS, GOLD_PRIZE_START_FORMULA, blankBoxRow, sanitizeBoxRow, sanitizeRewardBoxes } from '../../data/loot-box-rows.mjs';
 import { isLootBoxType } from '../../models/items/loot-model.mjs';
 import { itemIdentifier } from '../../utils/identifier.mjs';
 import { tableKeyOf, withTableKey } from '../../utils/rolltable/table-flags.mjs';
@@ -77,11 +77,6 @@ function valueOf(control) {
  * `host.canFill` says whether this window may edit the contents (the GM, on an editable box).
  */
 const sheetHost = (sheet) => sheet?.boxHost ?? itemBoxHost(sheet?.item, { editable: Boolean(sheet?.isEditable) });
-
-/** A blank prize row of `kind`, every field typed. */
-function blankBoxRow(kind, extra = {}) {
-  return sanitizeBoxRow({ kind, ...extra });
-}
 
 const boxRows = (host) => host.read().contents.map((row) => ({ ...row }));
 const writeBoxRows = (host, rows) => host.write({ contents: rows });
@@ -411,7 +406,7 @@ export const BOX_ROW_ACTIONS = {
   async addBoxGold() {
     const host = sheetHost(this);
     if (!host.canFill) return;
-    await addBoxRow(host, blankBoxRow('gold', { formula: '10' }));
+    await addBoxRow(host, blankBoxRow('gold', { formula: GOLD_PRIZE_START_FORMULA }));
   },
 
   /** Add a generated magic item row; its tier select blank means this box's tier. */

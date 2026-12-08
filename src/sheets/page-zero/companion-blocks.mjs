@@ -8,6 +8,7 @@ import { isDedicatedMount } from '../../utils/pet/pet-lookup.mjs';
 import { petRoleView } from '../../documents/actor/pet-roles.mjs';
 import { MOUNT_ACTIONS_PER_ROUND } from '../../data/rules/pet-rules.mjs';
 import { bossBudgetHint } from './gm-blocks.mjs';
+import { isStowed } from '../../utils/pet/pet-stow-rules.mjs';
 
 /** What each guidance state lets a pet do, in one line (core p. 232). */
 const GUIDANCE_RULE = Object.freeze({
@@ -29,7 +30,7 @@ export function companionIdentity(actor, context) {
   if (actor.type === 'pet') {
     const kind = isDedicatedMount(actor) ? 'Mount' : petRoleView(actor).roleLabel;
     return {
-      sub: [actor.system?.details?.creatureType, kind, level].filter(Boolean).join(' · '),
+      sub: [actor.system?.details?.creatureType, kind, level, isStowed(actor) ? 'Stowed' : ''].filter(Boolean).join(' · '),
       link: owner ? { label: `Owner: ${owner.name}`, action: 'petOpenOwner', employerId: '' } : null
     };
   }

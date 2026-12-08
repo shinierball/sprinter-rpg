@@ -13,6 +13,7 @@ import { scaleView } from './context-scale.mjs';
 import { previewArray } from './row-preview.mjs';
 import { firstTargetActor } from '../../utils/roll/roll-context.mjs';
 import { DEFAULT_DAMAGE_TYPES } from '../../utils/ui/field-options.mjs';
+import { rowWaitsForPick } from '../../models/items/grant-validation.mjs';
 import { ARRAY_UI, commonFieldNames, elementFieldsOf, fieldView, kindView, leftoverFields, rawFields } from './row-fields.mjs';
 import { modifierArrayKeys, queryBucketsAt, toArray } from './util.mjs';
 
@@ -27,6 +28,8 @@ function rowBadges(arrayKey, row) {
   else if (typeof row?.option === 'string' && row.option.length > MAX_SNAPSHOT_TEXT) badges.push({ key: 'COG.Rows.Badge.OptionTooLong', value: MAX_SNAPSHOT_TEXT, tone: 'warn' });
   // A row an enchantment wrote (3.15): editable like any other, marked with its origin
   if (typeof row?.enchantment === 'string' && row.enchantment) badges.push({ key: 'COG.CraftSheet.Badge.Enchantment', tone: 'info', isInfo: true });
+  // A row waiting for the pick made when the item is received (12.43d): inert until the Choose button is pressed
+  if (rowWaitsForPick(row)) badges.push({ key: 'COG.Rows.Badge.PickPending', tone: 'info', isInfo: true });
   return badges;
 }
 

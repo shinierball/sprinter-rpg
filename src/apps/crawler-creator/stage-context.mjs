@@ -102,12 +102,16 @@ function kindForm(kind, plan) {
       line: tr(`COG.CrawlerCreator.RaceClass.Pool.${pool.points === 1 ? 'One' : 'Other'}`, { label: pool.label || tr('COG.CrawlerCreator.RaceClass.PoolDefault'), points: pool.points, left: pool.remaining }),
       rows: (pool.options ?? []).map(stat => ({ stat, value: pool.allocation?.[stat] ?? 0 }))
     })),
-    startingItems: (form.startingItems?.items ?? []).map(i => ({ index: i.index, label: i.label, accepted: accepted.has(i.index) })),
+    // A class's companion entries sit in the same list (the same tick box): the pet is made from a card after the crawler exists
+    startingItems: [
+      ...(form.startingItems?.items ?? []).map(i => ({ index: i.index, label: i.label, accepted: accepted.has(i.index) })),
+      ...(form.startingItems?.companions ?? []).map(c => ({ index: c.index, label: c.label, accepted: accepted.has(c.index), companion: true }))
+    ],
     startingChoices: (form.startingItems?.pending ?? []).map(p => ({
       index: p.index, label: p.label, path: `${base}.startingItems.choices.${p.index}`,
       options: [opt('', '', true), ...startingChoiceCandidates(p.entry ?? {}).map(c => opt(c.uuid ?? c.identifier ?? '', c.name ?? '', false))]
     })),
-    hasFields: Boolean(form.choices?.length || form.pools?.length || form.startingItems?.items?.length || form.startingItems?.pending?.length)
+    hasFields: Boolean(form.choices?.length || form.pools?.length || form.startingItems?.items?.length || form.startingItems?.companions?.length || form.startingItems?.pending?.length)
   };
 }
 

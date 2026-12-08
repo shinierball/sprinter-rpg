@@ -24,6 +24,7 @@ import { spellByIdentifier, learnSpellFromTome, scrollCastOptions } from './spel
 import { castRankDataAttr } from '../../utils/skill/rank-source.mjs';
 import { sourceLabel } from '../../utils/effects/row-source-label.mjs';
 import { publicDebuffName } from '../../utils/effects/debuff-mask.mjs';
+import { langText } from '../../utils/lang-text.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 
 /** The card line for what a spell tome did (`learnSpellFromTome`'s status); '' for a status it does not know. */
@@ -164,6 +165,8 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
       await targetActor.applyCondition(debuffData, { source: originItem?.name || '' });
     }
 
+    // 12.44 (Question 4931 a): a use that landed the row says so, and its button reads as a second copy
+    const debuffAppliedOnUse = Boolean(isMultiMode && targetActor);
     outcomeHtml = `
       <div class="cog-scratch-outcome cog-outcome-debuff cog-bg-magic-tint" style="border-left: 4px solid var(--cog-magic); padding: 8px 10px; margin: 8px 0; border-radius: 3px;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -176,9 +179,10 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
           <strong>Target:</strong> <span class="cog-text-strong">${escapeAttr(targetName)}${distLabel}</span>
         </p>
         ${debuffDesc ? `<p class="cog-text-secondary" style="margin: 4px 0; font-size: 12px;">${escapeAttr(debuffDesc)}</p>` : ''}
+        ${debuffAppliedOnUse ? `<p class="cog-applied-note" data-applied-on-use="true" style="margin: 4px 0; font-size: 11px; font-weight: bold;">${escapeAttr(buffCardText('COG.BuffCard.AppliedOnUse'))}</p>` : ''}
         <div style="margin-top: 8px;">
           <button type="button" class="cog-apply-debuff-btn cog-bg-magic-fill cog-text-on-fill" data-action="crawlerApplyCondition" data-debuff-id="${escapeAttr(debuffIdentifier)}" data-debuff-name="${escapeAttr(shownName)}" data-target-uuid="${escapeAttr(targetActor?.uuid || '')}" style="border: none; padding: 4px 10px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; text-transform: uppercase; font-family: 'Oswald', sans-serif;">
-            <i class="fa-solid fa-biohazard"></i> Apply Debuff (${escapeAttr(shownName)})
+            <i class="fa-solid fa-biohazard"></i> ${debuffAppliedOnUse ? escapeAttr(buffCardText('COG.BuffCard.ApplyAgain', { name: shownName })) : `Apply Debuff (${escapeAttr(shownName)})`}
           </button>
         </div>
       </div>
@@ -616,7 +620,11 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
     damageType = outcome.damageType || 'Physical';
     const baseDamage = outcome.damage || '1d6';
     const parsedFormula = outcomeDamageFormula(actor, { ...outcome, damage: baseDamage });
-    if (typeof Roll !== 'undefined') {
+    // A row in slots (12.43b): the foe loses `bars` whole Health Bar slots, not damage dealt through DR.
+    const slotsLost = Math.floor(Number(outcome.bars));
+    if (slotsLost > 0) {
+      evaluatedDmg = slotsLost * getHpPerBar(targetActor);
+    } else if (typeof Roll !== 'undefined') {
       try {
         // A row's formula may name the Floor (`2d12 + @floor`, the book's "+F").
         const dRoll = await (new Roll(Roll.replaceFormulaData(parsedFormula, { floor: getCurrentFloor() }))).evaluate();
@@ -628,6 +636,7 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
       evaluatedDmg = 6;
     }
     isDamageCard = evaluatedDmg > 0;
+    const slotLine = slotsLost > 0 ? `<div class="cog-text-accent" style="font-size: 13px; font-weight: bold; margin: 4px 0;">${escapeAttr(slotText('COG.OutcomeSlots.Loses', { n: slotsLost }))}</div>` : '';
     outcomeHtml = `
       <div class="cog-scratch-outcome cog-outcome-damage cog-bg-danger-tint" style="border-left: 4px solid var(--cog-accent); padding: 8px 10px; margin: 8px 0; border-radius: 3px;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -639,12 +648,12 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
         <p style="margin: 4px 0; font-size: 12px;">
           <strong>Target:</strong> <span class="cog-text-strong">${escapeAttr(targetName)}${distLabel}</span>
         </p>
-        <div class="cog-text-accent" style="font-size: 13px; font-weight: bold; margin: 4px 0;">
+        ${slotsLost > 0 ? slotLine : `<div class="cog-text-accent" style="font-size: 13px; font-weight: bold; margin: 4px 0;">
           Inflicts <strong>${escapeAttr(evaluatedDmg)}</strong> (${escapeAttr(damageType)}) damage!
-        </div>
+        </div>`}
         ${outcome.description ? `<p class="cog-text-secondary" style="margin: 4px 0; font-size: 12px;">${escapeAttr(outcome.description)}</p>` : ''}
         <div style="margin-top: 8px;">
-          <button type="button" class="cog-apply-damage-btn cog-bg-accent-fill cog-text-on-fill" data-action="crawlerApplyDamage" data-multiplier="1" data-damage-value="${escapeAttr(evaluatedDmg)}" data-damage-type="${escapeAttr(damageType)}" data-target-uuid="${escapeAttr(targetActor?.uuid || '')}" style="border: none; padding: 4px 10px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; text-transform: uppercase; font-family: 'Oswald', sans-serif;">
+          <button type="button" class="cog-apply-damage-btn cog-bg-accent-fill cog-text-on-fill" data-action="crawlerApplyDamage" data-multiplier="1" data-damage-value="${escapeAttr(evaluatedDmg)}" data-damage-type="${escapeAttr(damageType)}"${slotsLost > 0 ? ' data-ignore-dr="true"' : ''} data-target-uuid="${escapeAttr(targetActor?.uuid || '')}" style="border: none; padding: 4px 10px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; text-transform: uppercase; font-family: 'Oswald', sans-serif;">
             <i class="fa-solid fa-burst"></i> Apply Damage (${escapeAttr(evaluatedDmg)})
           </button>
         </div>
@@ -699,6 +708,8 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
     enchantDestroyed
   };
 }
+
+const slotText = langText(Object.freeze({ 'COG.OutcomeSlots.Loses': 'Loses {n} Health Bar slot(s)' }));
 
 /** Whether a resolved outcome tried to enchant and neither applied nor destroyed (refused or cancelled): nothing happened. */
 export const enchantWasRefused = (res) => res.enchantAttempts > 0 && !res.enchantApplied && !res.enchantDestroyed;

@@ -41,7 +41,7 @@ export const GRANT_ROW_FIELDS = Object.freeze({
  * generated magic item sets them; the item's own stat editor edits them). {@link trimGrantRow} keeps them on a stat row
  * and drops them with the rest when the kind or mode changes.
  */
-const STAT_ROW_KEPT = Object.freeze(['percent', 'locked', 'floor']);
+const STAT_ROW_KEPT = Object.freeze(['percent', 'locked', 'floor', 'valueFrom']);
 
 /** The modes a kind has in the table, `fixed` first. */
 function grantModesOf(kind) {

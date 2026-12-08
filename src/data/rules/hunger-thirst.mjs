@@ -31,3 +31,19 @@ export function privationFatigueData(fatigued, kind) {
   data.system = { ...(data.system ?? {}), durationConfig: { type: privation.unit, value: 0 }, ...(label ? { duration: label } : {}) };
   return data;
 }
+
+/** What a Fatigued waiting on both a meal and a drink shows (each unit's own label names one end). */
+const BOTH_PRIVATIONS_LABEL = 'Until the crawler eats and drinks';
+
+/**
+ * The duration text of a privation Fatigued from the ends it still waits on: one end shows its unit's label, both show
+ * that it waits on a meal and a drink.
+ * @param {string[]} kinds privation ids ('hunger', 'thirst')
+ * @returns {string} '' for no known end
+ */
+export function privationEndsLabel(kinds) {
+  const ends = [...new Set((Array.isArray(kinds) ? kinds : []).filter((k) => PRIVATIONS[k]))];
+  if (ends.length > 1) return BOTH_PRIVATIONS_LABEL;
+  if (!ends.length) return '';
+  return timeUnitsFor('duration').find((u) => u.id === PRIVATIONS[ends[0]].unit)?.label ?? '';
+}

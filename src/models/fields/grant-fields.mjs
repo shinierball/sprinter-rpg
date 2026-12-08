@@ -1,7 +1,25 @@
 import { tagQueryField, enchantmentRef } from './tag-fields.mjs';
 import { cooldownField } from './timing-fields.mjs';
-import { GRANT_KINDS, GRANT_MODES, GRANT_FLOOR_SOURCES, GRANT_RANK_SOURCES, grantRowErrors, grantedEffectErrors } from '../items/grant-validation.mjs';
+import { PICK_KINDS, GRANT_KINDS, GRANT_MODES, GRANT_FLOOR_SOURCES, GRANT_RANK_SOURCES, GRANT_VALUE_SOURCES, grantRowErrors, grantedEffectErrors } from '../items/grant-validation.mjs';
 import { EFFECT_ITEM_TYPES } from '../../utils/document-types.mjs';
+
+/**
+ * A choice a row waits for until its item is received (12.43d): `kind` is '' (no pick; the default), 'skill' (a grant row's
+ * Skill) or 'race' (a reaction row's race). `roll` is a die formula the owner may roll on `table` ('' = choose by hand);
+ * `table` rows are `{ min, max, value }`, the value a skill identifier or a race id or word. Until resolved the row is inert.
+ * @param {object} fields foundry.data.fields
+ */
+export function pickField(fields) {
+  return new fields.SchemaField({
+    kind: new fields.StringField({ initial: '', blank: true, choices: ['', ...PICK_KINDS] }),
+    roll: new fields.StringField({ initial: '' }),
+    table: new fields.ArrayField(new fields.SchemaField({
+      min: new fields.NumberField({ nullable: false, integer: true, initial: 1 }),
+      max: new fields.NumberField({ nullable: false, integer: true, initial: 1 }),
+      value: new fields.StringField({ initial: '' })
+    }), { initial: () => [] })
+  });
+}
 
 /**
  * Typed grant schema field for structural/identity grants. A real validator: a row that fails
@@ -44,9 +62,13 @@ export function grantField(fields) {
     // rank_raise rows with `floorFrom: 'rank'`: also give the skill (at the buff's Rank) to a holder who has none.
     giveIfMissing: new fields.BooleanField({ initial: false }),
     // skill_use rows: where the Rank of one use comes from ('' this row's `rank`; 'floor' the current Floor Number).
+    // fixed stat rows: '' reads `value`; 'floor' reads the current Floor Number (`value` is then ignored)
+    valueFrom:  new fields.StringField({ initial: '', blank: true, choices: GRANT_VALUE_SOURCES }),
     rankFrom:   new fields.StringField({ initial: '', blank: true, choices: GRANT_RANK_SOURCES }),
     onlyIfOwned: new fields.BooleanField({ initial: false }),
-    enchantment: enchantmentRef(fields)
+    enchantment: enchantmentRef(fields),
+    // A choice made when the item is received (12.43d): an unpicked row is inert
+    pick:       pickField(fields)
   };
   class GrantSchemaField extends fields.SchemaField {
     /** @override */
@@ -66,7 +88,7 @@ export function grantField(fields) {
  * @param {object} fields foundry.data.fields
  */
 export function grantsField(fields) {
-  return new fields.ArrayField(grantField(fields), { initial: [] });
+  return new fields.ArrayField(grantField(fields), { initial: () => [] });
 }
 
 /**
@@ -93,7 +115,7 @@ export function grantedEffectsField(fields, { tier = false } = {}) {
     img:    new fields.StringField({ initial: '' }),
     system: new fields.ObjectField(),
     ...(tier ? { tier: new fields.NumberField({ integer: true, min: 1, max: 3, initial: 1 }) } : {})
-  }), { initial: [] });
+  }), { initial: () => [] });
 }
 
 /**
@@ -111,5 +133,5 @@ export function startingItemsField(fields) {
     mode: new fields.StringField({ initial: 'fixed', choices: ['fixed', 'choice'] }),
     query: tagQueryField(fields),
     label: new fields.StringField({ initial: '' })
-  }), { initial: [] });
+  }), { initial: () => [] });
 }

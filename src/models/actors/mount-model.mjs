@@ -26,7 +26,7 @@ export class MountVehicleDataModel extends BaseActorDataModel {
         role: new fields.StringField({ initial: 'passenger' }),
         // Boarded past the seat limit. Derived on the GM, never taken from a client payload.
         ruleBreak: new fields.BooleanField({ initial: false })
-      }), { initial: [] }),
+      }), { initial: () => [] }),
       // A CONFIG.COG.vehicleKinds id. No `choices`: the registry validates, so a module can add one.
       kind: new fields.StringField({ initial: DEFAULT_VEHICLE_KIND }),
       // Overrides the kind's skill query (the skill that drives a vehicle is found by tag, never by name).

@@ -145,7 +145,7 @@ function hostFields() {
     popularityTriggers: popularityTriggersField(fields),
     eventTriggers: eventTriggersField(fields),
     tradeModifiers: tradeModifiersField(fields),
-    tags: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+    tags: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
     grants: grantsField(fields),
     requirements: requirementsField(fields),
     startingItems: startingItemsField(fields),

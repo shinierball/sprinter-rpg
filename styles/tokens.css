@@ -71,6 +71,10 @@
   --cog-material-wrap: #3a281c;
   --cog-material-rubber: #b5483a;
   --cog-material-stone: #9a9a94;
+  --cog-material-linen: #e6dcc4;
+  --cog-material-glass: #6f98a6;
+  --cog-material-glass-edge: #cfe6ee;
+  --cog-material-liquid: #5bbf6a;
   /* One colour per built-in damage type, and the neutral one a homebrew type uses; the bench draws them on its dark ground. */
   --cog-damage-acid: #a8d62b;
   --cog-damage-bludgeoning: #b89270;
@@ -88,6 +92,11 @@
   --cog-damage-sonic: #52d6c5;
   --cog-damage-brimstone: #d63a2a;
   --cog-damage-neutral: #b7b0b0;
+  /* Mark colours that are not a damage type: the stat gem, healing, Mana, the Use button's red. */
+  --cog-mark-jewel: #4fd1b0;
+  --cog-mark-heal: #7fe08a;
+  --cog-mark-mana: #5aa9ff;
+  --cog-mark-signal: #e8483a;
 }
 
 :root,

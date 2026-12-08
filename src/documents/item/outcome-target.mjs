@@ -1,5 +1,65 @@
 import { isGmActor } from '../../utils/document-types.mjs';
 import { measureTokenFeet } from '../../utils/combat/interrupts.mjs';
+import { confirmRuleBreak } from '../../utils/rule-break.mjs';
+import { langText } from '../../utils/lang-text.mjs';
+import { matchesTagQuery } from '../../utils/tag/tag-query.mjs';
+import { identityTags } from '../../utils/roll/roll-context.mjs';
+import { queryText } from '../../utils/item-describer/blocks-crafting.mjs';
+
+const TEXT = Object.freeze({
+  'COG.OutcomeTarget.GateTitle': 'Not Meant For This Target',
+  'COG.OutcomeTarget.GateMessage': '{item} is meant for {query}. Use it anyway as a Rule Break?'
+});
+const targetText = langText(TEXT);
+
+/** Whether an outcome row names a tag query of its own (a blank query names nothing). */
+function hasTargetQuery(row) {
+  const q = row?.targetQuery;
+  if (!q || typeof q !== 'object') return false;
+  return ['all', 'any', 'none'].some((k) => Array.isArray(q[k]) && q[k].length > 0);
+}
+
+/**
+ * Which outcome rows a Use runs against a target (Question 4451 a): the queried rows whose query matches the target's
+ * tags; with none matching, the rows with no query ("the item's other use"). When neither exists the use is off-target:
+ * the rows come back as authored and `offTarget` is true, for the caller to ask a Rule Break.
+ * @param {object[]} rows
+ * @param {Set<string>|string[]} targetTags the target's identity tags
+ * @returns {{ rows: object[], offTarget: boolean }}
+ */
+function rowsForTarget(rows, targetTags) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!list.some(hasTargetQuery)) return { rows: list, offTarget: false };
+  const matched = list.filter((r) => hasTargetQuery(r) && matchesTagQuery(targetTags, r.targetQuery));
+  if (matched.length) return { rows: matched, offTarget: false };
+  const open = list.filter((r) => !hasTargetQuery(r));
+  if (open.length) return { rows: open, offTarget: false };
+  return { rows: list, offTarget: true };
+}
+
+/**
+ * The gate of a Use whose rows are aimed at a kind of target.
+ * The target is the crawler a potion is poured into, else the user's first targeted token, else the user. Off-target asks a
+ * Rule Break (cancel: nothing spent); confirmed, every row runs as authored and the card carries `ruleBreak`.
+ * @returns {Promise<{ proceed: boolean, rows: object[], flags: object }>}
+ */
+export async function gateOutcomeTarget(actor, item, rows, { recipient = null, options = {} } = {}) {
+  const all = Array.isArray(rows) ? rows : [];
+  if (!all.some(hasTargetQuery)) return { proceed: true, rows: all, flags: {} };
+  const aimed = recipient && recipient.uuid !== actor?.uuid
+    ? recipient
+    : resolveOutcomeTarget(actor, 'target', recipient).targetActor;
+  const picked = rowsForTarget(all, identityTags(aimed));
+  if (!picked.offTarget) return { proceed: true, rows: picked.rows, flags: {} };
+  const query = queryText(all.find(hasTargetQuery).targetQuery);
+  const verdict = await confirmRuleBreak({
+    title: targetText('COG.OutcomeTarget.GateTitle'),
+    message: targetText('COG.OutcomeTarget.GateMessage', { item: item?.name || '', query }),
+    options
+  });
+  if (!verdict.confirmed) return { proceed: false, rows: all, flags: {} };
+  return { proceed: true, rows: all, flags: { ruleBreak: true } };
+}
 
 /**
  * Target detection helper for item outcomes: closest mob, self, or targeted token. `recipient` is who a `self` outcome

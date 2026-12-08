@@ -4972,6 +4972,13 @@ export const COG_CLASSES = [
           "quantity": 1,
           "mode": "fixed",
           "label": "Bonded Mount"
+        },
+        {
+          "identifier": "pet-carrier",
+          "itemType": "gear",
+          "quantity": 1,
+          "mode": "fixed",
+          "label": "Pet Carrier"
         }
       ],
       "requirements": [

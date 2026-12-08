@@ -1,0 +1,7 @@
+{{!-- The debuff Workbench's "Lands as": the condition tag Create will store for the typed or suggested name. Read-only, no name. --}}
+{{#if conditionReadout}}
+<div class="cog-field-row cog-wb-condition" data-wb-condition data-tooltip-text="{{localize 'COG.Workbench.Debuff.LandsAsHint'}}">
+  <span class="cog-field-label"><i class="fa-solid fa-tag"></i> {{localize "COG.Workbench.Debuff.LandsAs"}}</span>
+  <code class="cog-wb-condition-tag">{{conditionReadout}}</code>
+</div>
+{{/if}}

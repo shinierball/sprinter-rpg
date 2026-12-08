@@ -4,6 +4,7 @@
  */
 import { areaFlagsOf } from '../utils/area/region-shapes.mjs';
 import { combatText } from '../utils/combat/combat-round-text.mjs';
+import { areaLasts } from '../utils/area/area-lasts.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 
 
@@ -17,7 +18,10 @@ export function buildAreaPlacedCard(regions, { item, scene, lengthRoll = null } 
   const area = areaFlagsOf(core);
   if (!area?.groupId) return null;
   let line;
-  if (area.kind !== 'zone') line = combatText('COG.ZonePulse.PlacedMarker');
+  // 12.44 (Question 4930 a): a lasting area words its end from its `lasts`, not "the end of the round"
+  const lasting = area.kind !== 'zone' ? areaLasts(item, item?.parent).text : '';
+  if (lasting) line = combatText('COG.ZonePulse.PlacedClearsIn', { time: lasting });
+  else if (area.kind !== 'zone') line = combatText('COG.ZonePulse.PlacedMarker');
   else if (area.remainingRounds > 0) line = combatText('COG.ZonePulse.PlacedRounds', { rounds: area.remainingRounds });
   else line = combatText('COG.ZonePulse.PlacedUntilDismissed');
   return `<div class="cog-chat-card cog-area-placed-card">

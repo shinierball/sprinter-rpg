@@ -30,7 +30,7 @@ export class MercenaryDataModel extends BaseActorDataModel {
         dailyRate: new fields.NumberField({ initial: 25, integer: true, min: 0 }),
         contractDays: new fields.NumberField({ initial: 0, integer: true, min: 0 }),
         hired: new fields.BooleanField({ initial: false }),
-        employerIds: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+        employerIds: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
         ownerId: new fields.StringField({ initial: '' }),
         housedSpaceId: new fields.StringField({ initial: '' }),
         housingStatus: new fields.StringField({ initial: 'available' }), // 'available', 'field', 'barracks', 'dismissed'

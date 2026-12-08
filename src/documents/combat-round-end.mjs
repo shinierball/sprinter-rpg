@@ -24,7 +24,8 @@ import { firstScalar } from '../utils/first-scalar.mjs';
 import { pausedByLight } from '../utils/effects/light-gate-state.mjs';
 import { syncLightGates } from './actor/light-gate-sync.mjs';
 import { langText } from '../utils/lang-text.mjs';
-import { healCadenceOf, healsFast, healsOnRound, strongestHealSources } from '../utils/effects/heal-cadence.mjs';
+import { healCadenceOf, healsFast, healsOnRound, manaCadenceOf, strongestHealSources } from '../utils/effects/heal-cadence.mjs';
+import { scaledMana } from '../utils/effects/mana-scale.mjs';
 import { heldSkillBuffs } from './actor/held-buffs.mjs';
 import { takePendingRoundDamage } from './actor/pending-round-damage.mjs';
 import { resolveActorByUuid } from '../utils/actor-uuid.mjs';
@@ -262,8 +263,9 @@ function roundEndBuffs(actor) {
 }
 
 /**
- * Mana from every buff with `manaPerRound`, every round it is in force. A row is made when the
- * buff restored nothing at the cap too, so the card says so. An actor with no Mana is skipped.
+ * Mana from every buff with `manaPerRound`, every round it is in force (every `manaCadence.every`-th round for a slower buff,
+ * and times its `manaScaleBy`). A row is made when the buff restored nothing at the cap too, so the card says so. An actor
+ * with no Mana is skipped.
  * @returns {Promise<Array<object>>} result rows
  */
 async function roundEndBuffMana(actor, combatant, ctx) {
@@ -273,7 +275,10 @@ async function roundEndBuffMana(actor, combatant, ctx) {
   for (const buff of roundEndBuffs(actor)) {
     const expr = buff.system?.manaPerRound;
     if (!expr || (typeof expr === 'string' && !expr.trim())) continue;
-    const rolled = await ctx.evaluate(expr, actor);
+    const cadence = manaCadenceOf(buff);
+    if (!healsOnRound(cadence, cadence.every <= 1, ctx.round)) continue;
+    const base = await ctx.evaluate(expr, actor);
+    const { amount: rolled, note: scaleNote } = scaledMana(buff, base, actor);
     const before = Number(actor.system.attributes.mana.value) || 0;
     const max = Number(mana.max) || 0;
     const after = restoredValue(before, rolled, max);
@@ -289,6 +294,7 @@ async function roundEndBuffMana(actor, combatant, ctx) {
       itemId: buff.id,
       formula: expr,
       rolledValue: rolled,
+      ...(scaleNote ? { scaleNote } : {}),
       actualRestored: Math.max(0, after - before),
       manaBefore: before,
       manaAfter: Math.max(before, after),

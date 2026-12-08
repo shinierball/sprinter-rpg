@@ -9,6 +9,8 @@ import { COGToolApp } from './tool-app.mjs';
 import { COG_TAGS } from '../data/tag-catalog.mjs';
 import { TAG_NAMESPACES, isIdentityNamespace } from '../data/tag-vocabulary.mjs';
 import { registerCustomTag, isDescriptiveTag, CUSTOM_TAGS_SETTING } from '../data/tag-definitions.mjs';
+import { localiseKey } from '../utils/lang-text.mjs';
+import { workbenchShape } from '../data/workbench/registry.mjs';
 import { tagIndex } from '../utils/tag/tag-index.mjs';
 import { openTagSystemJournal } from '../data/journal-tag-system.mjs';
 import { LOOT_BOX_KIND_NAMESPACE } from '../data/loot-box-kinds.mjs';
@@ -22,6 +24,12 @@ import {
 const REGISTER_NAMESPACES = ['custom', 'element', 'action', 'archetype', 'stat', 'skillGroup', 'weaponClass', 'technique', 'rule', LOOT_BOX_KIND_NAMESPACE];
 
 const TPL = `${SYSTEM_PATH}/templates/apps/tag-manager`;
+
+/** The read-only line a custom tag shows for the Workbench drawing it names: the shape's label, or its id when none is registered. */
+function shapeLine(shapeId) {
+  const shape = workbenchShape(shapeId);
+  return localiseKey('COG.TagManager.WorkbenchShape', { shape: shape?.labelKey ? localiseKey(shape.labelKey) : shapeId });
+}
 
 export class COGTagManager extends COGToolApp {
   static DEFAULT_OPTIONS = {
@@ -112,7 +120,8 @@ export class COGTagManager extends COGToolApp {
         isRule: Boolean(getTagBehaviour(t.id)),
         isDescriptive: isDescriptiveTag(t.id),
         isIdentityNamespace: isIdentityNamespace(t.namespace),
-        isSelected: t.id === this.selectedTagId
+        isSelected: t.id === this.selectedTagId,
+        workbenchShapeText: t.workbenchShape ? shapeLine(t.workbenchShape) : ''
       };
     });
 

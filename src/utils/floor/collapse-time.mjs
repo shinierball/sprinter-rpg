@@ -32,3 +32,6 @@ export function bookCollapseHours(floor) {
   const days = bookCollapseDays(floor);
   return days === null ? null : days * DAY_HOURS;
 }
+
+/** Fewer clock hours than this before the floor collapses is "near": `situation.collapse_within_30h`. */
+export const COLLAPSE_NEAR_HOURS = 30;

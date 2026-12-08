@@ -4,19 +4,15 @@
  * `any`, `none`; evaluated by `matchesTagQuery`) a chip lands in (Question 2988 (a)). Pure, over `{ all, any, none }`; the
  * window writes the result through `addQueryTag` / `removeQueryTag`, so what is stored is what the sheet would have written.
  *
- * The rule: two or more creature kinds from `EITHER_CONDITION_TAGS` mean "either" (`any`); every other condition must hold
- * together (`all`); a click on a chip moves its tag to "except" (`none`) and back. A list, not the `creature.` namespace,
- * because that also holds female, male and nonbinary, which mean "and".
+ * The rule: two or more creature kinds (every `creature.` tag but the four that mean "and", `AND_CREATURE_TAGS`) mean "either"
+ * (`any`); every other condition must hold together (`all`); a click on a chip moves its tag to "except" (`none`) and back.
  */
 import { MOB_BOSS_TAG, STOCK_SITUATIONS, ENGINE_SITUATIONS, isPartyTag, roleTag, splitRoleTag, subjectTag } from '../tag-vocabulary.mjs';
+import { ROW_ARRAYS } from '../../utils/row-kinds/registry.mjs';
 import { partMatchesSearch } from './bin.mjs';
 
-/** The creature kinds a target can be one of: any two of them on one row mean "either". */
-const EITHER_CONDITION_TAGS = Object.freeze([
-  'creature.undead', 'creature.beast', 'creature.elemental', 'creature.humanoid', 'creature.reptile', 'creature.ooze',
-  'creature.avian', 'creature.animal', 'creature.dog', 'creature.feline', 'creature.elf', 'creature.fairy', 'creature.dwarf',
-  'creature.rat_kin', 'creature.troll', 'creature.orc', 'creature.goblin'
-]);
+/** The creature tags that mean "and" (a target is one sex and a kind), not a kind: the rest of the `creature.` namespace is "either" (10.57h C3). */
+const AND_CREATURE_TAGS = Object.freeze(['creature.female', 'creature.male', 'creature.nonbinary', 'creature.sex_other']);
 
 /** The situations of the curated list that the engine and stock vocabularies do not name (each is a catalog tag). */
 const SITUATION_AIMING = 'situation.aiming';
@@ -49,8 +45,32 @@ export const SEARCH_PART_PREFIX = 'condition-search.';
 /** Most chips the search lists at once; the rest are counted, and a longer query narrows them. */
 const SEARCH_CHIP_LIMIT = 12;
 
-/** The roles a creature tag is read in, in the order a row's conditions prefer: the target of the attack, then the wielder, then the attacker. */
-const PARTY_ROLES = Object.freeze(['subject', 'self', 'attacker']);
+/** The roles of the other party a row can see, in the order a creature tag is read: the target of the action, else the attacker. */
+const PARTY_ROLES = Object.freeze(['subject', 'attacker']);
+
+/**
+ * The role of the other party a row array sees (a damage or attack row: `subject`; a defense row: `attacker`), or '' when it
+ * sees neither (the row takes situation chips only). Read from the row array's own roles, so a new row array needs no entry.
+ * @param {string} array a row array key
+ * @returns {''|'subject'|'attacker'}
+ */
+function otherPartyRole(array) {
+  return PARTY_ROLES.find((role) => (ROW_ARRAYS[array]?.roles ?? []).includes(role)) ?? '';
+}
+
+/**
+ * A curated chip's tag as stored on a row of `array`: a creature chip is read in the other party's role of that array, a
+ * situation chip is the action's own. A creature chip is '' on a row that sees no other party.
+ * @param {string} tagId the chip's stored id in the weapon's spelling (`subject.creature.undead`) or a bare action tag
+ * @param {string} array
+ * @returns {string}
+ */
+export function conditionTagOn(tagId, array) {
+  const split = splitRoleTag(tagId);
+  if (!split || !PARTY_ROLES.includes(split.role)) return tagId;
+  const role = otherPartyRole(array);
+  return role ? roleTag(role, split.tag) : '';
+}
 
 /**
  * The other tags the search box lists as condition chips: any tag of the sheet's own list (`groups`, the row editor's
@@ -90,7 +110,10 @@ function copyQuery(query) {
 }
 
 /** Whether a stored tag (with or without its role prefix) is a creature kind from the named list. */
-const isEither = (tagId) => EITHER_CONDITION_TAGS.includes(splitRoleTag(tagId)?.tag ?? tagId);
+const isEither = (tagId) => {
+  const bare = splitRoleTag(tagId)?.tag ?? tagId;
+  return String(bare).startsWith('creature.') && !AND_CREATURE_TAGS.includes(bare);
+};
 
 /** The steps (removals, then additions) that turn one query into another: what `removeQueryTag` / `addQueryTag` are called with. */
 function diffOps(before, after) {

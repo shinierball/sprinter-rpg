@@ -14,6 +14,10 @@
     <input class="cog-field-input" type="text" name="system.manaPerRound" value="{{system.manaPerRound}}" placeholder="2 / 1d4" title="{{localize 'COG.Buff.Sheet.ManaPerRoundHint'}}" />
   </div>
   <div class="cog-field-group small">
+    <span class="cog-field-label" title="{{localize 'COG.Buff.Sheet.ManaEveryHint'}}">{{localize "COG.Buff.Sheet.ManaEvery"}}</span>
+    <input class="cog-field-input" type="number" min="1" step="1" name="system.manaCadence.every" value="{{system.manaCadence.every}}" title="{{localize 'COG.Buff.Sheet.ManaEveryHint'}}" />
+  </div>
+  <div class="cog-field-group small">
     <span class="cog-field-label" title="{{localize 'COG.Buff.Sheet.HealingEveryHint'}}">{{localize "COG.Buff.Sheet.HealingEvery"}}</span>
     <input class="cog-field-input" type="number" min="1" step="1" name="system.healingCadence.every" value="{{system.healingCadence.every}}" title="{{localize 'COG.Buff.Sheet.HealingEveryHint'}}" />
   </div>
@@ -37,6 +41,12 @@
     <input name="system.duration" class="cog-field-input" type="text" value="{{system.duration}}" placeholder="1 Hour" title="{{localize 'COG.Buff.Sheet.DurationHint'}}" />
   </div>
 </div>
+{{#if manaScale}}
+<div class="cog-buff-mana-scale" style="margin-bottom: 8px;" title="{{localize 'COG.Buff.Sheet.ManaScaleHint'}}">
+  <span class="cog-field-label">{{localize "COG.Buff.Sheet.ManaScale"}}</span>
+  {{> "systems/sprinter-rpg/templates/items/parts/row-scale-editor.hbs" scale=manaScale tagOptions=techniqueTagOptions}}
+</div>
+{{/if}}
 <div class="cog-field-row" style="margin-bottom: 8px; flex-wrap: wrap;">
   {{> "systems/sprinter-rpg/templates/items/parts/timing.hbs" timing=durationEditor}}
   <div class="cog-field-group small">

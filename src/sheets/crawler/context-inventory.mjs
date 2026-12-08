@@ -17,6 +17,7 @@ import { usedFromLabel } from '../../documents/actor/used-items.mjs';
 import { boxViews, unopenedBoxUnits } from '../../documents/actor/loot-box-entries.mjs';
 import { groupItemsByCategory } from '../../utils/gear/item-category.mjs';
 import { prepareContainers } from './context-containers.mjs';
+import { pendingPicks } from '../../utils/gear/row-pick.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { inventoryTabsView, historyRowsOf, HISTORY_TAB, ALL_TAB } from './inventory-tabs.mjs';
 
@@ -92,6 +93,8 @@ export function prepareInventory(context, actor, sheetSort = null, sheetTab = nu
       const state = brokenStateOf(item);
       item.brokenState = state.brokenState;
       item.brokenLabel = state.brokenLabel;
+      // A row still waiting for the pick made when the item is received (12.43d): the player sees it on the line
+      item.hasPendingPick = pendingPicks(item).length > 0;
     }
     const { entries } = itemProvenance(item, viewer);
     // One provenance chip (the first of the origin kinds), then the source chip (7.7d) without text.

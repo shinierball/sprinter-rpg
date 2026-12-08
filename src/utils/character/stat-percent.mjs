@@ -48,7 +48,7 @@ export function roundPercent(base, percent) {
  * @param {object|null} [opts.unenhanced] the owner's unenhanced scores by stat (`{ str: 15, ... }`); absent = no owner
  * @param {Record<string, number>|null} [opts.early] every before-percent flat on the owner by stat (what `statBonuses`
  *   takes percents from); absent = a before-percent row's own flat only
- * @returns {Array<{ index: number, stat: string, flat: number, percent: number, beforePercent: boolean, state: 'live'|'locked'|'unlocked'|'plain', now: number|null }>}
+ * @returns {Array<{ index: number, stat: string, flat: number, percent: number, beforePercent: boolean, fromFloor: boolean, state: 'live'|'locked'|'unlocked'|'plain', now: number|null }>}
  */
 export function statGrantEntries(grants, { mode = percentStatMode(), unenhanced = null, early = null } = {}) {
   const list = Array.isArray(grants) ? grants : Object.values(grants ?? {});
@@ -56,10 +56,12 @@ export function statGrantEntries(grants, { mode = percentStatMode(), unenhanced 
   const out = [];
   list.forEach((row, index) => {
     if (row?.kind !== 'stat' || row.mode === 'pool') return;
-    const flat = Number(row.value) || 0;
+    // A row that reads the Floor has no flat of its own (the Floor changes; the describer says "+Floor")
+    const fromFloor = row.valueFrom === 'floor';
+    const flat = fromFloor ? 0 : Number(row.value) || 0;
     const percent = Number(row.percent) || 0;
     const beforePercent = row.beforePercent === true && flat !== 0;
-    if (flat === 0 && percent === 0) return;
+    if (flat === 0 && percent === 0 && !fromFloor) return;
     const stat = String(row.stat ?? '').toLowerCase();
     let state = 'plain';
     let now = null;
@@ -74,7 +76,7 @@ export function statGrantEntries(grants, { mode = percentStatMode(), unenhanced 
         state = 'unlocked';
       }
     }
-    out.push({ index, stat, flat, percent, beforePercent, state, now });
+    out.push({ index, stat, flat, percent, beforePercent, fromFloor, state, now });
   });
   return out;
 }

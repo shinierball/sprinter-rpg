@@ -1,0 +1,7 @@
+{{!-- The buff Workbench's "How long": the duration's amount and unit, the sheet's own inputs over the draft (`durationEditor`). The combat box, slot loss and scale editor stay on the sheet in Advanced. --}}
+{{#if durationEditor}}
+<div class="cog-field-row cog-wb-duration" data-wb-duration>
+  <span class="cog-field-label"><i class="fa-solid fa-hourglass-half"></i> {{localize "COG.Workbench.HowLong"}}</span>
+  {{> "systems/sprinter-rpg/templates/items/parts/duration-amount.hbs" timing=durationEditor}}
+</div>
+{{/if}}

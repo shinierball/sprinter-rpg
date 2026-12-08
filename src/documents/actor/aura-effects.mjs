@@ -6,7 +6,7 @@
  * the effect items themselves (see aura-relay.mjs).
  */
 import { withAuraStamp } from '../../utils/area/aura-flags.mjs';
-import { auraConfigOf } from '../../utils/area/aura-config.mjs';
+import { auraConfigOf, pulseConfigOf } from '../../utils/area/aura-config.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { tempBarBaseSlots, tempBarHpPerSlot, tempBarPassTag } from '../../utils/damage/temp-bars.mjs';
 import { normalizeElementTag } from '../../data/tag-vocabulary.mjs';
@@ -24,7 +24,7 @@ export function auraRank(holder, item) {
   ) || Number(sys.rank) || 1;
 }
 
-/** The `element.<type>` tag an item's temporary bars are limited to (the item's aura block: `system.aura` on gear, `system.area` on a spell or skill); empty = any damage. */
+/** The `element.<type>` tag an item's temporary bars are limited to (the item's aura block, `system.aura`); empty = any damage. */
 export function absorbElementOf(item) {
   return normalizeElementTag(auraConfigOf(item).absorbElement);
 }
@@ -59,7 +59,7 @@ export function computeAuraTempBars(holder, item) {
  * @returns {object[]} item creation data (empty when the aura grants no effect items)
  */
 export function buildAuraEffectItems(holder, item) {
-  const areaConfig = auraConfigOf(item);
+  const areaConfig = pulseConfigOf(item);
   const stamp = () => withAuraStamp({}, item).flags;
   const items = [];
 
@@ -119,7 +119,7 @@ export function buildAuraEffectItems(holder, item) {
 
 /** Debuff names the aura's own config inflicts on enemies in its radius (the item's aura block). */
 export function inflictedDebuffsOf(item) {
-  const area = auraConfigOf(item);
+  const area = pulseConfigOf(item);
   const names = [];
   if (Array.isArray(area.inflictedDebuffs)) {
     for (const d of area.inflictedDebuffs) {

@@ -1,0 +1,19 @@
+{{!-- An outcome row's "meant for" tag query (which targets it fits) and, on a damage row, its Health Bar slots. Context: out, idx, colspan. The query editor has no `name`: its controls are action delegates. --}}
+<tr>
+  <td colspan="{{colspan}}" class="cog-outcome-target-meta">
+    <label class="cog-text-secondary" style="font-size: 11px;">{{localize "COG.Outcome.Target.QueryLabel"}}</label>
+    {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=out.targetQueryView tagOptions=out.targetTagOptions}}
+    <div class="cog-text-secondary" style="font-size: 11px;">{{localize "COG.Outcome.Target.QueryHint"}}</div>
+    {{#if out.targetItemQueryView}}
+      <label class="cog-text-secondary" style="font-size: 11px;">{{localize "COG.Outcome.Target.ItemQueryLabel"}}</label>
+      {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=out.targetItemQueryView tagOptions=out.targetTagOptions}}
+      <div class="cog-text-secondary" style="font-size: 11px;">{{localize "COG.Outcome.Target.ItemQueryHint"}}</div>
+    {{/if}}
+    {{#if out.isDamageRow}}
+      <label class="cog-text-secondary" style="font-size: 11px;">{{localize "COG.Outcome.Target.Slots"}}
+        <input class="cog-field-input" type="number" min="0" step="1" name="system.outcomes.{{idx}}.bars" value="{{out.bars}}" style="width: 60px; font-size: 11px;" />
+      </label>
+      <span class="cog-text-secondary" style="font-size: 11px;">{{localize "COG.Outcome.Target.SlotsHint"}}</span>
+    {{/if}}
+  </td>
+</tr>

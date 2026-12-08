@@ -35,4 +35,4 @@ function drawBow(options = {}) {
   };
 }
 
-registerWorkbenchShape({ id: 'bow', tags: ['weapon.bow'], draw: drawBow });
+registerWorkbenchShape({ id: 'bow', labelKey: 'COG.Workbench.Shape.bow', tags: ['weapon.bow'], draw: drawBow });

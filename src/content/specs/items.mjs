@@ -467,31 +467,31 @@ export const COG_ITEMS = [
     "img": "icons/svg/explosion.svg",
     "system": {
       "identifier": "dccitm1000000017",
-      "slot": "accessory",
+      "slot": "hands",
       "quantity": 1,
       "equipped": false,
-      "isWeapon": false,
-      "hasActivatedAbility": true,
-      "executionMode": "all",
-      "tags": [
-        "kind.gear",
-        "usage.consumable"
+      "isWeapon": true,
+      "associatedSkills": [
+        "throwing"
       ],
+      "baseDamage": {
+        "dice": "1d6",
+        "stat": "none",
+        "damageType": "Bludgeoning"
+      },
       "area": {
         "hasArea": true,
         "shape": "blast",
         "radius": 0,
         "splash": 5,
-        "targetFilter": "enemies"
+        "targetFilter": "both"
       },
-      "outcomes": [
-        {
-          "name": "Blast",
-          "type": "damage",
-          "damage": "1d6",
-          "damageType": "Bludgeoning",
-          "targetType": "closest_mob"
-        }
+      "tags": [
+        "kind.gear",
+        "usage.consumable",
+        "weapon.explosive",
+        "weaponClass.ranged",
+        "rule.scatter"
       ],
       "description": ""
     },
@@ -513,31 +513,31 @@ export const COG_ITEMS = [
     "img": "icons/svg/explosion.svg",
     "system": {
       "identifier": "dccitm1000000018",
-      "slot": "accessory",
+      "slot": "hands",
       "quantity": 1,
       "equipped": false,
-      "isWeapon": false,
-      "hasActivatedAbility": true,
-      "executionMode": "all",
-      "tags": [
-        "kind.gear",
-        "usage.consumable"
+      "isWeapon": true,
+      "associatedSkills": [
+        "throwing"
       ],
+      "baseDamage": {
+        "dice": "2d6",
+        "stat": "none",
+        "damageType": "Bludgeoning"
+      },
       "area": {
         "hasArea": true,
         "shape": "blast",
         "radius": 5,
         "splash": 5,
-        "targetFilter": "enemies"
+        "targetFilter": "both"
       },
-      "outcomes": [
-        {
-          "name": "Blast",
-          "type": "damage",
-          "damage": "2d6",
-          "damageType": "Bludgeoning",
-          "targetType": "closest_mob"
-        }
+      "tags": [
+        "kind.gear",
+        "usage.consumable",
+        "weapon.explosive",
+        "weaponClass.ranged",
+        "rule.scatter"
       ],
       "description": ""
     },
@@ -559,31 +559,40 @@ export const COG_ITEMS = [
     "img": "icons/svg/explosion.svg",
     "system": {
       "identifier": "dccitm1000000019",
-      "slot": "accessory",
+      "slot": "hands",
       "quantity": 1,
       "equipped": false,
-      "isWeapon": false,
-      "hasActivatedAbility": true,
-      "executionMode": "all",
-      "tags": [
-        "kind.gear",
-        "usage.consumable"
+      "isWeapon": true,
+      "associatedSkills": [
+        "throwing"
       ],
+      "baseDamage": {
+        "dice": "1d8",
+        "stat": "none",
+        "damageType": "Fire"
+      },
       "area": {
         "hasArea": true,
         "shape": "blast",
         "radius": 5,
         "splash": 15,
-        "targetFilter": "enemies"
+        "targetFilter": "both"
       },
-      "outcomes": [
-        {
-          "name": "Blast",
-          "type": "damage",
-          "damage": "1d8",
-          "damageType": "Fire",
-          "targetType": "closest_mob"
+      "onHit": {
+        "slotLoss": {
+          "minSlotsLost": 1,
+          "debuffs": [
+            "burned"
+          ],
+          "mode": "all"
         }
+      },
+      "tags": [
+        "kind.gear",
+        "usage.consumable",
+        "weapon.explosive",
+        "weaponClass.ranged",
+        "rule.scatter"
       ],
       "description": ""
     },
@@ -605,31 +614,31 @@ export const COG_ITEMS = [
     "img": "icons/svg/explosion.svg",
     "system": {
       "identifier": "dccitm1000000020",
-      "slot": "accessory",
+      "slot": "hands",
       "quantity": 1,
       "equipped": false,
-      "isWeapon": false,
-      "hasActivatedAbility": true,
-      "executionMode": "all",
-      "tags": [
-        "kind.gear",
-        "usage.consumable"
+      "isWeapon": true,
+      "associatedSkills": [
+        "throwing"
       ],
+      "baseDamage": {
+        "dice": "3d6",
+        "stat": "none",
+        "damageType": "Piercing"
+      },
       "area": {
         "hasArea": true,
         "shape": "blast",
         "radius": 0,
         "splash": 10,
-        "targetFilter": "enemies"
+        "targetFilter": "both"
       },
-      "outcomes": [
-        {
-          "name": "Blast",
-          "type": "damage",
-          "damage": "3d6",
-          "damageType": "Piercing",
-          "targetType": "closest_mob"
-        }
+      "tags": [
+        "kind.gear",
+        "usage.consumable",
+        "weapon.explosive",
+        "weaponClass.ranged",
+        "rule.scatter"
       ],
       "description": ""
     },
@@ -651,24 +660,23 @@ export const COG_ITEMS = [
     "img": "icons/svg/explosion.svg",
     "system": {
       "identifier": "dccitm1000000021",
-      "slot": "accessory",
+      "slot": "hands",
       "quantity": 1,
       "equipped": false,
-      "isWeapon": false,
-      "hasActivatedAbility": true,
-      "executionMode": "all",
+      "isWeapon": true,
+      "associatedSkills": [
+        "throwing"
+      ],
+      "baseDamage": {
+        "dice": "5d6",
+        "stat": "none",
+        "damageType": "Bludgeoning"
+      },
       "tags": [
         "kind.gear",
-        "usage.consumable"
-      ],
-      "outcomes": [
-        {
-          "name": "Blast",
-          "type": "damage",
-          "damage": "5d6",
-          "damageType": "Bludgeoning",
-          "targetType": "closest_mob"
-        }
+        "usage.consumable",
+        "weapon.explosive",
+        "weaponClass.ranged"
       ],
       "description": ""
     },
@@ -690,32 +698,41 @@ export const COG_ITEMS = [
     "img": "icons/svg/explosion.svg",
     "system": {
       "identifier": "dccitm1000000022",
-      "slot": "accessory",
+      "slot": "hands",
       "quantity": 1,
       "equipped": false,
-      "isWeapon": false,
-      "hasActivatedAbility": true,
-      "executionMode": "all",
-      "tags": [
-        "kind.gear",
-        "usage.consumable",
-        "natural.fail.4"
+      "isWeapon": true,
+      "associatedSkills": [
+        "throwing"
       ],
+      "baseDamage": {
+        "dice": "4d6",
+        "stat": "none",
+        "damageType": "Fire"
+      },
       "area": {
         "hasArea": true,
         "shape": "blast",
         "radius": 10,
         "splash": 10,
-        "targetFilter": "enemies"
+        "targetFilter": "both"
       },
-      "outcomes": [
-        {
-          "name": "Blast",
-          "type": "damage",
-          "damage": "4d6",
-          "damageType": "Fire",
-          "targetType": "closest_mob"
+      "onHit": {
+        "evadeFail": {
+          "degree": "fail",
+          "debuffs": [
+            "burned"
+          ],
+          "mode": "all"
         }
+      },
+      "tags": [
+        "kind.gear",
+        "usage.consumable",
+        "weapon.explosive",
+        "weaponClass.ranged",
+        "rule.scatter",
+        "natural.fail.4"
       ],
       "description": ""
     },
@@ -749,10 +766,15 @@ export const COG_ITEMS = [
       ],
       "area": {
         "hasArea": true,
-        "shape": "burst",
+        "shape": "blast",
         "radius": 30,
         "splash": 0,
-        "targetFilter": "both"
+        "targetFilter": "both",
+        "lasts": {
+          "value": 3,
+          "unit": "minutes"
+        },
+        "obscures": true
       },
       "description": ""
     },
@@ -786,10 +808,11 @@ export const COG_ITEMS = [
       ],
       "area": {
         "hasArea": true,
-        "shape": "burst",
+        "shape": "blast",
         "radius": 60,
         "splash": 0,
-        "targetFilter": "both"
+        "targetFilter": "both",
+        "obscures": true
       },
       "description": ""
     },
@@ -821,12 +844,24 @@ export const COG_ITEMS = [
         "kind.gear",
         "usage.consumable"
       ],
+      "outcomes": [
+        {
+          "name": "Blinded",
+          "weight": 1,
+          "type": "debuff",
+          "debuffIdentifier": "blinded",
+          "targetType": "target",
+          "damage": "",
+          "damageType": ""
+        }
+      ],
       "area": {
         "hasArea": true,
-        "shape": "burst",
+        "shape": "blast",
         "radius": 60,
         "splash": 0,
-        "targetFilter": "both"
+        "targetFilter": "both",
+        "obscures": true
       },
       "description": ""
     },
@@ -1249,7 +1284,14 @@ export const COG_ITEMS = [
           "name": "Healing",
           "type": "heal",
           "healBars": 5,
-          "targetType": "target"
+          "targetType": "target",
+          "targetQuery": {
+            "all": [],
+            "any": [
+              "kind.pet"
+            ],
+            "none": []
+          }
         }
       ],
       "tags": [
@@ -1344,6 +1386,20 @@ export const COG_ITEMS = [
           "type": "mend_injury",
           "injurySeverity": "worst",
           "targetType": "self"
+        },
+        {
+          "name": "Holy",
+          "type": "damage",
+          "damage": "8d8",
+          "damageType": "Holy",
+          "targetType": "target",
+          "targetQuery": {
+            "all": [
+              "creature.undead"
+            ],
+            "any": [],
+            "none": []
+          }
         }
       ],
       "tags": [
@@ -1504,6 +1560,19 @@ export const COG_ITEMS = [
         {
           "type": "enchant_item",
           "name": "Honed Edge",
+          "targetItemQuery": {
+            "all": [],
+            "any": [
+              "weaponGroup.edge",
+              "weapon.dagger",
+              "weapon.rapier",
+              "weapon.polearm",
+              "weapon.javelin",
+              "weapon.lance",
+              "weapon.shuriken"
+            ],
+            "none": []
+          },
           "tableKey": "",
           "tableUuid": "",
           "tableName": "",
@@ -1529,7 +1598,7 @@ export const COG_ITEMS = [
                   {
                     "label": "Honed edge",
                     "mode": "add",
-                    "stat": "str"
+                    "stat": "roll"
                   },
                   {
                     "label": "Honed edge, per 10 Levels",
@@ -1636,7 +1705,8 @@ export const COG_ITEMS = [
       "isWeapon": false,
       "description": "",
       "tags": [
-        "kind.gear"
+        "kind.gear",
+        "rule.dying-move"
       ]
     },
     "flags": {
@@ -1695,6 +1765,46 @@ export const COG_ITEMS = [
       "quantity": 1,
       "equipped": false,
       "isWeapon": false,
+      "reactions": [
+        {
+          "reactor": "other",
+          "kind": "attitude",
+          "option": "reluctant",
+          "lapse": "hostileFloor",
+          "label": "Hostility held off",
+          "pick": {
+            "kind": "race",
+            "roll": "1d10",
+            "table": [
+              {
+                "min": 1,
+                "max": 2,
+                "value": "dwarven"
+              },
+              {
+                "min": 3,
+                "max": 4,
+                "value": "elven"
+              },
+              {
+                "min": 5,
+                "max": 6,
+                "value": "fairy"
+              },
+              {
+                "min": 7,
+                "max": 8,
+                "value": "orc"
+              },
+              {
+                "min": 9,
+                "max": 10,
+                "value": "dccrce0000000030"
+              }
+            ]
+          }
+        }
+      ],
       "description": "",
       "tags": [
         "kind.gear"
@@ -1808,6 +1918,12 @@ export const COG_ITEMS = [
           "value": 3
         }
       ],
+      "defenseModifiers": [
+        {
+          "kind": "topSlotAdd",
+          "value": 10
+        }
+      ],
       "description": "",
       "tags": [
         "kind.gear"
@@ -1835,6 +1951,12 @@ export const COG_ITEMS = [
       "quantity": 1,
       "equipped": false,
       "isWeapon": false,
+      "defenseModifiers": [
+        {
+          "kind": "healthBarCount",
+          "value": -1
+        }
+      ],
       "description": "",
       "tags": [
         "kind.gear"
@@ -2055,6 +2177,19 @@ export const COG_ITEMS = [
           "value": 6
         }
       ],
+      "checkModifiers": [
+        {
+          "kind": "bonus",
+          "value": 3,
+          "label": "Evade bonus",
+          "condition": {
+            "all": [
+              "check.evade",
+              "situation.accused_new_way"
+            ]
+          }
+        }
+      ],
       "description": "",
       "tags": [
         "kind.gear"
@@ -2082,6 +2217,18 @@ export const COG_ITEMS = [
       "quantity": 1,
       "equipped": false,
       "isWeapon": false,
+      "hasActivatedAbility": true,
+      "cooldown": {
+        "value": 1,
+        "unit": "long_rest"
+      },
+      "outcomes": [
+        {
+          "type": "debuff",
+          "debuffIdentifier": "fatigued",
+          "targetType": "target"
+        }
+      ],
       "grants": [
         {
           "kind": "stat",
@@ -2153,6 +2300,11 @@ export const COG_ITEMS = [
       "quantity": 1,
       "equipped": false,
       "isWeapon": false,
+      "hasActivatedAbility": true,
+      "cooldown": {
+        "value": 1,
+        "unit": "floor"
+      },
       "description": "",
       "tags": [
         "kind.gear"
@@ -2180,6 +2332,18 @@ export const COG_ITEMS = [
       "quantity": 1,
       "equipped": false,
       "isWeapon": false,
+      "grants": [
+        {
+          "kind": "rank_raise",
+          "floor": 15,
+          "value": 0,
+          "giveIfMissing": true,
+          "label": "Choose a Skill",
+          "pick": {
+            "kind": "skill"
+          }
+        }
+      ],
       "description": "",
       "tags": [
         "kind.gear"
@@ -2241,6 +2405,12 @@ export const COG_ITEMS = [
           "identifier": "dagger",
           "label": "",
           "value": 15
+        },
+        {
+          "kind": "skill_use",
+          "mode": "fixed",
+          "identifier": "perception",
+          "rank": 10
         }
       ],
       "description": "",
@@ -2249,6 +2419,80 @@ export const COG_ITEMS = [
         "weapon.dagger",
         "weaponClass.melee",
         "natural.hit.16"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000063",
+    "name": "",
+    "type": "loot",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000063",
+      "quantity": 1,
+      "cooldown": {
+        "value": 0,
+        "unit": ""
+      },
+      "lootType": "consumable",
+      "executionMode": "all",
+      "description": "",
+      "outcomes": [
+        {
+          "name": "Raise Intelligence",
+          "type": "stat_permanent",
+          "stat": "int",
+          "value": 1,
+          "targetType": "target",
+          "targetQuery": {
+            "all": [],
+            "any": [
+              "kind.pet"
+            ],
+            "none": []
+          }
+        }
+      ],
+      "tags": [
+        "kind.loot"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000064",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000064",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "pet.carrier"
       ]
     },
     "flags": {
@@ -2336,6 +2580,19 @@ export const COG_ITEMS = [
       "equipped": false,
       "isWeapon": false,
       "drBonus": 1,
+      "checkModifiers": [
+        {
+          "kind": "assist",
+          "option": "replace",
+          "dice": "1d8",
+          "label": "Intervene die",
+          "condition": {
+            "all": [
+              "id.skill.intervene"
+            ]
+          }
+        }
+      ],
       "description": "",
       "tags": [
         "kind.gear"
@@ -2418,6 +2675,18 @@ export const COG_ITEMS = [
           "value": 5
         }
       ],
+      "vehicleModifiers": [
+        {
+          "kind": "moveAdd",
+          "value": 10,
+          "label": "Fewer than 30 hours to collapse",
+          "condition": {
+            "all": [
+              "situation.collapse_within_30h"
+            ]
+          }
+        }
+      ],
       "description": "",
       "tags": [
         "kind.gear"
@@ -2484,6 +2753,18 @@ export const COG_ITEMS = [
           "identifier": "climbing",
           "label": "",
           "value": 2
+        }
+      ],
+      "checkModifiers": [
+        {
+          "kind": "advantage",
+          "advantage": "disadvantage",
+          "label": "Fine detail",
+          "condition": {
+            "all": [
+              "situation.fine_detail"
+            ]
+          }
         }
       ],
       "description": "",
@@ -2553,6 +2834,23 @@ export const COG_ITEMS = [
       "quantity": 1,
       "equipped": false,
       "isWeapon": false,
+      "hasActivatedAbility": true,
+      "executionMode": "all",
+      "outcomes": [
+        {
+          "name": "Drain",
+          "type": "damage",
+          "bars": 1,
+          "damageType": "Physical",
+          "targetType": "target"
+        },
+        {
+          "name": "Heal",
+          "type": "heal",
+          "healBars": 1,
+          "targetType": "self"
+        }
+      ],
       "defenseModifiers": [
         {
           "kind": "immunity",
@@ -2606,6 +2904,20 @@ export const COG_ITEMS = [
           "percent": 10
         }
       ],
+      "eventTriggers": [
+        {
+          "label": "Higher-Level kill heals a party member",
+          "event": "kill",
+          "kind": "heal",
+          "dice": "1d2+1d4",
+          "target": "target.one",
+          "condition": {
+            "all": [
+              "situation.foe_higher_level"
+            ]
+          }
+        }
+      ],
       "description": "",
       "tags": [
         "kind.gear"
@@ -2641,6 +2953,11 @@ export const COG_ITEMS = [
           "value": 6
         }
       ],
+      "hasActivatedAbility": true,
+      "cooldown": {
+        "value": 1,
+        "unit": "scene"
+      },
       "description": "",
       "tags": [
         "kind.gear"
@@ -2733,6 +3050,18 @@ export const COG_ITEMS = [
       "quantity": 1,
       "equipped": false,
       "isWeapon": false,
+      "grants": [
+        {
+          "kind": "rank_raise",
+          "floor": 15,
+          "value": 0,
+          "giveIfMissing": true,
+          "label": "Choose a Skill",
+          "pick": {
+            "kind": "skill"
+          }
+        }
+      ],
       "description": "",
       "tags": [
         "kind.gear"
@@ -2760,6 +3089,20 @@ export const COG_ITEMS = [
       "quantity": 1,
       "equipped": false,
       "isWeapon": false,
+      "defenseModifiers": [
+        {
+          "kind": "immunity",
+          "label": "Outsiders' non-Spell damage",
+          "condition": {
+            "all": [
+              "situation.attacker_outside_party"
+            ],
+            "none": [
+              "kind.spell"
+            ]
+          }
+        }
+      ],
       "description": "",
       "tags": [
         "kind.gear"
@@ -2802,6 +3145,24 @@ export const COG_ITEMS = [
           ]
         }
       }
+    }
+  },
+  {
+    "_id": "dccitm1400000016",
+    "name": "Pet Carrier",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "pet-carrier",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "pet.carrier"
+      ]
     }
   },
   {

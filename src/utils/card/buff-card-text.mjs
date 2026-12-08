@@ -5,6 +5,7 @@
 import { langText } from '../lang-text.mjs';
 const TEXT = Object.freeze({
   'COG.BuffCard.AppliedOnUse': 'Applied on use',
+  'COG.BuffCard.ApplyAgain': 'Apply again ({name})',
   'COG.BuffCard.DuplicateTitle': 'Buff Already Applied',
   'COG.BuffCard.DuplicateMessage': '{actor} already has {buff}. Apply a second copy as a Rule Break?',
   'COG.BuffCard.CapTitle': 'Buff at Its Cap',

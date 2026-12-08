@@ -13,8 +13,7 @@ import { markRuleBreak } from '../../utils/rule-break.mjs';
 import { isSuccessOutcome } from '../../utils/roll/check-assists.mjs';
 import { degreeRank } from '../session/roll-outcomes.mjs';
 import { HUNGER_THIRST_SITUATION } from '../../data/tag-vocabulary.mjs';
-import { HUNGER_CHECK_RULE_SKILL, HUNGER_CHECK_DIFFICULTY, PRIVATION_SLOT_LOSS, PRIVATIONS, privationFatigueData } from '../../data/rules/hunger-thirst.mjs';
-import { endDebuffsWithUnit } from './state-durations.mjs';
+import { HUNGER_CHECK_RULE_SKILL, HUNGER_CHECK_DIFFICULTY, PRIVATION_SLOT_LOSS, PRIVATIONS, privationEndsLabel, privationFatigueData } from '../../data/rules/hunger-thirst.mjs';
 import { durationSpec } from '../../utils/time/durations.mjs';
 import { debuffInForce } from '../../utils/effects/debuff-force.mjs';
 import { getRuleSkillIdentifier } from '../../utils/skill/rule-skills.mjs';
@@ -24,6 +23,8 @@ import { langText } from '../../utils/lang-text.mjs';
 const text = langText({
   'COG.HarshConditions.Ended': '{name}: {count} ended.',
   'COG.HarshConditions.NoneEnded': '{name}: nothing to end.',
+  'COG.HarshConditions.StillEats': 'Still Fatigued until {name} eats.',
+  'COG.HarshConditions.StillDrinks': 'Still Fatigued until {name} drinks.',
   'COG.HungerThirst.Hunger': 'Hunger',
   'COG.HungerThirst.Thirst': 'Thirst'
 });
@@ -69,7 +70,12 @@ export async function applyPrivation(actor, kind, { message = null, ruleBreak = 
     targetActor: actor, slotLoss: PRIVATION_SLOT_LOSS, attackName: name, attackType: 'Hazard', noTriggers: true, messageId: message?.id ?? null
   });
   if (res?.error) return null;
+  // The second landing folds into the first and replaces its unit, so what it waited on is read before it lands.
+  const waiting = privationsAwaited(actor);
+  // One Fatigued carries both ends, so a second privation refreshes it even where the catalog Fatigued stacks.
+  data.system.repeat = { mode: 'refresh', into: '' };
   const debuff = await applyCondition(actor, data, { source: name });
+  if (debuff) await recordAwaited(debuff, [...waiting, kind]);
   if (ruleBreak && debuff) await markRuleBreak(debuff, reason);
   const applicationId = res?.applicationId ?? '';
   if (applicationId && debuff?.id) await setDamageUndoInflictedItems(actor, applicationId, [debuff.id]);
@@ -82,35 +88,93 @@ export async function applyPrivation(actor, kind, { message = null, ruleBreak = 
 }
 
 /**
- * "Ate" / "Drank": the crawler's Fatigued that lasts until they eat or drink ends (every instance in force); other debuffs stay.
- * @param {Actor} actor
- * @param {'hunger'|'thirst'} kind
- * @returns {Promise<Item[]>} the debuffs ended (none for an unknown kind)
- */
-export async function endPrivation(actor, kind) {
-  const privation = PRIVATIONS[kind];
-  return privation ? endDebuffsWithUnit(actor, privation.unit) : [];
-}
-
-/**
  * Which privation Fatigued the actor carries in force.
  * @param {Actor|null} actor
  * @returns {{ hunger: boolean, thirst: boolean }} what the card's Ate and Drank buttons show on
  */
 export function privationsCarried(actor) {
-  const units = new Set();
-  for (const item of Array.from(actor?.items ?? [])) {
-    if (item.type === 'debuff' && debuffInForce(item)) units.add(durationSpec(item.system?.durationConfig).unit);
-  }
-  return { hunger: units.has(PRIVATIONS.hunger.unit), thirst: units.has(PRIVATIONS.thirst.unit) };
+  return awaitedFlags(privationsAwaited(actor));
 }
 
 /**
- * Tell the GM how many Fatigued ended, or that there was none to end (one notification for a press or a dialog).
- * @param {string} name the crawler, or the crawlers' names
- * @param {number} count
+ * "Ate" / "Drank" for crawlers: end each one's Fatigued and tell the GM once how many ended (or that none did). A Fatigued that
+ * waited on both ends and now waits on the other is not "ended": its crawler is named in a second toast (Question 4520 a).
+ * @param {Actor[]} actors
+ * @param {'hunger'|'thirst'} kind
+ * @returns {Promise<Item[]>} the debuffs ended
  */
-export function notifyPrivationEnded(name, count) {
-  const note = count > 0 ? text('COG.HarshConditions.Ended', { name, count }) : text('COG.HarshConditions.NoneEnded', { name });
+export async function endPrivations(actors, kind) {
+  const all = [];
+  const waiting = [];
+  for (const actor of actors) {
+    const before = privationsCarried(actor);
+    const ended = await endPrivation(actor, kind);
+    all.push(...ended);
+    if (!ended.length && before[kind] && privationsCarried(actor)[kind === 'hunger' ? 'thirst' : 'hunger']) {
+      waiting.push(actor.name);
+    }
+  }
+  const count = all.length;
+  const names = actors.map((a) => a.name).join(', ');
+  if (waiting.length && !count) {
+    const key = kind === 'hunger' ? 'COG.HarshConditions.StillDrinks' : 'COG.HarshConditions.StillEats';
+    globalThis.ui?.notifications?.info?.(`Sprinter RPG | ${text(key, { name: waiting.join(', ') })}`);
+    return all;
+  }
+  const note = count > 0 ? text('COG.HarshConditions.Ended', { name: names, count }) : text('COG.HarshConditions.NoneEnded', { name: names });
   globalThis.ui?.notifications?.info?.(`Sprinter RPG | ${note}`);
+  return all;
+}
+
+/** The privations one debuff waits on: its own list, else the one its duration unit names (a Fatigued saved before the list). */
+function endsOf(item) {
+  const listed = (Array.isArray(item.system?.awaitingPrivations) ? item.system.awaitingPrivations : []).filter((k) => PRIVATIONS[k]);
+  if (listed.length) return listed;
+  const unit = durationSpec(item.system?.durationConfig).unit;
+  return Object.values(PRIVATIONS).filter((p) => p.unit === unit).map((p) => p.id);
+}
+
+/** The privation Fatigued in force: those that wait on at least one privation. */
+function privationDebuffs(actor) {
+  return Array.from(actor?.items ?? []).filter((item) => item.type === 'debuff' && debuffInForce(item) && endsOf(item).length);
+}
+
+/** Every privation the actor's Fatigued in force wait on, each once. */
+function privationsAwaited(actor) {
+  return [...new Set(privationDebuffs(actor).flatMap(endsOf))];
+}
+
+const awaitedFlags = (kinds) => ({ hunger: kinds.includes('hunger'), thirst: kinds.includes('thirst') });
+
+/**
+ * Store the ends on the debuff, its unit the last one added (so the stored shape stays one a single end would have) and its
+ * duration text naming every end it still waits on.
+ */
+async function recordAwaited(debuff, kinds) {
+  const ends = [...new Set(kinds)];
+  const last = PRIVATIONS[ends[ends.length - 1]];
+  await debuff.update({
+    'system.awaitingPrivations': ends, 'system.durationConfig.type': last.unit, 'system.duration': privationEndsLabel(ends)
+  });
+}
+
+/**
+ * "Ate" / "Drank" for one crawler: clear this end from each Fatigued in force that waits on it; a Fatigued is deleted once no
+ * end remains, so one that waited on both survives the first press.
+ * @returns {Promise<Item[]>} the debuffs deleted (none for an unknown kind)
+ */
+async function endPrivation(actor, kind) {
+  if (!PRIVATIONS[kind]) return [];
+  const ended = [];
+  for (const item of privationDebuffs(actor)) {
+    const ends = endsOf(item);
+    if (!ends.includes(kind)) continue;
+    const rest = ends.filter((k) => k !== kind);
+    if (rest.length) await recordAwaited(item, rest);
+    else {
+      await item.delete();
+      ended.push(item);
+    }
+  }
+  return ended;
 }

@@ -5,7 +5,7 @@
  */
 import { firstScalar } from '../../utils/first-scalar.mjs';
 import { normalizeTiming } from '../../utils/time/timing.mjs';
-import { ACTIVATION_WINDOW_UNITS, isEventUnit } from '../../utils/effects/activation-window.mjs';
+import { ACTIVATION_WINDOW_UNITS, INSTANT_WINDOW_UNIT, INSTANT_WINDOW_VALUE, isEventUnit } from '../../utils/effects/activation-window.mjs';
 
 const DEFAULT_UNIT = 'use';
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -34,9 +34,9 @@ export function normalizeActivation(system, warn) {
   }
   let value = Number(firstScalar(window.value, 1));
   const counted = isEventUnit(unit);
-  const usable = Number.isFinite(value) && (unit === 'combat' || (counted ? value >= 1 : value > 0));
+  const usable = Number.isFinite(value) && (unit === 'combat' || (counted ? value >= 1 : value > 0 || (unit === INSTANT_WINDOW_UNIT && value === INSTANT_WINDOW_VALUE)));
   if (!usable) {
-    if (unit !== 'combat') warn('system.activation.window.value', `a ${unit} window needs ${counted ? 'a count of 1 or more' : 'a length above 0'}; changed to 1`, 'spec');
+    if (unit !== 'combat') warn('system.activation.window.value', `a ${unit} window needs ${counted ? 'a count of 1 or more' : unit === INSTANT_WINDOW_UNIT ? 'a length of 0 or more' : 'a length above 0'}; changed to 1`, 'spec');
     value = 1;
   }
 

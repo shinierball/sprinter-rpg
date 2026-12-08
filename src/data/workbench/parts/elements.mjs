@@ -51,7 +51,7 @@ function elementPart(type) {
   return {
     id: `${ELEMENT_PART_PREFIX}${slug(type)}`,
     group: 'elements',
-    createTypes: ['weapon'],
+    createTypes: ['weapon', 'buff'],
     labelKey: 'COG.Workbench.Part.Element.Label',
     labelData: { type },
     hintKey: 'COG.Workbench.Part.Element.Hint',
@@ -72,6 +72,6 @@ function elementPart(type) {
 
 registerWorkbenchFamily({
   id: 'elements',
-  createTypes: ['weapon'],
+  createTypes: ['weapon', 'buff'],
   parts: (ctx) => (ctx?.damageTypes ?? COG_DAMAGE_TYPES).map(elementPart)
 });

@@ -5,7 +5,7 @@
  */
 import { isWeaponGear } from '../gear/wield-mode.mjs';
 import { USAGE_KINDS } from '../tag/tag-mechanics.mjs';
-import { WEAPON_SKILL_TAG } from '../../data/tag-vocabulary.mjs';
+import { isAttackSkillSystem, isTechniqueSystem, isWeaponSkillSystem } from '../skill/skill-role.mjs';
 
 // A scroll is used up and a wand spends charges, so both are consumables to the check.
 const CONSUMABLE_LOOT_TYPES = new Set(['consumable', 'potion', 'scroll', 'wand']);
@@ -32,10 +32,10 @@ export function itemKindsOf(item) {
       if (String(sys.lootType ?? '').toLowerCase().trim() === 'wand') kinds.push('wand');
       break;
     case 'skill':
-      if (sys.isTechnique === true) kinds.push('technique');
+      if (isTechniqueSystem(sys)) kinds.push('technique');
       // A weapon Skill is one that rolls an attack; a passive Skill that carries every skill group is not one.
-      if (tags.includes(WEAPON_SKILL_TAG) && (sys.isAttack === true || sys.checkType === 'attack')) kinds.push('weaponSkill');
-      else if (sys.isTechnique !== true && (sys.isAttack === true || sys.checkType === 'attack')) kinds.push('attackSkill');
+      if (isWeaponSkillSystem(sys)) kinds.push('weaponSkill');
+      else if (isAttackSkillSystem(sys)) kinds.push('attackSkill');
       break;
     case 'spell':
       if (sys.checkType === 'attack') kinds.push('attackSpell');
@@ -44,6 +44,8 @@ export function itemKindsOf(item) {
     case 'debuff':
       kinds.push(item.type);
       break;
+    case 'race':
+    case 'class':
     case 'deity':
     case 'patron':
     case 'achievement':

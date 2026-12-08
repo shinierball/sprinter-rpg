@@ -232,7 +232,7 @@ const expiryText = langText({ 'COG.Debuff.Masked.Faded': 'An unknown debuff has 
 
 async function postExpiryCard(title, rows) {
   if (!rows.length || typeof ChatMessage === 'undefined' || typeof ChatMessage.create !== 'function') return;
-  const msgs = rows.map(e => `<li><strong>${escapeAttr(e.actorName)}</strong>: ${e.masked ? escapeAttr(expiryText('COG.Debuff.Masked.Faded')) : `<em>${escapeAttr(e.itemName)}</em> has faded.`}</li>`).join('');
+  const msgs = rows.map(e => `<li>${e.actorName ? `<strong>${escapeAttr(e.actorName)}</strong>: ` : ''}${e.masked ? escapeAttr(expiryText('COG.Debuff.Masked.Faded')) : `<em>${escapeAttr(e.itemName)}</em> has faded.`}</li>`).join('');
   await ChatMessage.create({
     speaker: { alias: 'Combat Clock' },
     content: `<div class="cog-chat-card cog-expiration-card"><header class="cog-card-header"><span class="cog-badge">[DURATION EXPIRED]</span><h3>${escapeAttr(title)}</h3></header><div class="cog-card-body"><ul>${msgs}</ul></div></div>`

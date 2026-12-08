@@ -3,13 +3,14 @@
  * per-round heal whose time runs on the clock, once per interval boundary the clock crosses (a round, or `every` rounds
  * on a slow cadence). The clock-healed buffs: the ones a held Skill keeps, and applied copies whose duration is a clock unit or
  * permanent (healed only up to their `expiresAt`). A buff counted in rounds, or ending with the combat, never heals here.
- * Mana: a buff with `manaPerRound` on the same kind of copy restores that Mana every round (10 seconds), up to its
- * `expiresAt`. One update per actor and no chat card, per lane. Active GM only.
+ * Mana: a buff with `manaPerRound` on the same kind of copy restores that Mana every round (10 seconds; every `manaCadence.every`
+ * rounds, times its `manaScaleBy`), up to its `expiresAt`. One update per actor and no chat card, per lane. Active GM only.
  */
 import { isActiveGM } from '../../utils/gm-relay.mjs';
 import { runsOnClock } from '../../utils/time/durations.mjs';
 import { isBuffSuppressed } from '../../utils/effects/dispel.mjs';
-import { healCadenceOf, healsFast, healsOverClock, strongestHealSources } from '../../utils/effects/heal-cadence.mjs';
+import { healCadenceOf, healsFast, healsOverClock, manaCadenceOf, strongestHealSources } from '../../utils/effects/heal-cadence.mjs';
+import { scaledMana } from '../../utils/effects/mana-scale.mjs';
 import { restoredValue } from '../../utils/damage/resource-restore.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { inRunningCombat } from '../combat/combatants.mjs';
@@ -42,7 +43,10 @@ function planHeals(actor, from, to) {
   return plan;
 }
 
-/** The Mana each buff with `manaPerRound` is owed for the clock move: its formula and how many rounds it fires (up to its `expiresAt`). */
+/**
+ * The Mana each buff with `manaPerRound` is owed for the clock move: its formula and how many times it fires (up to its `expiresAt`).
+ * A slower buff fires on its `manaCadence` boundaries and each firing is scaled by its `manaScaleBy` (`buff` is kept for that).
+ */
 function planMana(actor, from, to) {
   const plan = [];
   for (const buff of Array.from(actor.items ?? [])) {
@@ -50,17 +54,21 @@ function planMana(actor, from, to) {
     if (!runsOnClock(buff) || isBuffSuppressed(actor, buff)) continue;
     const expiresAt = buff.system?.durationConfig?.expiresAt;
     const end = Number.isFinite(expiresAt) ? Math.min(to, expiresAt) : to;
-    const count = healsOverClock({ every: 1 }, true, from, end);
-    if (count > 0) plan.push({ expr: buff.system.manaPerRound, count });
+    const cadence = manaCadenceOf(buff);
+    const count = healsOverClock(cadence, cadence.every <= 1, from, end);
+    if (count > 0) plan.push({ expr: buff.system.manaPerRound, count, buff });
   }
   return plan;
 }
 
-/** The sum of a plan's formulas, each rolled once per time it fires. */
+/** The sum of a plan's formulas, each rolled once per time it fires (and scaled when the entry carries its buff). */
 async function planTotal(plan, actor, floor) {
   let total = 0;
-  for (const { expr, count } of plan) {
-    for (let i = 0; i < count; i += 1) total += await evaluateEffectFormula(expr, { actor, floor });
+  for (const { expr, count, buff } of plan) {
+    for (let i = 0; i < count; i += 1) {
+      const rolled = await evaluateEffectFormula(expr, { actor, floor });
+      total += buff ? scaledMana(buff, rolled, actor).amount : rolled;
+    }
   }
   return total;
 }

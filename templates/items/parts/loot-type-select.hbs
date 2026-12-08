@@ -1,0 +1,7 @@
+{{!-- The loot type select: the loot body's, and the loot Workbench's strip (it opens the new type's window). --}}
+<div class="cog-field-group">
+  <span class="cog-field-label">{{localize "COG.Loot.Sheet.LootType"}}</span>
+  <select class="cog-field-input" name="system.lootType">
+    {{#each lootTypeOptions as |tOpt|}}<option value="{{tOpt.value}}" {{#if tOpt.selected}}selected{{/if}}>{{tOpt.label}}</option>{{/each}}
+  </select>
+</div>

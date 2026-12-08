@@ -18,8 +18,10 @@ import { effectiveRace, overlayOf } from '../utils/character/overlay-state.mjs';
 import { pauseOriginalTraits } from '../documents/actor/transformation-traits.mjs';
 import { transformText } from '../utils/character/transform-text.mjs';
 import { grantStartingItems } from './starting-items.mjs';
+import { offerClassCompanions } from '../documents/actor/class-companion-offer.mjs';
 import { RACE_CLASS_KINDS, writeKindPlan } from './race-class-grants.mjs';
 import { planRaceClassKind, raceClassView, raceClassBreakKey, prefetchKindDocuments } from './race-class-plan.mjs';
+import { statGrantFloor, statGrantValue } from '../utils/character/stat-grant-value.mjs';
 import { getCurrentFloor } from '../utils/floor/current-floor.mjs';
 import { detectChoices, getCatalogOptions, resolveChoices, collectStatPools, collectSelections } from './race-class-choices.mjs';
 import { promptChoicesDialog, promptStatPoolDialog } from './race-class-dialogs.mjs';
@@ -174,7 +176,7 @@ export class COGRaceClassApplier {
         const st = String(g.stat || '').toLowerCase().trim();
         // A percent on a race or class row would be circular with the base score it is taken from.
         if (Number(g.percent)) console.warn(`COG | ${def?.name ?? 'race/class'}: percent on a ${st.toUpperCase()} stat row is ignored; race and class rows build the base score.`);
-        if (stats[st] !== undefined && g.mode !== 'pool') stats[st] += Number(g.value) || 0;
+        if (stats[st] !== undefined && g.mode !== 'pool') stats[st] += statGrantValue(g, { floor: statGrantFloor() });
       } else if (g.kind === 'skill' && g.mode !== 'choice') {
         skills.push({
           uuid: g.uuid || '',
@@ -387,7 +389,8 @@ export class COGRaceClassApplier {
     }
 
     // Starting items are given once per source (a repeat needs a Rule Break confirmation)
-    await grantStartingItems(actor, { type: kind, def: plan.grantDef }, options);
+    const given = await grantStartingItems(actor, { type: kind, def: plan.grantDef }, options);
+    if (given.companions.length) await offerClassCompanions(actor, { sourceKey: given.sourceKey, sourceName: def.name, entries: given.companions });
 
     return true;
   }

@@ -27,7 +27,7 @@ export const REACH_INCREMENT_FEET = 5;
 export const SITUATION_SIDES = Object.freeze({ [STOCK_SITUATIONS.higherGround]: 'attacker' });
 
 /** Tags read from sizes and positions only; the GM cannot set them. */
-export const DETECTED_ONLY = Object.freeze([STOCK_SITUATIONS.targetLarger, STOCK_SITUATIONS.targetSmaller, STOCK_SITUATIONS.inMeleeReach]);
+export const DETECTED_ONLY = Object.freeze([STOCK_SITUATIONS.targetLarger, STOCK_SITUATIONS.targetSmaller, STOCK_SITUATIONS.inMeleeReach, STOCK_SITUATIONS.throughSmoke]);
 
 /** How long a GM-set mark lasts: until the token moves, the round ends, the combat ends, or the GM clears it. */
 export const MARK_LIFETIMES = Object.freeze({ moved: 'moved', round: 'round', combat: 'combat', cleared: 'cleared' });

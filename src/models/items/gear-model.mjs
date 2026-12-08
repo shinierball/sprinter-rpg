@@ -1,6 +1,6 @@
 import { BaseItemDataModel } from './base-item-model.mjs';
 import { rankBreaksField } from '../../utils/skill/rank-breaks.mjs';
-import { onHitField, areaShapeField, gearAuraField, ammunitionField, baseDamageField, interruptSchemaField, lightSchemaField, auraStateField, itemTempBarsField } from '../fields/effect-fields.mjs';
+import { onHitField, areaShapeField, auraSchemaField, ammunitionField, baseDamageField, interruptSchemaField, lightSchemaField, auraStateField, itemTempBarsField } from '../fields/effect-fields.mjs';
 import { cooldownField, rankBreakTimingFields, useRecordsField, chargeRechargeField } from '../fields/timing-fields.mjs';
 import { damageModifiersField, asTriggersField, defenseModifiersField, rollModifiersField, craftModifiersField, vehicleModifiersField, tradeModifiersField, manaCostModifiersField, recoveryModifiersField, statSubstitutionsField, popularityTriggersField, eventTriggersField, reactionsField, aiFavorRatingsField, sensesField } from '../fields/modifier-fields.mjs';
 import { grantsField } from '../fields/grant-fields.mjs';
@@ -40,22 +40,22 @@ export class GearDataModel extends BaseItemDataModel {
       spellName: new fields.StringField({ initial: '' }),
       toHitStat: new fields.StringField({ initial: '' }),
       toHitRank: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
-      associatedSkills: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-      requires: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      associatedSkills: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+      requires: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       // What a wielder needs to equip it; an unmet row asks a Rule Break on equip, never blocks.
       requirements: requirementsField(fields),
       critMultiplier: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
-      optionalEffects: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      optionalEffects: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       ignoreDR: new fields.BooleanField({ initial: false }),
       drBonus: new fields.NumberField({ integer: true, initial: 0 }),
       aiFavorRatings: aiFavorRatingsField(fields),
-      persistentBuffs: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-      persistentDebuffs: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      persistentBuffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+      persistentDebuffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       onHit: onHitField(fields),
       healing: new fields.SchemaField({
         hasHealing: new fields.BooleanField({ initial: false }),
         barsPerRound: new fields.NumberField({ integer: true, initial: 0 }),
-        cleanseDebuffs: new fields.ArrayField(new fields.StringField(), { initial: [] })
+        cleanseDebuffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
       }),
       // Optional override of the chosen Skill's Base Damage: only the sub-fields it fills replace the Skill's
       baseDamage: baseDamageField(fields),
@@ -86,15 +86,15 @@ export class GearDataModel extends BaseItemDataModel {
         max: new fields.NumberField({ integer: true, initial: 0 }),
         recharge: chargeRechargeField(fields)
       }),
-      outcomes: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
+      outcomes: new fields.ArrayField(new fields.ObjectField(), { initial: () => [] }),
       // The shape of this item's attacks and uses (see areaShapeField); the aura it emits is `aura`
       area: areaShapeField(fields),
-      aura: gearAuraField(fields),
+      aura: auraSchemaField(fields),
       // The ammunition this weapon takes (see ammunitionField); empty takes none.
       ammunition: ammunitionField(fields),
       // Gear aura (3.17-6): set by the aura helpers while the item emits one, never by hand
       active: new fields.BooleanField({ initial: false }),
-      appliedAllyUuids: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      appliedAllyUuids: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       auraState: auraStateField(fields),
       tempBars: itemTempBarsField(fields, { integer: false }),
       notes: new fields.StringField({ initial: '' }),

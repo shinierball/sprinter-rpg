@@ -5,7 +5,8 @@
 import { getAvailableBuffs, getAvailableDebuffs, getAvailableRollTables, getAvailableSpells } from './catalogs.mjs';
 import { ENCHANT_ITEM_OUTCOME } from '../../utils/loot/outcome-defaults.mjs';
 import { rollsNoDamage } from '../../utils/damage/base-damage.mjs';
-import { balanceWeights, digitsOnly, rowIndex, toArray } from './util.mjs';
+import { digitsOnly, rowIndex, toArray } from './util.mjs';
+import { balanceWeights } from '../../utils/loot/outcome-weights.mjs';
 import { htmlSnippet } from '../../utils/ui/html-snippet.mjs';
 
 const readOutcomes = (item) => toArray(item.system?.outcomes).map((o) => ({ ...o }));

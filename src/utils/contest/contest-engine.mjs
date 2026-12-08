@@ -75,8 +75,9 @@ export function fixedResult({ statMod = 0, floor = 0, moveMod = 0, adjust = 0 } 
  * back to `speed.move` when it is missing or zero. `baseMove` is always the participant's own `speed.move` (tie-breaks).
  * `options.vehicleMove(vehicle)` (3.44i, G11) gives the Move a vehicle races at; it is injected so this stays Foundry-free.
  * Without it the vehicle's stored `speed.move` is read, as before. `options.actorMove(actor)` likewise gives a creature's
- * own Move now (its Move rows folded in); it feeds `baseMove` and the walking `move`.
- * @param {{ vehicleMove?: (vehicle: object) => number, actorMove?: (actor: object) => number }} [options]
+ * own Move now (its Move rows folded in); it feeds `baseMove` and the walking `move`. `options.actorModes(actor)` gives the
+ * creature's other Moves by mode (`{ climb: 30, ... }`, rows folded in); a leg in swim, climb or fly reads it before the stored speed.
+ * @param {{ vehicleMove?: (vehicle: object) => number, actorMove?: (actor: object) => number, actorModes?: (actor: object) => Record<string, number> }} [options]
  * @returns {{ move: number, baseMove: number, source: 'vehicle'|'actor'|'swim'|'climb'|'fly'|'none' }}
  */
 export function contestMoveOf(participant, leg, resolve, options = {}) {
@@ -101,7 +102,10 @@ export function contestMoveOf(participant, leg, resolve, options = {}) {
   }
   if (!own) return { move: 0, baseMove: 0, source: 'none' };
   const mode = oneOf(leg?.moveMode, MOVE_MODES, 'move');
-  const modeMove = mode === 'move' ? 0 : finite(speed?.[mode]);
+  let modeMove = mode === 'move' ? 0 : finite(speed?.[mode]);
+  if (mode !== 'move' && typeof options?.actorModes === 'function') {
+    try { modeMove = finite(options.actorModes(own)?.[mode], modeMove); } catch { /* keep the stored speed */ }
+  }
   if (modeMove > 0) return { move: modeMove, baseMove, source: mode };
   return { move: baseMove, baseMove, source: 'actor' };
 }

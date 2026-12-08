@@ -3268,7 +3268,6 @@ export const COG_SPELLS = [
         "element.holy",
         "shape.aoe",
         "shape.burst",
-        "delivery.aura",
         "stat.cha",
         "favored.cleric",
         "favored.paladin"
@@ -3282,10 +3281,9 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "aura",
-      "area": {
-        "hasArea": true,
-        "shape": "burst",
+      "delivery": "self",
+      "aura": {
+        "hasAura": true,
         "radius": 5,
         "targetFilter": "enemies"
       }
@@ -3431,15 +3429,12 @@ export const COG_SPELLS = [
           }
         }
       },
-      "area": {
-        "hasArea": true,
-        "shape": "burst",
+      "aura": {
+        "hasAura": true,
         "radius": 5,
-        "lineLength": 0,
-        "lineWidth": 5,
         "targetFilter": "allies"
       },
-      "delivery": "aura",
+      "delivery": "self",
       "tempBars": {
         "hasTempBars": true,
         "slotsFormula": "cha",
@@ -3460,8 +3455,6 @@ export const COG_SPELLS = [
       "tags": [
         "kind.spell",
         "action.passive",
-        "shape.burst",
-        "delivery.aura",
         "target.self",
         "target.allies",
         "duration.rounds",
@@ -5558,12 +5551,9 @@ export const COG_SPELLS = [
       "tags": [
         "kind.spell",
         "action.interrupt",
-        "shape.aoe",
-        "shape.burst",
         "stat.int",
         "action.displacement",
         "action.barrier",
-        "delivery.aura",
         "trigger.on_damage",
         "school.protection"
       ],
@@ -5576,10 +5566,9 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "aura",
-      "area": {
-        "hasArea": true,
-        "shape": "burst",
+      "delivery": "self",
+      "aura": {
+        "hasAura": true,
         "radius": 10,
         "targetFilter": "both"
       }

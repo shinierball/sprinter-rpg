@@ -9,7 +9,9 @@ import { confirmRuleBreak } from '../../utils/rule-break.mjs';
 import { registerRelayAction, dispatchRelay } from '../../utils/gm-relay.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
+import { rowWaitsForPick } from '../../models/items/grant-validation.mjs';
 import { langText } from '../../utils/lang-text.mjs';
+import { raceNameForCondition } from '../../data/race-tags.mjs';
 
 /** The option a re-issued update or delete carries: the user already answered yes, so the pre-hook lets it through. */
 export const LAPSE_CONFIRMED_OPTION = 'reactionLapseConfirmed';
@@ -34,7 +36,7 @@ export function lapsingRowsOf(item) {
   if (item?.type !== 'gear' || item.system?.equipped !== true || !item.parent?.items) return [];
   const rows = Array.isArray(item.system.reactions) ? item.system.reactions : [];
   return rows
-    .filter((row) => row?.lapse === HOSTILE_FLOOR && row.disabled !== true && (row.reactor || 'bearer') === 'other')
+    .filter((row) => row?.lapse === HOSTILE_FLOOR && row.disabled !== true && !rowWaitsForPick(row) && (row.reactor || 'bearer') === 'other')
     .map((row) => foundry.utils.deepClone(row));
 }
 
@@ -86,7 +88,9 @@ registerRelayAction(SPURNED_RELAY, {
 export async function settleLapse(item, rows, reissue) {
   const actor = item.parent;
   const itemName = item.name;
-  const groups = [...new Set(rows.map((row) => row.label || itemName))].join(', ');
+  // 12.43m (Question 4979 a): the group is the race the row's condition names; the row's label only when it names none
+  const nameOf = (row) => raceNameForCondition(row.condition) || row.label || itemName;
+  const groups = [...new Set(rows.map(nameOf))].join(', ');
   const answer = await confirmRuleBreak({
     title: text('COG.Reactions.Lapse.Title'),
     message: text('COG.Reactions.Lapse.Message', { item: itemName, groups })

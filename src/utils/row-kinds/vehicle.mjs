@@ -14,12 +14,29 @@ export const MOVE_MODES = {
   swim: { id: 'swim', label: 'COG.Rows.Kind.Vehicle.moveSet.Option.swim', stored: 'swim' },
   fly: { id: 'fly', label: 'COG.Rows.Kind.Vehicle.moveSet.Option.fly', stored: 'fly' },
   burrow: { id: 'burrow', label: 'COG.Rows.Kind.Vehicle.moveSet.Option.burrow', stored: 'burrow' },
+  climb: { id: 'climb', label: 'COG.Rows.Kind.Vehicle.moveSet.Option.climb', stored: 'climb' },
   jump: { id: 'jump', label: 'COG.Rows.Kind.Vehicle.moveSet.Option.jump', stored: null }
 };
 
 /** The ids a `moveSet` row's option select offers. */
 const MOVE_MODE_CHOICES = Object.keys(MOVE_MODES);
 const MOVE_MODE_LABELS = Object.fromEntries(Object.values(MOVE_MODES).map((m) => [m.id, m.label]));
+
+/** The modes a `moveMode` row can give at the creature's own Move: every extra mode a Move can be in (not the ground Move or a jump). */
+const MOVE_MODE_TRAVEL = Object.freeze(['climb', 'swim', 'fly', 'burrow']);
+
+/**
+ * The price of having a Move mode: ground Move above the baseline is Table 46's extra Move; the other modes are class-builder
+ * benefits (core pp. 159-160). Shared by `moveSet` (at its feet) and `moveMode` (at the creature's Move).
+ */
+function modePrice(mode, feet, ctx) {
+  if (mode === 'move') return pricedAs(moveBonus(Math.max(0, feet - ctx.prices.baselineMoveFeet)), 'other');
+  if (mode === 'fly') return pricedAs(ctx.item?.system?.tags?.includes(FLIGHT_LIMITED_TAG) ? 0 : tierLevel('epic', ctx.prices), 'other');
+  return pricedAs(tierLevel(mode === 'jump' ? 'minor' : 'moderate', ctx.prices), 'other');
+}
+
+/** The mode a `moveMode` row names; an unknown or blank option reads as climb (the option's default). */
+const travelModeOf = (row) => (MOVE_MODE_TRAVEL.includes(row?.option) ? row.option : 'climb');
 
 registerCoreKind('vehicleModifiers', {
   id: 'moveAdd',
@@ -67,9 +84,7 @@ registerCoreKind('vehicleModifiers', {
   // Ground Move set above the baseline is Table 46's extra Move; the other modes are class-builder benefits (core pp. 159-160).
   appraise(row, ctx) {
     const mode = (typeof row.option === 'string' && row.option.trim()) || 'move';
-    if (mode === 'move') return pricedAs(moveBonus(Math.max(0, (Number(row.value) || 0) - ctx.prices.baselineMoveFeet)), 'other');
-    if (mode === 'fly') return pricedAs(ctx.item?.system?.tags?.includes(FLIGHT_LIMITED_TAG) ? 0 : tierLevel('epic', ctx.prices), 'other');
-    return pricedAs(tierLevel(mode === 'jump' ? 'minor' : 'moderate', ctx.prices), 'other');
+    return modePrice(mode, Number(row.value) || 0, ctx);
   },
   option: { label: 'COG.Rows.Kind.Vehicle.moveSet.OptionLabel', choices: MOVE_MODE_CHOICES, default: 'move', labels: MOVE_MODE_LABELS },
   apply: {
@@ -87,4 +102,23 @@ registerCoreKind('vehicleModifiers', {
     const mode = (typeof row.option === 'string' && row.option.trim()) || 'move';
     return `${mode === 'move' ? 'Move' : `Move: ${mode}`} at least ${Number(row.value) || 0} ft`;
   }
+});
+
+// "A Climb Move" (Sticky Feet): the creature has the mode at its own rated Move, so the Move changes (a halved Move) carry over.
+// acc.atMove maps the mode to the labels of the rows that give it; `creatureMoveOf` reads it (behind the live flag).
+registerCoreKind('vehicleModifiers', {
+  id: 'moveMode',
+  label: 'COG.Rows.Kind.Vehicle.moveMode.Label',
+  hint: 'COG.Rows.Kind.Vehicle.moveMode.Hint',
+  fields: ['option'],
+  appraise(row, ctx) { return modePrice(travelModeOf(row), 0, ctx); },
+  option: { label: 'COG.Rows.Kind.Vehicle.moveSet.OptionLabel', choices: [...MOVE_MODE_TRAVEL], default: 'climb', labels: MOVE_MODE_LABELS },
+  apply: {
+    move(acc, row, ctx) {
+      const mode = travelModeOf(row);
+      (acc.atMove ??= new Map()).set(mode, [...(acc.atMove.get(mode) ?? []), ctx.label]);
+      acc.breakdown.push(`${ctx.label} (${mode} at Move)`);
+    }
+  },
+  summarize(row) { return `Move: ${travelModeOf(row)} at Move`; }
 });

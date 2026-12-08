@@ -56,5 +56,5 @@ function drawShotgun(options = {}) {
   };
 }
 
-registerWorkbenchShape({ id: 'handgun', tags: ['weapon.handgun'], draw: drawHandgun });
-registerWorkbenchShape({ id: 'shotgun', tags: ['weapon.shotgun'], draw: drawShotgun });
+registerWorkbenchShape({ id: 'handgun', labelKey: 'COG.Workbench.Shape.handgun', tags: ['weapon.handgun'], draw: drawHandgun });
+registerWorkbenchShape({ id: 'shotgun', labelKey: 'COG.Workbench.Shape.shotgun', tags: ['weapon.shotgun'], draw: drawShotgun });

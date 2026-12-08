@@ -103,12 +103,14 @@ export const FIELD_UI = Object.freeze({
   disabled: { header: true },
   // The ledger id of the enchantment that wrote the row (3.15): never an input, the editor shows a badge for it
   enchantment: { stamp: true },
+  // A choice the row waits for until the item is received (12.43d): set by the Choose button, never typed in the row editor
+  pick: { stamp: true },
   condition: { input: 'query' },
   scaleBy: { input: 'scale' }
 });
 
 /** Row keys the editor places itself (header, condition, scale), never as a field of the kind. */
-const FRAME_FIELDS = Object.freeze(['label', 'disabled', 'condition', 'scaleBy', 'enchantment']);
+const FRAME_FIELDS = Object.freeze(['label', 'disabled', 'condition', 'scaleBy', 'enchantment', 'pick']);
 
 const ABILITY_SHORT = Object.freeze({ str: 'StrShort', dex: 'DexShort', con: 'ConShort', int: 'IntShort', cha: 'ChaShort' });
 
@@ -201,8 +203,9 @@ export function fieldView(field, row, ctx) {
   const sf = elementFieldsOf(ctx.item, ctx.arrayKey)[field];
   if (!sf) return null;
   const ui = FIELD_UI[field] ?? {};
-  // A Level gained and a check's outcome have no limit: an `eventTriggers` row of either event shows neither "once per" nor "limit"
-  if (ctx.arrayKey === 'eventTriggers' && (row?.event === 'levelUp' || row?.event === 'checkOutcome') && (field === 'oncePer' || field === 'limit')) return null;
+  // A Level gained, a check's outcome and the Use of an activated buff have no limit of their own: an `eventTriggers` row of
+  // any of these events shows neither "once per" nor "limit" (a Use is limited by the buff's activation cooldown)
+  if (ctx.arrayKey === 'eventTriggers' && (row?.event === 'levelUp' || row?.event === 'checkOutcome' || row?.event === 'activate') && (field === 'oncePer' || field === 'limit')) return null;
   if (ui.rankGated && !hasSystemField(ctx.item, 'rank')) return null;
   // E8.7: "Applies to" on a roll array shows on every gear item (the creator can spell scope out) and on the other sources whose rows can be scoped to themselves.
   if (ui.scopeGated && SCOPED_ARRAYS.has(ctx.arrayKey) && ctx.item?.type !== 'gear' && !isScopedSource(ctx.item)) return null;

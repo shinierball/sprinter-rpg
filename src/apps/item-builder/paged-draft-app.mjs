@@ -8,10 +8,15 @@
 import { localiseKey as t } from '../../utils/lang-text.mjs';
 import { COGDraftFormApp } from './draft-form-app.mjs';
 
-/** The nav's `scrollLeft` that centres the active step in the strip, held inside the scrollable range. */
-function centeredScrollLeft(nav, active) {
-  const max = Math.max(0, nav.scrollWidth - nav.clientWidth);
-  const want = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+/**
+ * The tab strip's `scrollLeft` that centres the active step in the strip, held inside the scrollable range. The step's
+ * `offsetLeft` counts from its offset parent; when that is not the strip (the strip is not positioned, and sits after the
+ * pinned kind chip and mode switch), the strip's own `offsetLeft` is taken off so the step is measured from the strip.
+ */
+function centeredScrollLeft(strip, active) {
+  const max = Math.max(0, strip.scrollWidth - strip.clientWidth);
+  const from = active.offsetParent === strip ? 0 : Number(strip.offsetLeft) || 0;
+  const want = active.offsetLeft - from - (strip.clientWidth - active.offsetWidth) / 2;
   return Math.min(max, Math.max(0, want));
 }
 
@@ -79,9 +84,9 @@ export class COGPagedDraftApp extends COGDraftFormApp {
       else if (shown.has(id)) root.removeAttribute('hidden');
       else root.setAttribute('hidden', '');
     }
-    const nav = this.element?.querySelector?.('.cog-ib-nav');
-    const active = nav?.querySelector?.('.tab-btn.active');
-    if (nav && active) nav.scrollLeft = centeredScrollLeft(nav, active);
+    const strip = this.element?.querySelector?.('.cog-ib-steps');
+    const active = strip?.querySelector?.('.tab-btn.active');
+    if (strip && active) strip.scrollLeft = centeredScrollLeft(strip, active);
   }
 
   async _goTo(id) {

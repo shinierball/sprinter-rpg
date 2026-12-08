@@ -65,6 +65,13 @@ export function CatalogBrowserMixin(Base) {
       /** Pick mode: a function returning the documents already picked (creation data), so the list marks them. */
       this.pickedItems = typeof options.picked === 'function' ? options.picked : null;
       this.searchQuery = '';
+      /** The id of an example set whose entries are listed before the rest (the Workbench's starting points); '' lists in the catalog's order. */
+      this.listFirstSet = options.listFirstSet || '';
+    }
+
+    /** 0 for a row of the `listFirstSet` set, 1 for any other: the first key of a browser's sort. */
+    listFirstRank(row) {
+      return this.listFirstSet && row?.sourceBadge?.set === this.listFirstSet ? 0 : 1;
     }
 
     /** The merged rows of the kind, each passed through `decorateRow`. Built on every call, so a row never goes stale. */
@@ -72,7 +79,9 @@ export function CatalogBrowserMixin(Base) {
       const { kind, fields } = this.constructor.CATALOG;
       const owner = this.actor ?? (this.pickedItems ? { items: this.pickedItems() } : null);
       const rows = await unifiedCatalog(kind, { actor: owner, fields });
-      return Promise.all(rows.map((row) => this.decorateRow(row)));
+      const decorated = await Promise.all(rows.map((row) => this.decorateRow(row)));
+      // A stable sort: the set's rows move up, every other order is the catalog's own.
+      return this.listFirstSet ? decorated.sort((a, b) => this.listFirstRank(a) - this.listFirstRank(b)) : decorated;
     }
 
     /** Subclass hook: the kind's columns. Default: the row as it is. May be async. */

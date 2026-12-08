@@ -29,9 +29,10 @@ function petLimitExceeded(actor) {
  * Updates ownerId on companion and companion list on this crawler.
  * Also synchronizes player ownership from crawler to companion through the GM relay (players never write ownership).
  * @param {COGActor|string} companion
+ * @param {{ ruleBreak?: boolean }} [options] `ruleBreak: true` pre-confirms the pet-limit Rule Break (no dialog); the pet is still marked when it is past the limit
  * @returns {Promise<boolean>}
  */
-export async function bondCompanion(actor, companion) {
+export async function bondCompanion(actor, companion, { ruleBreak = false } = {}) {
   const compActor = typeof companion === 'string'
     ? resolveActor(companion)
     : companion;
@@ -43,7 +44,7 @@ export async function bondCompanion(actor, companion) {
     const overLimit = !existing.includes(compActor.id) && compActor.system?.details?.isMount !== true
       ? petLimitExceeded(actor) : null;
     if (overLimit) {
-      const verdict = await confirmRuleBreak({ title: 'Pet limit', message: overLimit, reason: overLimit });
+      const verdict = await confirmRuleBreak({ title: 'Pet limit', message: overLimit, reason: overLimit, options: { ruleBreak } });
       if (!verdict.confirmed) return false;
     }
     if (!existing.includes(compActor.id)) existing.push(compActor.id);
@@ -205,21 +206,29 @@ export function canBeRiddenBy(actor, crawlerActor) {
 
 
 /**
- * Record the Move Action that mounting or dismounting costs the rider (core book p. 233): on the rider's combatant in the
- * running combat. Nothing is recorded outside a started combat or for a rider who is not in it. The mount moving its rider
- * costs nothing, so nothing is ever recorded for the mount. Over budget asks the ledger's Rule Break confirm.
+ * Record one Action on an actor's combatant in the running combat. Nothing is recorded outside a started combat or for an
+ * actor who is not in it. Over budget asks the ledger's Rule Break confirm.
+ * @param {COGActor|null} actor
+ * @param {{ type: string, label: string }} action the ledger line
+ * @returns {Promise<boolean>} false when the Rule Break was declined (the action does not happen)
+ */
+export async function recordActorAction(actor, { type, label }) {
+  const combat = globalThis.game?.combat;
+  if (!actor || !combat || !(combat.started ?? Number(combat.round) > 0)) return true;
+  const combatant = combatantOfActor(combat, actor);
+  if (!combatant) return true;
+  const recorded = await combat.recordCombatantAction(combatant, { type, label });
+  return recorded?.success === true;
+}
+
+/**
+ * Record the Move Action that mounting or dismounting costs the rider (core book p. 233). The mount moving its rider
+ * costs nothing, so nothing is ever recorded for the mount.
  * @param {COGActor|null} rider
  * @param {string} label the ledger line
  * @returns {Promise<boolean>} false when the Rule Break was declined (the mount or dismount does not happen)
  */
-async function recordMountAction(rider, label) {
-  const combat = globalThis.game?.combat;
-  if (!rider || !combat || !(combat.started ?? Number(combat.round) > 0)) return true;
-  const combatant = combatantOfActor(combat, rider);
-  if (!combatant) return true;
-  const recorded = await combat.recordCombatantAction(combatant, { type: 'move', label });
-  return recorded?.success === true;
-}
+const recordMountAction = (rider, label) => recordActorAction(rider, { type: 'move', label });
 
 
 /**

@@ -1,0 +1,29 @@
+{{!-- The Workbench's Type control: one select of every weapon type of this world, and, for a GM, "Define a new type...", which swaps in a small entry box with its drawing. No named inputs: every control is a data-action (Principle 5). --}}
+{{#if typeControl}}
+<div class="cog-field-row cog-wb-type" data-weapon-type>
+  <div class="cog-field-group">
+    <span class="cog-field-label"><i class="fa-solid fa-tag"></i> {{typeControl.label}}</span>
+    <select class="cog-field-input" data-change-action="kindAction" data-kind-action="setType" aria-label="{{typeControl.label}}">
+      <option value="" {{#if typeControl.noneSelected}}selected{{/if}}>{{typeControl.none}}</option>
+      {{#each typeControl.groups as |group|}}
+      <optgroup label="{{group.label}}">
+        {{#each group.options as |type|}}<option value="{{type.value}}" {{#if type.selected}}selected{{/if}}>{{type.label}}</option>{{/each}}
+      </optgroup>
+      {{/each}}
+      {{#if typeControl.canDefine}}<option value="{{typeControl.defineValue}}" {{#if typeControl.defining}}selected{{/if}}>{{typeControl.define}}</option>{{/if}}
+    </select>
+  </div>
+  {{#if typeControl.defining}}
+  <div class="cog-field-group cog-wb-type-define" data-custom-entry data-weapon-type-define>
+    <input class="cog-field-input" type="text" data-define-name placeholder="{{typeControl.newPlaceholder}}" aria-label="{{typeControl.newLabel}}" />
+    <label class="cog-field-label">{{typeControl.drawLike}}
+      <select class="cog-field-input" data-define-like>
+        {{#each typeControl.shapes as |shape|}}<option value="{{shape.value}}">{{shape.label}}</option>{{/each}}
+      </select>
+    </label>
+    <button type="button" class="cog-btn cog-dark cog-bg-header-fill cog-text-on-fill" data-action="kindAction" data-kind-action="defineType">{{typeControl.defineButton}}</button>
+    <button type="button" class="cog-btn" data-action="kindAction" data-kind-action="cancelTypeDefine">{{typeControl.cancel}}</button>
+  </div>
+  {{/if}}
+</div>
+{{/if}}

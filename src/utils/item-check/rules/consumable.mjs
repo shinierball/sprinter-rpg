@@ -17,9 +17,13 @@ const COUPON_TAGS = [CRAFT_TAGS.coupon, SPACE_TAGS.couponRank];
 /**
  * Whether a plain item of this kind does something with no outcome. A loot item left at the default type is the
  * generic used-item card (`useItem` step 5: junk, a monster part, a flavour item); a torch lights, a coupon is spent by its tag.
+ * A consumable weapon (a thrown explosive) acts through its Attack, which spends one of it, not through an outcome.
  * Only a potion, scroll, wand or `usage.consumable` item that does nothing is a mistake.
  */
 function actsWithoutOutcome(item) {
+  if (item.system?.isWeapon === true) return true;
+  // A placed obscuring area (smoke) acts on the map, not through a row (12.43c).
+  if (item.system?.area?.hasArea === true && item.system.area.obscures === true) return true;
   const lootType = String(item.system?.lootType || 'consumable').toLowerCase().trim();
   if (item.type === 'loot' && lootType === 'consumable') return true;
   const tags = itemTagIds(item);

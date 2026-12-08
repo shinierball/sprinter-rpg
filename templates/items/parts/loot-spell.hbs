@@ -1,0 +1,24 @@
+{{!-- The spell a scroll or wand holds, and a scroll's Rank: the loot body's, and the loot Workbench's strip. --}}
+{{#if (or (eq system.lootType "scroll") (eq system.lootType "wand"))}}
+<div class="cog-stat-block cog-bg-info-tint" style="margin-top: 8px; margin-bottom: 8px; border: 1px solid var(--cog-info); padding: 6px 8px;">
+  <div style="display: flex; align-items: center; gap: 8px;">
+    <span class="cog-text-info" style="font-weight: bold; font-size: 12px;"><i class="fa-solid fa-scroll"></i> {{localize "COG.Loot.Sheet.InscribedSpell"}}</span>
+    <select class="cog-field-input" data-change-action="selectScrollSpell" style="flex: 1; font-size: 11px;">
+      <option value="">{{localize "COG.Loot.Sheet.ChooseSpell"}}</option>
+      {{#each spellIdentifierOptions as |sp|}}
+        <option value="{{sp.value}}" {{#if sp.selected}}selected{{/if}}>{{sp.label}}</option>
+      {{/each}}
+    </select>
+  </div>
+</div>
+{{/if}}
+
+{{#if (eq system.lootType "scroll")}}
+<div class="cog-field-row" style="margin-bottom: 8px;">
+  <div class="cog-field-group">
+    <span class="cog-field-label"><i class="fa-solid fa-stairs"></i> {{localize "COG.SpellCast.ScrollRankLabel"}}</span>
+    <input class="cog-field-input" type="number" name="system.spellRank" value="{{system.spellRank}}" min="1" step="1" title="{{localize 'COG.SpellCast.ScrollRankHint'}}" />
+    <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.SpellCast.ScrollRankHint"}}</p>
+  </div>
+</div>
+{{/if}}

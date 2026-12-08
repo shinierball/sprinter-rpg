@@ -1,0 +1,11 @@
+{{!-- A `pick` blank: one Skill, buff, debuff or deity chosen from a long list. A filter box above a select grouped by source; every entry is listed (a single value removes nothing), the chosen one selected, a stored value the list lacks kept as its own option. Neither control has a `name` (Principle 5): the select runs `setBlank`, the box only hides options in place (`filterPick`). Parameter: b = { key, path, at, partId, label, pick: { groups: [{ group, options: [{ value, label, selected, unknown? }] }], empty } } (`buildPickOne`, `src/data/workbench/pick-one.mjs`). --}}
+<span class="cog-wb-pick" data-pick>
+  <input type="search" class="cog-field-input cog-wb-pick-filter" data-input-action="filterPick" placeholder="{{localize 'COG.Workbench.Pick.Filter'}}" aria-label="{{localize 'COG.Workbench.Pick.Filter'}}">
+  <select class="cog-field-input" data-change-action="setBlank" data-path="{{b.path}}" data-key="{{b.key}}" data-at="{{b.at}}" data-for-part="{{b.partId}}">
+    <option value="" {{#if b.pick.empty}}selected{{/if}}>{{localize 'COG.Workbench.Pick.Choose'}}</option>
+    {{#each b.pick.groups as |g|}}
+    {{#if g.group}}<optgroup label="{{g.group}}">{{#each g.options as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}</optgroup>
+    {{else}}{{#each g.options as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{#if o.unknown}}{{localize 'COG.Workbench.Pick.Unknown' value=o.label}}{{else}}{{o.label}}{{/if}}</option>{{/each}}{{/if}}
+    {{/each}}
+  </select>
+</span>

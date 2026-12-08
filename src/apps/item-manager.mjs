@@ -8,6 +8,7 @@ import { CatalogBrowserMixin } from './catalog-browser.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { searchRows } from '../content/unified-catalog.mjs';
 import { SOURCE_INDEX_FIELD } from '../utils/content-source.mjs';
+import { itemViewer } from '../documents/actor/item-viewer.mjs';
 import { describeItem, summaryText } from '../utils/item-describer/index.mjs';
 import { isScratchLootType, lootTypeLabel } from '../models/items/loot-model.mjs';
 import { cooldownBadge } from '../utils/time/cooldown-badge.mjs';
@@ -69,8 +70,6 @@ export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
     super(options);
     this.activeCategory = options.activeCategory || options.activeType || 'all';
     this.activeSlot = options.activeSlot || 'all';
-    /** Pick mode: the id of an example set whose items are listed before the rest (the Workbench's starting points). */
-    this.listFirstSet = options.listFirstSet || '';
   }
 
   /** @override */
@@ -97,7 +96,8 @@ export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
     const now = currentTimeContext(this.actor);
 
     // What each item does, from the shared describer (unowned: these are catalog and world entries)
-    const summaries = await Promise.all(rawItems.map(async item => summaryText(await describeItem(item))));
+    const viewer = itemViewer({ actor: this.actor });
+    const summaries = await Promise.all(rawItems.map(async item => summaryText(await describeItem(item, { viewer }))));
 
     // Build decorated item list
     // A world item's Notes are for its owner and the GM; a pack or catalog row's are for everyone.
@@ -186,8 +186,7 @@ export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
     filtered = searchRows(filtered, this.searchQuery, (i) => [i.name, i.descriptionSnippet, i.mechanicsSummary, i.badgeLabel]);
 
     // Sort alphabetically by name; the items of `listFirstSet` come first.
-    const first = (item) => (this.listFirstSet && item.sourceBadge?.set === this.listFirstSet ? 0 : 1);
-    filtered.sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name));
+    filtered.sort((a, b) => this.listFirstRank(a) - this.listFirstRank(b) || a.name.localeCompare(b.name));
 
     return Object.assign(context, {
       actor: this.actor,

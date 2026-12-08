@@ -14,6 +14,8 @@ import { minionOrderCausesFor } from './minion-orders.mjs';
 import { durationSpec } from '../../utils/time/durations.mjs';
 import { NEXT_ACTION_UNIT } from '../../utils/time/timing.mjs';
 import { sourceLabel } from '../../utils/effects/row-source-label.mjs';
+import { conditionTagId } from '../../utils/identifier.mjs';
+import { getItemAllTags } from '../active-tags.mjs';
 
 const NO_FLAGS = Object.freeze({});
 
@@ -45,6 +47,24 @@ const blocksInForce = () => [...BLOCKS, ...TYPED_BLOCKS];
 /** Does this restriction cover an Action of this type? */
 const blockCovers = (block, actionType) => (block.except ? !block.except.includes(actionType) : !block.types || block.types.includes(actionType));
 
+const DYING_CONDITION = conditionTagId('dying');
+const carriesDying = (src) => Array.from(src?.allTags ?? getItemAllTags(src) ?? []).includes(DYING_CONDITION);
+
+/**
+ * A Move that the Dying condition alone would ask a Rule Break for is free when the
+ * actor carries the `dying-move` flag (a tag on its boots). Only the "no Actions" block is lifted, and only when every source
+ * of it is the Dying debuff: Stunned (or any other source) still asks, and so does every Action type but Move.
+ */
+function dyingMoveLifts(actor, block, actionType) {
+  if (block.flag !== RULE_FLAGS.noActions || actionType !== 'move') return false;
+  if (!hasRuleFlag(actor, RULE_FLAGS.movesWhileDying)) return false;
+  const sources = collectItemSources(actor).filter((src) => hasRuleFlag(src, block.flag));
+  return sources.length > 0 && sources.every(carriesDying);
+}
+
+/** Does this restriction ask for this Action now? */
+const blockBites = (actor, block, actionType) => hasRuleFlag(actor, block.flag) && !dyingMoveLifts(actor, block, actionType);
+
 /** English fallbacks for a client that has not loaded the language file. */
 const TEXT = {
   'COG.ActionBlockGate.Title': 'Cannot Act',
@@ -67,7 +87,7 @@ function actionBlockCauses(actor, actionType, extra) {
   const causes = [];
   for (const block of blocksInForce()) {
     if (!blockCovers(block, actionType)) continue;
-    if (hasRuleFlag(actor, block.flag)) causes.push(block.cause);
+    if (blockBites(actor, block, actionType)) causes.push(block.cause);
   }
   // A pet that is not guided (or hides, or has used its one attack) is a restriction of the same kind (core book p. 232);
   // so is a minion nobody commanded (p. 233).
@@ -126,7 +146,7 @@ export function actionBlockLines(actor, actionType, extra) {
   const lines = [];
   for (const block of blocksInForce()) {
     if (!blockCovers(block, actionType)) continue;
-    if (!hasRuleFlag(actor, block.flag)) continue;
+    if (!blockBites(actor, block, actionType)) continue;
     const debuffs = blockSourceNames(actor, block.flag).join(', ');
     lines.push(debuffs
       ? text('COG.ActionBlockGate.CauseDebuff', { name, cause: block.cause, debuffs })
@@ -157,7 +177,7 @@ export async function gateActionBlock(actor, actionType, { options = {} } = {}) 
   if (!actionBlockApplies(actor, actionType, options)) return ACTION_BLOCK_CLEAR;
   const reasons = actionBlockCauses(actor, actionType);
   const name = actor?.name || 'This actor';
-  const debuffs = [...new Set(blocksInForce().flatMap((b) => blockCovers(b, actionType) && hasRuleFlag(actor, b.flag) ? blockSourceNames(actor, b.flag) : []))].join(', ');
+  const debuffs = [...new Set(blocksInForce().flatMap((b) => blockCovers(b, actionType) && blockBites(actor, b, actionType) ? blockSourceNames(actor, b.flag) : []))].join(', ');
   // The message and the reason are plain text; the confirm escapes the message where it shows it.
   // A type-limited restriction names its own rule ("Cannot cast Spells"), not "cannot take Actions".
   const guidance = companionCauses(actor, actionType);

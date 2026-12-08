@@ -103,6 +103,7 @@ function fillResources(payload) {
  * @param {(payload: object, options: { floorRun: object }) => object} [options.snapshot] the snapshot source (default
  *   {@link snapshotFromPayload}; the creator may pass the DataModel's own derivation)
  * @param {Function} [options.lookup] sync grant document lookup for the planner (default: world items, then the catalog)
+ * @param {boolean} [options.companions] offer a class's companion entries in the plan (live flag `class-companions`)
  * @param {Object<string, object>} [options.tables] table snapshots by key (`context.tables`)
  * @param {{ race?: Function, class?: Function }} [options.definitions] Race and Class definition finders, tried before the catalog
  * @returns {{ payload: object, results: {floor: number, result: object}[], raceClass: (object|null), raceClassBase: (object|undefined), ruleBreaks: {pending: object[], confirmed: string[]}, choicesNeeded: object[], warnings: (string|object)[] }}
@@ -157,7 +158,7 @@ export function compileFloorStart(payload, floorStart, options = {}) {
       };
       if (picks.race || picks.class) {
         const plan = planRaceClass(current, picks, spec.raceClass?.selections ?? {}, {
-          ids: nextId, ...(options.lookup ? { lookup: options.lookup } : {}), ...(options.definitions ? { definitions: options.definitions } : {}), worldFloor: 0, confirmed: confirmedRuleBreaks, startingItems: true
+          ids: nextId, ...(options.lookup ? { lookup: options.lookup } : {}), ...(options.definitions ? { definitions: options.definitions } : {}), worldFloor: 0, confirmed: confirmedRuleBreaks, startingItems: true, ...(options.companions === true ? { companions: true } : {})
         });
         for (const kind of RACE_CLASS_TYPES) if (plan[kind]) current = applyKindPlan(current, plan[kind]);
         out.raceClass = plan;

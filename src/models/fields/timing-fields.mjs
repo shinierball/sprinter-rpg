@@ -54,7 +54,7 @@ export function useRecordsField(fields) {
     token: new fields.StringField({ initial: '', blank: true }),
     uses: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     ruleBreak: new fields.BooleanField({ initial: false })
-  }), { initial: [] });
+  }), { initial: () => [] });
 }
 
 /** The `durationConfigField` children the clock writes in play (3.12d); the compendium sync never overwrites them. */

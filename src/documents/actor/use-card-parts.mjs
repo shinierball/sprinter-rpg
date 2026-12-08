@@ -149,8 +149,8 @@ export function damageSourcesPreviewHtml(parts, { wrapperStyle }) {
  * The "Place Area of Effect" button block.
  * @param {Actor} actor
  * @param {Item} item
- * @param {{ rank: number, idKind: 'spell'|'skill', wrapperStyle: string }} parts `idKind` picks the id attributes printed between
- *   `data-item-uuid` and `data-actor-uuid` (`data-spell-id` on a spell, `data-skill-id` and `data-item-id` on a skill)
+ * @param {{ rank: number, idKind: 'spell'|'skill'|'item', wrapperStyle: string }} parts `idKind` picks the id attributes printed between
+ *   `data-item-uuid` and `data-actor-uuid` (`data-spell-id` on a spell, `data-skill-id` and `data-item-id` on a skill, `data-item-id` on a Used item)
  * @returns {string}
  */
 export function areaTemplateButtonHtml(actor, item, { rank, idKind, wrapperStyle }) {
@@ -164,7 +164,7 @@ export function areaTemplateButtonHtml(actor, item, { rank, idKind, wrapperStyle
   const itemId = item.id || item._id || '';
   const idAttrsHtml = idKind === 'skill'
     ? `data-skill-id="${escapeAttr(itemId)}" data-item-id="${escapeAttr(itemId)}"`
-    : `data-spell-id="${escapeAttr(itemId)}"`;
+    : idKind === 'item' ? `data-item-id="${escapeAttr(itemId)}"` : `data-spell-id="${escapeAttr(itemId)}"`;
   return `
         <div style="${escapeAttr(wrapperStyle)}">
           <button type="button" class="cog-btn place-aoe-template-btn cog-bg-warning-fill cog-text-on-fill" data-action="crawlerPlaceTemplate" data-item-uuid="${escapeAttr(item.uuid || '')}" ${idAttrsHtml} data-actor-uuid="${escapeAttr(actor.uuid)}" data-radius="${escapeAttr(effectiveRadius)}" data-shape="${escapeAttr(areaShape)}" data-line-length="${escapeAttr(lineLength)}" data-line-width="${escapeAttr(lineWidth)}" style="width: 100%; border: 1px solid var(--cog-warning-fill); border-radius: 4px; padding: 6px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-primary, sans-serif); font-size: 12px;">

@@ -1,30 +1,31 @@
 /**
- * Where an item keeps its aura settings. Every aura reader asks here instead of reading `system.area` itself,
- * so one rule decides the place for each item type. An item may be a document, a source or a `{ type, system }` stand-in.
+ * Where an item keeps its aura settings: `system.aura` on gear, spell and Skill. Every aura reader asks here instead of
+ * reading the block itself. An item may be a document, a source or a `{ type, system }` stand-in.
  */
 
-const AREA_ROOT = 'area';
-const GEAR_AURA_ROOT = 'aura';
+/** The item types that carry an aura block (`system.aura`). */
+export const AURA_BLOCK_TYPES = Object.freeze(new Set(['gear', 'spell', 'skill']));
+/** The key inside the aura block that switches it on (`isAuraSwitchedOn` reads the literal `.hasAura`, which the schema-field reader scan needs). */
+export const AURA_SWITCH_KEY = 'hasAura';
 const NO_AURA = Object.freeze({});
 
-/** The system key holding an item's aura settings: `'aura'` on gear (its `area` is only its attack's shape), `'area'` on a spell or skill. */
-export function auraRootOf(item) {
-  return item?.type === 'gear' ? GEAR_AURA_ROOT : AREA_ROOT;
-}
-
-/** An item's aura block (the object under `auraRootOf(item)`), or a shared frozen empty object when it has none. */
+/** An item's aura block, `system.aura`, or a shared frozen empty object when it has none. */
 export function auraConfigOf(item) {
-  const block = item?.system?.[auraRootOf(item)];
+  const block = item?.system?.aura;
   return block && typeof block === 'object' ? block : NO_AURA;
 }
 
-/** The key of the checkbox that switches an item's aura on, inside its aura block: `hasAura` on gear, `hasArea` on a spell or skill. */
-export function auraSwitchKeyOf(item) {
-  return item?.type === 'gear' ? 'hasAura' : 'hasArea';
+/** True when the item's aura block is switched on (`aura.hasAura === true`). */
+export function isAuraSwitchedOn(item) {
+  return auraConfigOf(item).hasAura === true;
 }
 
-/** True when the item's aura (gear) or area (spell, skill) is switched on. */
-export function isAuraSwitchedOn(item) {
-  const block = auraConfigOf(item);
-  return (item?.type === 'gear' ? block.hasAura : block.hasArea) === true;
+/**
+ * The block an aura pulse reads its effects from (healing, cleansing, periodic damage, buffs, debuffs, pulse conditions): the
+ * aura when it is on, else the area (a placed zone's pulse, which reaches the same functions).
+ */
+export function pulseConfigOf(item) {
+  if (isAuraSwitchedOn(item)) return auraConfigOf(item);
+  const area = item?.system?.area;
+  return area && typeof area === 'object' ? area : NO_AURA;
 }

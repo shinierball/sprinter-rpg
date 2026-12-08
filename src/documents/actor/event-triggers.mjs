@@ -1,8 +1,9 @@
 /**
  * Event triggers: rows of `eventTriggers` on an actor's race, class, equipped gear, buffs and skills that do something when an
  * event happens. The events are a `kill` (lethal damage the actor applied) and a `use` (a posted use card of a skill, attack or
- * spell, `fireUseTriggers`) and a `levelUp` (each Level a crawler gains, `fireLevelUpTriggers`); the row's kind (`heal`, `gold`,
- * `debuff`, `buff`, `check`, `aiFavor`) says what.
+ * spell, `fireUseTriggers`) and a `levelUp` (each Level a crawler gains, `fireLevelUpTriggers`) and an `activate` (the Use of the activated buff the row is on,
+ * `useBuffActivation`, fired for that buff's own rows only); the row's kind (`heal`, `gold`, `debuff`, `buff`, `check`,
+ * `aiFavor`, `healFull`, `manaFull`) says what.
  * `matchEventTriggers` judges the rows (`evaluateRows`, then each kind's `fire` stage, which only describes the effect) and
  * splits them by the row's limit; `fireEventTriggers` asks a Rule Break for a spent limit, applies the effects, counts the uses
  * (`utils/floor/trigger-usage.mjs`) and posts one chat card.
@@ -19,9 +20,10 @@ import { TRIGGER_EVENTS } from '../../models/fields/modifier-fields.mjs';
 import { extendContext, buildRollContext } from '../../utils/roll/roll-context.mjs';
 import { COG_ROLL_OUTCOMES, extractD20Result, isCriticalFailFace, isCriticalHitFace } from '../session/roll-outcomes.mjs';
 import { OUTCOME_TAGS } from '../../data/tag-vocabulary.mjs';
-import { applyCondition } from './actor-conditions.mjs';
+import { applyCondition, applyHealingFull } from './actor-conditions.mjs';
 import { landBuff, gatherBuffRecipients, buffStackState, stackCapText } from './item-buffs.mjs';
 import { canWriteActor } from './aura-relay.mjs';
+import { pickHealRecipient } from './kill-heal-pick.mjs';
 import { findConditionEntry } from '../../content/catalog-lookup.mjs';
 import { buffCopyData, buildAppliedBuff } from '../../utils/effects/applied-buff.mjs';
 import { buffCardText } from '../../utils/card/buff-card-text.mjs';
@@ -37,6 +39,7 @@ import { ownerAndGmIds } from '../../utils/owner-recipients.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { runKeyed } from '../../utils/keyed-queue.mjs';
+import { foundryRng, parseDiceSum, rollDiceSum } from '../../utils/rng.mjs';
 import { findDamageUndoRecord, markDamageUndoTriggersFired } from '../../utils/damage/damage-undo.mjs';
 import { currentTokens, killApplicationPayable, killContextOf, readApplication } from './actor-popularity.mjs';
 import { skillStandIn } from '../../utils/skill/skill-stand-in.mjs';
@@ -51,6 +54,9 @@ const LEVEL_UP_EVENT = 'levelUp';
 /** The event of a check card's outcome, offered on the card (`outcomeEffectOffers`), never fired by itself. */
 const CHECK_OUTCOME_EVENT = 'checkOutcome';
 
+/** The event of the Use of an activated buff (`useBuffActivation`); the activation cooldown is its limit. */
+const ACTIVATE_EVENT = 'activate';
+
 /** The check-card flag that records which `checkOutcome` rows landed: `{ '<row key>': { outcome, debuff } }`. */
 const OUTCOME_EFFECTS_FLAG = 'outcomeEffects';
 
@@ -59,7 +65,10 @@ const CARD_FLAG = 'eventTriggerCard';
 
 const TEMPLATES = {
   'COG.EventTrigger.Healed': '{label}: healed {slots} {slotWord}',
+  'COG.EventTrigger.HealedOthers': '{label}: {names} healed {slots} {slotWord}',
   'COG.EventTrigger.HealBlocked': '{label}: no healing',
+  'COG.EventTrigger.HealedFull': '{label}: Health restored to full',
+  'COG.EventTrigger.ManaFull': '{label}: Mana restored to full',
   'COG.EventTrigger.Gold': '{label}: +{amount} gold',
   'COG.EventTrigger.AiFavor': '{label}: +{amount} AI Favor',
   'COG.EventTrigger.Debuff': '{label}: you gain {debuff}',
@@ -87,19 +96,21 @@ const t = langText(TEMPLATES);
  * @param {{ tags: Iterable<string> }} context the event's RollContext (a kill: the per-target context, the victim as `subject.*`)
  * @param {{ combat: string, floor: string }} tokens the current scope tokens (`currentTokens`)
  * @param {object|null} [record] the actor's stored usage (`triggerUsage`); read from the actor when omitted
+ * @param {string} [sourceId] when given, only the rows carried by the source with this id (the buff whose Use fired `activate`)
  * @returns {{ fire: Array<object>, spent: Array<object> }} effect descriptions (`{ type, key, label, oncePer, limit, ... }`); a spent one also carries `used`
  */
-function matchEventTriggers(actor, event, context, tokens, record = readFlag(actor, TRIGGER_USAGE_FLAG)) {
+function matchEventTriggers(actor, event, context, tokens, record = readFlag(actor, TRIGGER_USAGE_FLAG), sourceId = '') {
   const out = { fire: [], spent: [] };
   if (!actor || !TRIGGER_EVENTS.includes(event) || !context?.tags) return out;
   for (const { source, row, key } of evaluateRows(actor, 'eventTriggers', context)) {
     if (row.event !== event) continue;
+    if (sourceId && source?.id !== sourceId) continue;
     const def = getRowKind('eventTriggers', kindOf('eventTriggers', row));
     const effects = [];
     applyRowKind('eventTriggers', def, 'fire', effects, row, { actor, source, context, key, label: rowSourceLabel(row, source) || 'Trigger' });
     for (const effect of effects) {
       // a Level gained has no limit (the book gives none): the row's `oncePer` is ignored for it
-      if (event === LEVEL_UP_EVENT || event === CHECK_OUTCOME_EVENT) effect.oncePer = '';
+      if (event === LEVEL_UP_EVENT || event === CHECK_OUTCOME_EVENT || event === ACTIVATE_EVENT) effect.oncePer = '';
       const used = effect.oncePer ? usesSoFar(record, tokens, effect.oncePer, effect.key) : 0;
       if (effect.oncePer && used >= effect.limit) out.spent.push({ ...effect, used });
       else out.fire.push(effect);
@@ -130,8 +141,12 @@ function buffEffectPlan(actor, effect) {
   if (rank > 0) data.system = { ...data.system, rank };
   let copy = withFlags(data, { appliedBy: { messageId: '', sourceUuid: effect.sourceUuid, sourceName: sourceLabel(source, effect.label), casterUuid: actor.uuid ?? '' } });
   copy = copyWithItemDuration(actor, source, effect, rank) ?? copy;
-  const { recipients } = gatherBuffRecipients(actor, source, { row: { target: effect.target, range: effect.range } }, { rank: rank || 1, buffData: copy });
-  return { entry, copy, recipients };
+  return { entry, copy, recipients: effectRecipients(actor, source, effect, { rank: rank || 1, buffData: copy }) };
+}
+
+/** The people a `buff` or `heal` effect reaches (`target`, `range`), each with the reasons to doubt them: `gatherBuffRecipients`' recipient half. */
+function effectRecipients(actor, source, effect, { rank = 1, buffData } = {}) {
+  return gatherBuffRecipients(actor, source, { row: { target: effect.target, range: effect.range } }, { rank, buffData }).recipients;
 }
 
 /** The recipients of a plan a row may land on: no reason to doubt them, and this client can write them. */
@@ -172,24 +187,71 @@ async function applyBuffEffect(actor, effect, options) {
   }
   return base.landed.length ? base : { ...base, blocked: true };
 }
+/**
+ * A `heal` effect that reaches others (`target` not Self Only): the slots go to each recipient with no reason to doubt them
+ * whom this client can write; the rest are named. Nothing is asked of the holder about someone else's no-healing gate.
+ */
+async function healRecipients(actor, effect, options) {
+  const source = sourceOf(actor, effect);
+  const healed = [];
+  const skipped = [];
+  const gathered = gatherBuffRecipients(actor, source, { row: { target: effect.target, range: effect.range } }, { rank: 1 });
+  let recipients = gathered.recipients;
+  // 12.44 (Questions 4942 b, 4978 a): a row that gathers the user's chosen targets (`target.one`) with no one it could reach (the targets are the killed Mob) asks the holder's owner for a party member
+  if (gathered.spec.gather === 'chosen' && !recipients.some(({ reasons }) => reasons.length === 0)) {
+    const pick = await pickHealRecipient(actor, effect, { slotWord: t(effect.slots === 1 ? 'COG.EventTrigger.Slot' : 'COG.EventTrigger.Slots'), interactive: options?.interactive });
+    if (pick.actor) recipients = [{ actor: pick.actor, reasons: [] }];
+    else if (pick.notice) globalThis.ui?.notifications?.warn?.(`Sprinter RPG | ${pick.notice}`);
+  }
+  for (const { actor: recipient, reasons } of recipients) {
+    if (reasons.length || !canWriteActor(recipient)) { skipped.push(recipient.name); continue; }
+    const res = await recipient.applyHealingBars?.(effect.slots, { ...options, interactive: false });
+    if (res?.blocked) skipped.push(recipient.name);
+    else healed.push(recipient.name);
+  }
+  return healed.length ? { ...effect, healed, skipped } : { ...effect, healed, skipped, blocked: true };
+}
+
+/** The slots a `heal` row's dice roll (at least 1), through the injected rng (tests) or Foundry's. */
+function rollHealDice(formula, rng = foundryRng()) {
+  return Math.max(1, rollDiceSum(rng, parseDiceSum(formula)));
+}
+
 /** Writers of the effect types that carry their own (a type with none is handled in `applyEffect`). */
 const EFFECT_WRITERS = Object.freeze({
   // a gain while the day's bar is up asks a Rule Break; refused, nothing is written and no line is posted
   async aiFavor(actor, effect, options) {
     return (await addAiFavor(actor, effect.amount, effect.label, options)) ? effect : null;
+  },
+  // Health to full: a crawler who cannot be healed is asked first; refused, the line says no healing
+  async healFull(actor, effect, options) {
+    const res = await applyHealingFull(actor, options);
+    return res?.blocked ? { ...effect, blocked: true } : effect;
+  },
+  // Mana to its maximum (never lowered when it stands above it); a holder with no Mana is skipped
+  async manaFull(actor, effect) {
+    const mana = actor.system?.attributes?.mana;
+    if (!mana) return null;
+    await actor.update({ 'system.attributes.mana.value': Math.max(Number(mana.value) || 0, Number(mana.max) || 0) });
+    return effect;
   }
 });
 
 /** The card line of the effect types that carry their own text. */
 const EFFECT_LINES = Object.freeze({
-  aiFavor: (effect) => t('COG.EventTrigger.AiFavor', { label: effect.label, amount: effect.amount })
+  aiFavor: (effect) => t('COG.EventTrigger.AiFavor', { label: effect.label, amount: effect.amount }),
+  healFull: (effect) => t(effect.blocked ? 'COG.EventTrigger.HealBlocked' : 'COG.EventTrigger.HealedFull', { label: effect.label }),
+  manaFull: (effect) => t('COG.EventTrigger.ManaFull', { label: effect.label })
 });
 
 /** One effect written to the actor. Returns the card line's data, or null when nothing was done (healing refused). */
 async function applyEffect(actor, effect, options) {
   if (effect.type === 'heal') {
-    const res = await actor.applyHealingBars?.(effect.slots, options);
-    return res?.blocked ? { ...effect, blocked: true } : effect;
+    // Book item gaps (12.43f): a `dice` row rolls its slots; a row that reaches others heals each who can be, never asking
+    const slots = effect.dice ? rollHealDice(effect.dice, options?.rng) : effect.slots;
+    if (effect.target) return healRecipients(actor, { ...effect, slots }, options);
+    const res = await actor.applyHealingBars?.(slots, options);
+    return res?.blocked ? { ...effect, slots, blocked: true } : { ...effect, slots };
   }
   if (effect.type === 'gold') {
     await runKeyed(`gold:${actor.uuid ?? ''}`, async () => {
@@ -242,16 +304,19 @@ function textOf(effect) {
   if (own) return own(effect);
   if (effect.type === 'debuff') return t(effect.blocked ? 'COG.EventTrigger.DebuffBlocked' : 'COG.EventTrigger.Debuff', { label: effect.label, debuff: findConditionEntry('debuffs', effect.ref)?.name ?? effect.ref });
   if (effect.type === 'heal') {
-    return effect.blocked
-      ? t('COG.EventTrigger.HealBlocked', { label: effect.label })
-      : t('COG.EventTrigger.Healed', { label: effect.label, slots: effect.slots, slotWord: t(effect.slots === 1 ? 'COG.EventTrigger.Slot' : 'COG.EventTrigger.Slots') });
+    if (effect.blocked) return t('COG.EventTrigger.HealBlocked', { label: effect.label });
+    const slotWord = t(effect.slots === 1 ? 'COG.EventTrigger.Slot' : 'COG.EventTrigger.Slots');
+    if (!effect.healed) return t('COG.EventTrigger.Healed', { label: effect.label, slots: effect.slots, slotWord });
+    const head = t('COG.EventTrigger.HealedOthers', { label: effect.label, names: effect.healed.join(', '), slots: effect.slots, slotWord });
+    return effect.skipped?.length ? `${head}; ${t('COG.EventTrigger.BuffSkipped', { names: effect.skipped.join(', ') })}` : head;
   }
   return t('COG.EventTrigger.Gold', { label: effect.label, amount: effect.amount });
 }
 
 /** The Font Awesome icon of a card line, by the effect's type. */
 function iconOf(type) {
-  if (type === 'heal') return 'fa-heart';
+  if (type === 'heal' || type === 'healFull') return 'fa-heart';
+  if (type === 'manaFull') return 'fa-droplet';
   if (type === 'buff') return 'fa-sparkles';
   if (type === 'aiFavor') return 'fa-hand-holding-heart';
   return type === 'debuff' ? 'fa-bolt' : 'fa-coins';
@@ -271,13 +336,13 @@ function lineOf(effect) {
  * neither counted nor paid. Runs on a client that can write the actor (the owner, or the GM through the relay).
  * @returns {Promise<{ fired: Array<object> }>}
  */
-function applyEventTriggers(actor, { event, context, confirmedKeys = [], capConfirmedKeys = [], combatId = '', triggeredBy = '', options = {} }) {
+function applyEventTriggers(actor, { event, context, confirmedKeys = [], capConfirmedKeys = [], combatId = '', triggeredBy = '', sourceId = '', options = {} }) {
   return runKeyed(`event-triggers:${actor?.uuid ?? ''}`, async () => {
     const tokens = currentTokens(actor, combatId);
     const record = readFlag(actor, TRIGGER_USAGE_FLAG);
     const confirmed = new Set(confirmedKeys);
     const capConfirmed = new Set(capConfirmedKeys);
-    const { fire, spent } = matchEventTriggers(actor, event, context, tokens, record);
+    const { fire, spent } = matchEventTriggers(actor, event, context, tokens, record, sourceId);
     const earned = [...fire, ...spent.filter(e => confirmed.has(e.key)).map(e => ({ ...e, ruleBreak: true }))]
       .map(e => (capConfirmed.has(e.key) ? { ...e, capConfirmed: true, ruleBreak: true } : e));
     const fired = [];
@@ -346,16 +411,17 @@ export async function askOutcomeBuffCap(roller, offer, options = {}) {
  * @param {object} [ctx.context] the event's RollContext; a kill that names an application is judged on the context rebuilt from its undo record
  * @param {string} [ctx.combatId] the combat the event counts against
  * @param {{ victimUuid: string, applicationId: string }|null} [ctx.application] the damage application that killed (the once-per-kill mark and the relay's proof)
+ * @param {string} [ctx.sourceId] fire only the rows of the source with this id (the buff whose Use fires `activate`)
  * @param {object} [ctx.options] `interactive: false` skips the Rule Break prompts
  * @returns {Promise<{ fired: Array<object>, skipped?: string }>}
  */
-export async function fireEventTriggers(actor, event, { context = null, combatId = '', application = null, options = {} } = {}) {
+export async function fireEventTriggers(actor, event, { context = null, combatId = '', application = null, sourceId = '', options = {} } = {}) {
   if (!actor || !TRIGGER_EVENTS.includes(event)) return { fired: [], skipped: 'event' };
   const app = readApplication(application);
   const live = (event === 'kill' && app ? killContextOf(actor, app) : null) ?? context;
   if (!live?.tags) return { fired: [], skipped: 'no-context' };
   const tokens = currentTokens(actor, combatId);
-  const { fire, spent } = matchEventTriggers(actor, event, live, tokens);
+  const { fire, spent } = matchEventTriggers(actor, event, live, tokens, undefined, sourceId);
   if (fire.length === 0 && spent.length === 0) return { fired: [], skipped: 'no-match' };
 
   // A spent limit needs the Rule Break of the actor's owner or the GM; a non-owner is never asked
@@ -372,7 +438,7 @@ export async function fireEventTriggers(actor, event, { context = null, combatId
   if (fire.length === 0 && confirmedKeys.length === 0) return { fired: [], skipped: 'limit' };
   const capConfirmedKeys = canWrite ? await confirmStackCaps(actor, [...fire, ...spent.filter(e => confirmedKeys.includes(e.key))], options) : [];
 
-  const payload = { event, confirmedKeys, capConfirmedKeys, combatId, options };
+  const payload = { event, confirmedKeys, capConfirmedKeys, combatId, sourceId, options };
   if (canWrite) {
     const direct = () => applyEventTriggers(actor, { ...payload, context: live, triggeredBy: globalThis.game?.user?.id ?? '' });
     if (!app) return direct();

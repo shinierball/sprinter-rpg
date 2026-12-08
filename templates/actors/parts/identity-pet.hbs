@@ -83,6 +83,24 @@
             {{/if}}
           </div>
         </div>
+        {{#if stow.show}}
+        <div class="cog-field-group flex-2">
+          <span class="cog-field-label">Carried</span>
+          <div style="display: flex; align-items: center; gap: 6px; height: 26px;">
+            {{#if stow.stowed}}
+              <span class="cog-badge cog-text-warning" style="font-weight: bold; font-size: 12px;" title="{{#if stow.carrierName}}In {{stow.carrierName}}{{else}}No carrier{{/if}}, held by {{stow.holderName}}">[STOWED]</span>
+              {{#if stow.ruleBreak}}<span class="cog-text-danger" style="font-size: 10px;" title="Stowed as a Rule Break">[RULE BREAK]</span>{{/if}}
+              <button type="button" class="cog-btn-xs cog-bg-info-fill cog-text-on-fill" data-action="petRelease" title="Release: put the pet back beside its holder (a Retrieve Action in combat)" style="padding: 1px 6px; border: none; border-radius: 3px; cursor: pointer;">
+                Release
+              </button>
+            {{else}}
+              <button type="button" class="cog-btn-xs cog-bg-neutral-fill cog-text-on-fill" data-action="petStow" title="Stow: carry the pet in a pet carrier; its tokens leave every scene" style="padding: 1px 6px; border: none; border-radius: 3px; cursor: pointer;">
+                Stow
+              </button>
+            {{/if}}
+          </div>
+        </div>
+        {{/if}}
         <div class="cog-field-group flex-1">
           <span class="cog-field-label">Attitude</span>
           <select class="cog-field-input" name="system.details.attitude" title="Toward its handler">

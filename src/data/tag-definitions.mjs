@@ -78,7 +78,9 @@ export function getCustomTags() {
 }
 
 /**
- * Register a custom tag in the world setting and in-memory cache.
+ * Register a custom tag in the world setting and in-memory cache. A definition may carry `workbenchShape`, the id of the
+ * Workbench drawing its items are drawn with (an optional key: a stored definition without it is drawn by the kind's fallback).
+ * A registered shape's `id` is stored here, so renaming one needs a migration of `customTags` (see `registry.mjs`).
  * @param {object} tagDef
  */
 export async function registerCustomTag(tagDef) {
@@ -94,6 +96,7 @@ export async function registerCustomTag(tagDef) {
     references: tagDef.references || null,
     descriptive: tagDef.descriptive === true,
     ...(tagDef.qualifiesName === true ? { qualifiesName: true } : {}),
+    ...(typeof tagDef.workbenchShape === 'string' && tagDef.workbenchShape.trim() ? { workbenchShape: tagDef.workbenchShape.trim() } : {}),
     ...(tagDef.rows ? { rows: tagDef.rows } : {}),
     ...(Array.isArray(tagDef.flags) ? { flags: tagDef.flags } : {})
   };
@@ -268,4 +271,17 @@ export function resolveAreaShape(raw) {
     def = getTagDefinition('shape.burst').area;
   }
   return { id, def };
+}
+
+/** The core shape that covers everyone within its radius of the caster (core p. 84: a Burst is centred on the caster's own space). */
+const AROUND_CASTER_BURST = 'burst';
+
+/**
+ * True for the core Burst shape while it is anchored on the caster: it reads "around you", as against a Cone or Line that points
+ * away from the caster or a Blast placed at a point. A module's own shape keeps its own label.
+ * @param {string} id the shape id (`resolveAreaShape(...).id`)
+ * @param {{ anchor?: string, size?: string }} def the shape's `area` block (`resolveAreaShape(...).def`)
+ */
+export function isAroundCasterBurst(id, def) {
+  return id === AROUND_CASTER_BURST && def?.anchor !== 'point' && def?.size !== 'length';
 }

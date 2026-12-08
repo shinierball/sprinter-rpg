@@ -10,6 +10,7 @@
  */
 import { WEAPON_BUILDER_STEPS, startWeaponDraft } from './weapon-spec.mjs';
 import { payloadDocumentType } from './item-payload.mjs';
+import { lootTypeOfCreateType } from './loot-create-types.mjs';
 import { ITEM_TYPE_PART } from '../item-type-parts.mjs';
 
 export const pageOf = (id, icon, parts, group = 'ItemBuilder.Page') => Object.freeze({
@@ -75,12 +76,16 @@ export function builderPagesFor(type) {
 
 /**
  * A new draft spec for a payload type: the weapon's own starting draft, or the seed with its type and a copy of its
- * `system`.
+ * `system` (a loot create type's own `lootType` filled in when the seed has none).
  * @param {string} type
  * @param {object} [seed]
  * @returns {object}
  */
 export function startItemDraft(type, seed = {}) {
   if (type === 'weapon') return startWeaponDraft(seed);
-  return { ...seed, type: payloadDocumentType(type), system: { ...(seed?.system ?? {}) } };
+  const system = { ...(seed?.system ?? {}) };
+  // A loot create type starts with its own `lootType`, so the strip's type select shows the window's type before anything is typed.
+  const pseudoLootType = lootTypeOfCreateType(type);
+  if (pseudoLootType !== null && !String(system.lootType ?? '').trim()) system.lootType = pseudoLootType;
+  return { ...seed, type: payloadDocumentType(type), system };
 }

@@ -1,34 +1,35 @@
-{{!-- Aura block shared by gear, skill and spell (a spell or skill keeps its area here too). Hash: titleKey, emitsKey, configureKey (lang keys). Context: auraBlock (the input name prefix, its data, the switch checkbox, showShape). --}}
-<details class="cog-collapsible-block" {{#if hasAuraConfigured}}open{{/if}}>
+{{!-- Aura-effects block shared by gear, skill and spell. A spell or skill includes it twice: its Area (a placed zone's effects, `system.area`) and its Aura (`system.aura`). Hash: block (auraBlock or areaBlock: input name prefix, data, switch checkbox, showShape, showTempBars, pickers), titleKey, emitsKey, configureKey (lang keys). --}}
+<details class="cog-collapsible-block" {{#if block.configured}}open{{/if}}>
   <summary class="cog-collapsible-summary">
     <span class="cog-collapsible-title"><i class="fa-solid fa-chevron-right cog-chevron"></i> <i class="fa-solid fa-circle-notch"></i> {{localize titleKey}}</span>
-    <span class="cog-toggle-indicator {{#if hasAuraConfigured}}active{{/if}}">{{#if hasAuraConfigured}}{{localize "COG.AuraSheet.Configured"}}{{else}}{{localize configureKey}}{{/if}}</span>
+    <span class="cog-toggle-indicator {{#if block.configured}}active{{/if}}">{{#if block.configured}}{{localize "COG.AuraSheet.Configured"}}{{else}}{{localize configureKey}}{{/if}}</span>
   </summary>
   <div class="cog-collapsible-content">
     <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.AuraSheet.Hint"}}</p>
     <div class="cog-field-row" style="margin-bottom: 6px; align-items: center; gap: 8px; flex-wrap: wrap;">
       <label class="cog-text" style="display: flex; align-items: center; gap: 4px; font-weight: bold; font-size: 11px; cursor: pointer;">
-        <input type="checkbox" name="{{auraBlock.base}}.{{auraBlock.switchKey}}" {{#if auraBlock.switchOn}}checked{{/if}} />
+        <input type="checkbox" name="{{block.base}}.{{block.switchKey}}" {{#if block.switchOn}}checked{{/if}} />
         <span>{{localize emitsKey}}</span>
       </label>
-      {{#if auraBlock.showShape}}
-      {{> "systems/sprinter-rpg/templates/items/parts/area-shape.hbs"}}
+      {{#if block.showShape}}
+      {{> "systems/sprinter-rpg/templates/items/parts/area-shape.hbs" hideAbsorb=true}}
       {{else}}
       <div class="cog-field-group small">
         <span class="cog-field-label">{{localize "COG.AuraSheet.Radius"}}</span>
-        <input class="cog-field-input" type="number" name="{{auraBlock.base}}.radius" value="{{auraBlock.data.radius}}" placeholder="5" min="0" />
+        <input class="cog-field-input" type="number" name="{{block.base}}.radius" value="{{block.data.radius}}" placeholder="5" min="0" />
       </div>
       <div class="cog-field-group small">
         <span class="cog-field-label">{{localize "COG.AbilitySheet.AreaShape.Absorb"}}</span>
-        {{> "systems/sprinter-rpg/templates/items/parts/absorb-element-select.hbs" base=auraBlock.base}}
+        {{> "systems/sprinter-rpg/templates/items/parts/absorb-element-select.hbs" base=block.base}}
       </div>
       {{/if}}
       <div class="cog-field-group small" style="flex: 1.2;">
         <span class="cog-field-label">{{localize "COG.AuraSheet.TargetFilter"}}</span>
-        {{> "systems/sprinter-rpg/templates/items/parts/target-filter-select.hbs" base=auraBlock.base options=auraBlock.targetFilterOptions}}
+        {{> "systems/sprinter-rpg/templates/items/parts/target-filter-select.hbs" base=block.base options=block.targetFilterOptions}}
       </div>
     </div>
 
+    {{#if block.showTempBars}}
     {{!-- Allied Protection / Temp Health Bars Sub-Block --}}
     <div class="cog-rank-break-card cog-bg-surface" style="margin-bottom: 6px; border: 1px solid var(--cog-divider); border-left: 4px solid var(--cog-success); padding: 6px; border-radius: 3px;">
       <div class="cog-text-success" style="font-weight: bold; font-size: 11px; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;">
@@ -75,6 +76,7 @@
         </div>
       </div>
     </div>
+    {{/if}}
 
     {{!-- Aura Combat Bonuses, Resistances & Granted Buffs Sub-Block --}}
     <div class="cog-rank-break-card cog-bg-surface" style="margin-bottom: 6px; border: 1px solid var(--cog-divider); border-left: 4px solid var(--cog-info); padding: 6px; border-radius: 3px;">
@@ -84,22 +86,22 @@
       <div class="cog-field-row" style="gap: 6px; margin-bottom: 4px;">
         <div class="cog-field-group small" style="flex: 1;">
           <span class="cog-field-label">{{localize "COG.AuraSheet.Evade"}}</span>
-          <input class="cog-field-input" type="number" name="{{auraBlock.base}}.evadeBonus" value="{{auraBlock.data.evadeBonus}}" placeholder="0" style="font-size: 11px;" />
+          <input class="cog-field-input" type="number" name="{{block.base}}.evadeBonus" value="{{block.data.evadeBonus}}" placeholder="0" style="font-size: 11px;" />
         </div>
         <div class="cog-field-group small" style="flex: 1;">
           <span class="cog-field-label">{{localize "COG.AuraSheet.Attack"}}</span>
-          <input class="cog-field-input" type="number" name="{{auraBlock.base}}.attackBonus" value="{{auraBlock.data.attackBonus}}" placeholder="0" style="font-size: 11px;" />
+          <input class="cog-field-input" type="number" name="{{block.base}}.attackBonus" value="{{block.data.attackBonus}}" placeholder="0" style="font-size: 11px;" />
         </div>
         <div class="cog-field-group small" style="flex: 1;">
           <span class="cog-field-label">{{localize "COG.AuraSheet.Damage"}}</span>
-          <input class="cog-field-input" type="number" name="{{auraBlock.base}}.damageBonus" value="{{auraBlock.data.damageBonus}}" placeholder="0" style="font-size: 11px;" />
+          <input class="cog-field-input" type="number" name="{{block.base}}.damageBonus" value="{{block.data.damageBonus}}" placeholder="0" style="font-size: 11px;" />
         </div>
       </div>
       <div class="cog-field-row cog-pick-row">
-        {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=areaGrantedResistancesPicker}}
-        {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=areaGrantedImmunitiesPicker}}
+        {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=block.pickers.grantedResistances}}
+        {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=block.pickers.grantedImmunities}}
       </div>
-      {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=areaGrantedBuffsPicker}}
+      {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=block.pickers.grantedBuffs}}
     </div>
 
     {{!-- Aura Healing & Cleansing Sub-Block --}}
@@ -110,17 +112,17 @@
       <div class="cog-field-row" style="gap: 6px; margin-bottom: 4px; align-items: center;">
         <div class="cog-field-group small" style="width: 80px;">
           <span class="cog-field-label">{{localize "COG.AuraSheet.HealingBars"}}</span>
-          <input class="cog-field-input" type="number" name="{{auraBlock.base}}.healingBars" value="{{auraBlock.data.healingBars}}" placeholder="0" min="0" style="font-size: 11px;" />
+          <input class="cog-field-input" type="number" name="{{block.base}}.healingBars" value="{{block.data.healingBars}}" placeholder="0" min="0" style="font-size: 11px;" />
         </div>
         <label class="cog-text-info" style="display: flex; align-items: center; gap: 4px; font-weight: bold; font-size: 11px; cursor: pointer; margin-top: 10px;">
-          <input type="checkbox" name="{{auraBlock.base}}.isHoT" {{#if auraBlock.data.isHoT}}checked{{/if}} />
+          <input type="checkbox" name="{{block.base}}.isHoT" {{#if block.data.isHoT}}checked{{/if}} />
           <span>{{localize "COG.AuraSheet.Hot"}}</span>
         </label>
         <div class="cog-field-group small" style="width: 80px;">
           <span class="cog-field-label">{{localize "COG.AuraSheet.HotRounds"}}</span>
-          <input class="cog-field-input" type="number" name="{{auraBlock.base}}.hotRounds" value="{{#if auraBlock.data.hotRounds}}{{auraBlock.data.hotRounds}}{{/if}}" placeholder="3" min="1" style="font-size: 11px;" />
+          <input class="cog-field-input" type="number" name="{{block.base}}.hotRounds" value="{{#if block.data.hotRounds}}{{block.data.hotRounds}}{{/if}}" placeholder="3" min="1" style="font-size: 11px;" />
         </div>
-        {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=areaCleanseDebuffsPicker}}
+        {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=block.pickers.cleanseDebuffs}}
       </div>
     </div>
 
@@ -129,26 +131,26 @@
       <div class="cog-text-accent" style="font-weight: bold; font-size: 11px; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;">
         <span><i class="fa-solid fa-burst"></i> {{localize "COG.AuraSheet.Hazard"}}</span>
         <label class="cog-text" style="font-size: 10px; font-weight: normal; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-          <input type="checkbox" name="{{auraBlock.base}}.hasPeriodicDamage" {{#if auraBlock.data.hasPeriodicDamage}}checked{{/if}} />
+          <input type="checkbox" name="{{block.base}}.hasPeriodicDamage" {{#if block.data.hasPeriodicDamage}}checked{{/if}} />
           <span>{{localize "COG.AuraSheet.EnablePeriodic"}}</span>
         </label>
       </div>
       <div class="cog-field-row" style="gap: 6px; margin-bottom: 4px;">
         <div class="cog-field-group" style="flex: 1;">
           <span class="cog-field-label">{{localize "COG.AuraSheet.TickFormula"}}</span>
-          <input class="cog-field-input" type="text" name="{{auraBlock.base}}.periodicDamageFormula" value="{{auraBlock.data.periodicDamageFormula}}" placeholder="{{localize "COG.AuraSheet.TickPlaceholder"}}" style="font-size: 11px;" />
+          <input class="cog-field-input" type="text" name="{{block.base}}.periodicDamageFormula" value="{{block.data.periodicDamageFormula}}" placeholder="{{localize "COG.AuraSheet.TickPlaceholder"}}" style="font-size: 11px;" />
         </div>
         <div class="cog-field-group" style="flex: 1;">
           <span class="cog-field-label">{{localize "COG.AuraSheet.Element"}}</span>
-          <select class="cog-field-input" name="{{auraBlock.base}}.periodicDamageType" style="font-size: 11px;">
-            {{#each periodicDamageTypeOptions as |opt|}}
+          <select class="cog-field-input" name="{{block.base}}.periodicDamageType" style="font-size: 11px;">
+            {{#each block.periodicDamageTypeOptions as |opt|}}
               <option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>
             {{/each}}
           </select>
         </div>
       </div>
-      {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=areaInflictedDebuffsPicker}}
-      {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=areaPulseConditionsPicker}}
+      {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=block.pickers.inflictedDebuffs}}
+      {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=block.pickers.pulseConditions}}
     </div>
   </div>
 </details>

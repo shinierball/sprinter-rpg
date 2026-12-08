@@ -154,7 +154,7 @@ export function resolveSplashRing(geometry) {
 /**
  * Every registered shape that carries a geometry block (core `shape.<id>` tags plus module and world tags), in
  * registration order. The sheets build their shape select from this, so a module shape appears without a core patch.
- * @returns {{ id: string, label: string, anchor: 'caster'|'point', size: 'radius'|'length' }[]}
+ * @returns {{ id: string, label: string, anchor: 'caster'|'point', size: 'radius'|'length', region: string }[]}
  */
 export function listAreaShapes() {
   const seen = new Set();
@@ -164,7 +164,7 @@ export function listAreaShapes() {
     const id = tag.id.slice('shape.'.length);
     if (seen.has(id)) continue;
     seen.add(id);
-    out.push({ id, label: tag.label || id, anchor: tag.area.anchor === 'point' ? 'point' : 'caster', size: tag.area.size === 'length' ? 'length' : 'radius' });
+    out.push({ id, label: tag.label || id, anchor: tag.area.anchor === 'point' ? 'point' : 'caster', size: tag.area.size === 'length' ? 'length' : 'radius', region: tag.area.region });
   }
   return out;
 }

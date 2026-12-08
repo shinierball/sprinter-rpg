@@ -16,7 +16,7 @@ const scatter = (i) => {
 const SHARD_TILT = 25;
 
 /** Marks drawn at one fixed size (they carry meaning in their shape; the rest are scattered at slightly different sizes). */
-const FIXED_SIZE_KINDS = Object.freeze(['gem', 'fan', 'blast', 'bar', 'burst', 'tag', 'tagNone']);
+const FIXED_SIZE_KINDS = Object.freeze(['gem', 'fan', 'blast', 'bar', 'burst', 'tag', 'tagNone', 'medal', 'medalCracked', 'arrowUp', 'arrowDown', 'bulb', 'moon', 'key', 'tally', 'ward', 'wardFull', 'bullseye', 'rivets']);
 
 /**
  * @param {Array<[number, number]>} points where the slot puts marks
@@ -33,7 +33,8 @@ export function placeMarks(points, kind) {
 }
 
 /** Mark kinds that have a drawing of their own, `templates/apps/workbench/marks/<kind>.hbs` (a kind not listed draws `motes`). */
-const MARK_KINDS = Object.freeze(['flame', 'shard', 'drip', 'bolt', 'gem', 'bubble', 'impact', 'ring', 'rays', 'wisp', 'spike', 'eye', 'slash', 'wave', 'ember', 'fan', 'blast', 'bar', 'burst', 'tag', 'tagNone']);
+const MARK_KINDS = Object.freeze(['flame', 'shard', 'drip', 'bolt', 'gem', 'bubble', 'impact', 'ring', 'rays', 'wisp', 'spike', 'eye', 'slash', 'wave', 'ember', 'fan', 'blast', 'bar', 'burst', 'tag', 'tagNone',
+  'medal', 'medalCracked', 'arrowUp', 'arrowDown', 'heart', 'sparkle', 'bulb', 'moon', 'key', 'tally', 'ward', 'wardFull', 'bullseye', 'feather', 'rivets']);
 
 /** The shared drawing of a mark whose kind has none of its own. */
 const FALLBACK_KIND = 'motes';

@@ -47,6 +47,8 @@
  *               a Class prerequisite names), anchored at that Class's heading
  *               With `head` (only into `name`, with `last: k` and `skip: j`) the selector keeps the k words that start j words after the
  *               START of the picked line: a list bullet that opens with its name and runs on in a long parenthesis
+ *               With `word` (only into `name`, `word: n` 1-40, with `last: k`) the selector keeps the k words that start at the nth
+ *               word of the picked line: a name the book prints mid-paragraph. A name pick drops a trailing comma or colon
  *   as          the kind whose grammar slices this entry's anchor, when it is not the document's own (a debuff anchored at a
  *               mob's heading)
  *   items       embedded items of an actor (a mob's attacks and spells): [{ id, hash, words? } | { id, none: true }]. `id` is the
@@ -172,6 +174,17 @@ export function readPicks(raw) {
     // `tail` (only into `name`, with `last`, optionally `skip`): the same, counted from the END of a plain line instead of from
     // a colon: the `last` words that end `skip` words before the line's end (a name the book prints inside a sentence, in front
     // of a fixed-length ending: a prerequisite naming an achievement).
+    // `word` (only into `name`, with `last`): the `last` words that start at the `word`th word of the line (1-based): a name the
+    // book prints mid-paragraph, in front of a comma or a clause. Never beside `skip`, `head`, `tail` or another selector.
+    if (p.word !== undefined) {
+      const word = readInt(p.word, 40);
+      const last = readInt(p.last, 8);
+      if (into !== 'name' || !word || !last || p.skip !== undefined || p.tail === true || p.head === true || p.stat === true || p.after !== undefined || p.label === true || p.other === true || p.lead === true) { bad++; continue; }
+      pick.word = word;
+      pick.last = last;
+      picks.push(pick);
+      continue;
+    }
     if (p.tail === true || p.head === true) {
       const last = readInt(p.last, 8);
       const skip = p.skip === undefined ? 0 : readInt(p.skip, 8);

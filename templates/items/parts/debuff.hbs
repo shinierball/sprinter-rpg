@@ -1,11 +1,6 @@
 <section class="cog-item-body cog-item-body-debuff">
 <div class="cog-field-row" style="margin-bottom: 8px; flex-wrap: wrap;">
-  <div class="cog-field-group small">
-    <span class="cog-field-label">{{localize "COG.Debuff.Sheet.Severity"}}</span>
-    <select name="system.severity" class="cog-field-input" title="{{localize 'COG.Debuff.Sheet.SeverityHint'}}">
-      {{#each severityOptions as |sOpt|}}<option value="{{sOpt.value}}" {{#if sOpt.selected}}selected{{/if}}>{{sOpt.label}}</option>{{/each}}
-    </select>
-  </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/debuff-severity.hbs"}}
   <div class="cog-field-group small">
     <span class="cog-field-label">{{localize "COG.Debuff.Sheet.DamagePerRound"}}</span>
     <input class="cog-field-input" type="text" name="system.damagePerRound" value="{{system.damagePerRound}}" placeholder="1d6+F / 1 bar" title="{{localize 'COG.Debuff.Sheet.DamagePerRoundHint'}}" />

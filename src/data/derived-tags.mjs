@@ -3,11 +3,14 @@ import { isWeaponGear, getWieldMode } from '../utils/gear/wield-mode.mjs';
 import { hasOnHitDebuff, hasOnHitEffect, hasLifesteal, hasDispel } from '../utils/attack/on-hit.mjs';
 import { heritageTag, sanitizeHeritageId } from './rules/heritages.mjs';
 import { ARCHETYPE_TO_TAG, STAT_TO_TAG, POTION_LOOT_TYPE, POTION_TAG, AURA_DELIVERY_TAG, TRAP_LOOT_TYPE, TRAP_TAG, damageTypeToElement, identityTag } from './tag-vocabulary.mjs';
-import { isAuraSwitchedOn } from '../utils/area/aura-config.mjs';
+import { AURA_BLOCK_TYPES, isAuraSwitchedOn } from '../utils/area/aura-config.mjs';
 import { outcomeRestoreRounds } from '../utils/loot/outcome-defaults.mjs';
 import { getTagDefinition, resolveAreaShape } from './tag-definitions.mjs';
 import { getReachedRankBreaks } from '../utils/skill/rank-breaks.mjs';
 import { RANKED_ITEM_TYPES } from '../utils/document-types.mjs';
+
+/** The `system.delivery` value a spell or Skill stored while its aura was a delivery mode (before it had an aura block): it derives nothing now. */
+const AURA_DELIVERY = AURA_DELIVERY_TAG.slice('delivery.'.length);
 
 /**
  * Runtime tags derived from an item's structured fields (never persisted). `documents/active-tags.mjs` adds them to
@@ -193,10 +196,10 @@ export function computeDerivedTags(item) {
     if (conditionTag) derived.add(conditionTag);
   }
 
-  // A gear item with its aura on derives the aura delivery (its stored tags never carry it); the aura's reach is a circle
-  // around the wielder, so it adds no shape.* tag.
-  const gearAura = type === 'gear' && isAuraSwitchedOn({ type, system: sys });
-  if (gearAura) {
+  // An item with its aura on (gear, spell, Skill) derives the aura delivery (its stored tags never carry it); the aura's reach is a
+  // circle around its holder, so it adds no shape.* tag.
+  const auraOn = AURA_BLOCK_TYPES.has(type) && isAuraSwitchedOn({ type, system: sys });
+  if (auraOn) {
     derived.add(AURA_DELIVERY_TAG);
     derived.add('target.self');
     const filter = lc(sys.aura.targetFilter);
@@ -208,7 +211,7 @@ export function computeDerivedTags(item) {
     hasOnHitDebuff(sys) ||
     sys.techniqueConfig?.debuffId ||
     (Array.isArray(sys.area?.inflictedDebuffs) && sys.area.inflictedDebuffs.length > 0) ||
-    (gearAura && Array.isArray(sys.aura.inflictedDebuffs) && sys.aura.inflictedDebuffs.length > 0) ||
+    (auraOn && Array.isArray(sys.aura.inflictedDebuffs) && sys.aura.inflictedDebuffs.length > 0) ||
     sys.contest?.onFailDebuff
   );
   if (hasInflictDebuff) {
@@ -265,15 +268,11 @@ export function computeDerivedTags(item) {
     if (isZoneArea(sys, geo.def)) derived.add('rule.hazard');
   }
 
-  // An aura follows its caster, so it is self-targeting.
-  if (sys.delivery === 'aura') {
-    derived.add('target.self');
-  }
-
   // Delivery mode: the select offers the delivery.* catalog (homebrew included), so any well-formed id derives its tag
+  // (An aura is the aura block's job, derived above from `aura.hasAura`: a stored `delivery` of 'aura' derives nothing.)
   if (sys.delivery) {
     const deliv = lc(sys.delivery);
-    if (/^[a-z0-9_-]+$/.test(deliv)) {
+    if (/^[a-z0-9_-]+$/.test(deliv) && deliv !== AURA_DELIVERY) {
       derived.add(`delivery.${deliv}`);
     }
   }

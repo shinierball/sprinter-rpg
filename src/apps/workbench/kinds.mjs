@@ -7,11 +7,35 @@
  * `partials` are Handlebars partial paths drawn in the controls row, `context` adds what they read to the window's context,
  * `onDraftChange` runs after each change to the draft (`before` is the draft's `system` before the change) and returns true
  * when it wrote to the draft (the write draws the window), and `blankOptions` is `{ listName: (context, app) => [{ value, label }] }`,
- * the select lists this type adds to `blank-options.mjs`'s.
+ * the select lists this type adds to `blank-options.mjs`'s. `actions` is `{ name: (app, event, target) => void }`: the controls of this
+ * type that carry `data-action="kindAction" data-kind-action="<name>"`; the window calls only its own kind's. `catalogs(context)`
+ * returns the lists this type's parts read from `ctx` (laid over the window's base `{ createType, damageTypes, debuffs }`; the
+ * builders are in `catalogs.mjs`). `cards` is `[{ prefix, partial, entries(context), remove(system, path) }]`: the sentences at
+ * `<prefix><key>` (an array index or a keyed object's key; no further dot) are card rows. A click opens `partial` with
+ * `entry`, the item of `entries(context)` whose `key` is `<key>`; the x calls `remove` (pure, returning the update).
+ * `sentenceAttributes(sentence, context)` returns `{ 'data-<name>': value }` printed on that sentence's line (a drop zone the sheet
+ * already routes, such as `data-deity-drop`), or null for none; a name outside `data-*` or one the line prints itself is left out.
  */
 
 /** @type {Map<string, object>} */
 const CONTROLS = new Map();
+
+/** The attributes a bench sentence prints itself; the glue may not set them. */
+const OWN_SENTENCE_ATTRIBUTES = Object.freeze(['data-sentence', 'data-link-paths', 'data-drop', 'data-drop-part', 'data-row-path']);
+
+/**
+ * The attributes a kind's glue puts on a sentence's line, as `[{ name, value }]` for the template to print (escaped).
+ * @param {object|null} controls `workbenchControls(createType)`
+ * @param {object} sentence
+ * @param {object} context the window's context
+ * @returns {Array<{ name: string, value: string }>}
+ */
+export function sentenceAttributes(controls, sentence, context) {
+  const given = controls?.sentenceAttributes?.(sentence, context) ?? {};
+  return Object.entries(given)
+    .filter(([name, value]) => /^data-[a-z][a-z0-9-]*$/.test(name) && !OWN_SENTENCE_ATTRIBUTES.includes(name) && value !== undefined && value !== null)
+    .map(([name, value]) => ({ name, value: String(value) }));
+}
 
 /**
  * Add or replace a create type's controls.
@@ -26,6 +50,13 @@ export function registerWorkbenchControls(createType, def) {
   if (!Array.isArray(def?.partials) || def.partials.some((path) => typeof path !== 'string')) throw new Error(name('needs "partials", a list of partial paths'));
   if (typeof def.context !== 'function') throw new Error(name('needs a function "context"'));
   if (def.onDraftChange !== undefined && typeof def.onDraftChange !== 'function') throw new Error(name('has "onDraftChange" that is not a function'));
+  if (def.sentenceAttributes !== undefined && typeof def.sentenceAttributes !== 'function') throw new Error(name('has "sentenceAttributes" that is not a function'));
+  if (def.catalogs !== undefined && typeof def.catalogs !== 'function') throw new Error(name('has "catalogs" that is not a function'));
+  const badCard = (def.cards ?? []).find((card) => typeof card?.prefix !== 'string' || !card.prefix.endsWith('.') || typeof card.partial !== 'string' || typeof card.entries !== 'function' || typeof card.remove !== 'function');
+  if (def.cards !== undefined && (!Array.isArray(def.cards) || badCard !== undefined)) throw new Error(name('has "cards" that is not [{ prefix (ending in a dot), partial, entries(), remove() }]'));
+  for (const [action, fn] of Object.entries(def.actions ?? {})) {
+    if (typeof fn !== 'function') throw new Error(name(`has the action "${action}" that is not a function`));
+  }
   for (const [list, provider] of Object.entries(def.blankOptions ?? {})) {
     if (typeof provider !== 'function') throw new Error(name(`has the option list "${list}" that is not a function`));
   }

@@ -84,11 +84,11 @@ function scaleBadges(arrayKey, row) {
  * @param {string} rowPath e.g. `system.damageModifiers.0`
  * @param {{ item: COGItem, def: object|null }} ctx the item (for query buckets) and the row's resolved kind def
  */
-export function scaleView(arrayKey, row, rowPath, { item, def }) {
+export function scaleView(arrayKey, row, rowPath, { item, def, field = 'scaleBy' }) {
   const entries = scaledEntries(def);
   const set = hasScale(row);
   if (!set && !entries.length) return null;
-  const path = `${rowPath}.scaleBy`;
+  const path = `${rowPath}.${field}`;
   const view = {
     path,
     state: set ? 'full' : 'collapsed',

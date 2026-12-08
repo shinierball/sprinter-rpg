@@ -7,7 +7,12 @@
 import { registerCoreKind, appraisal, pricedAs } from './registry.mjs';
 import { tierLevel } from '../../data/rules/value-rules.mjs';
 import { SELF_TARGET_TAG } from '../../data/tag-vocabulary.mjs';
+import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { debuffWorth, buffParts } from '../value/condition-worth.mjs';
+import { parseDiceSum, averageDiceSum } from '../rng.mjs';
+
+/** A crawler's Health is this many Health Bar slots (`hp.max` is ten bars of `hpPerBar`). */
+const HEALTH_SLOTS = 10;
 
 /** The scopes a row's `limit` counts in, as the row summary says them. */
 const ONCE_PER_TEXT = Object.freeze({ combat: 'a combat', floor: 'a floor' });
@@ -37,6 +42,12 @@ const buffTarget = (row) => (typeof row?.target === 'string' && row.target.trim(
 /** The skill identifier a `check` row names, trimmed; '' when it names none. */
 const skillRef = (row) => (typeof row?.skill === 'string' ? row.skill.trim() : '');
 
+/** The dice formula a `heal` row names, trimmed, when it reads as numbers and dice only; '' when it names none or cannot be rolled. */
+function healDiceOf(row) {
+  const text = typeof row?.dice === 'string' ? row.dice.trim() : '';
+  return text && parseDiceSum(text) ? text : '';
+}
+
 /** The limit as the row summary says it: "up to 5 a combat", "once a floor", or ''. */
 function limitText(row) {
   const scope = ONCE_PER_TEXT[oncePerOf(row)];
@@ -45,27 +56,40 @@ function limitText(row) {
   return limit === 1 ? `once ${scope}` : `up to ${limit} ${scope}`;
 }
 
-// Heals the holder Health Bar slots when the event happens (a kill). The effect is applied through `applyHealingBars`, so a
-// crawler who cannot be healed is asked first.
+// Heals Health Bar slots when the event happens (a kill): the holder's by default, or the people the row's `target` and `range`
+// reach as a `buff` row's do (a chosen party member). The slots are the row's `value`, or its `dice` rolled when set (`value` is
+// then ignored). The effect is applied through `applyHealingBars`, so a crawler who cannot be healed is asked first (the holder);
+// the others are skipped and named.
 registerCoreKind('eventTriggers', {
   id: 'heal',
   label: 'COG.Rows.Kind.Trigger.heal.Label',
   hint: 'COG.Rows.Kind.Trigger.heal.Hint',
-  fields: ['value', 'oncePer', 'limit'],
-  // Healing slots on a kill is a moderate benefit a slot (core p. 159).
-  appraise(row, ctx) { return pricedAs(wholeValue(row) * tierLevel('moderate', ctx.prices), 'other'); },
+  fields: ['value', 'dice', 'target', 'range', 'oncePer', 'limit'],
+  // Healing slots on a kill is a moderate benefit a slot (core p. 159); dice are priced at their average.
+  appraise(row, ctx) {
+    const dice = healDiceOf(row);
+    return pricedAs(Math.round(dice ? averageDiceSum(parseDiceSum(dice)) : wholeValue(row)) * tierLevel('moderate', ctx.prices), 'other');
+  },
   scaled: { value: 'whole' },
   apply: {
-    // acc: Array<{ type: 'heal', slots, key, label, oncePer, limit }>
+    // acc: Array<{ type: 'heal', slots, dice?, target?, range?, sourceUuid?, key, label, oncePer, limit }>
     fire(acc, row, ctx) {
+      const dice = healDiceOf(row);
       const slots = wholeValue(row);
-      if (slots <= 0) return false;
-      acc.push({ type: 'heal', slots, ...effectBase(row, ctx) });
+      if (!dice && slots <= 0) return false;
+      // a row that names a target other than Self Only reaches those people; one that does not heals the holder as it always did
+      const reach = buffTarget(row) === SELF_TARGET_TAG ? {} : { target: buffTarget(row), range: Math.max(0, Number(row?.range) || 0), sourceUuid: ctx.source?.uuid ?? '' };
+      acc.push({ type: 'heal', slots: dice ? 0 : slots, ...(dice ? { dice } : {}), ...reach, ...effectBase(row, ctx) });
     }
   },
   summarize(row) {
+    const dice = healDiceOf(row);
     const slots = wholeValue(row);
-    return [`Heal ${slots} slot${slots === 1 ? '' : 's'} on ${row.event || 'kill'}`, limitText(row)].filter(Boolean).join(', ');
+    const amount = dice ? `${dice} slots` : `${slots} slot${slots === 1 ? '' : 's'}`;
+    // 12.43m (Question 4981 a): the reach reads as the Reaches select's label ("One Creature"), not the tag id
+    const reachName = (tag) => getTagDefinition(tag)?.label || tag;
+    const who = buffTarget(row) === SELF_TARGET_TAG ? '' : ` for ${reachName(buffTarget(row))}`;
+    return [`Heal ${amount}${who} on ${row.event || 'kill'}`, limitText(row)].filter(Boolean).join(', ');
   }
 });
 
@@ -189,5 +213,44 @@ registerCoreKind('eventTriggers', {
   },
   summarize(row) {
     return [`Gain ${wholeValue(row)} AI Favor on ${row.event || 'kill'}`, limitText(row)].filter(Boolean).join(', ');
+  }
+});
+
+// Restores the holder's Health to full when the event happens (the Use of an activated buff). The effect is applied through
+// `applyHealingFull`, so a crawler who cannot be healed is asked first. The activation cooldown is its limit.
+registerCoreKind('eventTriggers', {
+  id: 'healFull',
+  label: 'COG.Rows.Kind.Trigger.healFull.Label',
+  hint: 'COG.Rows.Kind.Trigger.healFull.Hint',
+  fields: [],
+  // A crawler's Health is ten Health Bar slots: priced as the `heal` kind at ten slots, a moderate benefit a slot (core p. 159).
+  appraise(row, ctx) { return pricedAs(HEALTH_SLOTS * tierLevel('moderate', ctx.prices), 'other'); },
+  apply: {
+    // acc: Array<{ type: 'healFull', key, label, oncePer, limit }>
+    fire(acc, row, ctx) {
+      acc.push({ type: 'healFull', ...effectBase(row, ctx) });
+    }
+  },
+  summarize(row) {
+    return `Health to full on ${row.event || 'activate'}`;
+  }
+});
+
+// Restores the holder's Mana to its maximum when the event happens (the Use of an activated buff). A holder with no Mana is skipped.
+registerCoreKind('eventTriggers', {
+  id: 'manaFull',
+  label: 'COG.Rows.Kind.Trigger.manaFull.Label',
+  hint: 'COG.Rows.Kind.Trigger.manaFull.Hint',
+  fields: [],
+  // A full Mana pool is a moderate benefit, as a full Health restore is a moderate benefit a slot.
+  appraise(row, ctx) { return pricedAs(tierLevel('moderate', ctx.prices), 'other'); },
+  apply: {
+    // acc: Array<{ type: 'manaFull', key, label, oncePer, limit }>
+    fire(acc, row, ctx) {
+      acc.push({ type: 'manaFull', ...effectBase(row, ctx) });
+    }
+  },
+  summarize(row) {
+    return `Mana to full on ${row.event || 'activate'}`;
   }
 });

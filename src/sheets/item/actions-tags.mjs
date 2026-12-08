@@ -5,7 +5,7 @@
 import { COGTagManager } from '../../apps/tag-manager.mjs';
 import { roleTag } from '../../data/tag-vocabulary.mjs';
 import { getTagDefinition, registerCustomTag } from '../../data/tag-definitions.mjs';
-import { slugifyIdentifier } from '../../utils/identifier.mjs';
+import { tagIdFromLabel } from '../../utils/tag/tag-id.mjs';
 import { isNonEmptyTagQuery, normalizeTagList } from '../../utils/tag/tag-query.mjs';
 import { composeQueryTag } from './context-query.mjs';
 import { queryBucketsAt } from './util.mjs';
@@ -98,8 +98,7 @@ export async function removeQueryTag(item, path, bucket, tagId) {
 
 /** The id of a new situation tag from its label: `situation.` plus the label as lower-case words joined by `_`. */
 export function situationTagId(label) {
-  const slug = slugifyIdentifier(label).replaceAll('-', '_');
-  return slug ? `situation.${slug}` : '';
+  return tagIdFromLabel('situation', label);
 }
 
 const TEXT = Object.freeze({

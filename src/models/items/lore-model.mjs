@@ -19,10 +19,10 @@ export class RaceDataModel extends BaseItemDataModel {
       ...super.defineSchema(),
       heritage: new fields.StringField({ initial: 'earth' }),
       size: new fields.StringField({ initial: 'medium' }),
-      sizeProgression: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
+      sizeProgression: new fields.ArrayField(new fields.ObjectField(), { initial: () => [] }),
       prerequisites: new fields.StringField({ initial: '' }),
       drBonus: new fields.NumberField({ integer: true, initial: 0 }),
-      archetypes: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      archetypes: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       grants: grantsField(fields),
       grantedEffects: grantedEffectsField(fields),
       movement: new fields.SchemaField({
@@ -36,8 +36,8 @@ export class RaceDataModel extends BaseItemDataModel {
       requirements: requirementsField(fields),
       startingItems: startingItemsField(fields),
       senses: sensesField(fields),
-      chosenSkills: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
-      chosenSpells: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
+      chosenSkills: new fields.ArrayField(new fields.ObjectField(), { initial: () => [] }),
+      chosenSpells: new fields.ArrayField(new fields.ObjectField(), { initial: () => [] }),
       // The cooldown records of the uses its `skill_use` grant rows give (`grant.skill_use.<identifier>`)
       useRecords: useRecordsField(fields),
       damageModifiers: damageModifiersField(fields),
@@ -71,7 +71,7 @@ export class ClassDataModel extends BaseItemDataModel {
       ...super.defineSchema(),
       prerequisites: new fields.StringField({ initial: '' }),
       drBonus: new fields.NumberField({ integer: true, initial: 0 }),
-      archetypes: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      archetypes: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       grants: grantsField(fields),
       grantedEffects: grantedEffectsField(fields),
       movement: new fields.SchemaField({
@@ -85,8 +85,8 @@ export class ClassDataModel extends BaseItemDataModel {
       requirements: requirementsField(fields),
       startingItems: startingItemsField(fields),
       senses: sensesField(fields),
-      chosenSkills: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
-      chosenSpells: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
+      chosenSkills: new fields.ArrayField(new fields.ObjectField(), { initial: () => [] }),
+      chosenSpells: new fields.ArrayField(new fields.ObjectField(), { initial: () => [] }),
       // The cooldown records of the uses its `skill_use` grant rows give (`grant.skill_use.<identifier>`)
       useRecords: useRecordsField(fields),
       damageModifiers: damageModifiersField(fields),
@@ -131,10 +131,10 @@ export class DeityDataModel extends BaseItemDataModel {
           quantity: new fields.NumberField({ integer: true, min: 0, initial: 0 })
         })
       }),
-      rivals: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      rivals: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       signature: new fields.SchemaField({
         stat: new fields.StringField({ initial: '' }),
-        skills: new fields.ArrayField(new fields.StringField(), { initial: [] })
+        skills: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
       }),
       signatureEffects: grantedEffectsField(fields),
       tierEffects: grantedEffectsField(fields, { tier: true }),
@@ -178,8 +178,8 @@ export class PatronDataModel extends BaseItemDataModel {
       title: new fields.StringField({ initial: '' }),
       availability: new fields.StringField({ initial: '' }),
       specialty: new fields.StringField({ initial: '' }),
-      performanceSkills: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-      skills: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      performanceSkills: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+      skills: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       venues: new fields.StringField({ initial: '' }),
       messaging: new fields.StringField({ choices: PATRON_MESSAGING, initial: 'hud' }),
       quests: new fields.StringField({ initial: '' }),

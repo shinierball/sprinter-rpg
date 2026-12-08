@@ -5,7 +5,7 @@
 import { REACH_TAGS } from '../../rules/attack-situation-rules.mjs';
 import { ONE_HANDED } from '../../../utils/gear/wield-mode.mjs';
 import { registerWorkbenchKind } from '../kinds.mjs';
-import { WORKBENCH_GROUPS } from '../registry.mjs';
+import { PLAIN_SHAPE } from '../shapes/plain.mjs';
 
 /** The example set whose weapons "Start from one like it" lists first (`src/content/specs/examples/sets.mjs`). */
 const STARTING_POINT_SET = 'weapon-bench';
@@ -15,7 +15,15 @@ const DAMAGE_PATH = 'system.baseDamage';
 
 registerWorkbenchKind({
   createType: 'weapon',
-  groups: WORKBENCH_GROUPS,
+  /** The weapon's name in another window's redirect line (a weapon is a gear item, so no Item type names it). */
+  typeLabel: 'COG.Workbench.TypeLabelWeapon',
+  /** The setup and builder kind the mode switch hands the draft to. */
+  setupKind: 'weapon',
+  /** The weapon Workbench is always offered; a per-type row returns its own live flag here while it is tested. */
+  available: () => true,
+  groups: ['elements', 'shape', 'sockets', 'onHit', 'conditions', 'fields'],
+  /** A weapon no shape draws is the plain staff. */
+  fallbackShape: PLAIN_SHAPE,
   /** What the draft says that changes the drawing: a longer grip, a longer reach, a heavier head. */
   drawOptions(system) {
     const tags = Array.isArray(system?.tags) ? system.tags : [];
@@ -39,6 +47,7 @@ registerWorkbenchKind({
     return [{ text: text('COG.Workbench.Sentences.SkillDamage', { text: skillDamage }), badge: 'DAMAGE', kind: 'damage', rowPath: DAMAGE_PATH }];
   },
   startFrom: {
+    library: 'items',
     options: { activeCategory: 'weapons', listFirstSet: STARTING_POINT_SET },
     accepts: (data) => data?.type === 'gear' && data.system?.isWeapon === true
   }

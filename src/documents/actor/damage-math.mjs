@@ -12,7 +12,10 @@ import { droppedTickText } from '../../utils/roll/ticked-subject.mjs';
 import { buildRollContext, actionTagsOf, roleTagsOf, parseRollContext, retargetContext, serializeRollContext } from '../../utils/roll/roll-context.mjs';
 import { resolveTargetParts, resolveApplyRows, breakdownLines, multiplierOf, critAmountOf } from '../../utils/damage/per-target-damage.mjs';
 import { clickTargetsOf } from '../../utils/roll/scalars.mjs';
-import { damageTypeToElement, ENGINE_SITUATIONS, normalizeElementTag } from '../../data/tag-vocabulary.mjs';
+import { damageTypeToElement, ENGINE_SITUATIONS, ATTACKER_OUTSIDE_PARTY_SITUATION, normalizeElementTag } from '../../data/tag-vocabulary.mjs';
+import { scaledDr } from '../../utils/damage/dr-scale.mjs';
+import { slotsRemoved, topSlotAddOf } from '../../utils/damage/slot-math.mjs';
+import { sameParty } from '../../utils/combat/party.mjs';
 import { getHpPerBar } from '../combat-metrics.mjs';
 import { amazingNames } from '../../utils/roll/amazing-success.mjs';
 
@@ -62,6 +65,11 @@ export function hitFactors({ multiplier, evade, amazing, isCrit, slotLoss }) {
   return { slotsToLose, slotMode, mult, evadeMult, evadeDouble, evadeFloorBonus, amazingOn, amazingFloor };
 }
 
+/** `situation.attacker_outside_party` when the attacker is a crawler who is not in the target's party (an empty party is no party). */
+function outsidePartyTags(attacker, target) {
+  return attacker?.type === 'crawler' && Boolean(target) && !sameParty(attacker, target) ? [ATTACKER_OUTSIDE_PARTY_SITUATION] : [];
+}
+
 /**
  * The card's context as it applies to this one target, Stage A of the per-target rows, and the target's `defense` context.
  * @param {object} params
@@ -99,10 +107,12 @@ export function targetDamageContexts({ targetActor, attackerActor, rollContext, 
   const warnings = (retargeted?.droppedTicks ?? []).map(d => ({ stage: 'attacker', text: droppedTickText(d) }));
   const stageA = warnings.length > 0 ? { ...resolved, lines: [...resolved.lines, ...warnings] } : resolved;
   const attackTags = actionTagsOf(retargeted ?? card);
+  // Book item gaps (12.43f): the engine judges `situation.attacker_outside_party` itself; a card never carries it
+  const defenseTags = [...[...attackTags].filter(t => t !== ATTACKER_OUTSIDE_PARTY_SITUATION), ...outsidePartyTags(attackerActor, targetActor)];
   const defenseContext = buildRollContext({
     actor: targetActor,
     phase: 'defense',
-    tags: intercepting ? [...attackTags, ENGINE_SITUATIONS.intercepting] : attackTags,
+    tags: intercepting ? [...defenseTags, ENGINE_SITUATIONS.intercepting] : defenseTags,
     other: attackerActor ?? null,
     otherRole: 'attacker',
     otherTags: attackerActor ? undefined : roleTagsOf(card, 'self')
@@ -141,13 +151,14 @@ export function damageBucketsFor({ parts, slotMode, typedDamage, damageType, raw
  * @param {Record<string, number>} params.damageBuckets
  * @param {object} params.factors `hitFactors` output
  * @param {object} params.defenseContext
- * @returns {{ entries: object[], conditionalDr: number, anyImmune: boolean, anyResistant: boolean, floorImmune: boolean, amazingImmune: boolean }}
+ * @returns {{ entries: object[], conditionalDr: number, conditionalDrFactor: number, anyImmune: boolean, anyResistant: boolean, floorImmune: boolean, amazingImmune: boolean }}
  */
 export function typeEntriesFor(targetActor, { damageBuckets, factors, defenseContext }) {
   const { mult, evadeMult, evadeDouble, evadeFloorBonus, amazingFloor } = factors;
   let anyImmune = false;
   let anyResistant = false;
   let conditionalDr = 0;
+  let conditionalDrFactor = 1;
   const healthBar = { factor: 1, source: '', add: 0, addSource: '' };
   const damageTaken = { extra: 0, sources: [] };
   const entries = [];
@@ -161,6 +172,8 @@ export function typeEntriesFor(targetActor, { damageBuckets, factors, defenseCon
       entry.suppressDr = Boolean(red.suppressDr);
       entry.sources = Array.isArray(red.sources) ? red.sources : [];
       conditionalDr = Math.max(conditionalDr, Number(red.dr) || 0);
+      // Like the conditional DR, the largest multiplier any damage type met counts once for the hit
+      conditionalDrFactor = Math.max(conditionalDrFactor, Number(red.drFactor) || 1);
       entry.isImmune = Boolean(red.isImmune);
       entry.isResistant = !entry.isImmune && Boolean(red.isResistant);
       entry.percent = Number(red.percent) || 0;
@@ -194,7 +207,7 @@ export function typeEntriesFor(targetActor, { damageBuckets, factors, defenseCon
     // Rounded down to nine places so a division that is a whole number of slots is never one slot short
     healthBar.factor = Math.floor((healthBar.factor * (hpPerBar + healthBar.add) / hpPerBar) * HB_PRECISION) / HB_PRECISION;
   }
-  return { entries, conditionalDr, anyImmune, anyResistant, floorImmune, amazingImmune, healthBar, damageTaken };
+  return { entries, conditionalDr, conditionalDrFactor, anyImmune, anyResistant, floorImmune, amazingImmune, healthBar, damageTaken };
 }
 
 /**
@@ -245,13 +258,20 @@ export function addDamageTaken(entries, damageTaken) {
  * @param {boolean} params.slotMode
  * @param {number} params.extraDr "+N DR against the triggering attack" from the target's interrupt
  * @param {number} params.conditionalDr
+ * @param {number} [params.conditionalDrFactor] the product of the `drScale` rows this hit's conditions matched (1 = none)
  * @returns {{ dr: number, antiPiercingDr: number, interruptDr: number }}
  */
-export function totalDrFor(targetActor, { ignoreDR, slotMode, extraDr, conditionalDr }) {
-  const antiPiercingDr = ignoreDR ? antiPiercingGearDr(targetActor) : 0;
+export function totalDrFor(targetActor, { ignoreDR, slotMode, extraDr, conditionalDr, conditionalDrFactor = 1 }) {
+  // `drScale` rows multiply the DR in force: the holder's own factor (derived) and the ones this hit's conditions matched.
+  // The interrupt's DR (and DR bought for one hit) is added after the multiplier.
+  const drAttrs = targetActor.system?.attributes?.dr;
+  const factor = (Number(drAttrs?.scale) || 1) * (Number(conditionalDrFactor) || 1);
+  const antiPiercingDr = ignoreDR ? scaledDr(antiPiercingGearDr(targetActor), factor) : 0;
   // The target's interrupt to this attack adds its DR (Catcher); Armor-Piercing ignores it with the rest.
   const interruptDr = ignoreDR || slotMode ? 0 : Math.min(1000, Math.max(0, Math.floor(Number(extraDr) || 0)));
-  const dr = ignoreDR ? antiPiercingDr : (Number(targetActor.system?.attributes?.dr?.total ?? targetActor.system?.attributes?.dr?.value) || 0) + conditionalDr + interruptDr;
+  const dr = ignoreDR ? antiPiercingDr : factor === 1
+    ? (Number(drAttrs?.total ?? drAttrs?.value) || 0) + conditionalDr + interruptDr
+    : scaledDr((Number(drAttrs?.unscaled ?? drAttrs?.total ?? drAttrs?.value) || 0) + conditionalDr, factor) + interruptDr;
   return { dr, antiPiercingDr, interruptDr };
 }
 
@@ -406,10 +426,15 @@ export function spendHpPools(targetActor, { damageAfterDR, typeBreakdown, slotMo
   const tempRemaining = hasTempBars ? tempBarsRemainingHp : legacyTempRemaining;
 
   // Only remove full damage bars rounded down from regular HP. Excess damage is ignored.
-  const barsRemoved = Math.floor(damagePenetrating / hpPerBar);
+  // The top slot a `topSlotAdd` row enlarges (12.43e): the first HP lost at full health are part of that slot
+  const topSlotAdd = slotMode ? 0 : topSlotAddOf(targetActor);
+  const removed = topSlotAdd > 0
+    ? slotsRemoved(currentHp, damagePenetrating, { hpPerBar, hpMax: Number(targetActor.system?.attributes?.hp?.max) || 0, topSlotAdd })
+    : null;
+  const barsRemoved = removed ? removed.slotsLost : Math.floor(damagePenetrating / hpPerBar);
   // Slots this hit took: the regular slots plus the temporary slots it emptied (Q164: lifesteal, reflection).
   const slotsLost = barsRemoved + (hasTempBars ? Math.max(0, tbCountBefore - tbCount) : 0);
-  const damageToHp = barsRemoved * hpPerBar;
+  const damageToHp = removed ? removed.hpLost : barsRemoved * hpPerBar;
   const excessDamage = damagePenetrating - damageToHp;
   const actualDamage = tempDamage + damageToHp;
 

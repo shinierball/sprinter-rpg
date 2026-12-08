@@ -6,7 +6,7 @@
  */
 import { isGmAuthored } from '../chat-relay.mjs';
 import { readHungerThirst, liveEntries, writeHungerThirst } from '../hunger-thirst-card.mjs';
-import { rollHungerCheck, applyPrivation, privationCheckFailed, endPrivation, notifyPrivationEnded } from '../../documents/actor/hunger-thirst.mjs';
+import { rollHungerCheck, applyPrivation, privationCheckFailed, endPrivations } from '../../documents/actor/hunger-thirst.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
 import { effectiveCheck, readCheckRecord } from '../../utils/roll/check-assists.mjs';
@@ -116,8 +116,8 @@ export function handleThirstApply(event, button, message) {
 
 /** End the crawler's Fatigued of one kind and say how many ended; no Rule Break (no rule is exceeded). The rewrite hides the button. */
 function endOn(button, message, kind) {
-  return onRow(button, message, async ({ actor, name }) => {
-    notifyPrivationEnded(name, (await endPrivation(actor, kind)).length);
+  return onRow(button, message, async ({ actor }) => {
+    await endPrivations([actor], kind);
     return true;
   });
 }

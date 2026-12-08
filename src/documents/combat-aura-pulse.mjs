@@ -8,7 +8,7 @@ import { combatText } from '../utils/combat/combat-round-text.mjs';
 import { conditionLabel } from './actor/condition-data.mjs';
 import { activeAurasOnScene, pulseAura } from './actor/aura-pulse.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
-import { auraConfigOf } from '../utils/area/aura-config.mjs';
+import { pulseConfigOf } from '../utils/area/aura-config.mjs';
 
 
 /**
@@ -49,7 +49,7 @@ export function pulseRows({ item, result }) {
   for (const failure of report.errors ?? []) {
     rows.push(`<div class="cog-text-muted">${escapeAttr(combatText('COG.AuraPulse.Failed', { aura: item.name, name: failure.actor?.name ?? '?', message: failure.message }))}</div>`);
   }
-  const heal = Number(auraConfigOf(item).healingBars) || 0;
+  const heal = Number(pulseConfigOf(item).healingBars) || 0;
   for (const entry of report.enemies) {
     const parts = [];
     // Damage is dealt in whole Health Bars: a roll too small to take one reads as no bar lost, not "-0 HP"

@@ -1,9 +1,10 @@
 import { tagQueryField } from '../fields/tag-fields.mjs';
 import { BaseItemDataModel } from './base-item-model.mjs';
-import { baseDamageField, onHitField, contestField, areaSchemaField, ammunitionField, interruptSchemaField, rankDamagePartsField, lightSchemaField, auraStateField, appliedBuffsField, itemTempBarsField } from '../fields/effect-fields.mjs';
+import { baseDamageField, onHitField, contestField, areaSchemaField, auraSchemaField, ammunitionField, interruptSchemaField, rankDamagePartsField, lightSchemaField, auraStateField, appliedBuffsField, itemTempBarsField } from '../fields/effect-fields.mjs';
 import { damageModifiersField, defenseModifiersField, rollModifiersField, craftModifiersField, vehicleModifiersField, popularityTriggersField, eventTriggersField, aiFavorRatingsField, asTriggersField } from '../fields/modifier-fields.mjs';
 import { advancementStateFields, cooldownField, rankBreakTimingFields, useRecordsField, durationConfigField } from '../fields/timing-fields.mjs';
 import { rankBreaksField } from '../../utils/skill/rank-breaks.mjs';
+import './migrate-spell-skill-aura.mjs';
 
 /**
  * Data Model for Sprinter RPG Skill Items.
@@ -30,7 +31,7 @@ export class SkillDataModel extends BaseItemDataModel {
       rankLimits: new fields.ArrayField(new fields.SchemaField({
         route: new fields.StringField({ blank: false, initial: 'use' }),
         maxRank: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null })
-      }), { initial: [] }),
+      }), { initial: () => [] }),
       rankSource: new fields.StringField({ initial: 'own', choices: ['own', 'floor'] }),
       isAttack: new fields.BooleanField({ initial: false }),
       hasDamage: new fields.BooleanField({ initial: false }),
@@ -59,9 +60,9 @@ export class SkillDataModel extends BaseItemDataModel {
       isTechnique: new fields.BooleanField({ initial: false }),
       // A technique applies to the attacks whose tags (plus their weapon skill's) match this query.
       appliesToQuery: new fields.SchemaField({
-        all: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-        any: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-        none: new fields.ArrayField(new fields.StringField(), { initial: [] })
+        all: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+        any: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+        none: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
       }),
       // Assist skills (Intervene, Call a Play, a homebrew Rally): the dice added to an ally's check and the tag query over the
       // card's check and outcome tags that decides when it is offered (E7.9). Empty formula = not an assist.
@@ -70,13 +71,13 @@ export class SkillDataModel extends BaseItemDataModel {
         // Help only: rolled instead of `formula` when the helper has no Rank in the Skill being rolled. '' = same as `formula`.
         untrainedFormula: new fields.StringField({ initial: '' }),
         when: new fields.SchemaField({
-          all: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-          any: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-          none: new fields.ArrayField(new fields.StringField(), { initial: [] })
+          all: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+          any: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+          none: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
         })
       }),
       aiFavorRatings: aiFavorRatingsField(fields),
-      requires: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      requires: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       techniqueConfig: new fields.SchemaField({
         isDamageEffect: new fields.BooleanField({ initial: false }),
         baseDiceCountMod: new fields.StringField({ initial: '' }),
@@ -90,9 +91,9 @@ export class SkillDataModel extends BaseItemDataModel {
         // The technique takes effect (its bonus dice and on-hit debuffs) only when the damage roll's context matches this
         // tag query (for example `situation.same_size`). Empty = always. Never blocks: a roll can tick the situation by hand.
         condition: new fields.SchemaField({
-          all: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-          any: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-          none: new fields.ArrayField(new fields.StringField(), { initial: [] })
+          all: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+          any: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+          none: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
         }),
         // Total-damage multiplier against a target at or below a share of its Health Bar (a finishing technique): the entry with the
         // highest `minRank` the technique's Rank reaches wins. `percent` is a step of HEALTH_FRACTION_STEPS (tags.mjs); it is
@@ -101,7 +102,7 @@ export class SkillDataModel extends BaseItemDataModel {
           minRank: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
           percent: new fields.NumberField({ integer: true, min: 1, max: 100, initial: 20 }),
           multiplier: new fields.NumberField({ min: 1, initial: 2 })
-        }), { initial: [] }),
+        }), { initial: () => [] }),
         // Sub-choices of the effect offered once its Rank reaches `minRank` (for example Stun instead of damage). A
         // `replacesDamage` variant rolls no damage; its `debuffs` are inflicted like a rank break's `debuff`.
         variants: new fields.ArrayField(new fields.SchemaField({
@@ -109,8 +110,8 @@ export class SkillDataModel extends BaseItemDataModel {
           label: new fields.StringField({ initial: '' }),
           minRank: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
           replacesDamage: new fields.BooleanField({ initial: false }),
-          debuffs: new fields.ArrayField(new fields.StringField(), { initial: [] })
-        }), { initial: [] }),
+          debuffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
+        }), { initial: () => [] }),
         isArmorPiercing: new fields.BooleanField({ initial: false }),
         notes: new fields.StringField({ initial: '' }),
         stat: new fields.StringField({ initial: '' }),
@@ -121,11 +122,11 @@ export class SkillDataModel extends BaseItemDataModel {
         summaryBands: new fields.ArrayField(new fields.SchemaField({
           minRank: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
           text: new fields.StringField({ initial: '' })
-        }), { initial: [] })
+        }), { initial: () => [] })
       }),
       // Buffs (identifiers or ids) this Skill keeps applied at its own Rank while it is held; read by the buff heal stages, never stored as copies
-      persistentBuffs: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-      optionalEffects: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      persistentBuffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+      optionalEffects: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       fumbleDebuff: new fields.StringField({ initial: '' }),
       onHit: onHitField(fields),
       critMultiplierR5: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
@@ -138,22 +139,24 @@ export class SkillDataModel extends BaseItemDataModel {
         targetFilter: new fields.StringField({ initial: 'allies' }),
         isHoT: new fields.BooleanField({ initial: false }),
         hotRounds: new fields.NumberField({ integer: true, min: 1, initial: 3 }),
-        cleanseDebuffs: new fields.ArrayField(new fields.StringField(), { initial: [] })
+        cleanseDebuffs: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
       }),
       contest: contestField(fields),
       interrupt: interruptSchemaField(fields),
       light: lightSchemaField(fields),
       rankBreaks: rankBreaksField(fields, rankBreakTimingFields(fields)),
       area: areaSchemaField(fields),
+      // The aura this item emits around its caster (its own block: `area` keeps the attack's shape or the placed zone).
+      aura: auraSchemaField(fields),
       // The ammunition this weapon takes (see ammunitionField); empty takes none.
       ammunition: ammunitionField(fields),
-      // The buffs this item's card applies to people (see appliedBuffsField); an aura's `area.grantedBuffs` is separate.
+      // The buffs this item's card applies to people (see appliedBuffsField); an aura's `aura.grantedBuffs` is separate.
       appliedBuffs: appliedBuffsField(fields),
       delivery: new fields.StringField({ initial: 'target' }),
       tempBars: itemTempBarsField(fields, { slotsFormula: 'con', hpPerSlot: 2 }),
       durationConfig: durationConfigField(fields),
       active: new fields.BooleanField({ initial: false }),
-      appliedAllyUuids: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      appliedAllyUuids: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       auraState: auraStateField(fields)
     };
   }

@@ -75,3 +75,41 @@ export function rollFormula(rng, formula) {
   const bonus = match[4] ? Number(match[4]) * (match[3] === '-' ? -1 : 1) : 0;
   return { total: dice.reduce((a, b) => a + b, 0) + bonus, dice };
 }
+
+const DICE_SUM_TERM = /^(?:(\d+)d(\d+)|(\d+))$/;
+
+/**
+ * Read a sum of whole numbers and dice joined by `+` (`1d2+1d4`, `2d6+3`; spaces ignored, case-insensitive). Anything else (a
+ * minus, a Stat, keep/drop) reads as `null`, with no partial read.
+ * @param {*} formula
+ * @returns {{ terms: Array<{ count: number, sides: number } | { n: number }> }|null} a die term is `{ count, sides }`, a flat one `{ n }`
+ */
+export function parseDiceSum(formula) {
+  const words = String(formula ?? '').replace(/\s+/g, '').toLowerCase().split('+');
+  const terms = [];
+  for (const word of words) {
+    const match = DICE_SUM_TERM.exec(word);
+    if (!match) return null;
+    if (match[3] !== undefined) { terms.push({ n: Number(match[3]) }); continue; }
+    const count = Number(match[1]);
+    const sides = Number(match[2]);
+    if (count < 1 || sides < 1) return null;
+    terms.push({ count, sides });
+  }
+  return { terms };
+}
+
+/** Roll a {@link parseDiceSum} result through an injected RNG, one `rng.die(sides)` per die in term order. */
+export function rollDiceSum(rng, parsed) {
+  let total = 0;
+  for (const term of parsed?.terms ?? []) {
+    if ('n' in term) total += term.n;
+    else for (let i = 0; i < term.count; i++) total += rng.die(term.sides);
+  }
+  return total;
+}
+
+/** The average of a {@link parseDiceSum} result (a die of S sides averages (S + 1) / 2). */
+export function averageDiceSum(parsed) {
+  return (parsed?.terms ?? []).reduce((sum, term) => sum + ('n' in term ? term.n : term.count * (term.sides + 1) / 2), 0);
+}

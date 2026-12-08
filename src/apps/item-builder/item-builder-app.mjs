@@ -24,9 +24,11 @@ import { builderPagesFor, registerBuilderPages } from '../../data/builders/item-
 import { essentialsFor, setupKinds } from '../../data/item-setup/essentials.mjs';
 import { ITEM_PART_TEMPLATES, itemPartIds } from '../../sheets/item/parts.mjs';
 import { prepareItemContext } from '../../sheets/item/prepare-context.mjs';
+import { itemViewer } from '../../documents/actor/item-viewer.mjs';
 import { weaponPageContext } from './weapon-pages.mjs';
 import { worldSkillResolver } from '../../utils/skill/weapon-skill-options.mjs';
 import { onEditImage } from '../../sheets/base/edit-image.mjs';
+import { hasWorkbench } from '../../data/workbench/kinds.mjs';
 
 const TPL = `${SYSTEM_PATH}/templates/apps/item-builder`;
 const WEAPON_TPL = `${SYSTEM_PATH}/templates/apps/weapon-builder`;
@@ -56,7 +58,7 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
       changeKind: COGItemBuilderApp.#onChangeKind,
       pickKind: COGItemBuilderApp.#onPickKind,
       createItem: COGItemBuilderApp.#onCreate,
-      openWorkbench: COGItemBuilderApp.#onOpenWorkbench
+      switchMode: COGItemBuilderApp.#onSwitchMode
     }
   };
 
@@ -73,7 +75,8 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
   // The sheet's parts, the weapon's own pages, then the review; each page shows some of them (`builderPagesFor`).
   static PARTS = {
     picker: { template: `${TPL}/picker.hbs`, scrollable: [''] },
-    nav: { template: `${TPL}/nav.hbs` },
+    // The nav includes the Workbench / Advanced switch, which the Workbench's window shares.
+    nav: { template: `${TPL}/nav.hbs`, templates: [`${SYSTEM_PATH}/templates/apps/workbench/mode-switch.hbs`] },
     ...ITEM_PART_TEMPLATES,
     wbBasics: { template: `${WEAPON_TPL}/basics.hbs`, scrollable: [''] },
     wbSkills: { template: `${WEAPON_TPL}/skills.hbs`, scrollable: [''] },
@@ -89,9 +92,11 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
   static registerPages = registerBuilderPages;
 
   /**
-   * @param {{ kind?: string, seed?: object, actor?: object|null, createOptions?: object, onCreated?: Function }} [options]
+   * @param {{ kind?: string, seed?: object, actor?: object|null, createOptions?: object, onCreated?: Function, placeholder?: string, openGroups?: string[] }} [options]
    *   `kind` starts on that setup kind's first page; `seed` is a partial spec the draft starts from; `actor` receives the
-   *   item; `createOptions` go to Foundry's create call; `onCreated(item)` runs once the item exists
+   *   item; `createOptions` go to Foundry's create call; `onCreated(item)` runs once the item exists. Internal, from the
+   *   Workbench's switch: `placeholder` is the name Create uses when none is typed; `openGroups` is the Workbench's open bin groups,
+   *   kept unread and handed back on the switch back
    */
   constructor(options = {}) {
     super(options);
@@ -99,6 +104,10 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
     this.seed = options.seed ?? {};
     this.createOptions = options.createOptions ?? {};
     this.onCreated = options.onCreated ?? null;
+    /** The suggested name the Workbench handed over: what Create names the item when no name was typed ('' : the type's default). */
+    this.placeholder = String(options.placeholder ?? '');
+    /** The Workbench's open bin groups, kept unread so the switch back finds them again. */
+    this.openGroups = Array.isArray(options.openGroups) ? [...options.openGroups] : null;
     /** @type {string|null} the setup kind being built; null is the picker */
     this.kind = null;
     this.createType = null;
@@ -111,17 +120,17 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
    * Open the builder (a new draft each time). A user who may not create Items gets a warning instead (an actor's item
    * follows the actor). A studio kind opens its studio.
    */
-  static open({ kind = null, seed = {}, actor = null, createOptions = {}, onCreated = null } = {}) {
+  static open({ kind = null, seed = {}, actor = null, createOptions = {}, onCreated = null, placeholder = '', openGroups = null, position = null } = {}) {
     if (!actor && !ensureCanCreateItems()) return null;
     const studio = kind ? essentialsFor(kind).studio : null;
     if (studio) return new STUDIO_APPS[studio]({ actor, createOptions }).render({ force: true });
-    return new COGItemBuilderApp({ kind, seed, actor, createOptions, onCreated }).render({ force: true });
+    return new COGItemBuilderApp({ kind, seed, actor, createOptions, onCreated, placeholder, openGroups, ...(position ? { position } : {}) }).render({ force: true });
   }
 
   #startKind(kind) {
     this.kind = kind;
     this.createType = essentialsFor(kind).createType;
-    this.host = new ItemDraftHost(this.createType, this.seed, { onChange: () => this.render() });
+    this.host = new ItemDraftHost(this.createType, this.seed, { onChange: () => this.render(), placeholder: this.placeholder });
     this.page = this._pages()[0]?.id ?? null;
   }
 
@@ -151,7 +160,7 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
     }
     const host = this.host;
     Object.assign(context, { item: host, document: host, system: host.system, owner: true, editable: true, isDraft: true });
-    await prepareItemContext(context, host, { rowPreview: this._rowPreview, requirementsOpen: this._requirementsOpen, rankBreaksOpen: this._rankBreaksOpen });
+    await prepareItemContext(context, host, { rowPreview: this._rowPreview, requirementsOpen: this._requirementsOpen, rankBreaksOpen: this._rankBreaksOpen, viewer: itemViewer({ actor: this.actor, drafting: true }) });
     if (this.createType === 'weapon') weaponPageContext(context, host, this.resolver);
 
     this._pageContext(context);
@@ -159,10 +168,19 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
     context.kindIcon = essentialsFor(this.kind).icon ?? 'fa-plus';
     context.kindLabel = t(`COG.ItemSetup.Kind.${this.kind}.Label`);
     context.kindChange = t('COG.ItemBuilder.Nav.ChangeKind');
-    if (this.createType === 'weapon' && this.constructor.workbenchOpener) {
-      Object.assign(context, { workbenchAction: 'openWorkbench', workbenchLabel: 'COG.Workbench.Back' });
+    if (this.#hasWorkbench()) {
+      // The switch replaces the footer's "Back to the Workbench" button.
+      context.modes = [
+        { id: 'workbench', label: t('COG.Workbench.Mode.Workbench'), pressed: false, hint: t('COG.Workbench.Mode.WorkbenchHint') },
+        { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: true }
+      ];
     }
     return context;
+  }
+
+  /** Whether this draft's create type has a Workbench the switch can open. */
+  #hasWorkbench() {
+    return Boolean(this.constructor.workbenchOpener) && hasWorkbench(this.createType);
   }
 
   /** @override Pressing Enter in the new-tag input adds the tag. */
@@ -192,16 +210,29 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
     await this.render();
   }
 
-  /** Hand the draft back to the Workbench as its seed (the reverse of its "More options"), with the actor, options and callback. */
-  static async #onOpenWorkbench() {
-    const options = { seed: this.host.toSpec(), actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated };
+  /**
+   * The switch: Workbench opens the Workbench at this window's place with the draft as its seed, and the Workbench's open bin groups
+   * it was handed. The pressed mode (Advanced) does nothing.
+   */
+  static async #onSwitchMode(event, target) {
+    if (String(target.dataset.mode ?? '') !== 'workbench' || !this.host) return;
+    const { left, top } = this.position ?? {};
+    const options = {
+      createType: this.createType, seed: this.host.toSpec(), actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated, handOver: true,
+      ...(Number.isFinite(left) && Number.isFinite(top) ? { position: { left, top } } : {}),
+      ...(this.placeholder ? { placeholder: this.placeholder } : {}),
+      ...(this.openGroups ? { openGroups: [...this.openGroups] } : {})
+    };
     await this.close();
     await this.constructor.workbenchOpener(options);
   }
 
   /** Create the item through `createFromSpec` (it asks "Create anyway?" when something is broken). The window stays open when that is declined. */
   static async #onCreate() {
-    const created = await createFromSpec(this.createType, this.host.toSpec(), { actor: this.actor, options: this.createOptions });
+    const spec = this.host.toSpec();
+    // The suggested name the Workbench handed over names the item when no name was typed.
+    if (!spec.name && this.placeholder) spec.name = this.placeholder;
+    const created = await createFromSpec(this.createType, spec, { actor: this.actor, options: this.createOptions });
     if (!created) return;
     await this.onCreated?.(created);
     await this.close();

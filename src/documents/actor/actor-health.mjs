@@ -499,7 +499,7 @@ export function getDamageReduction(actor, damageType, context) {
   const sources = [];
   const acc = {
     percent: 0, flat: 0, dr: 0, rounding: 'up', isResistant: actor.hasResistance(damageType) || (elementTag && actor.hasResistance(elementTag)),
-    immune: null, vulnerable: false, suppressDr: false, hbFactor: 1, hbSource: '', hbAdd: 0, hbAddSources: [], extra: 0, extraSources: []
+    immune: null, vulnerable: false, suppressDr: false, hbFactor: 1, hbSource: '', drFactor: 1, drFactorSources: [], hbAdd: 0, hbAddSources: [], extra: 0, extraSources: []
   };
   if (acc.isResistant) {
     acc.percent += 0.5;
@@ -542,6 +542,8 @@ export function getDamageReduction(actor, damageType, context) {
     vulnerable: acc.vulnerable,
     suppressDr: acc.suppressDr,
     hbFactor: acc.hbFactor,
+    drFactor: acc.drFactor,
+    drFactorSources: acc.drFactorSources,
     hbSource: acc.hbSource,
     hbAdd: acc.hbAdd,
     hbAddSources: acc.hbAddSources,

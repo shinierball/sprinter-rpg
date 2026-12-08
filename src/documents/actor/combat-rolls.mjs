@@ -63,6 +63,7 @@ import { fireUseTriggers } from './event-triggers.mjs';
 import { evadeAdvantageReason, evadeAdvantageLine, evadeLineUnticked } from './evade-aftermath.mjs';
 import { postRollWithExtras } from '../../utils/roll/extra-rolls.mjs';
 import { gateWeaponReload, needsReloadAfter, reloadLineHtml, markReload, magazineOf, magazineEmptiedBy, addMagazineShots } from '../item/weapon-reload.mjs';
+import { gateThrownUnit } from '../item/thrown-consumable.mjs';
 import { gateAmmunition, ammunitionLineHtml, riderSource, ammunitionUnitsOf } from '../item/ammunition.mjs';
 import { scatterRider } from './attack-scatter.mjs';
 import { extraAttackRider } from './extra-attack.mjs';
@@ -464,13 +465,16 @@ async function rollAttackRoll(actor, attackItem, type, options) {
   // A weapon that takes ammunition asks which stack (several match) or a Rule Break (none left); the unit is spent after the card posts.
   const ammunitionGate = isMob ? { proceed: true, flags: {}, spent: null, rider: null, commit: async () => {} } : await gateAmmunition(actor, attackItem, hitSkill, { options });
   if (!ammunitionGate.proceed) return null;
+  // A thrown explosive (a gear weapon tagged consumable) spends itself once the card posts; at none left it asks a Rule Break.
+  const thrownGate = isMob ? { proceed: true, flags: {}, commit: async () => {} } : await gateThrownUnit(actor, attackItem, hitSkill, { options });
+  if (!thrownGate.proceed) return null;
   await commitPick(actor, attackItem, resolved);
   await attackGate?.commit();
   await spendActivationUses(actor, [attackItem, hitSkill]);
   for (const gate of effectGates) await gate.commit();
   // A passenger who fired a mounted weapon after the Rule Break confirm is recorded on the card.
   const mountedFlags = options.vehicle?.ruleBreak === true ? { ruleBreak: true } : {};
-  const cooldownFlags = { ...attackGate?.flags, ...Object.assign({}, ...effectGates.map(g => g.flags)), ...rangeGate.flags, ...handsGate.flags, ...mountedGate.flags, ...reloadGate.flags, ...ammunitionGate.flags, ...mountedFlags, ...(options.extraAttack?.ruleBreak === true ? { ruleBreak: true } : {}) };
+  const cooldownFlags = { ...attackGate?.flags, ...Object.assign({}, ...effectGates.map(g => g.flags)), ...rangeGate.flags, ...handsGate.flags, ...mountedGate.flags, ...reloadGate.flags, ...ammunitionGate.flags, ...thrownGate.flags, ...mountedFlags, ...(options.extraAttack?.ruleBreak === true ? { ruleBreak: true } : {}) };
 
   if (isMob) {
     // Mobs earn no AI Favor, make no check and mark nothing, but they respect cooldowns (3.22-8, Q225 (a)).
@@ -703,6 +707,7 @@ async function rollAttackRoll(actor, attackItem, type, options) {
   if (needsReload) await markReload(attackItem, message.id);
   if (magazineUnits > 0) await addMagazineShots(attackItem, magazineUnits);
   await ammunitionGate.commit();
+  await thrownGate.commit();
   await consumeCalledPlays(actor, message, assists);
   await consumeArmedCamera(actor);
   await fireUseTriggers(actor, attackItem, { context: rollContext, roll, options, naturals });

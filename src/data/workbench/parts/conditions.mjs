@@ -6,7 +6,7 @@
  * written by hand on a row card is drawn as a tag too (struck through when it is in `none`), in the colour of the part it limits.
  */
 import { getTagDefinition } from '../../tag-definitions.mjs';
-import { BIN_CONDITIONS, CONDITION_ROW_ARRAYS, conditionTagId } from '../conditions.mjs';
+import { BIN_CONDITIONS, CONDITION_ROW_ARRAYS, conditionTagId, conditionTagOn } from '../conditions.mjs';
 import { registerWorkbenchPart } from '../registry.mjs';
 import { colourKey } from './elements.mjs';
 
@@ -21,7 +21,7 @@ for (const condition of BIN_CONDITIONS) {
   registerWorkbenchPart({
     id: `condition.${condition.tag}`,
     group: 'conditions',
-    createTypes: ['weapon'],
+    createTypes: ['weapon', 'buff', 'debuff'],
     labelKey: 'COG.Workbench.Part.Condition.Label',
     labelData: { name: getTagDefinition(condition.tag)?.label || condition.tag },
     hintKey: 'COG.Workbench.Part.Condition.Hint',
@@ -29,9 +29,11 @@ for (const condition of BIN_CONDITIONS) {
     mark: { kind: 'tag', colour: 'neutral' },
     conditionTag: stored,
     add: () => ({}),
-    find: (system) => CONDITION_ROW_ARRAYS.flatMap((table) => (Array.isArray(system?.[table]) ? system[table] : []).flatMap((row, index) => {
+    // The row arrays of the kind being drawn (`ctx.conditionArrays`), else the weapon's (10.57h G4).
+    find: (system, ctx) => (ctx?.conditionArrays ?? CONDITION_ROW_ARRAYS).flatMap((table) => (Array.isArray(system?.[table]) ? system[table] : []).flatMap((row, index) => {
       const query = row?.condition;
-      const buckets = ['all', 'any', 'none'].filter((bucket) => Array.isArray(query?.[bucket]) && query[bucket].includes(stored));
+      const here = conditionTagOn(stored, table);
+      const buckets = ['all', 'any', 'none'].filter((bucket) => here && Array.isArray(query?.[bucket]) && query[bucket].includes(here));
       if (!buckets.length) return [];
       return [{ path: `system.${table}.${index}.condition`, markKind: buckets.includes('none') ? 'tagNone' : 'tag', colour: rowColour(table, row) }];
     }))

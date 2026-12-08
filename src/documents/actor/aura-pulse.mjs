@@ -22,7 +22,7 @@ import { measureTokenFeet } from '../../utils/combat/interrupts.mjs';
 import { isMobSide } from '../../utils/combat/combat-sides.mjs';
 import { isAuraItem } from '../../utils/tag/tag-mechanics.mjs';
 import { isMarkerActor } from '../../utils/area/marker.mjs';
-import { auraConfigOf } from '../../utils/area/aura-config.mjs';
+import { auraConfigOf, pulseConfigOf } from '../../utils/area/aura-config.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { auraSourceUuidOf, madeByAuraFor, stampAuraDebuff } from '../../utils/area/aura-flags.mjs';
 import { debuffHasConditionRef } from './actor-conditions.mjs';
@@ -96,7 +96,7 @@ export function auraSideOf(caster, casterToken, candidate, candidateToken) {
  *   hostile: { damageFormula: string|null, damageType: string, debuffs: string[] } }}
  */
 export function auraEffectsOf(holder, item) {
-  const area = auraConfigOf(item);
+  const area = pulseConfigOf(item);
   const { slots, hpPerSlot, element, passTag } = computeAuraTempBars(holder, item);
   const formula = String(area.periodicDamageFormula ?? '').trim();
   return {
@@ -518,7 +518,7 @@ export async function applyAuraPulse(holder, item, { allies = [], enemies = [], 
  * @returns {Promise<Array<{ actorUuid: string, name: string, ref: string }>>} the conditions that landed
  */
 export async function applyPulseConditions(enemies, item, stamp) {
-  const refs = (auraConfigOf(item).pulseConditions ?? []).filter(Boolean);
+  const refs = (pulseConfigOf(item).pulseConditions ?? []).filter(Boolean);
   const landed = [];
   for (const actor of enemies) {
     for (const ref of refs) {

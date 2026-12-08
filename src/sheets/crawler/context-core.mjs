@@ -9,6 +9,7 @@ import { storedBaseScore, STAT_KEYS } from '../../models/actors/actor-derivation
 import { sexSelectView } from '../../utils/tag/sex.mjs';
 import { camerasOffered, cameraArmView } from '../../utils/roll/cameras.mjs';
 import { creatureMoveOf } from '../../documents/actor/actor-move.mjs';
+import { MOVE_MODES } from '../../utils/row-kinds/vehicle.mjs';
 import { mobDifficultyShift, MOB_QUALITIES } from '../../documents/actor/attack-targets.mjs';
 import { COGActor } from '../../documents/actor.mjs';
 import { contentRegistry } from '../../content/registry.mjs';
@@ -21,6 +22,7 @@ import { isRaceClassLocked, raceClassText, raceClassUnlockFloor } from '../../ut
 import { LIFETIME_POTION_LIMIT, potionsTakenOf } from '../../data/rules/potion-rules.mjs';
 import { isRaceOrClass } from '../../utils/document-types.mjs';
 import { langText } from '../../utils/lang-text.mjs';
+import { drawnSlots, topSlotAddOf } from '../../utils/damage/slot-math.mjs';
 import { creatureTypeNameOptions } from '../../data/mob-creator/draft.mjs';
 
 const heldText = langText({
@@ -70,12 +72,13 @@ function optionsWithCustom(values, current) {
 /** Most bars that still leave each segment wide enough (about 42px on the default 838px bar) for the HP number above the percentage. */
 const MAX_BARS_WITH_HP_NUMBER = 20;
 
-export function healthSegments(numBars, hpPerBar) {
+export function healthSegments(numBars, hpPerBar, topSlotAdd = 0) {
   const showHp = numBars <= MAX_BARS_WITH_HP_NUMBER;
   const segments = [];
   for (let i = 1; i <= numBars; i++) {
     const pct = Math.round((i / numBars) * 100);
-    segments.push({ pct, label: `${pct}%`, hpPerBar, showHp });
+    // The 100% slot holds its own size: the per-slot HP plus what a held item adds to the top slot (12.43m, Question 4976)
+    segments.push({ pct, label: `${pct}%`, hpPerBar: i === numBars ? hpPerBar + topSlotAdd : hpPerBar, showHp });
   }
   return segments;
 }
@@ -178,6 +181,21 @@ function moveNowReadout(actor) {
   return rated === full ? null : { rated, title: sources.join('; ') };
 }
 
+/**
+ * The Moves the `moveMode` rows give, shown beside the Move readout: `[{ label, feet, title }]` ("Climb", 30, "Sticky Feet").
+ * A mode that only a stored speed gives is not listed (its own input is on the sheet).
+ */
+function moveModesReadout(actor) {
+  const { modes, modeSources } = creatureMoveOf(actor);
+  return Object.entries(modeSources)
+    .filter(([mode]) => modes[mode] > 0)
+    .map(([mode, sources]) => ({
+      label: game.i18n?.localize?.(MOVE_MODES[mode].label) ?? mode,
+      feet: modes[mode],
+      title: sources.join('; ')
+    }));
+}
+
 /** The Size readout beside the stored size: `{ label }` ("6 Large") when a form changes it, else null. */
 function sizeNowReadout(actor) {
   const stored = sanitizeSizeId(storedAttributes(actor).size ?? DEFAULT_SIZE);
@@ -277,9 +295,15 @@ export function prepareCoreContext(context, actor) {
 
   // Health bar segments: crawlers always have 10 bars; mobs set their own count.
   const derivedBars = Number(system.attributes?.hp?.bars) || 0;
-  const numBars = context.isMob ? Math.max(1, derivedBars || 2) : context.isPet ? Math.max(1, derivedBars || 10) : 10;
+  // Health Bar slot rows (12.43e): a crawler's slot count and top slot come from `hp.slots` / `hp.topSlotAdd`
+  const crawlerBars = drawnSlots(actor);
+  const topSlotAdd = topSlotAddOf(actor);
+  const numBars = context.isMob ? Math.max(1, derivedBars || 2) : context.isPet ? Math.max(1, derivedBars || 10) : crawlerBars;
+  context.hpMaxFormula = `${crawlerBars} × CON Mod${topSlotAdd ? ` + ${topSlotAdd} (top slot)` : ''}`;
   context.hpPerBar = getHpPerBar(actor);
-  context.healthSegments = healthSegments(numBars, context.hpPerBar);
+  // A crawler's top slot may hold more than the others (`topSlotAdd`); the segment and the tooltip say so
+  context.topSlotAdd = context.isMob || context.isPet ? 0 : topSlotAdd;
+  context.healthSegments = healthSegments(numBars, context.hpPerBar, context.topSlotAdd);
   context.fiveHpBars = 5 * context.hpPerBar;
 
   const tb = system.attributes?.hp?.tempBars;
@@ -311,6 +335,7 @@ export function prepareCoreContext(context, actor) {
   context.floorOptions = optionsWithCustom(FLOOR_OPTIONS, String(system?.details?.floor || '').trim());
   prepareMobReadouts(context, system, actor);
   context.moveNow = moveNowReadout(actor);
+  context.moveModes = moveModesReadout(actor);
   context.sizeNow = sizeNowReadout(actor);
   const creatureType = String(system?.details?.creatureType || '').trim();
   context.mobCreatureTypes = creatureTypeNameOptions(creatureType);

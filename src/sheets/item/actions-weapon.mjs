@@ -21,6 +21,8 @@ export const WEAPON_ACTIONS = {
     new COGSkillManager({
       item,
       mode: ATTACK_SKILL_MODE,
+      // The weapon's Skills are the combat ones; the other pills stay a click away.
+      activeCategory: 'combat',
       onSelect: async ({ identifier }) => {
         const current = Array.isArray(item.system?.associatedSkills) ? item.system.associatedSkills : [];
         if (current.some((v) => String(v).toLowerCase() === String(identifier).toLowerCase())) return null;

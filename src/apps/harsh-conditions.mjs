@@ -5,7 +5,7 @@
  */
 import { postFallDamage } from '../documents/actor/fall-damage.mjs';
 import { postHungerThirstCard } from '../chat/hunger-thirst-card.mjs';
-import { endPrivation, notifyPrivationEnded } from '../documents/actor/hunger-thirst.mjs';
+import { endPrivations } from '../documents/actor/hunger-thirst.mjs';
 import { dialogAnswer } from '../utils/ui/dialog-answer.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { isChecked } from '../utils/roll/roll-context.mjs';
@@ -56,17 +56,9 @@ const HAZARDS = Object.freeze([
     id: 'hungerThirst', labelKey: 'COG.HarshConditions.HungerThirst', crawlersOnly: true,
     runAll: (actors) => postHungerThirstCard(actors, { days: 1, endedDay: null })
   }),
-  Object.freeze({ id: 'ate', labelKey: 'COG.HarshConditions.Ate', crawlersOnly: true, runAll: (actors) => endAll(actors, 'hunger') }),
-  Object.freeze({ id: 'drank', labelKey: 'COG.HarshConditions.Drank', crawlersOnly: true, runAll: (actors) => endAll(actors, 'thirst') })
+  Object.freeze({ id: 'ate', labelKey: 'COG.HarshConditions.Ate', crawlersOnly: true, runAll: (actors) => endPrivations(actors, 'hunger').then(() => null) }),
+  Object.freeze({ id: 'drank', labelKey: 'COG.HarshConditions.Drank', crawlersOnly: true, runAll: (actors) => endPrivations(actors, 'thirst').then(() => null) })
 ]);
-
-/** End the until-fed or until-watered Fatigued of each actor and say so once; posts nothing. */
-async function endAll(actors, kind) {
-  let count = 0;
-  for (const actor of actors) count += (await endPrivation(actor, kind)).length;
-  notifyPrivationEnded(actors.map((a) => a.name).join(', '), count);
-  return null;
-}
 
 /** Show the feet field only while the selected hazard uses it (a fall); the dialog's `render` wires this to the select. */
 function wireFeetField(root) {

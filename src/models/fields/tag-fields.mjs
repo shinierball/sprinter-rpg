@@ -5,9 +5,9 @@
  */
 export function tagQueryField(fields, options = {}) {
   return new fields.SchemaField({
-    all: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-    any: new fields.ArrayField(new fields.StringField(), { initial: [] }),
-    none: new fields.ArrayField(new fields.StringField(), { initial: [] })
+    all: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+    any: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
+    none: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
   }, options);
 }
 

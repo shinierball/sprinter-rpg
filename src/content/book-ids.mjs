@@ -198,6 +198,8 @@ export const BOOK_IDS = Object.freeze(new Set([
   'dccitm1000000060',
   'dccitm1000000061',
   'dccitm1000000062',
+  'dccitm1000000063',
+  'dccitm1000000064',
   'dccitm1400000001',
   'dccitm1400000002',
   'dccitm1400000003',

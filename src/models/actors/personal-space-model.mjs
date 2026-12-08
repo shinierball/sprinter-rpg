@@ -30,19 +30,19 @@ export class PersonalSpaceDataModel extends (globalThis.foundry?.abstract?.TypeD
     return {
       // UUIDs of the world crawler actors. The owner is also listed in occupantUuids.
       ownerUuid: new fields.StringField({ initial: '' }),
-      occupantUuids: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      occupantUuids: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       // The space's rank; its type (stash, defence, mercenary housing) follows the rank (see `spaceTypeForRank`)
       rank: new fields.NumberField({ integer: true, initial: 1, min: 1 }),
       // The spaces this one joined (a group is the connected set over these links in both directions; see `spaceGroup`)
-      joinedToUuids: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+      joinedToUuids: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       defenseRating: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null }),
       stashCapacity: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null }),
       restHoursReduction: new fields.NumberField({ integer: true, initial: 0, min: 0 }),
       wellRestedBonus: new fields.NumberField({ integer: true, initial: 1 }),
       trainingBonusHours: new fields.NumberField({ integer: true, initial: 1, min: 0 }),
       trainingAdvancementBonus: new fields.NumberField({ integer: true, initial: 0, min: 0 }),
-      quests: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
-      outsideFeed: new fields.ArrayField(new fields.ObjectField(), { initial: [] }),
+      quests: new fields.ArrayField(new fields.ObjectField(), { initial: () => [] }),
+      outsideFeed: new fields.ArrayField(new fields.ObjectField(), { initial: () => [] }),
       details: new fields.SchemaField({
         notes: new fields.StringField({ initial: '' }),
         amenities: new fields.StringField({ initial: '' }),

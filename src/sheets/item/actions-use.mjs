@@ -1,6 +1,7 @@
 /** Item actions that use the item rather than edit it. Every handler runs with `this` = the item sheet. */
 import { startRepair } from '../../documents/item/enchantments.mjs';
 import { startDeconstruct } from '../../documents/item/deconstruct.mjs';
+import { choosePick } from '../../documents/item/item-picks.mjs';
 
 export const USE_ACTIONS = {
   async rollSpell() {
@@ -25,6 +26,15 @@ export const USE_ACTIONS = {
     if (!this.isEditable) return;
     const actor = this.item.parent;
     if (actor?.documentName === 'Actor') await startDeconstruct(actor, this.item);
+  },
+  /** Make the choice a grant or reaction row waits for (12.43d): roll its die on its table, or pick. */
+  async resolveItemPick(event, target) {
+    event?.preventDefault?.();
+    if (!this.isEditable) return;
+    const arrayKey = target?.dataset?.array;
+    const index = Number(target?.dataset?.index);
+    if (!['grants', 'reactions'].includes(arrayKey) || !Number.isInteger(index)) return;
+    await choosePick(this.item, { arrayKey, index });
   }
 };
 

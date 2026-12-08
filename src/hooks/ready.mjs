@@ -17,6 +17,7 @@ import { isMigrationWrite } from '../documents/migrations/world-migration.mjs';
 import { registerDurationHooks } from '../documents/actor/duration-expiry.mjs';
 import { registerBuffHealHooks } from '../documents/actor/buff-heal-sweep.mjs';
 import { registerDebuffTimers } from '../documents/actor/debuff-timer-sweep.mjs';
+import { registerAreaExpiry } from '../documents/actor/area-expiry.mjs';
 import { registerRechargeHooks } from '../documents/actor/charge-recharge.mjs';
 import { registerDevotionHooks } from '../documents/actor/devotion-sweep.mjs';
 import { registerPopularityChecklistHooks } from '../documents/actor/popularity-checklist.mjs';
@@ -26,6 +27,8 @@ import { setPopularityChecklistOpener } from '../documents/actor/popularity-chec
 import { COGPopularityChecklistApp } from '../apps/popularity-checklist-app.mjs';
 import { COGMerchantApp } from '../apps/merchant-app.mjs';
 import { setMerchantOpener } from '../documents/actor/merchant-trade.mjs';
+import { COGPetCreatorApp } from '../apps/pet-creator.mjs';
+import { setCompanionCreatorOpener } from '../documents/actor/class-companions.mjs';
 import { COGItemDefinitionApp } from '../apps/item-definition-app.mjs';
 import { setItemDefinitionOpener } from '../utils/ui/item-definition-opener.mjs';
 import { COGRecipeApp } from '../apps/recipe-app/recipe-app.mjs';
@@ -107,6 +110,8 @@ export async function onReady() {
   registerBuffHealHooks();
   // Debuffs a buff in force ends after a set time are collected by the duration sweep below (the active GM only).
   registerDebuffTimers();
+  // A placed area that lasts (smoke) is deleted by the same sweep when its time comes.
+  registerAreaExpiry();
   // Timed effects end on the world clock and at the end of a combat (the active GM only).
   registerDurationHooks();
   // Charges that come back on the clock, at a rest, or when a scene or floor ends (the active GM only).
@@ -123,6 +128,8 @@ export async function onReady() {
   setPopularityChecklistOpener((moment) => COGPopularityChecklistApp.open({ moment }));
   // The shop card's Trade button reaches the merchant window (apps/ code) through this opener.
   setMerchantOpener(({ merchant }) => COGMerchantApp.open({ merchant }));
+  // A class-companion card's Create button reaches the Create Pet modal (apps/ code) through this opener.
+  setCompanionCreatorOpener((args) => COGPetCreatorApp.open({ companion: args }));
   // An open merchant window follows a change to a merchant, a crawler or their items.
   for (const hook of ['updateActor', 'createItem', 'updateItem', 'deleteItem']) Hooks.on(hook, (doc) => COGMerchantApp.refreshFor(doc));
   // A chat card's spell or skill name reaches the definition window (apps/ code) through this opener.

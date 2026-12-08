@@ -189,7 +189,7 @@ function buildSplashShapes(geometry, core, scene) {
  * @param {object} geometry resolveAreaGeometry() result
  * @param {{ scene?: object, origin: { x: number, y: number }, rotation?: number, casterToken?: object,
  *   userId?: string, name?: string, color?: string, level?: string, attachToken?: string, groupId?: string,
- *   kind?: 'zone'|'marker', remainingRounds?: number|null, sourceItemUuid?: string, casterUuid?: string, messageId?: string|null, flags?: object }} ctx
+ *   kind?: 'zone'|'marker', remainingRounds?: number|null, sourceItemUuid?: string, casterUuid?: string, messageId?: string|null, obscures?: boolean, expiresAt?: number, flags?: object }} ctx
  * @returns {object[]} RegionData objects
  */
 export function buildAreaRegions(geometry, ctx = {}) {
@@ -210,6 +210,8 @@ export function buildAreaRegions(geometry, ctx = {}) {
     remainingRounds: role === 'core' ? (ctx.remainingRounds ?? null) : null,
     lastPulsedRound: null,
     messageId: ctx.messageId ?? null,
+    ...(ctx.obscures === true ? { obscures: true } : {}),
+    ...(Number.isFinite(ctx.expiresAt) ? { expiresAt: ctx.expiresAt } : {}),
     ...(role === 'splash' && Array.isArray(ctx.splashAdvantage) && ctx.splashAdvantage.length ? { splashAdvantage: [...ctx.splashAdvantage] } : {})
   });
   const make = (role, regionName, shapes) => withFlags({
@@ -351,6 +353,21 @@ function tokenInsideRegion(tokenDoc, region, at = undefined) {
   } catch {
     return false;
   }
+}
+
+/**
+ * The placed obscuring areas (smoke) a token stands in: core Regions whose area flag says `obscures`, by Foundry's own
+ * containment test. Empty for a token with no scene.
+ * @param {object} scene
+ * @param {object} tokenDoc a TokenDocument
+ * @returns {object[]} RegionDocuments
+ */
+export function obscuringRegionsAt(scene, tokenDoc) {
+  if (!scene || !tokenDoc) return [];
+  return sceneRegions(scene).filter((region) => {
+    const flags = areaFlagsOf(region);
+    return flags?.obscures === true && flags.role === 'core' && tokenInsideRegion(tokenDoc, region);
+  });
 }
 
 /**

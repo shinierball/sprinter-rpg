@@ -38,6 +38,8 @@ import { isEffectItem } from '../document-types.mjs';
 /** Default templates, identical to `COG.Feature` in lang/en.json (used when i18n is unavailable). */
 export const FEATURE_TEMPLATES = Object.freeze({
   'COG.Feature.Stat': '{value} {stat}',
+  'COG.Feature.StatFloor': '+Floor {stat}',
+  'COG.Feature.StatFloorAll': 'every Stat +Floor',
   'COG.Feature.StatBeforePercent': '{value} {stat} (before %)',
   'COG.Feature.StatPool': 'Distribute {value} points among {options}',
   'COG.Feature.StatNow': '{text} ({value} now)',
@@ -251,10 +253,18 @@ async function describeStatGrants(item) {
     unenhanced: unenhancedScores(item.parent?.system?.abilities)
   });
   const entryAt = new Map(entries.map((e) => [e.index, e]));
+  // Rows that only add the Floor, one for each of the five Stats, read as one line at the first of them
+  const floorOnly = entries.filter((e) => e.fromFloor && e.percent === 0);
+  const allFloor = STATS.every((key) => floorOnly.some((e) => e.stat === key));
+  const collapsed = allFloor ? new Set(floorOnly.map((e) => e.index)) : new Set();
+  let floorLineDone = false;
   grants.forEach((g, i) => {
     if (g.kind !== 'stat') return;
     const path = `system.grants.${i}`;
-    if (g.mode === 'pool') {
+    if (collapsed.has(i)) {
+      if (!floorLineDone) out.push(line('stat', t('COG.Feature.StatFloorAll'), path, g));
+      floorLineDone = true;
+    } else if (g.mode === 'pool') {
       const options = (Array.isArray(g.options) ? g.options : []).map(statName).join(', ');
       out.push(line('stat', t('COG.Feature.StatPool', { value: Number(g.value) || 0, options }), path, g));
     } else if (entryAt.has(i)) {
@@ -265,9 +275,10 @@ async function describeStatGrants(item) {
 }
 
 /** One stat row as text: "+5 STR, +10% STR (+1 now)", "+10% STR (locked at +1)" or "+10% STR (not locked yet)". */
-function statEntryText({ stat, flat, percent, beforePercent, state, now }) {
+function statEntryText({ stat, flat, percent, beforePercent, fromFloor, state, now }) {
   const name = statName(stat);
   const parts = [];
+  if (fromFloor) parts.push(t('COG.Feature.StatFloor', { stat: name }));
   if (flat !== 0) parts.push(t(beforePercent && percent !== 0 ? 'COG.Feature.StatBeforePercent' : 'COG.Feature.Stat', { value: signed(flat), stat: name }));
   if (percent !== 0) parts.push(t('COG.Feature.Stat', { value: `${signed(percent)}%`, stat: name }));
   const text = parts.join(', ');

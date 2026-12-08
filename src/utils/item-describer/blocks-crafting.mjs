@@ -50,6 +50,7 @@ defineItemSummaryTemplates({
   [`${K}OutcomeEnchant`]: 'Enchants an equipped item: {list}',
   [`${K}OutcomeEnchantNone`]: 'Enchants an equipped item',
   [`${K}OutcomeEnchantTable`]: 'Rolls {table} for an Amazing Success trigger',
+  [`${K}OutcomeEnchantFits`]: 'Fits: {query}',
   [`${K}ItemBroken`]: 'Broken: unequipped until repaired',
   [`${K}ItemDestroyed`]: 'Destroyed for good',
   [`${K}TableTier`]: 'tier {tier} now: base {base}, bought {bought}, coupons {coupons}, floors {floors}'
@@ -152,9 +153,11 @@ const lootRecipeBook = {
     const book = sysOf(item).book && typeof sysOf(item).book === 'object' ? sysOf(item).book : {};
     const discipline = str(book.discipline);
     const out = [itemLine('use', t(`${K}BookDiscipline`, { discipline: discipline ? (getTagDefinition(discipline)?.label || discipline) : t(`${K}BookMixed`) }), 'system.book.discipline')];
-    // Shared output (no viewer): a hidden or gated recipe is named to nobody here, the GM included. A sheet passes its
-    // viewer, and the line then counts the recipes that viewer's list shows.
-    const recipes = arr(book.recipes).filter((entry) => (ctx?.viewer ? recipeView(entry, ctx.viewer).shown : isPublicRecipe(entry)));
+    // Shared output (a chat card, the PDF, any call with no viewer or a viewer with no reader that is not the GM): a hidden or gated
+    // recipe is named to nobody here. A surface that passes `itemViewer` counts what that viewer's list shows when the viewer has a
+    // reader (the user's character) or is the GM (Questions 4824 c, 4828 a); a viewer carrying only trap keys does not.
+    const listed = Boolean(ctx?.viewer?.reader || ctx?.viewer?.isGM);
+    const recipes = arr(book.recipes).filter((entry) => (listed ? recipeView(entry, ctx.viewer).shown : isPublicRecipe(entry)));
     const names = recipes.map((r) => str(r.name) || humanizeId(r.id) || '?').join(', ');
     const key = recipes.length === 0 ? 'BookEmpty' : recipes.length === 1 ? 'BookRecipe' : 'BookRecipes';
     out.push(itemLine('use', t(`${K}${key}`, { n: recipes.length, names }), 'system.book.recipes'));
@@ -181,11 +184,13 @@ const itemState = {
 export function enchantOutcomeEffect(out) {
   const list = outcomeEnchantments(out).map((e) => e.label || categoryName(e.category)).join(', ');
   const table = outcomeEnchantTable(out);
+  const fits = queryText(out?.targetItemQuery);
+  const only = fits ? `. ${t(`${K}OutcomeEnchantFits`, { query: fits })}` : '';
   if (table) {
     const rolls = t(`${K}OutcomeEnchantTable`, { table: table.name || table.key || table.uuid });
-    return { kind: 'mod', effect: list ? `${t(`${K}OutcomeEnchant`, { list })}. ${rolls}` : rolls };
+    return { kind: 'mod', effect: `${list ? `${t(`${K}OutcomeEnchant`, { list })}. ${rolls}` : rolls}${only}` };
   }
-  return { kind: 'mod', effect: list ? t(`${K}OutcomeEnchant`, { list }) : t(`${K}OutcomeEnchantNone`) };
+  return { kind: 'mod', effect: `${list ? t(`${K}OutcomeEnchant`, { list }) : t(`${K}OutcomeEnchantNone`)}${only}` };
 }
 
 /**

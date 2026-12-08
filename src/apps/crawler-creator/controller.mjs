@@ -25,6 +25,7 @@ import { prefetchKindDocuments } from '../../data/race-class-plan.mjs';
 import { parseFloorNumber } from '../../utils/floor/floor-number.mjs';
 import { contentIds } from '../../utils/stable-id.mjs';
 import { foundryRng } from '../../utils/rng.mjs';
+import { liveFlag } from '../../utils/live-flags.mjs';
 import { isFormRace } from '../../utils/character/transform-rules.mjs';
 import { planStatHolds } from '../../utils/character/requirement-holds.mjs';
 import { raceClassBase, statNeedRows, pickMeetable } from './race-class-requirements.mjs';
@@ -216,7 +217,8 @@ export class CrawlerCreatorController {
     const spec = { ...structuredClone(base), ...(this.staged ? { floorStart } : {}) };
     const payload = buildPayload('crawler', spec, {
       warnings: payloadWarnings, ids: contentIds(this.seed), rng, snapshot,
-      ...(this.lookup ? { lookup: this.lookup } : {}), tables: this.tables ?? {}, out
+      ...(this.lookup ? { lookup: this.lookup } : {}), tables: this.tables ?? {}, out,
+      ...(liveFlag('class-companions') ? { companions: true } : {})
     });
     return { payload, snapshots, floor1ItemIds, ...out, payloadWarnings };
   }
@@ -480,7 +482,7 @@ export class CrawlerCreatorController {
     const shown = this.compiled()?.raceClass?.[kind]?.form?.startingItems;
     const current = isObj(sel.startingItems) && Array.isArray(sel.startingItems.accept)
       ? new Set(sel.startingItems.accept)
-      : new Set((shown?.items ?? []).map(i => i.index));
+      : new Set([...(shown?.items ?? []), ...(shown?.companions ?? [])].map(i => i.index));
     const n = Math.trunc(Number(index));
     if (current.has(n)) current.delete(n); else current.add(n);
     sel.startingItems = { ...(isObj(sel.startingItems) ? sel.startingItems : {}), accept: [...current].sort((a, b) => a - b) };

@@ -93,6 +93,9 @@ export function registerTimeUnit(def) {
 }
 
 const BOTH = ['cooldown', 'duration'];
+/** The duration `type` whose effect lasts until the combat it began in ends. */
+export const UNTIL_COMBAT_ENDS = 'combat';
+
 const ALL_USES = ['cooldown', 'duration', 'recharge'];
 for (const def of [
   { id: 'seconds', label: 'seconds', kind: 'time', seconds: 1, use: ['duration'] },
@@ -106,7 +109,7 @@ for (const def of [
   { id: 'long_rest', label: 'long rest', kind: 'rest', level: 2, use: ALL_USES },
   { id: 'full_day_rest', label: "full day's rest", kind: 'rest', level: 3, use: ALL_USES },
   { id: 'instant', label: 'Instantaneous', kind: 'state', use: ['duration'] },
-  { id: 'combat', label: 'Until the end of combat', kind: 'state', use: ['duration'] },
+  { id: UNTIL_COMBAT_ENDS, label: 'Until the end of combat', kind: 'state', use: ['duration'] },
   { id: 'next_check', label: 'Until the next Check', kind: 'state', use: ['duration'] },
   { id: 'next_action', label: 'Until the next Action', kind: 'state', use: ['duration'] },
   { id: 'until_healed', label: 'Until healed', kind: 'state', use: ['duration'] },

@@ -22,6 +22,7 @@ export const COMBAT_ROUND_TEXT = Object.freeze({
   'COG.ZonePulse.PlacedRounds': 'Lasts {rounds} round(s); it pulses at each Clean Up.',
   'COG.ZonePulse.PlacedUntilDismissed': 'Lasts until dismissed; it pulses at each Clean Up.',
   'COG.ZonePulse.PlacedMarker': 'Marks the area; it clears at the end of the round.',
+  'COG.ZonePulse.PlacedClearsIn': 'Marks the area; it clears in {time}.',
   'COG.ZonePulse.Dismiss': 'Dismiss Zone',
   'COG.Combat.RuleBreakTitle': 'Rule Break',
   'COG.Combat.SkipStep': 'Jumping from {from} to {to} skips a step of the round. Jump ahead as a Rule Break?',

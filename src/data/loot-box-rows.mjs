@@ -82,6 +82,14 @@ export function sanitizeBoxRow(raw, warn = () => {}, path = 'row') {
   };
 }
 
+/** The formula a new gold prize row starts with (the box bench's "Add gold"). */
+export const GOLD_PRIZE_START_FORMULA = '10';
+
+/** A blank prize row of `kind`, every field typed. */
+export function blankBoxRow(kind, extra = {}) {
+  return sanitizeBoxRow({ kind, ...extra });
+}
+
 /** Whether a row counts for a party of `size` crawlers (`partyMin` / `partyMax`, 0 = no bound). */
 export function inPartyBand(row, size) {
   return (!row?.partyMin || size >= row.partyMin) && (!row?.partyMax || size <= row.partyMax);

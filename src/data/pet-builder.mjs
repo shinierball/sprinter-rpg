@@ -7,7 +7,7 @@
  * value, DR 0. A dedicated mount (p. 232) is Large with Move 30 and Step 10. Level is always 1: a pet gains Levels with its
  * crawler (9.7b), so a spec's `level` is ignored. Never throws: junk reads as the default.
  *
- * Spec keys: `_id`, `name`, `img`, `race`, `size`, `creatureType`, `attitude`, `origin`, `isMount`, `ownerId`, `riderId`, `stats` (the five stats
+ * Spec keys: `_id`, `name`, `templateIdentifier` (a class companion template's identifier, slugged into its `id.pet.<identifier>` tag; blank writes none), `img`, `race`, `size`, `creatureType`, `attitude`, `origin`, `isMount`, `ownerId`, `riderId`, `stats` (the five stats
  * a spec overrides), `move`, `dr`, `attacks` (`{ name, stat, damageDice, damageType }`), `tags`, `notes`,
  * `prototypeToken`, `flags`, `trample` (`true` or `{ _id? }`: the mount's Trample attack, core p. 233, one d6 per point of size value, rolled at the
  * size the mount has at the time), `gear` (`{ _id?, name, slot, drBonus?, notes? }`: equipped gear in a slot, such as barding, core p. 156).
@@ -17,7 +17,8 @@ import { firstScalar, proseText, toStringList } from '../utils/first-scalar.mjs'
 import { registerPayloadDelegate } from './builders/item-payload.mjs';
 import { normalizeBaseDamage } from '../utils/damage/base-damage.mjs';
 import { DEFAULT_SIZE, getSizeInfo, sanitizeSizeId } from './sizes.mjs';
-import { normalizeElementTag } from './tag-vocabulary.mjs';
+import { identityTag, normalizeElementTag } from './tag-vocabulary.mjs';
+import { slugifyIdentifier } from '../utils/identifier.mjs';
 import { BASE_MOUNT, BASE_PET, TRAMPLE_DAMAGE_TYPE, sanitizePetAttitude, sanitizePetOrigin, trampleDice } from './rules/pet-rules.mjs';
 
 const STATS = Object.freeze(['str', 'int', 'con', 'dex', 'cha']);
@@ -108,7 +109,8 @@ export function buildPetPayload(spec = {}) {
   const move = wholeNumber(input.move, baseMove);
   const dr = wholeNumber(input.dr, BASE_PET.dr);
 
-  const tags = ['companion.pet', ...(isMount ? ['companion.mount', 'rule.mount'] : []), ...toStringList(input.tags)];
+  const templateTag = identityTag('pet', slugifyIdentifier(firstScalar(input.templateIdentifier, '')));
+  const tags = ['companion.pet', ...(isMount ? ['companion.mount', 'rule.mount'] : []), ...(templateTag ? [templateTag] : []), ...toStringList(input.tags)];
 
   const payload = {
     ...(input._id ? { _id: String(input._id) } : {}),

@@ -203,7 +203,8 @@ export const PET_TAGS = Object.freeze({
   attitudePrefix: 'pet.attitude.',
   originPrefix: 'pet.origin.',
   rolePrefix: 'pet.role.',
-  abilityPrefix: 'pet.ability.'
+  abilityPrefix: 'pet.ability.',
+  carrier: 'pet.carrier'
 });
 
 /** Card outcome condition tags, one per `COG_ROLL_OUTCOMES` id (pending excluded): `outcome.<id>`. */
@@ -232,6 +233,24 @@ export const SIZE_SITUATIONS = Object.freeze([SAME_SIZE_SITUATION, LARGER_FOE_SI
  * the killer's Level). Set by `buildKillContext`; a roll dialog never offers it.
  */
 export const FOE_HALF_LEVEL_SITUATION = 'situation.foe_half_level';
+
+/**
+ * The situation a kill context carries when the victim's Level is above the killer's (both known). Set by `buildKillContext`,
+ * judged afresh from the two actors and never taken from a record or a request; a roll dialog never offers it.
+ */
+export const FOE_HIGHER_LEVEL_SITUATION = 'situation.foe_higher_level';
+
+/**
+ * The situation a `defense` context carries when the attacker is a crawler outside the target's party (the target's party is
+ * empty, or the attacker's is another). Set by the engine where the target's defense context is built; never offered as a toggle.
+ */
+export const ATTACKER_OUTSIDE_PARTY_SITUATION = 'situation.attacker_outside_party';
+
+/**
+ * The situation a creature's Move context carries while fewer than `COLLAPSE_NEAR_HOURS` clock hours remain before the floor
+ * collapses. Set by the engine in `creatureMoveOf`; never offered as a toggle.
+ */
+export const COLLAPSE_NEAR_SITUATION = 'situation.collapse_within_30h';
 
 /** The situation an attack's follow-up check carries (`situation.after_kill`): set only by the button that offers the check. */
 export const AFTER_KILL_SITUATION = 'situation.after_kill';
@@ -329,7 +348,8 @@ export const STOCK_SITUATIONS = Object.freeze({
   targetLarger: 'situation.target_larger',
   targetSmaller: 'situation.target_smaller',
   unseenAttacker: 'situation.unseen_attacker',
-  unseenTarget: 'situation.unseen_target'
+  unseenTarget: 'situation.unseen_target',
+  throughSmoke: 'situation.through_smoke'
 });
 
 /** The one place a tag on the ROW OWNER is spelled for a row's condition: `self.condition.fatigued`. */
@@ -574,7 +594,7 @@ export const POTION_LOOT_TYPE = 'potion';
 /** The tag a potion carries, derived from its loot type. */
 export const POTION_TAG = 'item.potion';
 
-/** The tag of an aura's delivery: a gear item with `aura.hasAura` derives it (a spell or skill stores it). */
+/** The tag of an aura's delivery: an item with `aura.hasAura` (gear, spell, Skill) derives it; it is never stored on them. */
 export const AURA_DELIVERY_TAG = 'delivery.aura';
 
 /** The loot type of a trap: a trap carries the derived tag `item.trap` and has a `system.trap` block. */
@@ -589,7 +609,11 @@ export const TRAP_TAGS = Object.freeze({
   concealmentPrefix: 'trap.concealment.',
   magical: 'trap.magical',
   /** The skill group whose skills disarm a trap by default (Passives excluded by the disarm query). */
-  disarmSkillGroup: 'skillGroup.trap'
+  disarmSkillGroup: 'skillGroup.trap',
+  /** The Skills that make traps: tagged both trap and crafting (Trap Engineer, Improvised Explosive Device; core pp. 193, 201). */
+  makerSkillQuery: Object.freeze({ all: Object.freeze(['skillGroup.trap', 'skillGroup.crafting']), any: Object.freeze([]), none: Object.freeze([]) }),
+  /** The Skills whose owner reads a trap's lines: every trap Skill, makers and finders (Find Trap, Detect Trap, Backfire). */
+  readerSkillQuery: Object.freeze({ all: Object.freeze([]), any: Object.freeze(['skillGroup.trap']), none: Object.freeze([]) })
 });
 
 /** Lock tags: `lock.tier.<id>` (how hard to pick) and `lock.state.<id>` (locked, picked, broken). */

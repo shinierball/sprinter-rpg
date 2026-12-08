@@ -434,7 +434,7 @@ export const startingLootStep = {
           race = braceletRace(step, state, ctx, rng, slotSpec, `${card.tier} ${slot}`);
           if (race) choice.race = race.identifier;
         }
-        const compiled = compileLootPick(slot, card.tier, choice, state, ctx, { rollHazard: () => rollFormula(rng, '1d10') });
+        const compiled = compileLootPick(slot, card.tier, choice, state, ctx, { rollHazard: () => rollFormula(rng, '1d10'), rollQuantity: (formula) => rollFormula(rng, formula) });
         applyLoot(step, state, card, compiled);
         const upgrade = compiled.scrollPending ? resolveScroll(step, state, ctx, rng, slotSpec, compiled) : null;
         picks.push({

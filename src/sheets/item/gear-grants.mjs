@@ -6,15 +6,10 @@
  */
 import { identifierOptions, pickedBadge } from '../../utils/ui/identifier-options.mjs';
 import { grantDisplayName } from '../../models/actors/actor-derivation.mjs';
-import { toRowArray } from '../../models/items/grant-validation.mjs';
+import { toRowArray, GEAR_BONUS_KINDS, GEAR_GRANT_KINDS, isGearBonusGrant } from '../../models/items/grant-validation.mjs';
 
-/** Kinds the gear bonus table edits. */
-export const GEAR_GRANT_KINDS = Object.freeze(['skill', 'spell']);
-
-/** Whether a grant row is a gear skill/spell bonus row (fixed, not a choice). */
-export function isGearBonusGrant(row) {
-  return GEAR_GRANT_KINDS.includes(row?.kind) && row.mode !== 'choice';
-}
+// The two rules live with the grant validation (the Workbench's data layer reads them too); the gear sheet's modules import them from here.
+export { GEAR_GRANT_KINDS, isGearBonusGrant };
 
 /**
  * The grant rows after adding a skill or spell: an existing row for the same kind and identifier gains `value`
@@ -26,7 +21,7 @@ export function isGearBonusGrant(row) {
  */
 export function addGearGrant(stored, ref, { value = 1, replaceIndex = null } = {}) {
   const rows = toRowArray(stored).map(r => ({ ...r }));
-  const kind = GEAR_GRANT_KINDS.includes(ref?.kind) ? ref.kind : null;
+  const kind = GEAR_BONUS_KINDS.includes(ref?.kind) ? ref.kind : null;
   const identifier = String(ref?.identifier ?? '').trim();
   if (!kind || !identifier) return { rows, row: null };
   const label = String(ref.label ?? '').trim();
@@ -55,6 +50,8 @@ export function addGearGrant(stored, ref, { value = 1, replaceIndex = null } = {
  */
 export function gearGrantRows(grants, lists = {}) {
   return toRowArray(grants).flatMap((row, idx) => {
+    // 12.44 (Question 4920 b): a rank_raise row lists as a Rank floor ("raised to Rank N", "+M at N or above"), never as a bonus
+    if (row?.kind === 'rank_raise') return [raiseGrantRow(row, idx, lists)];
     if (!isGearBonusGrant(row)) return [];
     const name = grantDisplayName(row, row.kind);
     const options = identifierOptions((row.kind === 'spell' ? lists.spells : lists.skills) ?? row.kind, row.identifier, { fallbackLabel: name });
@@ -67,4 +64,17 @@ export function gearGrantRows(grants, lists = {}) {
       sourceBadge: pickedBadge(options)
     }];
   });
+}
+
+/** The table row of a `rank_raise` grant: the Skill it names (or its tag or query, read-only), the floor and the step above it. */
+function raiseGrantRow(row, idx, lists) {
+  const identifier = typeof row.identifier === 'string' ? row.identifier : '';
+  const name = identifier ? grantDisplayName(row, 'skill') : String(row.tag || row.query || '');
+  const options = identifier ? identifierOptions(lists.skills ?? 'skill', identifier, { fallbackLabel: name }) : [];
+  return {
+    idx, kind: 'rank_raise', isRaise: true, isSpell: false, identifier, name, label: typeof row.label === 'string' ? row.label : '',
+    floor: Number(row.floor) || 0, value: Number(row.value) || 0, rank: 1,
+    enchantment: typeof row.enchantment === 'string' ? row.enchantment : '',
+    options, sourceBadge: pickedBadge(options)
+  };
 }

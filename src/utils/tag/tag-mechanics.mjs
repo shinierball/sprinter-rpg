@@ -3,6 +3,7 @@ import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { getReachedRankBreaks } from '../skill/rank-breaks.mjs';
 import { matchesTagQuery } from './tag-query.mjs';
 import { hasRuleFlag, RULE_FLAGS } from './tag-behaviour.mjs';
+import { AURA_BLOCK_TYPES, isAuraSwitchedOn } from '../area/aura-config.mjs';
 import { VEHICLE_TAGS, OUTCOME_TAGS, POTION_TAG, AURA_DELIVERY_TAG, identityTag } from '../../data/tag-vocabulary.mjs';
 import { registerSpellCheckReader } from '../skill/spells-advance.mjs';
 
@@ -357,7 +358,9 @@ export function favoredLabels(tags) {
     .map((t) => String(getTagDefinition(t)?.label ?? t.slice(FAVORED_TAG_PREFIX.length)).replace(/^Favored:\s*/, ''));
 }
 
+/** Gear, a spell and a Skill are auras when their `aura.hasAura` is on; any other type when its tags hold the aura delivery. */
 export function isAuraItem(item) {
+  if (AURA_BLOCK_TYPES.has(item?.type)) return isAuraSwitchedOn(item);
   return matchesTagQuery(getTagsOf(item), { any: AURA_TAGS });
 }
 

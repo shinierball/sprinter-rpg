@@ -10,7 +10,6 @@ import { schemaFieldAt, swapWithNeighbour } from './util.mjs';
 import { toStringList } from '../../utils/first-scalar.mjs';
 import { slugifyIdentifier } from '../../utils/identifier.mjs';
 import { configuredDamageTypes } from '../../utils/ui/field-options.mjs';
-import { auraRootOf } from '../../utils/area/aura-config.mjs';
 
 /** `system` path of each pill list, by the name used in its actions. */
 export const LIST_FIELDS = Object.freeze({
@@ -77,7 +76,7 @@ export const PICK_LISTS = Object.freeze({
   slotLossDebuffs: Object.freeze({ path: 'onHit.slotLoss.debuffs', custom: effectRefValue }),
   critDebuffs: Object.freeze({ path: 'onHit.crit.debuffs', custom: effectRefValue }),
   lethalDebuffs: Object.freeze({ path: 'onHit.lethal.debuffs', custom: effectRefValue }),
-  // The `area.*` paths below are spell and skill paths: `pickListFor` replaces them with the item's aura block (`auraRootOf`) when `auraKey` is set.
+  // The `area.*` paths below are spell and skill paths: `pickListFor` replaces `area` with the block the control names (`data-effect-root`: `area` or `aura`) when `auraKey` is set.
   grantedResistances: Object.freeze({ path: 'area.grantedResistances', auraKey: 'grantedResistances', custom: damageTypeValue }),
   grantedImmunities: Object.freeze({ path: 'area.grantedImmunities', auraKey: 'grantedImmunities', custom: damageTypeValue }),
   areaGrantedBuffs: Object.freeze({ path: 'area.grantedBuffs', auraKey: 'grantedBuffs', custom: slugifyIdentifier }),
@@ -104,12 +103,16 @@ export const PICK_LISTS = Object.freeze({
   trapOnCriticalFail: Object.freeze({ path: trapEffectPath('onCriticalFail'), custom: effectRefValue })
 });
 
+/** The blocks of an item an aura effect list may live in. */
+const EFFECT_ROOTS = new Set(['area', 'aura']);
+
 /** The `PICK_LISTS` entry a control names, or null when the key is unknown or the item has no such field. */
-export function pickListFor(item, key) {
+export function pickListFor(item, key, root) {
   const def = Object.hasOwn(PICK_LISTS, String(key ?? '')) ? PICK_LISTS[key] : null;
   if (!def) return null;
-  // An aura list lives under the item's aura block: `area` on a spell or skill, `aura` on gear.
-  const resolved = def.auraKey ? { ...def, path: `${auraRootOf(item)}.${def.auraKey}` } : def;
+  // An aura list lives under the block its control names: a spell's or skill's `area` (a placed zone) or `aura`; a bare control means gear's `aura`, else `area`.
+  const block = EFFECT_ROOTS.has(root) ? root : (item?.type === 'gear' ? 'aura' : 'area');
+  const resolved = def.auraKey ? { ...def, path: `${block}.${def.auraKey}` } : def;
   const path = def.rowField ? `system.${def.array}.0.${def.rowField}` : `system.${resolved.path}`;
   return schemaFieldAt(item, path) ? resolved : null;
 }
@@ -142,7 +145,7 @@ export const PICK_LIST_ACTIONS = {
   async addPick(event, target) {
     if (!this.isEditable) return;
     const option = target?.selectedOptions?.[0] ?? [...(target?.querySelectorAll?.('option') ?? [])].find((o) => o.selected);
-    const def = pickListFor(this.item, option?.dataset?.list);
+    const def = pickListFor(this.item, option?.dataset?.list, option?.dataset?.effectRoot);
     const value = String(option?.value ?? '').trim();
     if (!def || !value) return;
     if (def.rowField) {
@@ -154,7 +157,7 @@ export const PICK_LIST_ACTIONS = {
   /** Button (`data-list`) next to the unnamed text input inside `[data-custom-entry]`. */
   async addCustomPick(event, target) {
     if (!this.isEditable) return;
-    const def = pickListFor(this.item, target?.dataset?.list);
+    const def = pickListFor(this.item, target?.dataset?.list, target?.dataset?.effectRoot);
     const input = target?.closest?.('[data-custom-entry]')?.querySelector('input');
     if (!def || !input) return;
     const value = def.custom(input.value);
@@ -168,7 +171,7 @@ export const PICK_LIST_ACTIONS = {
   /** The chip's remove link (`data-list`, `data-value`). */
   async removePick(event, target) {
     if (!this.isEditable) return;
-    const def = pickListFor(this.item, target?.dataset?.list);
+    const def = pickListFor(this.item, target?.dataset?.list, target?.dataset?.effectRoot);
     if (!def) return;
     if (def.rowField) {
       const needle = String(target.dataset.value ?? '').trim().toLowerCase();

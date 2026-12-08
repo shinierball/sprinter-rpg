@@ -18,7 +18,7 @@ import {
 } from './shared.mjs';
 import { describeAttackLines } from './attack-lines.mjs';
 import { hotRoundsOf } from '../time/hot-rounds.mjs';
-import { auraConfigOf, auraRootOf, isAuraSwitchedOn } from '../area/aura-config.mjs';
+import { auraConfigOf, isAuraSwitchedOn } from '../area/aura-config.mjs';
 import { ADVANCEMENT_ROUTE_DEFS, routeLimit } from '../skill/advancement-routes.mjs';
 import { specialtyLabel } from '../skill/skill-specialty-options.mjs';
 import { rankBreakLine, rankBreakHeld } from './rank-break-text.mjs';
@@ -396,18 +396,29 @@ function describeDelivery(item) {
   if (delivery && delivery !== 'target') {
     out.push(itemLine('area', L('Delivery', { label: str(getTagDefinition(`delivery.${delivery}`)?.label) || humanizeId(delivery) }), 'system.delivery'));
   }
-  return [...out, ...describeAreaEffects(item)];
+  return [...out, ...describeZoneEffects(item)];
 }
 
-/** What an item with its aura or area switched on does to those inside it (the aura engine's effects). Empty while it is off. */
-export function describeAreaEffects(item) {
-  const out = [];
-  const root = auraRootOf(item);
+/**
+ * What an item's aura does to those inside it (the aura engine's effects), with its radius ("Aura: N ft", the engine reads a
+ * radius of 0 as 5 feet). Empty while the aura is off.
+ */
+export function describeAuraEffects(item) {
+  if (!isAuraSwitchedOn(item)) return [];
   const a = auraConfigOf(item);
-  if (!isAuraSwitchedOn(item)) return out;
+  return [itemLine('area', L('AuraRadius', { feet: whole(a.radius) > 0 ? whole(a.radius) : 5 }), 'system.aura.radius'), ...describeEffectKeys(a, 'aura')];
+}
+
+/** What a spell's or Skill's area does to those inside it (a placed zone's pulse, the filter of an area attack). Empty while it is off. */
+function describeZoneEffects(item) {
+  const area = sysOf(item).area;
+  return isObj(area) && area.hasArea === true ? describeEffectKeys(area, 'area') : [];
+}
+
+/** The lines for the effect keys of one block (`system.<root>`): whom it affects, periodic damage, debuffs, healing, grants and bonuses. */
+function describeEffectKeys(a, root) {
+  const out = [];
   const at = (field) => `system.${root}.${field}`;
-  // A gear aura is a circle around its wielder: the engine reads a radius of 0 as 5 feet.
-  if (root === 'aura') out.push(itemLine('area', L('AuraRadius', { feet: whole(a.radius) > 0 ? whole(a.radius) : 5 }), at('radius')));
   const filter = FILTERS[str(a.targetFilter)];
   if (filter) out.push(itemLine('area', L('AreaAffects', { filter }), at('targetFilter')));
   if (a.hasPeriodicDamage && str(a.periodicDamageFormula)) {
@@ -678,6 +689,7 @@ export const BLOCKS = Object.freeze([
   { id: 'spell-skill-temp-bars', group: 'effect', applies: appliesTo(() => true), describe: describeTempBars },
   { id: 'spell-skill-attack-sentences', group: 'effect', applies: appliesTo(() => true), describe: describeAttackSentences },
   { id: 'spell-skill-delivery', group: 'effect', applies: appliesTo(() => true), describe: describeDelivery },
+  { id: 'spell-skill-aura', group: 'effect', applies: appliesTo(() => true), describe: describeAuraEffects },
   { id: 'spell-skill-on-hit-extras', group: 'effect', applies: appliesTo(() => true), describe: describeOnHitExtras },
   { id: 'spell-skill-riders', group: 'effect', applies: appliesTo(() => true), describe: describeRiders },
   { id: 'spell-skill-technique', group: 'effect', applies: appliesTo((i) => i.type === 'skill' && sysOf(i).isTechnique === true), describe: describeTechnique },

@@ -87,6 +87,13 @@ export class PetDataModel extends BaseActorDataModel {
           // The card that last settled an attempt and what it did, so a card seen twice (or shifted by an Intervene) never counts twice.
           last: new fields.ObjectField({ nullable: true, initial: null })
         }),
+        // Carried in a pet carrier (core book pp. 98, 232): the carrier item and the crawler whose Inventory holds the pet, as uuids ('' for none); `ruleBreak` when it was stowed without a carrier.
+        stow: new fields.SchemaField({
+          stowed: new fields.BooleanField({ initial: false }),
+          carrierUuid: new fields.StringField({ initial: '' }),
+          holderUuid: new fields.StringField({ initial: '' }),
+          ruleBreak: new fields.BooleanField({ initial: false })
+        }),
         creatureType: new fields.StringField({ initial: 'Beast' }),
         notes: new fields.StringField({ initial: '' })
       }),

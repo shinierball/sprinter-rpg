@@ -11,6 +11,7 @@ import { classifyBuff } from '../../effects/buff-classify.mjs';
 import { liveRows, itemTagIds } from '../read.mjs';
 import { hasSenseOverride, collectSenses } from '../../character/senses.mjs';
 import { debuffTimersOf } from '../../effects/debuff-timers.mjs';
+import { manaCadenceOf } from '../../effects/heal-cadence.mjs';
 import { BARS_EXPRESSION } from '../../damage/resource-restore.mjs';
 import { isNonEmptyTagQuery } from '../../tag/tag-query.mjs';
 
@@ -54,6 +55,7 @@ registerItemRule('buff', (item, ctx) => {
   if (kinds.length === 1 && kinds[0] === 'other' && !hasOtherEffect(item, ctx) && !debuffTimersOf(item).length) out.push(finding('buff.no-rows', 'warning', 'system.grants'));
   out.push(...debuffTimerFindings(item));
   if (BARS_EXPRESSION.test(String(item.system?.manaPerRound ?? '').trim())) out.push(finding('buff.mana-bars', 'warning', 'system.manaPerRound'));
+  out.push(...manaCadenceFindings(item));
   out.push(...rowFindings(item, ctx));
   return out;
 });
@@ -68,3 +70,26 @@ function debuffTimerFindings(item) {
   });
   return out;
 }
+
+/** A race or class writes its stat rows once, at the Floor it is applied on, so a row that reads the Floor is frozen there. */
+function floorRowFindings(item) {
+  const rows = Array.isArray(item.system?.grants) ? item.system.grants : [];
+  return rows.some((g) => g?.kind === 'stat' && g.valueFrom === 'floor') ? [finding('grant.value-from-floor-identity', 'warning', 'system.grants')] : [];
+}
+registerItemRule('race', floorRowFindings);
+registerItemRule('class', floorRowFindings);
+
+/** A Mana cadence or scale with no Mana each round to apply it to restores nothing. */
+function manaCadenceFindings(item) {
+  const sys = item.system ?? {};
+  const set = manaCadenceOf(item).every > 1 || Boolean(String(sys.manaScaleBy?.source ?? '').trim());
+  return set && !String(sys.manaPerRound ?? '').trim() ? [finding('buff.mana-cadence-without-mana', 'warning', 'system.manaPerRound')] : [];
+}
+
+/** An `activate` trigger fires on the Use of its own activated buff; on anything else it never fires. */
+registerItemRule('*', (item) => {
+  const activatable = item?.type === 'buff' && item.system?.activation?.enabled === true;
+  return !activatable && liveRows(item, 'eventTriggers').some((row) => row.event === 'activate')
+    ? [finding('row.activate-not-activatable', 'warning', 'system.eventTriggers')]
+    : [];
+});

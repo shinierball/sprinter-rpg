@@ -77,7 +77,11 @@ function slotView(slot) {
 /** Damage Resistance: a read-only tile (it has no roll), its parts as page 1 lists them (7.102). */
 function damageResistanceView(attrs) {
   const dr = attrs.dr ?? {};
-  return { total: num(dr.total), label: `Armor ${num(dr.armor)} + Items ${num(dr.items)} + Buffs ${num(dr.buffs)}` };
+  const parts = `Armor ${num(dr.armor)} + Items ${num(dr.items)} + Buffs ${num(dr.buffs)}`;
+  // A `drScale` row multiplies the sum: the tooltip names the factor and what gives it
+  const scale = num(dr.scale);
+  const sources = Array.isArray(dr.scaleSources) ? dr.scaleSources.filter(Boolean) : [];
+  return { total: num(dr.total), label: scale > 1 ? `(${parts}) \u00d7 ${scale}${sources.length ? ` (${sources.join(', ')})` : ''}` : parts };
 }
 
 /** The name, portrait, race and class line, and Move readout. */

@@ -5,6 +5,7 @@ import { grantsField } from '../fields/grant-fields.mjs';
 import { lightSchemaField } from '../fields/effect-fields.mjs';
 import { durationConfigField, useRecordsField } from '../fields/timing-fields.mjs';
 import { activationField } from '../fields/activation-fields.mjs';
+import { scaleByField } from '../fields/tag-fields.mjs';
 import { STAT_KEYS } from '../../utils/ui/field-options.mjs';
 
 /**
@@ -21,6 +22,12 @@ export class BuffDataModel extends BaseItemDataModel {
       healingPerRound: new fields.StringField({ initial: '' }),
       // A dice formula or number: Mana this buff restores every round it is in force ('' = none)
       manaPerRound: new fields.StringField({ initial: '' }),
+      // Mana restores on the round numbers that are multiples of this (1 = every round); on the world clock, every `every` x 10 seconds
+      manaCadence: new fields.SchemaField({
+        every: new fields.NumberField({ integer: true, min: 1, initial: 1 })
+      }),
+      // null, or a scale: each Mana restore is multiplied by the scalar it names (a Stat's Mod or score)
+      manaScaleBy: scaleByField(fields),
       healingCadence: new fields.SchemaField({
         // Heals on the round numbers that are multiples of this (1 = every round); on the world clock, every `every` x 10 seconds
         every: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
@@ -42,7 +49,7 @@ export class BuffDataModel extends BaseItemDataModel {
           unit: new fields.StringField({ initial: 'minutes' })
         }),
         fromRank: new fields.NumberField({ integer: true, min: 0, initial: 0 })
-      }), { initial: [] }),
+      }), { initial: () => [] }),
       grants: grantsField(fields),
       damageModifiers: damageModifiersField(fields),
       defenseModifiers: defenseModifiersField(fields),

@@ -280,6 +280,11 @@ export function ammunitionReadout(actor, item, hitSkill = null) {
   return ammunitionText('COG.Ammunition.Readout', { n: stacks.reduce((sum, stack) => sum + quantityOf(stack), 0) });
 }
 
+/** Whether a weapon (a gear item, a Skill, or both) names ammunition of its own to spend. */
+export function takesAmmunition(attackItem, hitSkill = null) {
+  return ammunitionNeedOf(attackItem, hitSkill) !== null;
+}
+
 /** The units one Attack with this weapon fires: its ammunition need's `perAttack`, else 1 (a weapon that takes none). */
 export function ammunitionUnitsOf(attackItem, hitSkill = null) {
   return ammunitionNeedOf(attackItem, hitSkill)?.perAttack ?? 1;

@@ -1513,7 +1513,16 @@
 .cog-draft-pages .cog-ib-nav {
   flex-wrap: nowrap;
   align-items: center;
-  /* One row at any width: the steps scroll sideways; the kind chip and the n / 7 count stay pinned at the ends. */
+  /* One row at any width: only the `.cog-ib-steps` strip scrolls sideways; the kind chip, the switch and the n / 7 count sit outside it. */
+  overflow: hidden;
+}
+
+.cog-draft-pages .cog-ib-nav .cog-ib-steps {
+  position: relative; /* the active tab's offsetLeft is read against the strip */
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -1535,6 +1544,15 @@
 
 .cog-draft-pages .cog-ib-nav .cog-ib-kind-chip {
   left: 0;
+}
+
+/* The kind chip and the Workbench / Advanced switch: pinned together at the start, as the Workbench's header keeps its switch in view. */
+.cog-draft-pages .cog-ib-nav .cog-ib-pinned {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--cog-window-bg);
 }
 
 .cog-draft-pages .cog-ib-nav .cog-ib-count {

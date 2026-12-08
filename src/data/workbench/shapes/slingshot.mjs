@@ -40,4 +40,4 @@ function drawSlingshot(options = {}) {
   };
 }
 
-registerWorkbenchShape({ id: 'slingshot', tags: ['weapon.slingshot'], draw: drawSlingshot });
+registerWorkbenchShape({ id: 'slingshot', labelKey: 'COG.Workbench.Shape.slingshot', tags: ['weapon.slingshot'], draw: drawSlingshot });

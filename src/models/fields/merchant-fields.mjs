@@ -16,8 +16,8 @@ function haggleEntryField(fields) {
     messageId: new fields.StringField({ initial: '' }),
     cardTime: wholeFrom(fields, 0),
     side: new fields.StringField({ initial: '' }),
-    usedBy: new fields.ArrayField(new fields.StringField({ initial: '' }), { initial: [] })
-  }), { initial: [] });
+    usedBy: new fields.ArrayField(new fields.StringField({ initial: '' }), { initial: () => [] })
+  }), { initial: () => [] });
 }
 
 export function merchantField(fields) {
@@ -48,9 +48,9 @@ export function storefrontField(fields) {
     listings: new fields.ArrayField(new fields.SchemaField({
       itemId: new fields.StringField({ initial: '' }),
       price: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null })
-    }), { initial: [] }),
+    }), { initial: () => [] }),
     // NPC merchants the GM lists on the shop's market
-    visitorUuids: new fields.ArrayField(new fields.StringField({ initial: '' }), { initial: [] }),
+    visitorUuids: new fields.ArrayField(new fields.StringField({ initial: '' }), { initial: () => [] }),
     haggles: haggleEntryField(fields)
   });
 }

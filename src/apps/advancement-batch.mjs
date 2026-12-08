@@ -17,7 +17,7 @@ import { ADVANCEMENT_ROUTES, routeAllowsGain, routeLimit } from '../utils/skill/
 import { confirmRouteGains } from '../documents/actor/advancement-gates.mjs';
 import { selectBatchSkills, evaluateAdvancement, untrainedTrainingAllowance, UNTRAINED_SKILLS_PER_WINDOW } from '../utils/skill/skill-advancement.mjs';
 import { effectiveFloor, raceClassUnlockFloor } from '../utils/character/race-class-floor.mjs';
-import { registerUserQuery, askUser } from '../utils/gm-relay.mjs';
+import { registerUserQuery, askUser, connectedOwnerOf } from '../utils/gm-relay.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { buildAdvancementBatchCard, buildLevelAwardCard } from '../chat/advancement-card.mjs';
 import { getLevelAwardPresets, levelsForPreset } from '../data/level-awards.mjs';
@@ -86,15 +86,6 @@ registerUserQuery(UNTRAINED_PICK_QUERY, async ({ actorName, attempts }) => {
   return choice === undefined ? 'closed' : choice ?? 'none';
 });
 
-/** The connected player who owns the crawler (not the GM running the batch), or null. */
-function connectedOwner(actor) {
-  const me = globalThis.game?.user;
-  const users = Array.from(globalThis.game?.users?.values?.() ?? globalThis.game?.users ?? []);
-  return users
-    .filter(u => u && u.active && !u.isGM && u.id !== me?.id && actor.testUserPermission?.(u, 'OWNER'))
-    .sort((a, b) => String(a.id).localeCompare(String(b.id)))[0] ?? null;
-}
-
 /**
  * Which Skill a crawler gains from its untrained attempts (one per session; "none" is allowed). The owning player is
  * asked first when connected; the GM's own dialog is the fallback when no owner is connected, the owner closes the
@@ -105,7 +96,7 @@ function connectedOwner(actor) {
  * @returns {Promise<string|null>} the chosen identifier, or null for none
  */
 async function pickUntrainedSkill(actor, attempts, options = {}) {
-  const owner = connectedOwner(actor);
+  const owner = connectedOwnerOf(actor);
   if (owner) {
     const reply = await askUser(owner.id, UNTRAINED_PICK_QUERY, { actorName: actor.name, attempts }, { timeoutMs: options.pickTimeoutMs ?? UNTRAINED_PICK_TIMEOUT_MS });
     if (reply.ok && reply.result === 'none') return null;

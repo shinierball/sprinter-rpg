@@ -32,7 +32,7 @@ import { SHOW_GM_RULE_BREAKS_SETTING } from '../utils/rule-break-visibility.mjs'
 import { CUSTOM_TAGS_SETTING } from '../data/tag-definitions.mjs';
 import { PRIMARY_THEME_SETTING, DISABLED_THEMES_SETTING } from '../content/registry/themes.mjs';
 import { AI_CONTENT_SETTING } from '../content/registry/authorship.mjs';
-import { PLAYER_PERMISSIONS_GRANTED_SETTING } from './player-permissions-setting.mjs';
+import { PLAYER_PERMISSIONS_GRANTED_SETTING, ITEM_CREATE_GRANTED_SETTING } from './player-permissions-setting.mjs';
 import { THEME_CLEANUP_SEEN_SETTING } from '../content/theme-cleanup.mjs';
 import { STANDING_DIFFICULTY_SETTING } from '../utils/roll/check-difficulty.mjs';
 import { DELIBERATE_PAUSE_SETTING, UNPAUSE_BY_DEFAULT_SETTING } from '../utils/time/pause-settings.mjs';
@@ -493,6 +493,14 @@ export function registerSettings({ launchers, onAiContentChange }) {
 
   // True once the default Player permissions were granted, so a GM's later removal of one stands.
   game.settings.register(SYSTEM_ID, PLAYER_PERMISSIONS_GRANTED_SETTING, {
+    scope: 'world',
+    config: false,
+    type: Boolean,
+    default: false
+  });
+
+  // True once Item create was granted to Players, so a GM's later removal stands.
+  game.settings.register(SYSTEM_ID, ITEM_CREATE_GRANTED_SETTING, {
     scope: 'world',
     config: false,
     type: Boolean,

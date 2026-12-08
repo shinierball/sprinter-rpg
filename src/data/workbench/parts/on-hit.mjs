@@ -10,6 +10,7 @@
  */
 import { getPath } from '../../../utils/set-path.mjs';
 import { asTriggerCount } from '../../../utils/roll/amazing-success.mjs';
+import { WEAPON_CAPABLE_TYPES } from '../../../utils/document-types.mjs';
 import { registerWorkbenchFamily } from '../registry.mjs';
 
 /** The start of every on-hit part's id (`on-hit.burned`). */
@@ -73,8 +74,17 @@ function onHitPart({ value, label }) {
   };
 }
 
-/** The draft as the item the Amazing Success count reads (the sheet's own rule: field triggers plus Amazing Success damage rows). */
-const countOf = (system) => asTriggerCount({ type: 'gear', system });
+/** The document type a draft of a create type is stored as (a weapon is a gear item; any other create type is its own). */
+const itemTypeOf = (createType) => (createType === 'weapon' || createType === undefined ? 'gear' : createType);
+
+/**
+ * How many Amazing Success triggers the draft holds that the one-per-item rule counts (the sheet's own rule: field triggers plus
+ * Amazing Success damage rows). Only a weapon-capable item is held to it: another create type (a spell) has no such rule, so it is 0.
+ */
+const countOf = (system, ctx) => {
+  const type = itemTypeOf(ctx?.createType);
+  return WEAPON_CAPABLE_TYPES.includes(type) ? asTriggerCount({ type, system }) : 0;
+};
 
 /** @returns {object} the Amazing Success part for one debuff */
 function amazingSuccessPart({ value, label }) {
@@ -88,12 +98,12 @@ function amazingSuccessPart({ value, label }) {
     hintKey: 'COG.Workbench.Part.AmazingSuccess.Hint',
     slot: 'tip',
     mark: { kind: 'burst', colour: 'gold', offset: [0, 34] },
-    add: (system) => {
+    add: (system, ctx) => {
       const have = rows(system);
       // The book allows one trigger per weapon; a second is stored with its Rule Break recorded.
-      return { 'system.asTriggers': [...have, { type: 'debuff', identifier: value, ...(countOf(system) ? { ruleBreak: true } : {}) }] };
+      return { 'system.asTriggers': [...have, { type: 'debuff', identifier: value, ...(countOf(system, ctx) ? { ruleBreak: true } : {}) }] };
     },
-    addNote: (system) => (countOf(system) ? SECOND_AS_NOTE : ''),
+    addNote: (system, ctx) => (countOf(system, ctx) ? SECOND_AS_NOTE : ''),
     find: (system) => rows(system).flatMap((row, index) => (row?.type === 'debuff' && row.identifier === value ? [{ path: `system.asTriggers.${index}` }] : [])),
     remove: (system, path) => {
       const at = Number(String(path ?? '').split('.').at(-1));
