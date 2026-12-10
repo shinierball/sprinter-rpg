@@ -22,6 +22,8 @@ import { LOOT_GENERATORS, lootGeneratorDefProblem, registerLootGenerator as regi
 import { MAGIC_ITEM_BASES, magicItemBaseDefProblem, registerMagicItemBase as registerMagicItemBaseDef } from '../../data/rules/magic-item-bases.mjs';
 import { ENCHANTMENT_CATEGORIES, enchantmentCategoryDefProblem, registerEnchantmentCategory as registerEnchantmentCategoryDef } from '../../data/rules/crafting-rules.mjs';
 import { POPULARITY_CHANGES, popularityChangeDefProblem, registerPopularityChange as registerPopularityChangeDef } from '../../data/rules/popularity-changes.mjs';
+import { GEAR_SETS, gearSetDefProblem, registerGearSet as registerGearSetDef } from '../../data/rules/gear-sets.mjs';
+import { gearSetTag } from '../../data/tag-vocabulary.mjs';
 import { HERITAGES, HERITAGE_TAG_PREFIX, heritageDefProblem, registerHeritage as registerHeritageDef } from '../../data/rules/heritages.mjs';
 
 /** @returns {string|null} why a boss tier definition is refused, or null */
@@ -54,6 +56,14 @@ const KINDS = Object.freeze({
       id: `${HERITAGE_TAG_PREFIX}${def.id}`, label: def.label, namespace: 'heritage', descriptive: true,
       description: 'The race comes from this heritage (derived from the race, never stored).'
     }, { priority }) && registerHeritageDef(def)
+  },
+  gearSet: {
+    name: 'registerGearSet', config: 'gearSets', table: GEAR_SETS, problem: gearSetDefProblem,
+    // The `set.<id>` tag goes first, so tag pickers know it.
+    apply: (reg, def, live, priority) => registerTag(reg, {
+      id: gearSetTag(def.id), label: def.label, namespace: 'set', descriptive: true,
+      description: 'Pieces carrying this tag count toward the gear set.'
+    }, { priority }) && registerGearSetDef(def)
   },
   bossTier: {
     name: 'registerBossTier', config: 'bossTiers', table: BOSS_TIERS, requiresConfig: true, problem: bossTierDefProblem,
@@ -349,6 +359,18 @@ export function registerEnchantmentCategory(reg, def, opts) {
  */
 export function registerHeritage(reg, def, opts) {
   return registerConfigKind(reg, 'heritage', def, opts);
+}
+
+/**
+ * Register a gear set: delegates to `registerGearSet` (`CONFIG.COG.gearSets[id]`) and registers the `set.<id>` tag, under
+ * the priority rule.
+ * @param {object} reg
+ * @param {{ id: string, label: string, size: number, buff?: string, description?: string }} def
+ * @param {{ priority?: number }} [opts]
+ * @returns {boolean}
+ */
+export function registerGearSet(reg, def, opts) {
+  return registerConfigKind(reg, 'gearSet', def, opts);
 }
 
 /**

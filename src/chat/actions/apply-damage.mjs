@@ -13,6 +13,11 @@ import { getActiveGM } from '../../utils/gm-relay.mjs';
 import { applyCardEffect, canWriteTarget, isAuthoredByGmOrOwnerOf, registerChatApplier } from '../chat-relay.mjs';
 import { multiplierOf } from '../../utils/damage/per-target-damage.mjs';
 import { findEvadeFor } from '../../utils/attack/evade-link.mjs';
+import { catchOfAllyHit } from '../catch-of-ally.mjs';
+import { combatOfDeclaration } from '../../utils/combat/combat-of-declaration.mjs';
+import { cardCombatIdOf } from '../../utils/combat/card-flags.mjs';
+import { confirmRuleBreak } from '../../utils/rule-break.mjs';
+import { mobAttackText } from '../../utils/combat/declared-attacks.mjs';
 import { isTrustedEvade } from '../../documents/actor/evade-aftermath.mjs';
 import { findInterceptionFor } from '../../utils/combat/interrupts.mjs';
 import { tokensInCardArea } from './area-membership.mjs';
@@ -325,6 +330,17 @@ async function landRoundEndParts({ targetActor, attacker, params, evade, evaded,
   return lines;
 }
 
+/**
+ * The catch of this target's hit on the attack a damage card answers (10.72), or null.
+ * @returns {{ toName: string, toUuid: string }|null}
+ */
+function caughtHitOn(targetActor, params, sourceCard) {
+  if (!params.sourceMessageId || !sourceCard) return null;
+  const declaration = combatOfDeclaration(params.sourceMessageId, cardCombatIdOf(sourceCard))?.getDeclaredAttack?.(params.sourceMessageId) ?? null;
+  const record = catchOfAllyHit(params.sourceMessageId, targetActor.uuid, { declaration });
+  return record ? { toUuid: record.toUuid, toName: record.toName || resolveActorByUuid(record.toUuid)?.name || '' } : null;
+}
+
 /** Apply the parsed damage (and any condition tags) to one target. Runs on whichever client writes. */
 export async function applyDamageTo(targetActor, params, ctx) {
   const attacker = resolveActorByUuid(params.attackerUuid);
@@ -333,6 +349,12 @@ export async function applyDamageTo(targetActor, params, ctx) {
   if (sourceCard && isOutOfRangeOnMessage(sourceCard, targetActor, targetActor.token?.id ?? null)) {
     return { skipped: 'out-of-range', targetUuid: targetActor.uuid, targetName: targetActor.name, actualDamage: 0, conditions: [], inflictedItemIds: [] };
   }
+  // A hit this target's Catcher caught is not this target's, unless the clicker confirmed the Rule Break.
+  const caught = caughtHitOn(targetActor, params, sourceCard);
+  if (caught && ctx?.choice?.ignoreCatch !== true) {
+    return { skipped: 'caught', caughtBy: caught.toName, targetUuid: targetActor.uuid, targetName: targetActor.name, actualDamage: 0, conditions: [], inflictedItemIds: [] };
+  }
+  const caughtRuleBreak = Boolean(caught);
   // This target's Evade for the attack the card answers, read from the writing client's chat log (E6.3).
   const link = params.sourceMessageId
     ? findEvadeFor(game.messages, { attackMessageId: params.sourceMessageId, targetUuid: targetActor.uuid, isTrusted: isTrustedEvade })
@@ -472,7 +494,7 @@ export async function applyDamageTo(targetActor, params, ctx) {
   return {
     ...res, applicationId: res?.applicationId, targetUuid: targetActor.uuid,
     targetName: res?.targetName ?? targetActor.name, conditions: [...params.conditionTags],
-    inflictedItemIds, lifesteal, dispelled, immuneRiders
+    inflictedItemIds, lifesteal, dispelled, immuneRiders, ...(caughtRuleBreak ? { ruleBreak: true } : {})
   };
 }
 
@@ -488,7 +510,10 @@ function canApplyDamageLocally(target, params) {
   return canWriteTarget(target) && (!attacker || canWriteTarget(attacker));
 }
 
-registerChatApplier('crawlerApplyDamage', { parse: parseApplyDamage, apply: applyDamageTo, canApplyLocally: canApplyDamageLocally });
+/** The clicker's confirmed Rule Break for a caught ally (10.72): only `ignoreCatch: true` survives the relay. */
+const sanitizeApplyChoice = (raw) => (raw && typeof raw === 'object' && raw.ignoreCatch === true ? { ignoreCatch: true } : null);
+
+registerChatApplier('crawlerApplyDamage', { parse: parseApplyDamage, apply: applyDamageTo, canApplyLocally: canApplyDamageLocally, sanitizeChoice: sanitizeApplyChoice });
 
 /**
  * @param {Event} event
@@ -532,15 +557,28 @@ export async function handleApplyDamage(event, button, message) {
   }
 
   const targetActors = targetTokens.map(t => t.actor).filter(Boolean);
-  const { results } = await applyCardEffect('crawlerApplyDamage', { message, button, params, targets: targetActors });
+  // One Rule Break ask for the clicked targets whose hit a Catcher caught.
+  let choice;
+  const sourceCard = params.sourceMessageId ? game.messages?.get?.(params.sourceMessageId) ?? null : null;
+  const caught = targetActors.map((actor) => ({ actor, hit: caughtHitOn(actor, params, sourceCard) })).filter((c) => c.hit);
+  if (caught.length) {
+    const catchers = [...new Set(caught.map((c) => c.hit.toName))].join(', ');
+    const verdict = await confirmRuleBreak({
+      title: mobAttackText('COG.MobAttack.RuleBreakTitle'),
+      message: mobAttackText('COG.MobAttack.ApplyToCaught', { names: caught.map((c) => c.actor.name).join(', '), catcher: catchers })
+    });
+    if (verdict.confirmed) choice = { ignoreCatch: true };
+  }
+  const { results } = await applyCardEffect('crawlerApplyDamage', { message, button, params, targets: targetActors, ...(choice ? { choice } : {}) });
   if (!results.length) return;
 
   // A condition an Immunity stopped on every target did not land (core p. 93): the notification does not name it.
-  const stoppedEverywhere = (ref) => results.every((r) => r.skipped === 'out-of-range' || (r.immuneRiders ?? []).some((s) => s.ref === ref));
+  const stoppedEverywhere = (ref) => results.every((r) => r.skipped === 'out-of-range' || r.skipped === 'caught' || (r.immuneRiders ?? []).some((s) => s.ref === ref));
   const conditionTagsToApply = params.conditionTags.filter((ref) => !stoppedEverywhere(ref));
-  const applied = results.filter(r => r.skipped !== 'out-of-range');
+  const applied = results.filter(r => r.skipped !== 'out-of-range' && r.skipped !== 'caught');
   const summary = results.map(r => {
     if (r.skipped === 'out-of-range') return `${r.targetName}: ${rangeText('COG.AttackRange.Badge').toLowerCase()}, not hit`;
+    if (r.skipped === 'caught') return `${r.targetName}: ${mobAttackText('COG.MobAttack.CaughtLine', { catcher: r.caughtBy })}`;
     let text = `${r.targetName}: ${r.actualDamage} net dmg`;
     if (r.tempBarsDamage > 0) {
       const only = r.tempBarsElement ? ` (${elementToDamageType(r.tempBarsElement) || r.tempBarsElement} only)` : '';
@@ -572,7 +610,8 @@ export async function handleApplyDamage(event, button, message) {
   card.querySelectorAll('.cog-damage-applied-feedback').forEach(el => el.remove());
 
   const stoppedLines = applied.flatMap((r) => (r.immuneRiders ?? []).map((s) => `${r.targetName}: ${immuneRiderLine(s).text}`));
-  const stoppedHtml = stoppedLines.map((line) => `<div>${escapeAttr(line)}</div>`).join('');
+  const caughtLines = results.filter((r) => r.skipped === 'caught').map((r) => `${r.targetName}: ${mobAttackText('COG.MobAttack.CaughtLine', { catcher: r.caughtBy })}`);
+  const stoppedHtml = [...stoppedLines, ...caughtLines].map((line) => `<div>${escapeAttr(line)}</div>`).join('');
   const feedbackHtml = `
         <div class="cog-damage-applied-feedback cog-bg-success-tint cog-text-success" style="margin-top: 6px; font-size: 11px; border: 1px solid var(--cog-success); padding: 4px 6px; border-radius: 3px; font-family: 'Oswald', sans-serif;">
           <i class="fa-solid fa-check"></i> Applied to ${escapeAttr(applied.length)} target(s). Logged to combat!

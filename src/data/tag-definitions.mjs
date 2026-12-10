@@ -1,6 +1,6 @@
 import { SYSTEM_ID } from '../constants.mjs';
 import { COG_TAGS } from './tag-catalog.mjs';
-import { DEITY_TAG_FAMILIES, FACTION_TAG_PREFIX, MARK_EXTINCTION_PREFIX, splitRoleTag } from './tag-vocabulary.mjs';
+import { DEITY_TAG_FAMILIES, FACTION_TAG_PREFIX, MARK_EXTINCTION_PREFIX, parseGearSetTag, splitRoleTag } from './tag-vocabulary.mjs';
 import { firstScalar } from '../utils/first-scalar.mjs';
 
 /** World setting: the tags the GM added. */
@@ -215,6 +215,22 @@ export function getTagDefinition(tagId) {
       descriptive: true,
       category: 'faction',
       description: 'A group that is not a Race, such as an empire. Descriptive.'
+    };
+  }
+
+  // 4d. A gear set (`set.<id>`, written on a piece) and its derived tier (`set.<id>.pieces_<n>`): open families.
+  const gearSet = parseGearSetTag(normalizedId);
+  if (gearSet && !splitRoleTag(normalizedId)) {
+    const setLabel = slugLabel('gearSet', gearSet.id);
+    return {
+      id: normalizedId,
+      label: gearSet.pieces === null ? setLabel : `With ${gearSet.pieces} pieces of ${setLabel}`,
+      namespace: 'set',
+      descriptive: false,
+      category: 'set',
+      description: gearSet.pieces === null
+        ? `A piece of the gear set ${gearSet.id}`
+        : `The wearer has ${gearSet.pieces} or more pieces of the gear set ${gearSet.id} equipped (derived)`
     };
   }
 

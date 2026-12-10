@@ -1,0 +1,8 @@
+{{!-- The deity's signature Stat select, the schema input system.signature.stat, shared by the deity sheet and its Workbench strip. Context: deityStatOptions. --}}
+<div class="cog-field-group small">
+  <span class="cog-field-label">{{localize "COG.Deity.Sheet.SignatureStat"}}</span>
+  <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.Deity.Sheet.SignatureStatHint"}}</p>
+  <select class="cog-field-input" name="system.signature.stat">
+    {{#each deityStatOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+  </select>
+</div>

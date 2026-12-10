@@ -88,17 +88,29 @@ export class COGPatronPicker extends CatalogBrowserMixin(COGToolApp) {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     context.patrons = searchRows(await this.catalogRows(), this.searchQuery, (row) => [row.name, row.title]);
+    // Pick mode: `onPick` with no actor (the Workbench's "Start from one like it"); with an actor `onPick` is a transfer, which lists as before.
+    context.pickMode = this.#picksForStart;
     context.isOffer = this.mode === 'offer';
     context.offeredCount = this.#offered.size;
     context.sendDisabled = this.#offered.size === 0;
     return context;
   }
 
-  /** Embed the row's patron as a prospect (a second pick of the same patron adds nothing). */
+  /** Whether a pick hands the patron's data on as a start for a new one: `onPick` and no actor. */
+  get #picksForStart() {
+    return Boolean(this.onPick) && !this.actor;
+  }
+
+  /** Embed the row's patron as a prospect (a second pick of the same patron adds nothing). In pick mode the patron's data goes to `onPick` and nothing is embedded. */
   static async #onPickPatron(event, target) {
-    if (!this.actor || this.mode !== 'prospect') return;
+    if (this.mode !== 'prospect' || !(this.actor || this.onPick)) return;
     const row = await this.rowById(target.dataset.patronId);
     if (!row) return;
+    if (this.#picksForStart) {
+      const source = await sourceOf(row);
+      await this.onPick(source?.toObject?.() ?? structuredClone(source), row);
+      return;
+    }
     if (this.onPick) {
       await this.onPick(await sourceOf(row));
       await this.close();

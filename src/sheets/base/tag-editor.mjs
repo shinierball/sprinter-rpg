@@ -44,6 +44,25 @@ function refuse(tagId, reason) {
 }
 
 /**
+ * Add a tag (lower-cased) to the document's explicit tags.
+ * @param {object} doc owns `system.tags`
+ * @param {string} text the tag id as typed or picked
+ * @param {{ verdict?: TagVerdict }} [opts]
+ * @returns {Promise<boolean>} true when the document changed
+ */
+export async function addTagToDocument(doc, text, { verdict } = {}) {
+  const value = registeredTagCase(String(text ?? '').trim().toLowerCase());
+  if (!value) return false;
+  const check = verdict?.(value);
+  if (check && !check.ok) { refuse(value, check.reason); return false; }
+  const tags = Array.isArray(doc.system?.tags) ? [...doc.system.tags] : [];
+  if (tags.includes(value)) return false;
+  tags.push(value);
+  await doc.update({ 'system.tags': tags });
+  return true;
+}
+
+/**
  * Add the text of a tag input to the document's explicit tags (lower-cased) and clear the input.
  * @param {object} doc owns `system.tags`
  * @param {HTMLInputElement|null} input
@@ -51,16 +70,9 @@ function refuse(tagId, reason) {
  * @returns {Promise<boolean>} true when the document changed
  */
 export async function addTagFromInput(doc, input, { verdict } = {}) {
-  const value = registeredTagCase(String(input?.value ?? '').trim().toLowerCase());
-  if (!value) return false;
-  const check = verdict?.(value);
-  if (check && !check.ok) { refuse(value, check.reason); return false; }
-  const tags = Array.isArray(doc.system?.tags) ? [...doc.system.tags] : [];
-  if (tags.includes(value)) return false;
-  tags.push(value);
-  input.value = '';
-  await doc.update({ 'system.tags': tags });
-  return true;
+  const added = await addTagToDocument(doc, input?.value, { verdict });
+  if (added) input.value = '';
+  return added;
 }
 
 /**

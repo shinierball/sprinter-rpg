@@ -1,0 +1,13 @@
+<section class="cog-sim-logbox">
+  {{#if results.hasLog}}
+    <details class="cog-sim-logdetails">
+      <summary>{{localize "COG.CombatSim.Window.SampleLog"}}</summary>
+      <ol class="cog-sim-log">
+        {{#each results.log}}
+          {{#if header}}<li class="cog-sim-log-round">{{header}}</li>{{/if}}
+          <li class="cog-sim-log-line cog-sim-log-{{action}}">{{note}}{{#if dice}} <span class="cog-sim-log-dice">{{dice}}</span>{{/if}}</li>
+        {{/each}}
+      </ol>
+    </details>
+  {{/if}}
+</section>

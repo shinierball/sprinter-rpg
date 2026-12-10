@@ -1,0 +1,22 @@
+    <div class="cog-wb-stage" data-drop="bench">
+      <svg class="cog-wb-art" viewBox="{{bench.viewBox}}" role="img" aria-label="{{bench.label}}">
+        {{#each bench.layers}}
+          {{#if (eq el "rect")}}<rect class="cog-wb-{{cls}}" x="{{x}}" y="{{y}}" width="{{width}}" height="{{height}}"{{#if rx}} rx="{{rx}}"{{/if}}/>
+          {{else if (eq el "circle")}}<circle class="cog-wb-{{cls}}" cx="{{cx}}" cy="{{cy}}" r="{{r}}"/>
+          {{else if (eq el "line")}}<line class="cog-wb-{{cls}}" x1="{{x1}}" y1="{{y1}}" x2="{{x2}}" y2="{{y2}}"{{#if strokeWidth}} stroke-width="{{strokeWidth}}"{{/if}}/>
+          {{else}}<path class="cog-wb-{{cls}}" d="{{d}}"{{#if strokeWidth}} stroke-width="{{strokeWidth}}"{{/if}}/>
+          {{/if}}
+        {{/each}}
+        {{!-- Every tint first, so a later mark's tint never washes over an earlier mark's pieces. --}}
+        {{#each bench.marks}}{{#if tint}}<g class="cog-wb-c-{{colour}}"><path class="cog-wb-tint" d="{{tint}}"/></g>{{/if}}{{/each}}
+        {{#each bench.marks}}
+          <g class="cog-wb-mark cog-wb-c-{{colour}}" data-path="{{path}}">
+            {{#each items}}
+              <g transform="{{transform}}">
+                {{> (lookup .. "partial")}}
+              </g>
+            {{/each}}
+          </g>
+        {{/each}}
+      </svg>
+    </div>

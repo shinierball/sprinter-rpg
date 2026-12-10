@@ -118,7 +118,8 @@ export function buildSentences({ lines, instances, parts, rowArrays, system, ope
       dropPart: parts.find((part) => part.dropZone && path.startsWith(part.dropZone))?.id ?? ''
     };
     let worded = false;
-    if (row) {
+    // A card row's instances are inline blanks, unless its card asks for chips (several parts found in one entry, each with its own label and x).
+    if (row && !card?.card.chips) {
       // A row's own blanks are those its part declares.
       for (const { instance } of linked) {
         const part = byId.get(instance.partId);

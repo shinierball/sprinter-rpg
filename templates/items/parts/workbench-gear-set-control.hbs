@@ -1,0 +1,12 @@
+{{!--
+  The gear Workbench's Set blank (live flag gear-sets): which set the draft is a piece of, an action control with no name (the
+  window's kindAction writes the draft's set tag). Context: gearSetControl ({ label, hint, options }), .
+--}}
+{{#if gearSetControl}}
+<div class="cog-field-group" data-wb-gear-set>
+  <span class="cog-field-label" data-tooltip-text="{{gearSetControl.hint}}">{{gearSetControl.label}}</span>
+  <select class="cog-field-input" data-change-action="kindAction" data-kind-action="setGearSet" aria-label="{{gearSetControl.label}}">
+    {{#each gearSetControl.options as |option|}}<option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{option.label}}</option>{{/each}}
+  </select>
+</div>
+{{/if}}

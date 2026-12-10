@@ -51,6 +51,7 @@ export const NAMESPACE_GUIDE = Object.freeze({
   worship: { group: 'derived' },
   worships: { group: 'derived' },
   blessed: { group: 'item' },
+  set: { group: 'item' },
   access: { group: 'item' },
   school: { group: 'item' },
   sense: { group: 'item' },
@@ -124,6 +125,7 @@ function guideReader(ns) {
     case 'worship': return 'Worship state, derived from a deity bond (<code>worship.active</code>, <code>worship.tier.1</code> to <code>worship.tier.3</code>) and carried by the buffs and debuffs a god gives (<code>worship.boon</code>, <code>worship.smite</code>, <code>worship.benefit</code>, <code>worship.divine</code>, <code>worship.fallen</code>).';
     case 'worships': return '<code>worships.&lt;deity identifier&gt;</code>: the actor worships that god. Derived from a deity bond; typed on a mob or an NPC.';
     case 'blessed': return '<code>blessed.&lt;deity identifier&gt;</code>: gear blessed by that god. Registered for every deity that exists.';
+    case 'set': return '<code>set.&lt;id&gt;</code> on a piece of gear names its gear set. The pieces a crawler wears derive <code>set.&lt;id&gt;.pieces_1</code> up to the count worn (each means "that many or more"), which a row condition reads as <code>self.set.&lt;id&gt;.pieces_N</code>. Derived tier tags are never typed.';
     case 'access': return 'Descriptive: access to a club, guild or facility. The GM adjudicates it (page 17).';
     case 'school': return 'Descriptive: a spell\'s school or theme (illusion, healing, mind control). It shows as a line on the cast card; no rule reads it, and the GM adjudicates it (page 17).';
     case 'sense': return 'Descriptive: darkvision, water breathing and the like (page 17).';

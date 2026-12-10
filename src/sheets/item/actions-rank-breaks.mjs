@@ -6,6 +6,7 @@
  */
 import { rankBreakHasEffect } from '../../utils/skill/rank-breaks.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { forcedDeletion } from '../../utils/forced-deletion.mjs';
 
 const OPEN_CLASS = 'cog-rank-break-open';
 
@@ -40,7 +41,7 @@ export const RANK_BREAK_ACTIONS = {
       if (!yes) return;
     }
     this._rankBreaksOpen?.delete(id);
-    await this.item.update({ [`system.rankBreaks.-=${id}`]: null });
+    await this.item.update({ [`system.rankBreaks.${id}`]: forcedDeletion() });
   },
 
   /** Show or hide one card's fields. The state lives on the sheet (per viewer, lost on close), never on the item. */

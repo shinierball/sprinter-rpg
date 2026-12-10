@@ -2784,3 +2784,16 @@ button.cog-row-name:hover {
 .cog-container-count,
 .cog-held-chip { color: var(--cog-text-secondary); white-space: nowrap; }
 .cog-badge-container { color: var(--cog-text-strong); }
+
+/* Gear sets (live flag gear-sets): the Tier controls of a row, the collapsed Condition editor, the IN FORCE badge, the worn-set chips */
+.cog-row-tier { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cog-row-tier-select { font-size: 11px; max-width: 280px; }
+.cog-row-tier-until { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; }
+.cog-grant-condition-row > td { padding-top: 0; border-top: 0; }
+.cog-grant-condition { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 14px; font-size: 11px; }
+.cog-grant-condition-details > summary { cursor: pointer; }
+.cog-gear-sets-row { gap: 6px; flex-wrap: wrap; }
+.cog-feature-state { flex: 0 0 auto; background: var(--cog-success-fill); color: var(--cog-on-fill); }
+.cog-worn-sets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 12px 8px; }
+.cog-worn-set { color: var(--cog-text-strong); border: 1px solid var(--cog-panel-border); padding: 1px 6px; border-radius: 3px; font-size: 11px; }
+.cog-worn-set-complete { background: var(--cog-success-fill); color: var(--cog-on-fill); border-color: var(--cog-success-fill); }

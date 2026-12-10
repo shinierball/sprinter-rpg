@@ -1,6 +1,6 @@
 import { tagQueryField, enchantmentRef } from './tag-fields.mjs';
 import { cooldownField } from './timing-fields.mjs';
-import { PICK_KINDS, GRANT_KINDS, GRANT_MODES, GRANT_FLOOR_SOURCES, GRANT_RANK_SOURCES, GRANT_VALUE_SOURCES, grantRowErrors, grantedEffectErrors } from '../items/grant-validation.mjs';
+import { PICK_KINDS, GRANT_KINDS, GRANT_MODES, GRANT_FLOOR_SOURCES, GRANT_RANK_SOURCES, GRANT_VALUE_SOURCES, GRANT_PERCENT_BASES, grantRowErrors, grantedEffectErrors } from '../items/grant-validation.mjs';
 import { EFFECT_ITEM_TYPES } from '../../utils/document-types.mjs';
 
 /**
@@ -64,6 +64,11 @@ export function grantField(fields) {
     // skill_use rows: where the Rank of one use comes from ('' this row's `rank`; 'floor' the current Floor Number).
     // fixed stat rows: '' reads `value`; 'floor' reads the current Floor Number (`value` is then ignored)
     valueFrom:  new fields.StringField({ initial: '', blank: true, choices: GRANT_VALUE_SOURCES }),
+    // stat rows with a `percent`: '' takes it from the unenhanced score (plus `beforePercent` flats); 'flats' from that score
+    // plus every flat stat bonus in force (live, never locked).
+    percentFrom: new fields.StringField({ initial: '', blank: true, choices: GRANT_PERCENT_BASES }),
+    // The row holds only while the wearer's own `self.*` tags match (empty = always); read by gear and buff collectors.
+    condition:  tagQueryField(fields),
     rankFrom:   new fields.StringField({ initial: '', blank: true, choices: GRANT_RANK_SOURCES }),
     onlyIfOwned: new fields.BooleanField({ initial: false }),
     enchantment: enchantmentRef(fields),

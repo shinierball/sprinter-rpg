@@ -13,6 +13,15 @@ import { isLootBoxType } from '../../models/items/loot-model.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { registerRelayAction, requestRelay } from '../../utils/gm-relay.mjs';
 import { firstScalar } from '../../utils/first-scalar.mjs';
+import { langText } from '../../utils/lang-text.mjs';
+import { promptChoicePicks } from '../../utils/ui/choice-picker.mjs';
+import { isMarkerActor } from '../../utils/area/marker.mjs';
+
+const text = langText({
+  'COG.Obstacle.Trap.TargetTitle': 'Who does {name} spring for?',
+  'COG.Obstacle.Trap.TargetLabel': 'Target',
+  'COG.Obstacle.Trap.TargetPlace': 'Place trap'
+});
 
 /** The GM relay action a player's drop goes through. */
 const OBSTACLE_PLACE_RELAY = 'obstaclePlace';
@@ -42,14 +51,51 @@ export function isBoxItem(item) {
  * The trap behaviour data a trap item places: its name, picture and tags, where it came from, and a copy of its trap fields.
  * An item with no trap fields (a crafted `gear` trap) places the field defaults and the kind `crafted`.
  * @param {object} item
- * @param {{ userId?: string, actorUuid?: string }} [placedBy]
- * @returns {{ name: string, img: string, tags: string[], sourceUuid: string, trap: object, placedBy: { userId: string, actorUuid: string } }}
+ * @param {{ userId?: string, actorUuid?: string, onlyTarget?: string }} [placedBy] `onlyTarget`: the one creature it springs for (a targeted trap, picked at placement)
+ * @returns {{ name: string, img: string, tags: string[], sourceUuid: string, trap: object, placedBy: { userId: string, actorUuid: string }, onlyTarget?: string }}
  */
-export function trapDataFromItem(item, { userId = '', actorUuid = '' } = {}) {
+export function trapDataFromItem(item, { userId = '', actorUuid = '', onlyTarget = '' } = {}) {
   const own = item.system?.trap && typeof item.system.trap === 'object' ? foundry.utils.deepClone(item.system.trap) : {};
   const tags = [...new Set((Array.isArray(item.system?.tags) ? item.system.tags : []).filter((t) => typeof t === 'string'))];
   if (!tags.some((t) => t.startsWith(TRAP_TAGS.kindPrefix))) tags.push(CRAFTED_KIND_TAG);
-  return { name: item.name ?? '', img: item.img ?? '', tags, sourceUuid: item.uuid ?? '', trap: own, placedBy: { userId, actorUuid } };
+  return { name: item.name ?? '', img: item.img ?? '', tags, sourceUuid: item.uuid ?? '', trap: own, placedBy: { userId, actorUuid }, ...(onlyTarget ? { onlyTarget } : {}) };
+}
+
+/**
+ * The creatures a targeted trap may be set for: the actors of the scene's tokens, once each. Empty unless the item is targeted;
+ * markers are not creatures.
+ * @param {object} item a trap item
+ * @param {Scene} scene
+ * @returns {Array<{ value: string, label: string }>} value is the actor uuid the trap compares at spring time
+ */
+function trapTargetChoices(item, scene) {
+  if (item?.system?.trap?.targeted !== true) return [];
+  const seen = new Set();
+  const choices = [];
+  for (const token of scene?.tokens?.contents ?? scene?.tokens ?? []) {
+    const actor = token.actor;
+    if (!actor || isMarkerActor(actor) || seen.has(actor.uuid)) continue;
+    seen.add(actor.uuid);
+    choices.push({ value: actor.uuid, label: token.name || actor.name || '' });
+  }
+  return choices;
+}
+
+/**
+ * Ask who a targeted trap springs for, as it is placed. A trap that is not targeted (or a scene with nobody on it) asks nothing.
+ * @param {object} item
+ * @param {Scene} scene
+ * @returns {Promise<string|null>} the actor uuid, '' when nothing was asked, null when the placer cancelled (nothing is placed)
+ */
+export async function askTrapTarget(item, scene) {
+  const candidates = trapTargetChoices(item, scene);
+  if (!candidates.length) return '';
+  const picks = await promptChoicePicks({
+    title: text('COG.Obstacle.Trap.TargetTitle', { name: item.name ?? '' }),
+    entries: [{ key: 'target', label: text('COG.Obstacle.Trap.TargetLabel'), candidates }],
+    confirmLabel: text('COG.Obstacle.Trap.TargetPlace')
+  });
+  return picks ? (picks.target ?? '') : null;
 }
 
 /**
@@ -98,17 +144,17 @@ async function spendOneUnit(item) {
  * @param {object} item a trap item
  * @param {Scene} scene
  * @param {{ x: number, y: number }} point
- * @param {{ user?: User }} [options] the user who dropped it
+ * @param {{ user?: User, onlyTarget?: string }} [options] the user who dropped it; the creature a targeted trap springs for
  * @returns {Promise<Region|null>}
  */
-async function placeTrapFromItem(item, scene, point, { user = globalThis.game?.user } = {}) {
+async function placeTrapFromItem(item, scene, point, { user = globalThis.game?.user, onlyTarget = '' } = {}) {
   const level = regionVisibility();
   const asPlayer = user && user.isGM !== true;
   const actorUuid = item.parent?.documentName === 'Actor' ? item.parent.uuid : '';
   const region = await createObstacleRegion(scene, point, {
     type: TRAP_BEHAVIOR_TYPE,
     name: item.name ?? '',
-    system: trapDataFromItem(item, { userId: user?.id ?? '', actorUuid })
+    system: trapDataFromItem(item, { userId: user?.id ?? '', actorUuid, onlyTarget })
   }, {
     visibility: asPlayer ? level.OBSERVER : level.GAMEMASTER,
     ownership: asPlayer ? { [user.id]: globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OBSERVER ?? 2 } : null
@@ -133,6 +179,9 @@ async function placeCacheFromItem(item, scene, point) {
   });
 }
 
+/** Whether an actor uuid belongs to a token on the scene. */
+const isTargetOnScene = (uuid, scene) => Array.from(scene?.tokens?.contents ?? scene?.tokens ?? []).some((token) => token.actor?.uuid === uuid);
+
 const finite = (v) => Number.isFinite(Number(firstScalar(v, NaN)));
 
 registerRelayAction(OBSTACLE_PLACE_RELAY, {
@@ -140,6 +189,9 @@ registerRelayAction(OBSTACLE_PLACE_RELAY, {
     const item = fromUuidSync(String(firstScalar(payload?.itemUuid, '')), { strict: false });
     if (!item || !(isTrapItem(item) || isBoxItem(item)) || !globalThis.game?.scenes?.get?.(String(firstScalar(payload?.sceneId, '')))) return false;
     if (!finite(payload?.x) || !finite(payload?.y)) return false;
+    // A target is a creature standing on the scene: anything else is a forged request.
+    const target = String(firstScalar(payload?.onlyTarget, ''));
+    if (target && !isTargetOnScene(target, globalThis.game.scenes.get(String(firstScalar(payload?.sceneId, ''))))) return false;
     if (requester?.isGM) return true;
     if (isBoxItem(item)) return false;
     if (item.parent?.documentName !== 'Actor' || item.parent.testUserPermission?.(requester, 'OWNER') !== true) return false;
@@ -151,7 +203,7 @@ registerRelayAction(OBSTACLE_PLACE_RELAY, {
     const item = fromUuidSync(String(firstScalar(payload.itemUuid, '')), { strict: false });
     const scene = globalThis.game.scenes.get(String(firstScalar(payload.sceneId, '')));
     const point = { x: Number(firstScalar(payload.x, 0)), y: Number(firstScalar(payload.y, 0)) };
-    const region = isBoxItem(item) ? await placeCacheFromItem(item, scene, point) : await placeTrapFromItem(item, scene, point, { user: requester });
+    const region = isBoxItem(item) ? await placeCacheFromItem(item, scene, point) : await placeTrapFromItem(item, scene, point, { user: requester, onlyTarget: String(firstScalar(payload.onlyTarget, '')) });
     return region?.uuid ?? '';
   }
 });
@@ -161,9 +213,10 @@ registerRelayAction(OBSTACLE_PLACE_RELAY, {
  * @param {object} item
  * @param {Scene} scene
  * @param {{ x: number, y: number }} point
+ * @param {{ onlyTarget?: string }} [options] the creature a targeted trap springs for
  * @returns {Promise<boolean>}
  */
-export async function requestTrapPlacement(item, scene, point) {
-  const reply = await requestRelay(OBSTACLE_PLACE_RELAY, { itemUuid: item.uuid, sceneId: scene.id, x: point.x, y: point.y });
+export async function requestTrapPlacement(item, scene, point, { onlyTarget = '' } = {}) {
+  const reply = await requestRelay(OBSTACLE_PLACE_RELAY, { itemUuid: item.uuid, sceneId: scene.id, x: point.x, y: point.y, ...(onlyTarget ? { onlyTarget } : {}) });
   return reply.ok === true;
 }

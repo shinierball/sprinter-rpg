@@ -19,18 +19,10 @@ import { BLOCKS as EFFECT_BLOCKS } from './blocks-effects.mjs';
 import { BLOCKS as IDENTITY_BLOCKS } from './blocks-identity.mjs';
 import { BLOCKS as CRAFTING_BLOCKS } from './blocks-crafting.mjs';
 import { BLOCKS as TRAP_BOX_BLOCKS } from './blocks-trap-box.mjs';
+import { BLOCKS as GEAR_SET_BLOCKS, markTiersInForce } from './blocks-gear-set.mjs';
 import { isRaceOrClass, isWeaponCapable } from '../document-types.mjs';
-import { liveFlag } from '../live-flags.mjs';
 
 export { ITEM_SUMMARY_BADGES, ITEM_SUMMARY_KINDS, ITEM_SUMMARY_GROUPS, itemSummaryTemplates, defineItemSummaryTemplates } from './shared.mjs';
-
-/**
- * One small function per live flag, read once by `describeItem` into `ctx.flags` (10.57 D17): a block that shows a line to fewer
- * readers than everyone, or changes an existing line, reads `ctx.flags.<key>`. A later row adds its own function and key beside this one.
- */
-function effectsFlagOn() {
-  return liveFlag('workbench-effects');
-}
 
 /** Block ids for the wrapped `DESCRIBERS`, in the same order as that list. */
 const WRAPPED_IDS = Object.freeze([
@@ -75,7 +67,7 @@ const grantedEffectsBlock = {
 
 /** Every block, in registry order. */
 export const ITEM_SUMMARY_BLOCKS = Object.freeze([
-  ...wrapped, attackBlock, grantedEffectsBlock, ...SPELL_SKILL_BLOCKS, ...GEAR_LOOT_BLOCKS, ...EFFECT_BLOCKS, ...IDENTITY_BLOCKS, ...CRAFTING_BLOCKS, ...TRAP_BOX_BLOCKS
+  ...wrapped, attackBlock, grantedEffectsBlock, ...SPELL_SKILL_BLOCKS, ...GEAR_LOOT_BLOCKS, ...EFFECT_BLOCKS, ...IDENTITY_BLOCKS, ...CRAFTING_BLOCKS, ...TRAP_BOX_BLOCKS, ...GEAR_SET_BLOCKS
 ]);
 
 /** The ids of all blocks. */
@@ -101,7 +93,7 @@ export async function describeWithBlocks(item, { actor, rank, viewer } = {}, blo
   const isActor = parent && typeof parent === 'object'
     && (parent.documentName === 'Actor' || (typeof Actor === 'function' && parent instanceof Actor));
   const owner = actor ?? (isActor ? parent : null);
-  const ctx = { actor: owner, rank, viewer, flags: { effects: effectsFlagOn() } };
+  const ctx = { actor: owner, rank, viewer };
   const buckets = new Map(ITEM_SUMMARY_GROUPS.map((g) => [g, []]));
   for (const block of blocks) {
     let lines;
@@ -116,7 +108,8 @@ export async function describeWithBlocks(item, { actor, rank, viewer } = {}, blo
     const group = buckets.has(block.group) ? block.group : 'other';
     for (const l of Array.isArray(lines) ? lines : []) if (l && typeof l.text === 'string' && l.text) bucket.push({ ...l, group, block: block.id });
   }
-  return ITEM_SUMMARY_GROUPS.flatMap((g) => buckets.get(g));
+  const lines = ITEM_SUMMARY_GROUPS.flatMap((g) => buckets.get(g));
+  return markTiersInForce(lines, item, owner?.system?.selfTags);
 }
 
 /** The lines of the given groups (`line.group`, the block group the line came from), in order. */

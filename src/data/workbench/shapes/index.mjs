@@ -14,3 +14,16 @@ import './crossbow.mjs';
 import './firearm.mjs';
 import './shuriken.mjs';
 import './explosive.mjs';
+import './loot/treasure-chest.mjs';
+import './gear/index.mjs';
+import './skill-dummy.mjs';
+import './skill-whistle.mjs';
+// The spell drawings are picked by `matches` in this order: the caster (an aura is the more visible fact), then the fling, then the plaster.
+import './spell-aura.mjs';
+import './spell-fling.mjs';
+import './spell-plaster.mjs';
+import './claw.mjs';
+import './mob/biped.mjs';
+import './mob/beast.mjs';
+import './mob/flyer.mjs';
+import './mob/blob.mjs';

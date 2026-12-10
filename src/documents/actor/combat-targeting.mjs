@@ -26,6 +26,51 @@ const vehicleText = (key, fallback) => {
 };
 
 /**
+ * What an Evade roll adds, from the settled roll context (toggles already resolved): the stat and gear numbers, the
+ * context's rows, the advantage state and the area outcome. Pure and sync: `rollEvade` rolls it, the combat simulator
+ * reads it.
+ * @param {object} actor
+ * @param {object} rollContext the Evade's RollContext after its ticked situations
+ * @param {object} [opts]
+ * @param {string[]} [opts.extraAdvantages] reasons the roller has Advantage ("Warned by Max")
+ * @param {string[]} [opts.extraDisadvantages] reasons the roller has Disadvantage (Playing to the Cameras)
+ * @returns {{ flat: number, diceParts: string[], advantage: { mode: string, formula: string, label: string },
+ *   areaOutcome: string, dexMod: number, items: number, buffs: number, breakdown: string[],
+ *   movingLine: { amount: number, label: string }|null }}
+ *   `flat` is the whole flat number added to the d20 (Dex Mod + items + buffs + flat rows + a moving vehicle's Buff);
+ *   `areaOutcome` is what an area attack's Evade gives (`'half'` unless an `evadeOutcome` row says otherwise)
+ */
+export function evadeRollPlan(actor, rollContext, { extraAdvantages = [], extraDisadvantages = [] } = {}) {
+  const dexMod = actor.system.abilities?.dex?.mod ?? 0;
+  const evadeAttr = actor.system.attributes?.evade;
+  const items = Number(evadeAttr?.items ?? evadeAttr?.gear) || 0;
+  // Manual bonus plus the derived total of the active buffs' evade modifiers (`fromBuffs`).
+  const buffs = (Number(evadeAttr?.buffs) || 0) + (Number(evadeAttr?.fromBuffs) || 0);
+  const rowMods = collectCheckModifiers(actor, rollContext);
+  const found = collectRollAdvantage(actor, rollContext);
+  const advantage = resolveRowAdvantage({
+    advantages: [...found.advantages, ...(Array.isArray(extraAdvantages) ? extraAdvantages : [])],
+    disadvantages: [...found.disadvantages, ...(Array.isArray(extraDisadvantages) ? extraDisadvantages : [])]
+  });
+  // 3.44e: a moving vehicle adds its Evade Buff to someone aboard (0 head-on).
+  const movingLine = occupantEvadeLine(actor, { headOn: isHeadOn(rollContext) });
+  // Area Evade outcome: `evadeOutcome` rows against this Evade's context (a tag such as `rule.evade-area-full` carries
+  // one). The worse outcome for the defender wins; none = half.
+  const areaOutcome = collectEvadeOutcome(actor, rollContext).areaOutcome ?? 'half';
+  return {
+    flat: dexMod + items + buffs + rowMods.flatBonus + (movingLine?.amount ?? 0),
+    diceParts: rowMods.diceParts,
+    advantage,
+    areaOutcome,
+    dexMod,
+    items,
+    buffs,
+    breakdown: rowMods.breakdown,
+    movingLine
+  };
+}
+
+/**
  * Roll Evade check against incoming attack DC
  * @param {object} [options={}]
  * @param {number} [options.targetDC] - Incoming fixed Evade DC
@@ -49,11 +94,6 @@ export async function rollEvade(actor, options = {}) {
     if (!blockGate.proceed) return null;
     if (blockGate.ruleBreak) options = { ...options, ruleBreak: true };
   }
-  const dexMod = actor.system.abilities?.dex?.mod ?? 0;
-  const evadeAttr = actor.system.attributes?.evade;
-  const items = Number(evadeAttr?.items ?? evadeAttr?.gear) || 0;
-  // Manual bonus plus the derived total of the active buffs' evade modifiers (`fromBuffs`).
-  const buffs = (Number(evadeAttr?.buffs) || 0) + (Number(evadeAttr?.fromBuffs) || 0);
   // Context tags: `check.evade`, `stat.dex` and any ticked `situation.*` toggle. Rows (flat, dice, advantage)
   // from race, class, gear, buffs and skills apply when their condition matches.
   // The other party is the attacker (`attacker.*`) and the attack's own tags (`shape.aoe`) join the context, both
@@ -66,22 +106,20 @@ export async function rollEvade(actor, options = {}) {
   });
   const toggles = await resolveRollToggles(actor, baseContext, options, { cameras: true });
   const rollContext = extendContext(baseContext, { situations: toggles.situations });
-  const rowMods = collectCheckModifiers(actor, rollContext);
   // Playing to the Cameras (E6.10): one extra Disadvantage reason, recorded on the card.
   const camera = cameraParts(actor, toggles.cameras, getCurrentFloor());
-  const found = collectRollAdvantage(actor, rollContext);
-  const rowAdv = resolveRowAdvantage({ advantages: [...found.advantages, ...(Array.isArray(options.extraAdvantages) ? options.extraAdvantages : [])], disadvantages: [...found.disadvantages, ...camera.disadvantages] });
-  // 3.44e: a moving vehicle adds its Evade Buff to someone aboard (0 head-on).
-  const movingLine = occupantEvadeLine(actor, { headOn: isHeadOn(rollContext) });
-  const total = dexMod + items + buffs + rowMods.flatBonus + (movingLine?.amount ?? 0);
-  const rowDice = rowMods.diceParts.map(d => ` + ${d}`).join('');
-  const formula = `${rowAdv.formula} + ${total}${rowDice}`;
+  const plan = evadeRollPlan(actor, rollContext, {
+    extraAdvantages: options.extraAdvantages,
+    extraDisadvantages: camera.disadvantages
+  });
+  const { dexMod, items, buffs, movingLine, advantage: rowAdv } = plan;
+  const formula = `${rowAdv.formula} + ${plan.flat}${plan.diceParts.map(d => ` + ${d}`).join('')}`;
   const roll = await new Roll(formula).evaluate();
 
   const parts = [`DEX Mod ${dexMod}`];
   if (items) parts.push(`Items ${items >= 0 ? '+' : ''}${items}`);
   if (buffs) parts.push(`Buffs ${buffs >= 0 ? '+' : ''}${buffs}`);
-  parts.push(...rowMods.breakdown);
+  parts.push(...plan.breakdown);
   if (movingLine) parts.push(movingLine.label);
   if (rowAdv.mode !== 'normal') parts.push(rowAdv.label);
   if (options.freeEvade === true) parts.push(mobAttackText('COG.MobAttack.FreeEvadeLine'));
@@ -109,9 +147,7 @@ export async function rollEvade(actor, options = {}) {
 
   let isEvaded = null;
   const isArea = Boolean(options.isArea === true || options.isArea === 'true');
-  // Area Evade outcome: `evadeOutcome` rows against this Evade's context (a tag such as `rule.evade-area-full` carries
-  // one). The worse outcome for the defender wins; none = half.
-  const areaOutcome = isArea ? (collectEvadeOutcome(actor, rollContext).areaOutcome ?? 'half') : 'half';
+  const areaOutcome = isArea ? plan.areaOutcome : 'half';
   let evadeOutcome = 'normal';
   let damageMultiplier = 1;
   // The book's Evade failure results (E6.4): a Major Fail (short by 10 or more) adds the Floor number to the damage and a

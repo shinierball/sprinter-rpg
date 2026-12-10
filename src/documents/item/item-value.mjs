@@ -6,7 +6,7 @@
 import { appraiseItem, isValueSet } from '../../utils/value/appraise.mjs';
 import { proposedPrices } from '../../data/rules/value-rules.mjs';
 import { SYSTEM_ID } from '../../constants.mjs';
-import { findCatalogEntry, findConditionEntry } from '../../content/catalog-lookup.mjs';
+import { findCatalogEntry, findConditionEntry, findWorldBuff } from '../../content/catalog-lookup.mjs';
 import { spaceRules } from '../../data/rules/space-rank-rules.mjs';
 
 /** The world setting holding the GM's overrides of the proposed prices (`{ [key of PROPOSED_PRICE_DEFAULTS]: number }`), edited in the Item Prices form. */
@@ -71,7 +71,7 @@ function itemValueContext() {
     spellCheckType: checkTypeOf('spells'),
     skillOf: (ref) => findCatalogEntry('skills', ref),
     formulaAverage,
-    conditionOf: findConditionEntry,
+    conditionOf: (kind, ref) => findConditionEntry(kind, ref) ?? (kind === 'buffs' ? findWorldBuff(ref) : null),
     tableResults,
     spaceRules: spaceRules(),
     prices: proposedPrices(storedPrices())

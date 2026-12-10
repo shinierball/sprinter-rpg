@@ -24,7 +24,7 @@ const typeLabel = (tagId) => getTagDefinition(tagId)?.label || tagId;
  * @param {string} tagId
  * @param {string} [lead] a sentence the status opens with (what a definition did)
  */
-async function chooseType(app, tagId, lead = '') {
+export async function chooseType(app, tagId, lead = '') {
   const system = app.host.toObject().system ?? {};
   const hadSkill = toStringList(system.associatedSkills).length > 0;
   const { update, skills: carrying, written } = weaponTypeUpdate(system, tagId, app.resolver.list('skills') ?? []);

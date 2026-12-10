@@ -41,7 +41,7 @@ function onHitPart({ value, label }) {
   return {
     id: `${ON_HIT_PART_PREFIX}${value}`,
     group: 'onHit',
-    createTypes: ['weapon'],
+    createTypes: ['weapon', 'spell', 'skill', 'attack'],
     labelKey: 'COG.Workbench.Part.OnHit.Label',
     labelData: { name: label },
     hintKey: 'COG.Workbench.Part.OnHit.Hint',
@@ -92,7 +92,7 @@ function amazingSuccessPart({ value, label }) {
   return {
     id: `amazing-success.${value}`,
     group: 'onHit',
-    createTypes: ['weapon'],
+    createTypes: ['weapon', 'spell', 'skill', 'attack'],
     labelKey: 'COG.Workbench.Part.AmazingSuccess.Label',
     labelData: { name: label },
     hintKey: 'COG.Workbench.Part.AmazingSuccess.Hint',
@@ -116,5 +116,5 @@ function amazingSuccessPart({ value, label }) {
 /** The debuffs of a context: entries with a text `value` (the identifier). */
 const debuffsOf = (ctx) => (Array.isArray(ctx?.debuffs) ? ctx.debuffs : []).filter((entry) => typeof entry?.value === 'string' && entry.value);
 
-registerWorkbenchFamily({ id: 'on-hit', createTypes: ['weapon'], parts: (ctx) => debuffsOf(ctx).map(onHitPart) });
-registerWorkbenchFamily({ id: 'amazing-success', createTypes: ['weapon'], parts: (ctx) => debuffsOf(ctx).map(amazingSuccessPart) });
+registerWorkbenchFamily({ id: 'on-hit', createTypes: ['weapon', 'spell', 'skill', 'attack'], parts: (ctx) => debuffsOf(ctx).map(onHitPart) });
+registerWorkbenchFamily({ id: 'amazing-success', createTypes: ['weapon', 'spell', 'skill', 'attack'], parts: (ctx) => debuffsOf(ctx).map(amazingSuccessPart) });

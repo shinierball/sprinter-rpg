@@ -1417,12 +1417,14 @@
   border-color: var(--cog-accent);
 }
 
-.cog-combat-nav-buttons .cog-combat-archive-btn:hover {
+.cog-combat-nav-buttons .cog-combat-archive-btn:hover,
+.cog-combat-simulator-btn:hover {
   background: var(--cog-accent-fill);
   border-color: var(--cog-accent-strong-fill);
 }
 
-.cog-combat-archive-btn {
+.cog-combat-archive-btn,
+.cog-combat-simulator-btn {
   font-family: 'Oswald', sans-serif;
   font-weight: bold;
   font-size: 11px;
@@ -2677,4 +2679,286 @@
   color: var(--cog-on-fill);
   border-radius: 3px;
   padding: 0 4px;
+}
+
+
+/* ========================================================
+   Combat Simulator window: dense rows, compact single-value tiles, detail in tooltips
+   ======================================================== */
+.cog-combat-sim-window .window-content {
+  font-family: 'Oswald', sans-serif;
+  background: var(--cog-surface-alt);
+  color: var(--cog-text);
+  overflow-y: auto;
+  gap: 6px;
+}
+
+.cog-combat-sim-window .cog-sim-block {
+  border: 1px solid var(--cog-divider);
+  border-radius: 3px;
+  background: var(--cog-surface);
+  padding: 4px 6px;
+  margin-bottom: 6px;
+}
+
+.cog-combat-sim-window .cog-sim-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cog-combat-sim-window .cog-sim-head h3 {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--cog-text-strong);
+  border: none;
+}
+
+.cog-combat-sim-window .cog-sim-roster,
+.cog-combat-sim-window .cog-sim-group,
+.cog-combat-sim-window .cog-sim-notsim ul,
+.cog-combat-sim-window .cog-sim-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cog-combat-sim-window .cog-sim-roster {
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.cog-combat-sim-window .cog-sim-row,
+.cog-combat-sim-window .cog-sim-group li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 0;
+  border-bottom: 1px solid var(--cog-divider);
+  font-size: 12px;
+}
+
+.cog-combat-sim-window .cog-sim-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cog-combat-sim-window .cog-sim-badge {
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 2px;
+  text-transform: uppercase;
+  background: var(--cog-info-fill);
+  color: var(--cog-on-fill);
+}
+
+.cog-combat-sim-window .cog-sim-badge--mobs {
+  background: var(--cog-accent-fill);
+}
+
+.cog-combat-sim-window .cog-sim-badge--warn {
+  background: var(--cog-warning-fill);
+}
+
+.cog-combat-sim-window .cog-sim-zone {
+  width: 96px;
+  height: 22px;
+  font-size: 11px;
+}
+
+.cog-combat-sim-window .cog-sim-icon {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  line-height: 1;
+  font-size: 11px;
+}
+
+.cog-combat-sim-window .cog-sim-icon.is-on {
+  background: var(--cog-accent-fill);
+  color: var(--cog-on-fill);
+}
+
+.cog-combat-sim-window .cog-sim-drop {
+  margin-top: 4px;
+  padding: 3px;
+  border: 1px dashed var(--cog-divider);
+  border-radius: 3px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--cog-text-muted);
+}
+
+.cog-combat-sim-window .cog-sim-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.cog-combat-sim-window .cog-sim-field {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--cog-text-muted);
+}
+
+.cog-combat-sim-window .cog-sim-field--small {
+  width: 96px;
+}
+
+.cog-combat-sim-window .cog-sim-field select,
+.cog-combat-sim-window .cog-sim-field input {
+  height: 22px;
+  font-size: 12px;
+}
+
+.cog-combat-sim-window .cog-sim-check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.cog-combat-sim-window .cog-sim-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cog-combat-sim-window .cog-sim-actions button {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.cog-combat-sim-window .cog-sim-run {
+  background: var(--cog-accent-fill);
+  color: var(--cog-on-fill);
+}
+
+.cog-combat-sim-window .cog-sim-progress,
+.cog-combat-sim-window .cog-sim-note,
+.cog-combat-sim-window .cog-sim-runs,
+.cog-combat-sim-window .cog-sim-rounds {
+  font-size: 11px;
+  color: var(--cog-text-muted);
+  margin: 2px 0;
+}
+
+.cog-combat-sim-window .cog-sim-tune {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--cog-text-strong);
+}
+
+.cog-combat-sim-window .cog-sim-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cog-combat-sim-window .cog-sim-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 78px;
+  padding: 2px 6px;
+  border: 1px solid var(--cog-divider);
+  border-radius: 3px;
+  background: var(--cog-surface);
+}
+
+.cog-combat-sim-window .cog-sim-tile-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  color: var(--cog-text-muted);
+}
+
+.cog-combat-sim-window .cog-sim-tile-value {
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--cog-text-strong);
+}
+
+.cog-combat-sim-window .cog-sim-tile.is-bad .cog-sim-tile-value {
+  color: var(--cog-accent);
+}
+
+.cog-combat-sim-window .cog-sim-tile--weak { border-color: var(--cog-success-fill); }
+.cog-combat-sim-window .cog-sim-tile--moderate { border-color: var(--cog-info-fill); }
+.cog-combat-sim-window .cog-sim-tile--strong { border-color: var(--cog-warning-fill); }
+.cog-combat-sim-window .cog-sim-tile--overwhelming { border-color: var(--cog-accent-fill); }
+
+.cog-combat-sim-window .cog-sim-table {
+  width: 100%;
+  font-size: 11px;
+  border-collapse: collapse;
+  margin-top: 4px;
+}
+
+.cog-combat-sim-window .cog-sim-table th {
+  text-align: right;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--cog-text-muted);
+}
+
+.cog-combat-sim-window .cog-sim-table td {
+  text-align: right;
+  border-top: 1px solid var(--cog-divider);
+}
+
+.cog-combat-sim-window .cog-sim-table th:first-child,
+.cog-combat-sim-window .cog-sim-table td:first-child {
+  text-align: left;
+}
+
+.cog-combat-sim-window .cog-sim-table tr.is-mob td {
+  color: var(--cog-text-muted);
+}
+
+.cog-combat-sim-window .cog-sim-notsim,
+.cog-combat-sim-window .cog-sim-logdetails {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.cog-combat-sim-window .cog-sim-notsim summary,
+.cog-combat-sim-window .cog-sim-logdetails summary {
+  cursor: pointer;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.cog-combat-sim-window .cog-sim-note-who {
+  color: var(--cog-text-muted);
+  font-size: 10px;
+}
+
+.cog-combat-sim-window .cog-sim-log {
+  max-height: 240px;
+  overflow-y: auto;
+  font-size: 11px;
+}
+
+.cog-combat-sim-window .cog-sim-log-round {
+  font-weight: bold;
+  text-transform: uppercase;
+  color: var(--cog-text-strong);
+  margin-top: 3px;
+}
+
+.cog-combat-sim-window .cog-sim-log-dice {
+  color: var(--cog-text-muted);
 }

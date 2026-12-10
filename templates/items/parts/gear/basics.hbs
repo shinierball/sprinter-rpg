@@ -12,12 +12,7 @@
 </div>
 {{/if}}
 <div class="cog-field-row" style="margin-bottom: 8px; align-items: center;">
-  <div class="cog-field-group">
-    <span class="cog-field-label">{{localize "COG.GearSheet.Basics.Slot"}}</span>
-    <select name="system.slot" class="cog-field-input">
-      {{#each gearSlotOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
-    </select>
-  </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/gear/slot-select.hbs"}}
   <div class="cog-field-group small" style="text-align: center;">
     <span class="cog-field-label">{{localize "COG.GearSheet.Basics.Equipped"}}</span>
     <label style="display: flex; align-items: center; justify-content: center; height: 28px; cursor: pointer;">
@@ -57,3 +52,20 @@
     </div>
   {{/if}}
 </div>
+<div class="cog-field-row cog-gear-sets-row" style="margin-bottom: 8px; align-items: center;">
+  <span class="cog-field-label">{{localize "COG.GearSets.Sheet.Field"}}</span>
+  {{#each gearSets.pills as |pill|}}
+    <span class="cog-query-pill {{#unless pill.registered}}cog-query-pill-warn{{/unless}}" {{#unless pill.registered}}data-tooltip="{{localize "COG.GearSets.Sheet.Unregistered"}}"{{/unless}}>
+      {{pill.text}}
+      <a class="cog-query-pill-remove" data-action="removeTag" data-tag-id="{{pill.tag}}" data-tooltip="{{localize "COG.GearSets.Sheet.RemoveSet"}}">&times;</a>
+    </span>
+  {{/each}}
+  <select class="cog-field-input cog-gear-set-add" data-change-action="addGearSet" title="{{localize "COG.GearSets.Sheet.AddSetTip"}}">
+    <option value="">{{localize "COG.GearSets.Sheet.AddSet"}}</option>
+    {{#each gearSets.addOptions as |opt|}}<option value="{{opt.value}}">{{opt.label}}</option>{{/each}}
+  </select>
+  <button type="button" class="cog-btn" data-action="openGearSets" data-tooltip-text="{{localize "COG.GearSets.Sheet.ManageTip"}}"><i class="fa-solid fa-shirt"></i> {{localize "COG.GearSets.Sheet.Manage"}}</button>
+</div>
+{{#each gearSets.sets as |set|}}{{#unless set.registered}}
+<div class="cog-rule-hint cog-gear-set-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.GearSets.Sheet.Unregistered"}}</div>
+{{/unless}}{{/each}}

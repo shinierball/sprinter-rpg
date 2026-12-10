@@ -68,7 +68,7 @@ function resolveContext(data, ctx) {
  *   spaceRules (the space prices, for the rank coupon); prices (`proposedPrices(stored)`, the numbers the books lack)
  * @returns {{
  *   gold: number, fixed: boolean, base: number, lasting: { d: number, gold: number }, uses: number,
- *   parts: Array<{ source: string, label: string, bonusLevel: number, category: string, factor: number, d: number, use: string, gold: number, note: string }>,
+ *   parts: Array<{ source: string, label: string, bonusLevel: number, category: string, factor: number, share: number, d: number, use: string, gold: number, note: string }>,
  *   unpriced: Array<{ source: string, label: string }>
  * }}
  */
@@ -76,6 +76,7 @@ export function appraiseItem(data, ctx = {}) {
   const full = resolveContext(data, ctx);
   const parts = [];
   const unpriced = [];
+  const { prices } = full;
   const bases = [];
   const fixedPrices = [];
 
@@ -102,9 +103,11 @@ export function appraiseItem(data, ctx = {}) {
       const factor = enchantmentFactor(category);
       const single = entry.use === 'single';
       const uses = single ? Math.max(1, Math.floor(Number(entry.uses)) || 1) : 1;
-      const d = bonusLevel * factor;
+      // A lasting effect is worth its share: used by an action (`activated`) `reusableShare`, otherwise `lastingShare`
+      const share = single ? 1 : entry.activated === true ? prices.reusableShare : prices.lastingShare;
+      const d = bonusLevel * factor * share;
       parts.push({
-        source, label, bonusLevel, category, factor, d, use: single ? 'single' : 'lasting', uses,
+        source, label, bonusLevel, category, factor, share, d, use: single ? 'single' : 'lasting', uses,
         note: String(entry.note ?? ''),
         gold: single ? curveGold(d) * SINGLE_USE_SHARE * uses : curveGold(d)
       });
@@ -120,9 +123,9 @@ export function appraiseItem(data, ctx = {}) {
   const total = fixed ? Math.max(...fixedPrices.map((f) => f.gold)) : baseGold + lastingGold + usesGold;
 
   const shownParts = [
-    ...bases.filter((b) => !b.plain || !hasPricedEffect).map((b) => ({ source: b.source, label: b.label, bonusLevel: 0, category: '', factor: 0, d: 0, use: 'base', uses: 1, gold: b.gold, note: '' })),
+    ...bases.filter((b) => !b.plain || !hasPricedEffect).map((b) => ({ source: b.source, label: b.label, bonusLevel: 0, category: '', factor: 0, share: 1, d: 0, use: 'base', uses: 1, gold: b.gold, note: '' })),
     ...parts,
-    ...fixedPrices.map((f) => ({ source: f.source, label: f.label, bonusLevel: 0, category: '', factor: 0, d: 0, use: 'fixed', uses: 1, gold: f.gold, note: '' }))
+    ...fixedPrices.map((f) => ({ source: f.source, label: f.label, bonusLevel: 0, category: '', factor: 0, share: 1, d: 0, use: 'fixed', uses: 1, gold: f.gold, note: '' }))
   ];
   return {
     gold: roundPriceDown(total),

@@ -3,12 +3,7 @@
 
   {{!-- TIER & LOCATION ROW --}}
   <div class="cog-field-row" style="display: flex; gap: 10px; margin-bottom: 10px;">
-    <div class="cog-field-group flex-1">
-      <span class="cog-field-label" style="font-weight: bold;">{{localize "COG.Achievement.Sheet.Tier"}}</span>
-      <select class="cog-field-input" name="system.tier" style="font-family: 'Oswald', sans-serif;">
-        {{#each achievementTierOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
-      </select>
-    </div>
+    {{> "systems/sprinter-rpg/templates/items/parts/achievement-tier.hbs"}}
 
     <div class="cog-field-group flex-1">
       <span class="cog-field-label" style="font-weight: bold;">{{localize "COG.Achievement.Sheet.Category"}}</span>

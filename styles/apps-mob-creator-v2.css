@@ -66,11 +66,15 @@
 
 /* Layout: the rail left, the active stage in the middle, the live stat block right, the footer across the bottom. The shared
    staged-creator rules (apps-floor-vehicle.css) name the Crawler Creator's `identity` and `panel` parts; here every stage is its
-   own part, so each takes the middle column from the first row. */
-.cog-mob-creator-v2-window.cog-creator-staged .window-content > :not([data-application-part="rail"]):not([data-application-part="preview"]):not([data-application-part="footer"]) {
+   own part, so each takes the middle column from the first row. While the Workbench / Advanced switch is shown (the live flag
+   `workbench-mobs`), it takes the first row across the top and every other part starts one row lower (`--cog-mobv2-first-row`). */
+.cog-mob-creator-v2-window.cog-creator-staged .window-content { --cog-mobv2-first-row: 1; }
+.cog-mob-creator-v2-window.cog-creator-staged .window-content:has(> [data-application-part="switch"]:not([hidden])) { --cog-mobv2-first-row: 2; }
+.cog-mob-creator-v2-window.cog-creator-staged .window-content > :not([data-application-part="rail"]):not([data-application-part="preview"]):not([data-application-part="footer"]):not([data-application-part="switch"]) {
   grid-column: 2;
-  grid-row: 1 / span 6;
+  grid-row: var(--cog-mobv2-first-row) / span 6;
 }
-.cog-mob-creator-v2-window.cog-creator-staged .window-content > [data-application-part="rail"] { grid-column: 1; grid-row: 1 / span 6; }
-.cog-mob-creator-v2-window.cog-creator-staged .window-content > [data-application-part="preview"] { grid-column: 3; grid-row: 1 / span 6; }
-.cog-mob-creator-v2-window.cog-creator-staged .window-content > [data-application-part="footer"] { grid-column: 1 / -1; grid-row: 7; }
+.cog-mob-creator-v2-window.cog-creator-staged .window-content > [data-application-part="switch"] { grid-column: 1 / -1; grid-row: 1; }
+.cog-mob-creator-v2-window.cog-creator-staged .window-content > [data-application-part="rail"] { grid-column: 1; grid-row: var(--cog-mobv2-first-row) / span 6; }
+.cog-mob-creator-v2-window.cog-creator-staged .window-content > [data-application-part="preview"] { grid-column: 3; grid-row: var(--cog-mobv2-first-row) / span 6; }
+.cog-mob-creator-v2-window.cog-creator-staged .window-content > [data-application-part="footer"] { grid-column: 1 / -1; grid-row: calc(var(--cog-mobv2-first-row) + 6); }

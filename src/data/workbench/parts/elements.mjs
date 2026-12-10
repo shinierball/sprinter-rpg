@@ -39,6 +39,21 @@ export function damageMark(type) {
   return { kind: MARK_KINDS[known] ?? 'motes', colour: colourKey(type) };
 }
 
+/**
+ * The draft's own damage when it has dice, found at `system.baseDamage` so the dice and damage type are fields of it; a damage type of
+ * its own draws that element's mark on the head (no mark otherwise: the Skill's type is not drawn).
+ * @param {object} system the draft's `system`
+ * @returns {Array<{ path: string, mark?: object }>}
+ */
+export function foundBaseDamage(system) {
+  if (!String(system?.baseDamage?.dice ?? '').trim()) return [];
+  const type = String(system?.baseDamage?.damageType ?? '').trim();
+  return [{ path: BASE_DAMAGE_PATH, ...(type ? { mark: damageMark(type) } : {}) }];
+}
+
+/** The damage block's path: where a spell's, Skill's or weapon's own damage is found. */
+const BASE_DAMAGE_PATH = 'system.baseDamage';
+
 /** The positions of a draft's `damageModifiers` rows that add this type's damage. */
 function rowIndexes(system, type) {
   const rows = Array.isArray(system?.damageModifiers) ? system.damageModifiers : [];
@@ -51,7 +66,7 @@ function elementPart(type) {
   return {
     id: `${ELEMENT_PART_PREFIX}${slug(type)}`,
     group: 'elements',
-    createTypes: ['weapon', 'buff'],
+    createTypes: ['weapon', 'buff', 'spell', 'skill', 'attack'],
     labelKey: 'COG.Workbench.Part.Element.Label',
     labelData: { type },
     hintKey: 'COG.Workbench.Part.Element.Hint',
@@ -72,6 +87,6 @@ function elementPart(type) {
 
 registerWorkbenchFamily({
   id: 'elements',
-  createTypes: ['weapon', 'buff'],
+  createTypes: ['weapon', 'buff', 'spell', 'skill', 'attack'],
   parts: (ctx) => (ctx?.damageTypes ?? COG_DAMAGE_TYPES).map(elementPart)
 });

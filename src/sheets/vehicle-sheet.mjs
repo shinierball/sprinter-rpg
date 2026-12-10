@@ -22,7 +22,7 @@ import { storyActions } from './crawler/actions-story.mjs';
 import { PageZeroHostMixin } from './page-zero/page-zero-host.mjs';
 import { pageZeroActions } from './page-zero/actions.mjs';
 import { preparePageZero, PAGE_ZERO_PART_ID } from './page-zero/context.mjs';
-import { dropCreateData, isOwnedBy } from './crawler/drop.mjs';
+import { dropCreateData, dropDebuffOn, isOwnedBy } from './crawler/drop.mjs';
 import { driveContext } from './vehicle/drive-context.mjs';
 import { isMountedWeapon } from '../documents/actor/vehicle-weapons.mjs';
 import { driveActions } from './vehicle/drive-actions.mjs';
@@ -209,6 +209,12 @@ export class COGVehicleSheet extends PageZeroHostMixin(COGActorSheetV2) {
       return null;
     }
     if (refuseGmOnlyDrop(item, this.actor)) return null;
+    // 10.74: a Debuff lands through `applyCondition` (the immunity question, the repeat rule)
+    if (item.type === 'debuff') {
+      const landed = await dropDebuffOn(this.actor, item);
+      if (landed) await completeItemTransfer(item, this.actor);
+      return landed;
+    }
     const created = await this._onDropItemCreate(dropCreateData(item), event);
     if (created && (!Array.isArray(created) || created.length)) await completeItemTransfer(item, this.actor);
     return created;

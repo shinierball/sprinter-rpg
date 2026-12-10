@@ -21,6 +21,27 @@ export const TRAP_DROP_SQUARES = 1;
  */
 export const TRAP_SPRING_WINDOW_MS = 2000;
 
+/** The die of a trap's damage when its dice line is blank: one d6 per Floor number (p. 269). */
+export const TRAP_DEFAULT_DIE_FACES = 6;
+
+/**
+ * What a Rank of a trap-making Skill lets a trap do (10.60 section 6.2.3): each setting names the Skills that allow it, by
+ * identifier (a homebrew Skill is not named here), the Rank each takes and the core book page. Trap Engineer (p. 201): Rank 10 sets a
+ * trap to spring for one chosen creature, Rank 15 adds 5 ft of Splash. Improvised Explosive Device (p. 193): Rank 10 gives d10s
+ * instead of d6s, Rank 15 sets a device to spring for one chosen creature. The bench shows what a crawler's Ranks allow; nothing is
+ * blocked (Directive 2).
+ */
+export const TRAP_RANK_SETTINGS = Object.freeze({
+  splash: Object.freeze({ feet: 5, skills: Object.freeze([Object.freeze({ identifier: 'trap-engineer', rank: 15, page: 201 })]) }),
+  targeted: Object.freeze({
+    skills: Object.freeze([
+      Object.freeze({ identifier: 'trap-engineer', rank: 10, page: 201 }),
+      Object.freeze({ identifier: 'improvised-explosive-device', rank: 15, page: 193 })
+    ])
+  }),
+  d10: Object.freeze({ faces: 10, skills: Object.freeze([Object.freeze({ identifier: 'improvised-explosive-device', rank: 10, page: 193 })]) })
+});
+
 /** The damage type of a trap that names none: the book gives traps no type (p. 269), so the fall's Bludgeoning stands in. */
 const TRAP_DEFAULT_DAMAGE_TYPE = 'Bludgeoning';
 
@@ -33,12 +54,18 @@ const SPRINGING_ACTOR_TYPES = Object.freeze(['crawler', 'pet', 'mercenary', 'mou
 const asList = (v) => (Array.isArray(v) ? v.filter((s) => typeof s === 'string' && s.trim()) : []);
 const wholeFloor = (v) => Math.max(0, Math.trunc(Number(v)) || 0);
 
+/** The faces of the die a blank `dice` line rolls: the whole `dieFaces` when it is 2 or more, else the default d6. */
+const dieFacesOf = (value) => {
+  const faces = Math.trunc(Number(value));
+  return Number.isFinite(faces) && faces >= 2 ? faces : TRAP_DEFAULT_DIE_FACES;
+};
+
 /**
  * What a trap lands for the degree of the avoid check (p. 269: damage is Floor d6 unless the author says otherwise).
- * Blank `dice` is `<floor>d6`; `'0'` is no damage line. A Success lands only its own rows (none by default); a Fail or Near
+ * Blank `dice` is `<floor>d<dieFaces>` (a d6 by default, a d10 for Improvised Explosive Device Rank 10, p. 193); `'0'` is no damage line. A Success lands only its own rows (none by default); a Fail or Near
  * Miss lands the damage and the Fail debuffs; a Major Fail adds the Major Fail debuffs; a Critical Fail (a Natural 1) adds the
  * Critical Fail debuffs instead.
- * @param {{ dice?: string, damageType?: string, onSuccess?: string[], onFail?: string[], onMajorFail?: string[], onCriticalFail?: string[] }} effects
+ * @param {{ dice?: string, dieFaces?: number, damageType?: string, onSuccess?: string[], onFail?: string[], onMajorFail?: string[], onCriticalFail?: string[] }} effects
  * @param {string} outcome a `COG_ROLL_OUTCOMES` id
  * @param {{ floor?: number }} [options]
  * @returns {{ dice: string, damageType: string, debuffs: string[] }} `dice` is '' for no damage
@@ -48,7 +75,7 @@ export function trapEffectsFor(effects, outcome, { floor = 0 } = {}) {
   const succeeded = [COG_ROLL_OUTCOMES.SUCCESS, COG_ROLL_OUTCOMES.AMAZING_SUCCESS, COG_ROLL_OUTCOMES.CRITICAL_SUCCESS].includes(outcome);
   if (succeeded) return { dice: '', damageType: '', debuffs: asList(fx.onSuccess) };
   const typed = typeof fx.dice === 'string' ? fx.dice.trim() : '';
-  const dice = typed === '0' ? '' : (typed || `${wholeFloor(floor)}d6`);
+  const dice = typed === '0' ? '' : (typed || `${wholeFloor(floor)}d${dieFacesOf(fx.dieFaces)}`);
   const debuffs = asList(fx.onFail);
   if (outcome === COG_ROLL_OUTCOMES.MAJOR_FAILURE) debuffs.push(...asList(fx.onMajorFail));
   if (outcome === COG_ROLL_OUTCOMES.CRITICAL_FAILURE) debuffs.push(...asList(fx.onCriticalFail));

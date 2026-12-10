@@ -28,7 +28,7 @@ function gearEntryFor(actor, identifier) {
   const items = actor?.items;
   if (!items || typeof items.filter !== 'function') return null;
   const equipped = items.filter((i) => i?.type === 'gear' && i.system?.equipped);
-  return collectGearSkillBonuses(rankGrantSources(actor, equipped)).get(gearGrantKey('skill', identifier)) ?? null;
+  return collectGearSkillBonuses(rankGrantSources(actor, equipped), { tags: actor.system?.selfTags }).get(gearGrantKey('skill', identifier)) ?? null;
 }
 
 /**
@@ -39,7 +39,7 @@ function carrierEntryFor(actor, identifier) {
   const items = actor?.items;
   if (!items || typeof items.filter !== 'function') return null;
   const equipped = items.filter((i) => i?.type === 'gear' && i.system?.equipped);
-  const rows = collectRankRaiseGrants({ sources: rankGrantSources(actor, equipped) });
+  const rows = collectRankRaiseGrants({ sources: rankGrantSources(actor, equipped), tags: actor?.system?.selfTags });
   return rows.some((row) => row.fromCarrier && row.identifier === identifier) ? { bonus: 0, sources: [] } : null;
 }
 
@@ -51,7 +51,7 @@ function carrierEntryFor(actor, identifier) {
 function roleFloorStart(actor, identifier) {
   if (actor?.type !== 'pet') return 0;
   const roleBuffs = (actor.getActiveBuffs?.() ?? []).filter((buff) => roleIdFromTags(buff?.system?.tags));
-  return collectGearSkillBonuses(roleBuffs).has(gearGrantKey('skill', identifier)) ? getCurrentFloor() : 0;
+  return collectGearSkillBonuses(roleBuffs, { tags: actor.system?.selfTags }).has(gearGrantKey('skill', identifier)) ? getCurrentFloor() : 0;
 }
 
 /**
@@ -68,10 +68,10 @@ export function isGearOnlySkillOffline(actor, identifier) {
   if (typeof actor.getSkillByIdentifier === 'function' && actor.getSkillByIdentifier(id)) return false;
   const key = gearGrantKey('skill', id);
   // A buff that grants the skill is never offline (only worn gear stops responding)
-  if (collectGearSkillBonuses(actor.getActiveBuffs?.() ?? []).has(key)) return false;
+  if (collectGearSkillBonuses(actor.getActiveBuffs?.() ?? [], { tags: actor.system?.selfTags }).has(key)) return false;
   const equipped = items.filter((i) => i?.type === 'gear' && i.system?.equipped);
-  if (!collectGearSkillBonuses(equipped).has(key)) return false;
-  return !collectGearSkillBonuses(workingGear(actor, equipped, 'grantedAbilities')).has(key);
+  if (!collectGearSkillBonuses(equipped, { tags: actor.system?.selfTags }).has(key)) return false;
+  return !collectGearSkillBonuses(workingGear(actor, equipped, 'grantedAbilities'), { tags: actor.system?.selfTags }).has(key);
 }
 
 /**
@@ -84,7 +84,7 @@ export function isGearOnlySkillOffline(actor, identifier) {
  */
 function rankAsOwned(actor, stand, entry, gear, official) {
   const items = typeof actor?.items?.filter === 'function' ? Array.from(actor.items) : [];
-  const { tagGrants, rankRaises } = skillRankRows({ gear, activeBuffs: actor?.getActiveBuffs?.() ?? [], items });
+  const { tagGrants, rankRaises } = skillRankRows({ gear, activeBuffs: actor?.getActiveBuffs?.() ?? [], items, tags: actor?.system?.selfTags });
   stand.system.rankSource = 'own';
   // The definition's full tag set (attack, technique, damage type), the stand-in's own fields winning
   stand.allTags = getItemAllTags({ type: 'skill', system: { ...(official?.system ?? {}), ...stand.system } });
@@ -180,8 +180,8 @@ export function grantedSkillDefinition(identifier, resolver) {
 export function grantedSkillSources(actor, { grantGear = [], rankGear = [] } = {}) {
   const granting = rankGrantSources(actor, grantGear);
   const identifiers = new Set();
-  for (const entry of collectGearSkillBonuses(granting).values()) if (entry.kind === 'skill') identifiers.add(entry.identifier);
-  for (const row of collectRankRaiseGrants({ sources: granting })) if (row.fromCarrier && row.identifier) identifiers.add(String(row.identifier).trim());
+  for (const entry of collectGearSkillBonuses(granting, { tags: actor?.system?.selfTags }).values()) if (entry.kind === 'skill') identifiers.add(entry.identifier);
+  for (const row of collectRankRaiseGrants({ sources: granting, tags: actor?.system?.selfTags })) if (row.fromCarrier && row.identifier) identifiers.add(String(row.identifier).trim());
   if (!identifiers.size) return [];
   const resolver = worldSkillResolver();
   const sources = [];
@@ -195,7 +195,7 @@ export function grantedSkillSources(actor, { grantGear = [], rankGear = [] } = {
       }
       continue;
     }
-    const entry = collectGearSkillBonuses(rankGrantSources(actor, rankGear)).get(gearGrantKey('skill', identifier)) ?? { bonus: 0, sources: [] };
+    const entry = collectGearSkillBonuses(rankGrantSources(actor, rankGear), { tags: actor?.system?.selfTags }).get(gearGrantKey('skill', identifier)) ?? { bonus: 0, sources: [] };
     const stand = buildSkillStandIn(actor, identifier, { ...entry, bonus: (Number(entry.bonus) || 0) + roleFloorStart(actor, identifier) }, definition, { gear: rankGear });
     sources.push({ ...stand, system: { ...definition.system, ...stand.system } });
   }

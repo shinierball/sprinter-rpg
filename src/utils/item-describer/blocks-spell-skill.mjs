@@ -23,6 +23,7 @@ import { ADVANCEMENT_ROUTE_DEFS, routeLimit } from '../skill/advancement-routes.
 import { specialtyLabel } from '../skill/skill-specialty-options.mjs';
 import { rankBreakLine, rankBreakHeld } from './rank-break-text.mjs';
 import { castRangeText } from '../attack/cast-range-text.mjs';
+import { castsAuraOnly } from '../area/aura-only.mjs';
 import { getItemAllTags } from '../../documents/active-tags.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { RANK_BREAK_THRESHOLDS } from '../../data/tag-vocabulary.mjs';
@@ -38,7 +39,7 @@ import { cleanseListFor } from '../../documents/actor/use-card-parts.mjs';
 import { parseHealFormula, healFormulaText, healFormulaRange } from '../damage/heal-formula.mjs';
 import { STAT_KEYS } from '../../models/actors/actor-derivation.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../tag/tag-behaviour.mjs';
-import { skillGroupLabel, spellRole, spellRoleLabel, PRIMARY_ATTACK_TAGS, isAuraItem } from '../tag/tag-mechanics.mjs';
+import { skillGroupLabel, spellRole, spellRoleLabel, PRIMARY_ATTACK_TAGS } from '../tag/tag-mechanics.mjs';
 import { areaSystemAt } from '../area/area-geometry.mjs';
 
 const KEY = 'COG.ItemSummary.SpellSkill';
@@ -488,7 +489,7 @@ async function describeRiders(item) {
 async function describeAppliedBuffs(item) {
   const rows = Array.isArray(sysOf(item).appliedBuffs) ? sysOf(item).appliedBuffs : [];
   const out = [];
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     if (!isObj(row) || !str(row.buff)) continue;
     const { spec } = rowRecipients(row);
     const feet = whole(row.range);
@@ -501,7 +502,7 @@ async function describeAppliedBuffs(item) {
     if (from > 0 && to !== null) text = L('AppliedBuffBetween', { from, to, text });
     else if (from > 0) text = L('AppliedBuffFrom', { rank: from, text });
     else if (to !== null) text = L('AppliedBuffUpTo', { rank: to, text });
-    out.push(itemLine('mod', text, 'system.appliedBuffs'));
+    out.push(itemLine('mod', text, `system.appliedBuffs.${index}`));
   }
   return out;
 }
@@ -672,7 +673,7 @@ function describeLimitations(item) {
 function describeRangeText(item, ctx) {
   const sys = sysOf(item);
   if (Number(sys.rangeFeet) > 0) return [];
-  const text = castRangeText(sys, resolveReachedRankBreaks(item, rankOf(item, ctx)), isAuraItem(item));
+  const text = castRangeText(sys, resolveReachedRankBreaks(item, rankOf(item, ctx)), castsAuraOnly(item));
   return text ? [itemLine('attack', L('RangeText', { text }), 'system.range')] : [];
 }
 

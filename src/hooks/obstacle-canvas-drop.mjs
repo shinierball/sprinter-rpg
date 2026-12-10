@@ -4,7 +4,7 @@
  * type Box dropped by a GM becomes a cache Region holding a copy of its prize rows (`placeCacheFromItem`). Any other drop is
  * left to core. A compendium entry cannot be told apart synchronously, so only items the client already holds are taken.
  */
-import { isTrapItem, isBoxItem, requestTrapPlacement } from '../documents/obstacle/obstacle-place.mjs';
+import { isTrapItem, isBoxItem, requestTrapPlacement, askTrapTarget } from '../documents/obstacle/obstacle-place.mjs';
 
 /** The corner of the grid square under the drop point; the point itself when the canvas has no grid to snap to. */
 function squareCorner(canvas, point) {
@@ -23,7 +23,10 @@ function placeDroppedTrap(canvas, data) {
   const scene = canvas?.scene;
   if (!item || !scene || !isTrapItem(item)) return undefined;
   const point = squareCorner(canvas, { x: Number(data.x) || 0, y: Number(data.y) || 0 });
-  requestTrapPlacement(item, scene, point).catch((err) => console.warn('Sprinter RPG | Placing a trap failed', err));
+  // A targeted trap asks who it springs for first (on the dropper's own client); cancelling places nothing.
+  askTrapTarget(item, scene)
+    .then((onlyTarget) => (onlyTarget === null ? null : requestTrapPlacement(item, scene, point, { onlyTarget })))
+    .catch((err) => console.warn('Sprinter RPG | Placing a trap failed', err));
   return false;
 }
 

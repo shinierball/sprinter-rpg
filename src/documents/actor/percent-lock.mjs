@@ -3,6 +3,7 @@
  * row with a `percent` is worked out once, when the item lands on an actor, and the number is kept on the row as
  * `locked`. Buff and debuff rows never lock: they are always live.
  */
+import { rowIsConditioned, percentAfterFlats } from '../../models/items/grant-validation.mjs';
 import { readFlag, flagPath, withFlags } from '../../utils/flags.mjs';
 import { resolveBaseScore } from '../../models/actors/actor-derivation.mjs';
 import { PERCENT_STAT_MODES, percentStatMode, roundPercent } from '../../utils/character/stat-percent.mjs';
@@ -11,7 +12,10 @@ import { EFFECT_ITEM_TYPES } from '../../utils/document-types.mjs';
 /** Item types whose percent is always live and so never locks. */
 const ALWAYS_LIVE_TYPES = new Set(EFFECT_ITEM_TYPES);
 
-const isPercentRow = (g) => g?.kind === 'stat' && (!g.mode || g.mode === 'fixed') && Number(g.percent) !== 0 && Number.isFinite(Number(g.percent));
+// A conditioned row, or one taken after the flats, is never locked: a lock would freeze a tier not in force yet (or one that
+// later turns off), and the number depends on the other flats in force
+const isPercentRow = (g) => g?.kind === 'stat' && (!g.mode || g.mode === 'fixed') && Number(g.percent) !== 0 && Number.isFinite(Number(g.percent))
+  && !rowIsConditioned(g) && !percentAfterFlats(g.percentFrom);
 const isEmptyLock = (g) => g?.locked === null || g.locked === undefined || g.locked === '';
 
 /** The item flag naming the actor its lock was worked out for (an item flag, so no schema field). */

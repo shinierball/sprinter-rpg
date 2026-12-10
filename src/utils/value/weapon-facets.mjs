@@ -63,7 +63,7 @@ registerValueFacet({
 
     if (ownDice) {
       const level = diceBonusLevel(ownDice) - baseline;
-      if (level !== 0) out.push(effect('baseDamage.dice', `Own dice ${ownDice}`, level, 'other'));
+      if (level !== 0) out.push(effect('baseDamage.dice', `Own dice ${ownDice}`, level, 'other', { activated: true }));
     }
     const ownStat = text(own.stat);
     if (ownStat && skill) {

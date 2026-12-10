@@ -54,15 +54,20 @@ export class COGDeityPicker extends CatalogBrowserMixin(COGToolApp) {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     context.deities = searchRows(await this.catalogRows(), this.searchQuery, (row) => [row.name, row.title]);
+    context.pickMode = Boolean(this.onPick);
     return context;
   }
 
-  /** Embed the row's god as a known deity (a second pick of the same god adds nothing). */
+  /** Embed the row's god as a known deity (a second pick of the same god adds nothing). In pick mode (`options.onPick`, the Workbench's "Start from one like it") the god's data goes to `onPick` and nothing is embedded. */
   static async #onPickDeity(event, target) {
-    if (!this.actor) return;
+    if (!this.actor && !this.onPick) return;
     const row = await this.rowById(target.dataset.deityId);
     if (!row) return;
     const source = row.isWorld ? globalThis.game.items.get(row.id) : await resolveFullItemData(row, 'items');
+    if (this.onPick) {
+      await this.onPick(source?.toObject?.() ?? structuredClone(source), row);
+      return;
+    }
     await addKnownDeity(this.actor, source, { via: isGM() ? 'gm' : 'seen' });
     this.render();
     this.actor.sheet?.render?.();

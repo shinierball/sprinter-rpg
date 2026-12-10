@@ -19,6 +19,7 @@ import { sanitizeCraftRef, craftContextTags, craftTierLine, craftDifficultyLine,
 import { sanitizePatronCheckRef } from '../../utils/patron/patron-check-ref.mjs';
 import { sanitizePetCheckRef } from '../../utils/pet/pet-check-ref.mjs';
 import { PET_TAGS } from '../../data/tag-vocabulary.mjs';
+import { castsAuraOnly } from '../../utils/area/aura-only.mjs';
 import { CHECK_TAGS } from '../../utils/tag/tag-mechanics.mjs';
 import { sanitizePartyCheckRef } from '../../utils/roll/party-ref.mjs';
 import { sanitizeVehicleRef, vehicleCheckSetup, vehicleCheckKeys, withVehicleSources } from '../../utils/vehicle/vehicle-check.mjs';
@@ -69,6 +70,7 @@ import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { reactionCheckLines } from '../../utils/reactions/reactions.mjs';
 import { settleReactionLines } from './reaction-check.mjs';
 import { areaSystemAt } from '../../utils/area/area-geometry.mjs';
+import { hotRoundsOf } from '../../utils/time/hot-rounds.mjs';
 
 /**
  * An active aura skill rolled again is dismissed: deactivate it and post the dismissed card.
@@ -432,7 +434,7 @@ async function applySkillHealing(actor, skill, options, resolvedBreaks, rank = 0
   const rolled = await rollHealing(actor, skill, { rank, resolvedBreaks });
   const barsToHeal = rolled.readable && !rolled.full ? rolled.bars + healBonusSlots(actor, skill, { singleTarget }) : 0;
   const isHoT = Boolean(sys.healing?.isHoT) && rolled.readable && !rolled.full;
-  const hotRounds = Number(sys.healing?.hotRounds) || 3;
+  const hotRounds = hotRoundsOf(sys.healing);
   if (isSelfTarget && isHoT && !keepsBuffOnUse(skill)) await applyHoT(actor, { name: `${skill.name} (HoT)`, healBars: barsToHeal, rounds: hotRounds });
   return {
     barsToHeal, hpPerBar, debuffsToCleanse: cleanseListFor(sys, resolvedBreaks), isSelfTarget, isHoT, hotRounds, actualHealed: 0, cleansedDebuffs: [],
@@ -453,6 +455,7 @@ async function applySkillHealing(actor, skill, options, resolvedBreaks, rank = 0
 export async function skillUseParts(actor, skill, options, { check, rank, auraData, roll }) {
   const sys = skill.system || {};
   const isAura = isAuraItem(skill);
+  const auraOnly = castsAuraOnly(skill);
   const { isAttackSkill, rollContext, resolvedBreaks } = check;
 
   const dmgData = getSkillDamageData(actor, skill);
@@ -478,13 +481,13 @@ export async function skillUseParts(actor, skill, options, { check, rank, auraDa
   // Only offer "Place Area of Effect" template button if the skill actually has an area of effect
   const skillTags = skill.allTags || getItemAllTags(skill);
   let aoeBtnHtml = '';
-  if (!isAura && offersAreaTemplate(areaSystemAt(skill, rank.modifiedRank || 1), skillTags)) {
+  if (!auraOnly && offersAreaTemplate(areaSystemAt(skill, rank.modifiedRank || 1), skillTags)) {
     aoeBtnHtml = areaTemplateButtonHtml(actor, skill, {
       rank: rank.modifiedRank || 1,
       idKind: 'skill',
       wrapperStyle: 'margin-top: 6px;'
     });
-  } else if (!isAura) {
+  } else if (!auraOnly) {
     aoeBtnHtml = areaBonusLinesHtml(actor, skill);
   }
 

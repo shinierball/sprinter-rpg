@@ -41,6 +41,8 @@ export class ItemDraftHost {
     this.parent = null;
     this.pack = null;
     this.isOwner = true;
+    /** An unsaved draft: whoever drafts it may fill it (a loot box's prizes), as the GM may fill a stored one. */
+    this.isDraft = true;
     this._onChange = onChange;
   }
 

@@ -20,6 +20,7 @@ import { bindTagEntry } from '../../sheets/item/actions-tags.mjs';
 import { COGPagedDraftApp } from './paged-draft-app.mjs';
 import { ItemDraftHost } from './draft-host.mjs';
 import { STUDIO_APPS } from '../item-setup/studio-apps.mjs';
+import { overlayFromDraft } from '../../data/builders/point-buy-overlay.mjs';
 import { builderPagesFor, registerBuilderPages } from '../../data/builders/item-builder-pages.mjs';
 import { essentialsFor, setupKinds } from '../../data/item-setup/essentials.mjs';
 import { ITEM_PART_TEMPLATES, itemPartIds } from '../../sheets/item/parts.mjs';
@@ -69,6 +70,13 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
    */
   static workbenchOpener = null;
 
+  /**
+   * Opens the item setup window for a sponsor's Quick mode (`(options) => Promise`); wired in `hooks/handlebars.mjs`, as the setup
+   * window imports this module.
+   * @type {Function|null}
+   */
+  static setupOpener = null;
+
   /** The window's own parts, drawn around the page parts (the picker shows while no kind is chosen). */
   static CHROME_PARTS = Object.freeze(['picker', 'nav', 'footer']);
 
@@ -92,11 +100,14 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
   static registerPages = registerBuilderPages;
 
   /**
-   * @param {{ kind?: string, seed?: object, actor?: object|null, createOptions?: object, onCreated?: Function, placeholder?: string, openGroups?: string[] }} [options]
+   * @param {{ kind?: string, createType?: string, studioSpec?: object, studioBase?: object, ledger?: object, seed?: object, actor?: object|null, createOptions?: object, onCreated?: Function, placeholder?: string, openGroups?: string[] }} [options]
    *   `kind` starts on that setup kind's first page; `seed` is a partial spec the draft starts from; `actor` receives the
    *   item; `createOptions` go to Foundry's create call; `onCreated(item)` runs once the item exists. Internal, from the
    *   Workbench's switch: `placeholder` is the name Create uses when none is typed; `openGroups` is the Workbench's open bin groups,
-   *   kept unread and handed back on the switch back
+   *   kept unread and handed back on the switch back. Internal, from a studio's switch (no `game.cog` wrapper passes them):
+   *   `createType` starts on that type's pages and never routes to a studio; `studioSpec` is the studio's own spec, carried unchanged
+   *   for the way back; `studioBase` is the build compiled without its overlay in this draft's shape; `ledger` is the studio's
+   *   point ledger summary (`{ spent, budget, lines }`) for the Review page
    */
   constructor(options = {}) {
     super(options);
@@ -108,28 +119,34 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
     this.placeholder = String(options.placeholder ?? '');
     /** The Workbench's open bin groups, kept unread so the switch back finds them again. */
     this.openGroups = Array.isArray(options.openGroups) ? [...options.openGroups] : null;
+    /** The studio this draft came from (the way back): its spec, base and ledger; all null for any other draft. */
+    this.studioSpec = options.studioSpec ?? null;
+    this.studioBase = options.studioBase ?? null;
+    this.studioLedger = options.ledger ?? null;
     /** @type {string|null} the setup kind being built; null is the picker */
     this.kind = null;
     this.createType = null;
     this.page = null;
     this.resolver = options.resolver ?? worldSkillResolver();
-    if (options.kind && !essentialsFor(options.kind).studio) this.#startKind(options.kind);
+    if (options.createType) this.#startKind(options.createType, options.createType);
+    else if (options.kind && !essentialsFor(options.kind).studio) this.#startKind(options.kind);
   }
 
   /**
    * Open the builder (a new draft each time). A user who may not create Items gets a warning instead (an actor's item
    * follows the actor). A studio kind opens its studio.
    */
-  static open({ kind = null, seed = {}, actor = null, createOptions = {}, onCreated = null, placeholder = '', openGroups = null, position = null } = {}) {
+  static open({ kind = null, createType = null, studioSpec = null, studioBase = null, ledger = null, seed = {}, actor = null, createOptions = {}, onCreated = null, placeholder = '', openGroups = null, position = null } = {}) {
     if (!actor && !ensureCanCreateItems()) return null;
-    const studio = kind ? essentialsFor(kind).studio : null;
+    const studio = kind && !createType ? essentialsFor(kind).studio : null;
     if (studio) return new STUDIO_APPS[studio]({ actor, createOptions }).render({ force: true });
-    return new COGItemBuilderApp({ kind, seed, actor, createOptions, onCreated, placeholder, openGroups, ...(position ? { position } : {}) }).render({ force: true });
+    return new COGItemBuilderApp({ kind, createType, studioSpec, studioBase, ledger, seed, actor, createOptions, onCreated, placeholder, openGroups, ...(position ? { position } : {}) }).render({ force: true });
   }
 
-  #startKind(kind) {
+  /** Start a draft of a setup kind; `createType` names the type outright for a kind with a studio, which holds no type of its own. */
+  #startKind(kind, createType = essentialsFor(kind).createType) {
     this.kind = kind;
-    this.createType = essentialsFor(kind).createType;
+    this.createType = createType;
     this.host = new ItemDraftHost(this.createType, this.seed, { onChange: () => this.render(), placeholder: this.placeholder });
     this.page = this._pages()[0]?.id ?? null;
   }
@@ -174,13 +191,37 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
         { id: 'workbench', label: t('COG.Workbench.Mode.Workbench'), pressed: false, hint: t('COG.Workbench.Mode.WorkbenchHint') },
         { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: true }
       ];
+    } else if (this.#hasQuickPage()) {
+      // A sponsor's Quick mode is its setup page.
+      context.modes = [
+        { id: 'quick', label: t('COG.Workbench.Mode.Quick'), pressed: false, hint: t('COG.Workbench.Mode.QuickHint') },
+        { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: true }
+      ];
+    } else if (this.studioSpec) {
+      // The way back to the studio, while its spec rides with the draft.
+      context.modes = [
+        { id: 'studio', label: t('COG.PointBuilder.Mode.Studio'), pressed: false },
+        { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: true }
+      ];
     }
+    if (this.studioLedger) context.studioLedger = this.#ledgerLine(this.studioLedger);
     return context;
+  }
+
+  /** The Review page's line for the ledger a studio handed over: spent of budget, then each exceeded limit. */
+  #ledgerLine({ spent, budget, lines = [] }) {
+    const at = [t('COG.ItemBuilder.Review.StudioLedgerPoints', { spent, budget }), ...lines].join(' ');
+    return t('COG.ItemBuilder.Review.StudioLedger', { ledger: at });
   }
 
   /** Whether this draft's create type has a Workbench the switch can open. */
   #hasWorkbench() {
     return Boolean(this.constructor.workbenchOpener) && hasWorkbench(this.createType);
+  }
+
+  /** Whether this draft is a sponsor whose Quick mode (the setup page) the switch can open. */
+  #hasQuickPage() {
+    return this.createType === 'sponsor' && Boolean(this.constructor.setupOpener);
   }
 
   /** @override Pressing Enter in the new-tag input adds the tag. */
@@ -215,6 +256,8 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
    * it was handed. The pressed mode (Advanced) does nothing.
    */
   static async #onSwitchMode(event, target) {
+    if (String(target.dataset.mode ?? '') === 'studio') return this.#backToStudio();
+    if (String(target.dataset.mode ?? '') === 'quick') return this.#backToSetup();
     if (String(target.dataset.mode ?? '') !== 'workbench' || !this.host) return;
     const { left, top } = this.position ?? {};
     const options = {
@@ -225,6 +268,39 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
     };
     await this.close();
     await this.constructor.workbenchOpener(options);
+  }
+
+  /** A sponsor's way back to its setup page: the draft is the page's seed (its `start` reads the name and gifts; tags and notes ride in the seed). */
+  async #backToSetup() {
+    if (!this.#hasQuickPage() || !this.host) return null;
+    const { left, top } = this.position ?? {};
+    const options = {
+      kind: 'sponsor', seed: this.host.toSpec(), actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated,
+      ...(Number.isFinite(left) && Number.isFinite(top) ? { position: { left, top } } : {})
+    };
+    await this.close();
+    return this.constructor.setupOpener(options);
+  }
+
+  /**
+   * The way back to the studio this draft came from (10.57 Question 3906 a): the studio's own spec comes back unchanged, with
+   * the draft's name and picture (spec keys too) and, as its `system` overlay, the top-level keys Advanced changed. Nothing is
+   * compiled back into point-buy rows. No Rule Break question: the studio counts its own budget on its own Save or Apply.
+   */
+  async #backToStudio() {
+    if (!this.studioSpec || !this.host) return null;
+    const draft = this.host.toSpec();
+    const spec = { ...structuredClone(this.studioSpec), system: overlayFromDraft(this.studioBase, draft.system) };
+    if (draft.name) spec.name = draft.name;
+    if (draft.img) spec.img = draft.img;
+    const { left, top } = this.position ?? {};
+    const options = {
+      spec, actor: this.actor, createOptions: this.createOptions,
+      ...(Number.isFinite(left) && Number.isFinite(top) ? { position: { left, top } } : {})
+    };
+    const studio = STUDIO_APPS[this.createType];
+    await this.close();
+    return new studio(options).render({ force: true });
   }
 
   /** Create the item through `createFromSpec` (it asks "Create anyway?" when something is broken). The window stays open when that is declined. */

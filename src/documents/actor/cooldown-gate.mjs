@@ -90,6 +90,8 @@ export async function gateGrantedCooldown(actor, entry, { options = {} } = {}) {
     candidates.push({ holder, grantRow, carrier, key: src.key, rank: src.rank });
   }
   if (!candidates.length) return NO_COOLDOWN();
+  // The highest Rank in force is offered first: it is the one a ready cast takes, and the tie-break of a wait (7.5)
+  candidates.sort((a, b) => (Number(b.rank) || 0) - (Number(a.rank) || 0));
 
   const now = currentTimeContext(actor);
   let best = null;

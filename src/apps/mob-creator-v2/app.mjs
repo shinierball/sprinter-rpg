@@ -8,20 +8,19 @@
 import { COGToolApp } from '../tool-app.mjs';
 import { MobDraft } from '../../data/mob-creator/draft.mjs';
 import { SYSTEM_PATH } from '../../constants.mjs';
-import { confirmRuleBreak } from '../../utils/rule-break.mjs';
 import { readControl } from '../crawler-creator/stage-context.mjs';
 import { FIRST_STAGE, isStage, neighbourStage, stageFooter, stagePart, stageRail, statBlock, STAGES } from './context.mjs';
 import { DEFAULT_FILL_FOCUS } from './stages/stats.mjs';
 import { PICK_LIST_ACTIONS } from './stages/pick-lists.mjs';
 import { debuffChoices } from './stages/attacks.mjs';
 import { abilitySummaries } from './stages/abilities.mjs';
-import { dropOnto, natureLookup } from './picks.mjs';
-import { landingOptions } from '../../documents/actor/debuff-landing.mjs';
-import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
-import { tr } from './words.mjs';
+import { dropOnto, readDragData, natureLookup } from './picks.mjs';
+import { createMobFromDraft } from './create.mjs';
+import { localiseKey as t } from '../../utils/lang-text.mjs';
 
 const TPL = `${SYSTEM_PATH}/templates/apps/mob-creator-v2`;
 const FLOOR_TPL = `${SYSTEM_PATH}/templates/apps/floor-simulator`;
+const WORKBENCH_TPL = `${SYSTEM_PATH}/templates/apps/workbench`;
 
 /** The stage ids are part ids: one part per stage, hidden unless it is the active one. */
 const STAGE_IDS = STAGES.map((s) => s.id);
@@ -29,6 +28,13 @@ const STAGE_IDS = STAGES.map((s) => s.id);
 const SHELL_PARTS = Object.freeze(['rail', 'preview', 'footer']);
 /** What a typed text control changes besides itself: the stat block's name. Numbers change the readouts in the stage too. */
 const TEXT_FIELDS = new Set(['name', 'creatureType', 'description', 'aiDescription', 'notes']);
+/** The card partials a stage's template includes (preloaded with its part). */
+const CARD_TEMPLATES = Object.freeze({
+  attacks: ['attack'],
+  abilities: ['held-item', 'trait'],
+  lore: ['trophy']
+});
+
 /** The template of a stage part: its own, or the placeholder of a stage that is not built yet. */
 const STAGE_TEMPLATES = Object.freeze({});
 
@@ -48,29 +54,54 @@ export class COGMobCreatorV2App extends COGToolApp {
       nextStep: COGMobCreatorV2App.#onNextStep,
       prevStep: COGMobCreatorV2App.#onPrevStep,
       setField: COGMobCreatorV2App.#onSetField,
-      createMob: COGMobCreatorV2App.#onCreateMob
+      createMob: COGMobCreatorV2App.#onCreateMob,
+      switchMode: COGMobCreatorV2App.#onSwitchMode
     }
   };
 
   static PARTS = {
+    // The Workbench / Advanced switch (10.62f).
+    switch: { template: `${TPL}/switch.hbs`, templates: [`${WORKBENCH_TPL}/mode-switch.hbs`] },
     rail: { template: `${FLOOR_TPL}/rail.hbs` },
-    ...Object.fromEntries(STAGE_IDS.map((id) => [id, { template: `${TPL}/${STAGE_TEMPLATES[id] ?? id}.hbs` }])),
+    ...Object.fromEntries(STAGE_IDS.map((id) => [id, { template: `${TPL}/${STAGE_TEMPLATES[id] ?? id}.hbs`, templates: (CARD_TEMPLATES[id] ?? []).map((card) => `${TPL}/cards/${card}.hbs`) }])),
     preview: { template: `${TPL}/preview.hbs` },
     footer: { template: `${TPL}/footer.hbs` }
   };
 
-  /** @param {object} [options] Application options and the draft's starting values */
-  constructor(options = {}) {
+  /**
+   * The hook that opens the mob Workbench (the Workbench imports this window's stage modules, so this file cannot import it back, rail 2):
+   * set in `src/hooks/handlebars.mjs`, as `COGItemBuilderApp.workbenchOpener` is.
+   * @type {((options: object) => unknown)|null}
+   */
+  static workbenchOpener = null;
+
+  /**
+   * @param {object} [options] Application options and the draft's starting values. Internal, from the mode switch (10.62 D6):
+   *   `draft` is the `MobDraft` the other window hands over (used as it is, never copied), `stage` the stage to open on,
+   *   `openGroups` the Workbench's open bin groups (kept unread and handed back)
+   */
+  constructor({ draft = null, stage = null, openGroups = null, ...options } = {}) {
     super(options);
-    this.draft = new MobDraft(options);
-    this.active = FIRST_STAGE;
-    this.visited = new Set([FIRST_STAGE]);
+    /** The bin groups the Workbench had open: not read here, given back when the author switches to the Workbench again. */
+    this.openGroups = Array.isArray(openGroups) ? [...openGroups] : null;
+    this.draft = draft instanceof MobDraft ? draft : new MobDraft(options);
+    this.active = isStage(stage) ? stage : FIRST_STAGE;
+    this.visited = new Set([FIRST_STAGE, this.active]);
     this.fillFocus = DEFAULT_FILL_FOCUS;
+  }
+
+  /** A draft handed over by the Workbench replaces an open creator (its own draft would be dropped otherwise). @override */
+  retarget(options = {}) {
+    return !options.draft;
   }
 
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    context.modes = [
+      { id: 'workbench', label: t('COG.Workbench.Mode.Workbench'), pressed: false, hint: t('COG.MobCreator.Switch.WorkbenchHint') },
+      { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: true }
+    ];
     const state = { active: this.active, visited: this.visited };
     return Object.assign(context, {
       rail: stageRail(this.draft, state),
@@ -82,13 +113,16 @@ export class COGMobCreatorV2App extends COGToolApp {
   /** Each part reads its own slice of the context at the top level (the rail template is the floor simulator's). @override */
   async _preparePartContext(partId, context, options) {
     const part = await super._preparePartContext(partId, context, options);
+    if (partId === 'switch') return { ...part, modes: context.modes };
     if (partId === 'rail') return { ...part, ...context.rail };
     if (STAGE_IDS.includes(partId)) {
       // The debuffs a rider can name come from the catalogs, so they are read only for the stage that shows them.
       const showsDebuffs = partId === 'attacks' || partId === 'identity';
       const debuffs = partId === this.active && showsDebuffs ? await debuffChoices() : [];
       const summaries = partId === this.active && partId === 'abilities' ? await abilitySummaries(this.draft) : [];
-      return { ...part, ...stagePart(this.draft, partId, { active: this.active, rootId: context.rootId, fillFocus: this.fillFocus, debuffs, summaries }) };
+      // The Review stage compiles the draft, so it looks the nature up as Create does.
+      const natureDebuffs = partId === this.active && partId === 'review' ? await natureLookup(this.draft.spec.nature) : undefined;
+      return { ...part, ...stagePart(this.draft, partId, { active: this.active, rootId: context.rootId, fillFocus: this.fillFocus, debuffs, summaries, natureDebuffs }) };
     }
     if (partId === 'preview') return { ...part, ...context.block };
     if (partId === 'footer') return { ...part, ...context.footer };
@@ -108,16 +142,9 @@ export class COGMobCreatorV2App extends COGToolApp {
 
   async #onDrop(event) {
     event.preventDefault();
-    const dragData = COGMobCreatorV2App.#dragData(event);
+    const dragData = readDragData(event);
     if (!dragData || !(await dropOnto(this.draft, dragData))) return;
     await this.render({ parts: this._parts() });
-  }
-
-  /** The parsed payload of a drag event (Foundry's own reader when it is there). */
-  static #dragData(event) {
-    const reader = globalThis.foundry?.applications?.ux?.TextEditor?.implementation?.getDragEventData;
-    if (typeof reader === 'function') return reader.call(globalThis.foundry.applications.ux.TextEditor.implementation, event);
-    try { return JSON.parse(event.dataTransfer?.getData('text/plain') ?? ''); } catch { return null; }
   }
 
   /** The parts to show again: the shell, the active stage and any `also`. */
@@ -154,52 +181,33 @@ export class COGMobCreatorV2App extends COGToolApp {
     await this.render({ parts: TEXT_FIELDS.has(path) ? [...SHELL_PARTS] : this._parts() });
   }
 
+  /**
+   * The switch's Workbench: the draft itself (not a copy, so a Skill a weapon brought still goes with it) goes to the Workbench,
+   * which opens where this window is; the stage and the Workbench's open groups ride along and come back.
+   */
+  static async #onSwitchMode(event, target) {
+    if (String(target.dataset.mode ?? '') !== 'workbench' || typeof COGMobCreatorV2App.workbenchOpener !== 'function') return;
+    const { left, top } = this.position ?? {};
+    const handOver = {
+      draft: this.draft,
+      stage: this.active,
+      ...(Number.isFinite(left) && Number.isFinite(top) ? { position: { left, top } } : {}),
+      ...(this.openGroups ? { openGroups: [...this.openGroups] } : {})
+    };
+    await this.close();
+    await COGMobCreatorV2App.workbenchOpener(handOver);
+  }
+
   static #onCreateMob() {
     return this.createMob();
   }
 
   /**
-   * Create the unlinked mob actor. A draft that breaks a rule is listed once and made on confirmation, recording the Rule
-   * Break (Directive 2); Cancel creates nothing.
+   * Create the unlinked mob actor (`createMobFromDraft`) and close the window once it exists.
    * @param {{ ruleBreak?: boolean, forceRuleBreak?: boolean }} [options] `ruleBreak: true` is the caller's own confirmation
    * @returns {Promise<Actor|null>}
    */
-  async createMob(options = {}) {
-    const reasons = this.draft.ruleBreaks().map((b) => b.reason);
-    let ruleBreak = Boolean(options.ruleBreak || options.forceRuleBreak);
-    if (reasons.length && !ruleBreak) {
-      const reasonText = reasons.join(' ');
-      const answer = await confirmRuleBreak({
-        title: tr('COG.MobCreator.RuleBreak.Title'),
-        message: tr('COG.MobCreator.RuleBreak.Message', { reasons: reasonText }),
-        reason: reasonText,
-        options
-      });
-      if (!answer.confirmed) {
-        if (answer.refusal !== 'cancelled') globalThis.ui?.notifications?.error?.(reasonText);
-        return null;
-      }
-      ruleBreak = true;
-    }
-
-    const warnings = [];
-    // A nature's afflictions are embedded already pending, so the create posts no landing card for them.
-    const nature = {
-      debuffs: await natureLookup(this.draft.spec.nature),
-      landed: { landedAt: Number(globalThis.game?.time?.worldTime) || 0, landedFloor: getCurrentFloor() }
-    };
-    const payload = this.draft.compile({ ruleBreak, warnings, ...nature });
-    for (const w of warnings) globalThis.ui?.notifications?.warn?.(`${w.path}: ${w.message}`);
-    try {
-      const actor = await Actor.create(payload, landingOptions({ postCue: false, keepLanding: true }));
-      globalThis.ui?.notifications?.info?.(tr('COG.MobCreator.Created', { name: actor.name }));
-      actor.sheet?.render?.({ force: true });
-      this.close();
-      return actor;
-    } catch (err) {
-      console.error('Sprinter RPG | Failed to create mob actor:', err);
-      globalThis.ui?.notifications?.error?.(tr('COG.MobCreator.CreateFailed', { message: err.message }));
-      throw err;
-    }
+  createMob(options = {}) {
+    return createMobFromDraft(this.draft, { ...options, onCreated: () => this.close() });
   }
 }

@@ -20,12 +20,7 @@
     <input class="cog-field-input cog-bg-gold-tint cog-text-accent" type="number" value="{{system.modifiedRank}}" readonly style="font-weight: bold;" />
     <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.Skill.Sheet.RankUsedHint"}}</p>
   </div>
-  <div class="cog-field-group small">
-    <span class="cog-field-label">{{localize "COG.Skill.Sheet.Stat"}}</span>
-    <select name="system.stat" class="cog-field-input">
-      {{#each statOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
-    </select>
-  </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/ability/stat-select.hbs" label=(localize "COG.Skill.Sheet.Stat")}}
   <div class="cog-field-group">
     <span class="cog-field-label">{{localize "COG.Skill.Sheet.CheckType"}}</span>
     <select name="system.checkType" class="cog-field-input">

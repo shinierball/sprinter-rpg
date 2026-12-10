@@ -15,13 +15,7 @@ import { SYSTEM_ID } from '../constants.mjs';
 
 /** @type {readonly { id: string, row: string, sentence: string, since: string, reload?: boolean }[]} */
 export const LIVE_FLAGS = Object.freeze([
-  { id: 'class-companions', row: '12.25', sentence: 'A class that grants a pet or a mount offers it for the player to create, bond and record.', since: '2026-12-04' },
-  {
-    id: 'workbench-effects',
-    row: '10.60',
-    sentence: 'The Workbench for buffs, debuffs, loot and achievements, and the trap and loot box lines of the item summary (a GM, a reader of traps, the drafting author).',
-    since: '2026-12-05'
-  }
+  { id: 'class-companions', row: '12.25', sentence: 'A class that grants a pet or a mount offers it for the player to create, bond and record.', since: '2026-12-04' }
 ]);
 
 /** The world setting key of a flag. Only this module spells it; the test helper reads it back from a registration. */

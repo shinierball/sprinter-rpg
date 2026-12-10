@@ -61,6 +61,7 @@ export const COMBAT_ROUND_TEXT = Object.freeze({
   'COG.Combat.TargetStatus.evaded': 'Evaded',
   'COG.Combat.TargetStatus.evaded-half': 'Evaded (half damage)',
   'COG.Combat.TargetStatus.hit': 'Evade failed',
+  'COG.Combat.TargetStatus.took-hit': 'Takes the hit',
   'COG.Combat.TargetStatus.missed': 'Missed',
   'COG.Combat.TargetStatus.resolved': 'Hit'
 });

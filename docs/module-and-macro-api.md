@@ -68,6 +68,7 @@ Hooks.on('sprinter-rpg.registerContent', (registry) => {
 | `registry.registerCatalog(...)` | Registers the entries of a catalog kind (skills, spells, items, mobs and the rest). |
 | `registry.registerCharacterSheetPdf(...)` | Registers the fillable character sheet PDF. |
 | `registry.registerEnchantmentCategory(...)` | Registers an enchantment category. |
+| `registry.registerGearSet(...)` | Registers a gear set: `{ id, label, size, buff?, description? }`. Pieces carry the tag `set.<id>`; a wearer with `size` pieces on holds the Buff the set names. A world's own sets (the `gearSets` setting) replace a registered set of the same id. |
 | `registry.registerHeritage(...)` | Registers a heritage. |
 | `registry.registerLootBoxTier(...)` | Registers a loot box tier. |
 | `registry.registerLootGenerator(...)` | Registers a loot generator. |
@@ -237,6 +238,11 @@ else ui.notifications?.warn('Crawler Creator application is not available.');
 | `game.cog.activation` | The namespace of buff activation. |
 | `game.cog.activation.end` | Ends a buff's activation. |
 | `game.cog.activation.use` | Activates a buff on an actor. |
+| `game.cog.combatSim` | The Combat Simulator's namespace: `open`, `simulate`, `snapshot` and `pickChallenge`. Each is GM only; a player's call rejects (`snapshot` throws) with a localized sentence. See [the Combat Simulator guide](combat-simulator.md). |
+| `game.cog.combatSim.open` | `open({ combat })` opens the Combat Simulator window on `combat`, else on the active Combat (`game.combat`); with no Combat the window starts from the controlled tokens. |
+| `game.cog.combatSim.pickChallenge` | `pickChallenge({ partySize, band, query, kinds, actors, runs, seed, preset })` resolves to `{ counts, report }`: Table 49's mob group for `band` (`weak`, `moderate`, `strong` or `overwhelming`) drawn from the mob pool, `counts` being `{ [mob uuid]: number }`. `query` filters the pool (`creatureTypes`, `tagsAll`, `tagsAny`, `folders`, `bosses`; `floor` defaults to the current Floor) and `kinds` names mob uuids to use. Without `actors` the group is Table 49's plain count and `report` is `null`. With `actors` (the party: crawler actors or their uuids) the group is Tuned against that party until its measured band is `band` (or the closest found), `report` is that group's report as `simulate` returns it, and `partySize` defaults to the crawlers among `actors`. |
+| `game.cog.combatSim.simulate` | `simulate({ combat, actors, runs, seed, preset, fresh })` resolves to a report of `runs` fights: the odds, the rounds, Table 49 beside the measured band, the Not simulated list and a sample fight. The roster is the Combat's combatants (when `combat` is given) then `actors`; it needs a crawler and a mob. Unset `runs`, `seed` and `preset` take the defaults, and the same seed replays the same fights. |
+| `game.cog.combatSim.snapshot` | `snapshot(actor, { fresh, floor, id, side, alliesCount })` returns the plain data the simulator reads for one actor; `fresh` starts it at full Health and Mana. Nothing is written. |
 | `game.cog.containers` | The namespace of containers: gear or loot with a `container.<kind>` tag (chest, backpack, sack, box) that holds other items of the same actor. A held item names its container in `system.containedIn`. |
 | `game.cog.containers.contentsOf` | `contentsOf(container, { deep })` returns the items a container holds directly, or at any depth with `deep: true`. |
 | `game.cog.containers.isContainer` | `isContainer(item)` is true for a gear or loot item carrying a `container.<kind>` tag. |
@@ -273,7 +279,7 @@ else ui.notifications?.warn('Crawler Creator application is not available.');
 
 ### Being tested
 
-A change that is merged but waiting for a live check sits behind a world setting named "Being tested (…)" (listed in Configure Settings only on a development tree; a packaged release exposes it from the console only). Until a GM turns it on, the calls it covers do nothing. The registries accept entries either way. A setting is deleted once its feature passes its live check. Two are waiting in 8.6.0, both off: `class-companions` (a class that gives a pet or a mount offers it to create from the class card) and `workbench-effects` (the Workbench for buffs, debuffs, loot and achievements, partly built; the provisional vocabulary below depends on it).
+A change that is merged but waiting for a live check sits behind a world setting named "Being tested (…)" (listed in Configure Settings only on a development tree; a packaged release exposes it from the console only). Until a GM turns it on, the calls it covers do nothing. The registries accept entries either way. A setting is deleted once its feature passes its live check. One is waiting in 8.7.0, off: `class-companions` (a class that gives a pet or a mount offers it to create from the class card).
 
 Two examples:
 
@@ -299,7 +305,7 @@ game.cog.openMobCreator();
 | `game.cog.registerSituationDetector` | Teaches the Attack Options window to pre-tick a situation tag: `(tag, detect, { priority })`. |
 | `game.cog.registerSexOption` | Adds an option to the sex field. |
 | `game.cog.registerStepHandler` | Registers a handler for a Floor simulator step. |
-| `game.cog.registerWorkbenchPart` | Registers a part for the weapon Workbench's bin: what it writes into the draft (`add`) and how the bench recognises it again (`find`). See the Workbench below. |
+| `game.cog.registerWorkbenchPart` | Registers a part for a Workbench's bin: what it writes into the draft (`add`) and how the bench recognises it again (`find`). See the Workbench below. |
 | `game.cog.registerWorkbenchShape` | Registers how the Workbench draws a kind of weapon: the weapon type tags it covers and a pure `draw(options)`. See the Workbench below. |
 | `game.cog.registerRuleSkill` | Registers a Skill the rules read by key. |
 | `game.cog.ruleSkillRank` | An actor's Rank in a rule Skill. |
@@ -312,7 +318,7 @@ Engine code asks `game.cog.hasRuleFlag(subject, flag)`; it never matches a `rule
 
 ### The Workbench: parts and shapes
 
-The Workbench is a window that draws a new item and reads it back in sentences; today the weapon has one, and parts and shapes take any create type that has a Workbench. The two registrations are declared, and **everything on this page is a promise**: a key, a blank, a mark or an offer listed here stays, and a change to one is deprecated first.
+The Workbench is a window that draws a new item or mob and reads it back in sentences. These create types have one: `weapon`, `gear`, `spell`, `skill`, `attack`, `buff`, `debuff`, the twelve loot create types (under `createTypes` below), `achievement`, `deity`, `patron`, `space_upgrade`, and `Actor:mob` (the mob Workbench, an Actor draft). Parts and shapes take any of them. The two registrations are declared, and **everything on this page is a promise**: a key, a blank, a mark or an offer listed here stays, and a change to one is deprecated first.
 
 A **part** is one thing the bin offers. It writes ordinary item data and recognises it again; the Workbench stores nothing of its own.
 
@@ -330,15 +336,15 @@ game.cog.registerWorkbenchPart({
 });
 ```
 
-A key outside the list below is refused with an error that names the keys, so a typo is not silently ignored. The groups, blanks, marks and offers that other kinds of item will use are registered already and listed under Provisional vocabulary: they are not promises yet.
+A key outside the list below is refused with an error that names the keys, so a typo is not silently ignored.
 
 #### Part keys
 
 | Key | Meaning |
 |---|---|
 | `id` | Required. Stable text id. Ids are listed once: a registered part replaces a part of the same id that a built-in family makes (so a module can override `bonus-damage.fire`), and registering an id again replaces it. Prefix your own with your module's id. |
-| `group` | Required. Where the bin lists it: `elements`, `shape`, `sockets`, `onHit`, `conditions` or `fields` (or a provisional group, see Provisional vocabulary). Any other value is refused. |
-| `createTypes` | Required. The drafts that offer it, a list such as `['weapon']`. Provisional until the loot Workbench's flag is removed (10.60i): the twelve loot create types are also values, `loot` (the consumable) and `loot-potion`, `loot-scroll`, `loot-wand`, `loot-scratch-ticket`, `loot-box`, `loot-trap`, `loot-blueprint`, `loot-recipe-book`, `loot-treasure`, `loot-crafting` and `loot-quest`; each builds a `loot` item with that `lootType` (as `weapon` builds gear). |
+| `group` | Required. Where the bin lists it: `elements`, `shape`, `sockets`, `onHit`, `conditions`, `fields`, `defense`, `stats`, `attacks`, `billing`, `body`, `abilities`, `rolls`, `perRound`, `timing`, `stacking`, `uses`, `rewards`, `springs`, `struck`, `ranks`, `support`, `gifts`, `offering`, `access`, `facilities` or `comforts`. Any other value is refused. |
+| `createTypes` | Required. The drafts that offer it, a list such as `['weapon']`. The twelve loot create types are also values, `loot` (the consumable) and `loot-potion`, `loot-scroll`, `loot-wand`, `loot-scratch-ticket`, `loot-box`, `loot-trap`, `loot-blueprint`, `loot-recipe-book`, `loot-treasure`, `loot-crafting` and `loot-quest`; each builds a `loot` item with that `lootType` (as `weapon` builds gear). |
 | `slot` | Required. Where on the drawing its mark lands: `strike`, `grip`, `socket`, `tip`, `tag` or `ring`. Any other value is refused. |
 | `labelKey` | Required. Lang key of the button and the sentence's chip. |
 | `labelData` | The values the label's text uses (`{ type }`, `{ name }`). |
@@ -350,14 +356,14 @@ A key outside the list below is refused with an error that names the keys, so a 
 | `add(system, ctx)` | Required, pure. Returns the update that adds the part to the draft's `system`, as `{ 'system.path': value }`. `ctx` is `{ createType, damageTypes, debuffs }`: the draft's create type, the damage types in force, and the world's debuffs as `{ value, label }` (a create type's own glue may add more lists). A part is never refused: a second one adds a second row. |
 | `find(system)` | Required, pure. Returns the places in the draft the part recognises, `[{ path }]` with a `system.` path (see Found places). It must recognise what `add` wrote, and the same data written by hand or arriving with a copied weapon. |
 | `remove(system, path)` | Returns the update that undoes what `add` wrote, for a part whose data is not a row of its own; `path` is the place it was found at. A part found at a row path is removed by deleting the row. |
-| `addNote(system, ctx)` | Returns a lang key the status line shows when adding makes no sense on this weapon (a second Amazing Success), or an empty string. The part is added all the same. |
+| `addNote(system, ctx)` | Returns a lang key (or `{ key, data }` when the sentence has values to fill) the status line shows when adding makes no sense on this weapon (a second Amazing Success), or an empty string. The part is added all the same. |
 | `blanks` | A list of blank keys (see Blanks) shown under the part's chip, each a field of the place the part was found at. |
 | `lineBlanks` | A list of `{ line, key, field? }`: the part gives the sentence at the path `line` (a line that is not a row, such as the weapon's damage) a blank, whether or not the part is on the weapon. `field` is the field the blank edits when it is not `<line>.<key>`. |
 | `blankValue(system, place, key)` | Returns the value of a blank the part stores its own way (an on-hit debuff's moment is which list it sits in), or `undefined` for a key it does not own; the blank is then the field. `place` is the path the part was found at, or the `line` of a line blank. |
-| `setBlank(system, place, key, value, ctx)` | Returns the update that writes a blank the part stores its own way, or `undefined` for a key it does not own. `ctx` is the same as `add`'s. `value` is already converted as the blank's input kind says. |
+| `setBlank(system, place, key, value, ctx)` | Returns the update that writes a blank the part stores its own way, or `undefined` for a key it does not own. It may return `{ update, note }` instead (the update that is written, and a note the status line shows: a lang key, or `{ key, data }` as `addNote` may give); a plain update has no note. `ctx` is the same as `add`'s. `value` is already converted as the blank's input kind says. |
 | `conditionTag` | A condition chip: a stored tag id. The part writes nothing itself; the window puts this tag on a row's condition, in the list the either / and / except rule picks. |
 | `offers` | What dropping the part on another part's zone gives it (see Offers). |
-| `dropZone`, `drop(system, dropped, linePath)` | Together or not at all. `dropZone` is a path prefix: every sentence whose line starts with it takes a part dropped on it. `drop` is given the draft's `system`, the dropped part and the path of the sentence it was dropped on, and returns `{ update, key, data }` (an update for the draft, and a lang key and values for the status line) or `null`, which leaves the part to be added as anywhere else. A module part may be a zone for the parts' offers. |
+| `dropZone`, `drop(system, dropped, linePath)` | Together or not at all. `dropZone` is a path prefix: every sentence whose line starts with it takes a part dropped on it. `drop` is given the draft's `system`, the dropped part, the path of the sentence it was dropped on and the window's catalogs (`ctx`, as `add` takes it), and returns `{ update, key, data }` (an update for the draft, and a lang key and values for the status line) or `null`, which leaves the part to be added as anywhere else. A module part may be a zone for the parts' offers. |
 
 #### Blanks
 
@@ -376,90 +382,35 @@ A blank is a small box beside a sentence or a chip. It is read and written at a 
 | `amount` | whole number | Amount | none |
 | `stat` | select | Stat | `stats`: the five Stats |
 | `skill` | pick | Skill | `skills`: the catalog's and the world's Skills |
+| `buff` | pick | Buff | `buffs` |
+| `debuff` | pick | Debuff | `debuffs` |
+| `cureTarget` | pick | Cures | `cureTargets` |
+| `deity` | pick | Deity | `deities` |
+| `ward` | select | Ward | `wards` |
+| `usedForm` | select | Becomes | `usedForms` |
+| `formula` | text | Formula | none |
+| `quantity` | whole number | Quantity | none |
+| `weight` | whole number | Weight | none |
+| `outcomeTarget` | select | On | `outcomeTargets` |
+| `lightGate` | select | Light | `lightGates` |
+| `escapeDifficulty` | select | Escape | `escapeDifficulties` |
+| `failDegree` | select | Degree | `failDegrees` |
+| `boxTier` | select | Tier | `lootBoxTiers` |
+| `boxKind` | select | Box | `lootBoxKinds` |
+| `whenEmpty` | select | When empty | `boxWhenEmpty` |
+| `giftZone` | select | Zone | `giftZones`: Signature, then the worship tiers |
+| `words` | text | Words | none |
+| `tableType` | select | Table | `tableTypes`: the crafting tables' types |
+| `rank` | whole number | Rank | none |
+| `rangeFeet` | whole number | Range (ft) | none |
+| `rounds` | whole number | Rounds | none |
+| `unit` | select | Unit | `cooldownUnits` |
+| `buffTarget` | select | Gives it to | `buffTargets` |
+| `bossTier` | select | Boss tier | `bossTiers` |
+
+The input kind `pick` is a choice of one Skill, buff, debuff or deity from a searchable list. Its blanks are `skill`, `buff`, `debuff`, `cureTarget` and `deity`.
 
 A text blank stores the text trimmed. A number blank stores a number (an empty box stores zero); a whole-number blank also drops a typed decimal.
-
-#### Provisional vocabulary
-
-These ids are registered, so a part may name them, but they are not promises: each names the change that promotes it to the tables above, and until that is done it may be renamed. The flag `workbench-effects` belongs to buffs, debuffs and loot; gear, spells and Skills, and deities and spaces will get their own flags when their Workbench rows are built.
-
-#### Provisional groups
-
-| Group | Label | Promoted with |
-|---|---|---|
-| `defense` | Defense | `workbench-effects` |
-| `stats` | Stats and Skills | `workbench-effects` |
-| `rolls` | Rolls | `workbench-effects` |
-| `perRound` | Every round | `workbench-effects` |
-| `timing` | How it ends | `workbench-effects` |
-| `stacking` | When applied again | `workbench-effects` |
-| `uses` | When used | `workbench-effects` |
-| `rewards` | Rewards | `workbench-effects` |
-| `springs` | When it springs | `workbench-effects` |
-| `struck` | When struck | `workbench-gear` |
-| `ranks` | At Rank | `workbench-abilities` |
-| `support` | For allies | `workbench-abilities` |
-| `gifts` | Gifts | `workbench-lore` |
-| `offering` | Offering | `workbench-lore` |
-| `access` | Access | `workbench-lore` |
-| `facilities` | Facilities | `workbench-lore` |
-| `comforts` | Comforts | `workbench-lore` |
-
-#### Provisional blanks
-
-The input kind `pick` is a choice of one Skill, buff, debuff or deity from a searchable list. Its Skill blank (`skill`) is promoted with the weapon's gems (10.57g); the other `pick` keys stay provisional until their rows are done.
-
-| Key | Input | Label | Choices | Promoted with |
-|---|---|---|---|---|
-| `buff` | pick | Buff | `buffs` | `workbench-effects` |
-| `debuff` | pick | Debuff | `debuffs` | `workbench-effects` |
-| `cureTarget` | pick | Cures | `cureTargets` | `workbench-effects` |
-| `deity` | pick | Deity | `deities` | `workbench-effects` |
-| `ward` | select | Ward | `wards` | `workbench-effects` |
-| `formula` | text | Formula | none | `workbench-effects` |
-| `quantity` | whole number | Quantity | none | `workbench-effects` |
-| `weight` | whole number | Weight | none | `workbench-effects` |
-| `outcomeTarget` | select | On | `outcomeTargets` | `workbench-effects` |
-| `lightGate` | select | Light | `lightGates` | `workbench-effects` |
-| `escapeDifficulty` | select | Escape | `escapeDifficulties` | `workbench-effects` |
-| `failDegree` | select | Degree | `failDegrees` | `workbench-effects` |
-| `boxTier` | select | Tier | `lootBoxTiers` | `workbench-effects` |
-| `boxKind` | select | Box | `lootBoxKinds` | `workbench-effects` |
-| `whenEmpty` | select | When empty | `boxWhenEmpty` | `workbench-effects` |
-| `usedForm` | select | Becomes | `usedForms` | `workbench-gear` |
-| `rank` | whole number | Rank | none | `workbench-abilities` |
-| `rangeFeet` | whole number | Range (ft) | none | `workbench-abilities` |
-| `rounds` | whole number | Rounds | none | `workbench-abilities` |
-| `unit` | select | Unit | `cooldownUnits` | `workbench-abilities` |
-| `buffTarget` | select | Gives it to | `buffTargets` | `workbench-abilities` |
-| `giftZone` | select | Zone | `giftZones` | `workbench-lore` |
-| `words` | text | Words | none | `workbench-lore` |
-| `tableType` | select | Table | `tableTypes` | `workbench-lore` |
-
-#### Provisional mark drawings
-
-Until a drawing of its own exists, a part that names one is drawn as `motes`.
-
-| Promoted with | Drawings |
-|---|---|
-| `workbench-effects` | `medal`, `medalCracked`, `arrowUp`, `arrowDown`, `heart`, `sparkle`, `bulb`, `moon`, `key`, `tally`, `ward`, `wardFull`, `bullseye`, `feather`, `rivets`, `gift`, `coin`, `bell`, `hourglass`, `pips`, `balloon`, `sign` |
-| `workbench-gear` | `stitch`, `lens`, `mirror`, `swirl`, `button`, `sticker` |
-| `workbench-abilities` | `star`, `dots`, `shield` |
-| `workbench-lore` | `crate`, `bed`, `bunk`, `dumbbell`, `anvil`, `easel`, `till`, `door`, `poster` |
-
-#### Provisional mark colours
-
-| Colour | Promoted with |
-|---|---|
-| `heal` | `workbench-effects` |
-| `mana` | `workbench-effects` |
-| `signal` | `workbench-gear` |
-
-#### Provisional offers
-
-| Key | Meaning | Promoted with |
-|---|---|---|
-| `resistance` | A ward the zone gets (a ward dropped on an aura). | `workbench-gear` |
 
 #### Marks
 
@@ -472,14 +423,16 @@ Until a drawing of its own exists, a part that names one is drawn as `motes`.
 | `offset` | `[dx, dy]`: moves every copy of the mark (two marks at the tip sit one above the other). |
 | `along` | `'drip'`: a `strike` part runs along the lower edge instead of the edge. |
 | `spacing` | The distance between copies along an edge. |
+| `each` | `true` on a `strike` mark: one copy per instance instead of a whole line; the n-th instance on a line stands at the n-th point of it, and one past the line's end stands on the last point, moved so it shares none. |
+| `lane` | A whole number on an `each` mark with `along: 'drip'`: the shape's drip lane the mark stands in (a shape that lists `lanes`, such as the shrine's steps or the room's floor rows, gives ready-made points; each lane counts its instances on its own; the first lane when none is named). |
 
 #### Mark drawings
 
-`flame`, `shard`, `drip`, `bolt`, `bubble`, `impact`, `ring`, `rays`, `wisp`, `spike`, `eye`, `slash`, `wave`, `ember`, `motes`, `gem`, `fan`, `blast`, `bar`, `burst`, `tag`, `tagNone`. `motes` is the shared drawing for a type the system does not ship, and `tagNone` is a tag struck through.
+`flame`, `shard`, `drip`, `bolt`, `bubble`, `impact`, `ring`, `rays`, `wisp`, `spike`, `eye`, `slash`, `wave`, `ember`, `motes`, `gem`, `fan`, `blast`, `bar`, `burst`, `tag`, `tagNone`, `medal`, `medalCracked`, `arrowUp`, `arrowDown`, `heart`, `sparkle`, `bulb`, `moon`, `key`, `tally`, `ward`, `wardFull`, `bullseye`, `feather`, `rivets`, `gift`, `coin`, `bell`, `hourglass`, `pips`, `balloon`, `sign`, `stitch`, `lens`, `mirror`, `swirl`, `button`, `sticker`, `crate`, `bed`, `bunk`, `dumbbell`, `anvil`, `easel`, `till`, `door`, `poster`, `star`, `dots`, `shield`, `crown`. `motes` is the shared drawing for a type the system does not ship, `tagNone` is a tag struck through, and `crown` marks a boss.
 
 #### Mark colours
 
-`acid`, `bludgeoning`, `electric`, `fire`, `force`, `holy`, `ice`, `jewel`, `necrotic`, `piercing`, `poison`, `psychic`, `slashing`, `sonic`, `brimstone`, `gold`, `neutral`. Each is a theme colour.
+`acid`, `bludgeoning`, `electric`, `fire`, `force`, `holy`, `ice`, `jewel`, `necrotic`, `piercing`, `poison`, `psychic`, `slashing`, `sonic`, `brimstone`, `gold`, `neutral`, `heal`, `mana`, `signal`. Each is a theme colour.
 
 #### Found places
 
@@ -502,6 +455,7 @@ Until a drawing of its own exists, a part that names one is drawn as `motes`.
 | `damageType` | A damage type name: the zone gets damage of that type (an element on the aura). |
 | `debuff` | `{ id, name }`: a debuff the zone inflicts (an on-hit debuff on the aura). |
 | `attackBonus` | A number: an attack bonus the zone gives (the accuracy gem on the aura, which gives it to allies inside). |
+| `resistance` | A ward the zone gets (a ward dropped on an aura). |
 
 A **shape** is how one kind of weapon is drawn.
 

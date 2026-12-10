@@ -22,5 +22,6 @@ import './loot-box.mjs';
 import './container.mjs';
 import './wand.mjs';
 import './heal-formula.mjs';
+import './effect-immunity.mjs';
 import './unknown-tag.mjs';
 import './empty-description.mjs';

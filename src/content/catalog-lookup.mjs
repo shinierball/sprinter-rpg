@@ -93,3 +93,14 @@ export function findConditionEntry(kind, ref) {
   const key = typeof ref === 'string' ? ref : '';
   return findCatalogEntry(kind, key) ?? contentRegistry.getReference?.(kind, key) ?? null;
 }
+
+/**
+ * The world's buff Item a reference names: its `id`, `_id` or `system.identifier`, never a name. `resolveBuff` (play) and the
+ * item appraisal share it; `findConditionEntry` does not search the world for buffs.
+ * @param {string} ref
+ * @returns {object|null} null without `game.items` or a match
+ */
+export function findWorldBuff(ref) {
+  if (!ref || typeof ref !== 'string' || !globalThis.game?.items) return null;
+  return Array.from(globalThis.game.items).find((i) => i.type === 'buff' && (i.id === ref || i._id === ref || i.system?.identifier === ref)) ?? null;
+}

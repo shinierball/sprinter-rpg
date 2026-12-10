@@ -4,6 +4,7 @@
  * and awarding achievements to Crawlers with official Dungeon AI announcements.
  */
 import { COGToolApp } from './tool-app.mjs';
+import { listFirstRank } from './catalog-browser.mjs';
 import { catalogEntries } from '../content/catalog-lookup.mjs';
 import { unifiedCatalogSync } from '../content/unified-catalog.mjs';
 import { COG_ACHIEVEMENT_TIERS } from '../data/rules/achievement-tiers.mjs';
@@ -12,6 +13,9 @@ import { awardAchievement } from '../documents/actor/achievement-award.mjs';
 import { refuseGmOnlyItem } from '../documents/actor/gm-only-items.mjs';
 
 const TPL = `${SYSTEM_PATH}/templates/apps/achievement-manager`;
+
+/** A library card as the creation data the Workbench starts a draft from. */
+const pickData = (row) => ({ type: 'achievement', name: row.name, img: row.img, system: structuredClone(row.system ?? {}) });
 
 export class COGAchievementManagerApp extends COGToolApp {
   static DEFAULT_OPTIONS = {
@@ -44,6 +48,10 @@ export class COGAchievementManagerApp extends COGToolApp {
     this.activeTab = options.activeTab || 'library';
     this.selectedTier = options.selectedTier || 'all';
     this.searchQuery = '';
+    /** Pick mode (the Workbench's "Start from one like it"): `onPick(data, row)` receives a library card's data, and nothing is awarded. */
+    this.onPick = typeof options.onPick === 'function' ? options.onPick : null;
+    /** The id of an example set whose achievements are listed before the rest; '' lists in the library's own order. */
+    this.listFirstSet = options.listFirstSet || '';
   }
 
   /**
@@ -63,7 +71,9 @@ export class COGAchievementManagerApp extends COGToolApp {
    * @returns {Array<object>}
    */
   getUnifiedAchievements() {
-    return unifiedCatalogSync('achievement').map(row => ({ ...row, key: row.id }));
+    const rows = unifiedCatalogSync('achievement').map(row => ({ ...row, key: row.id }));
+    // A stable sort: the set's rows move up, every other order is the library's own.
+    return this.listFirstSet ? rows.sort((a, b) => listFirstRank(this.listFirstSet, a) - listFirstRank(this.listFirstSet, b)) : rows;
   }
 
   /**
@@ -73,6 +83,7 @@ export class COGAchievementManagerApp extends COGToolApp {
   async _prepareContext(options = {}) {
     const context = await super._prepareContext(options);
     context.isGM = Boolean(globalThis.game?.user?.isGM);
+    context.pickMode = Boolean(this.onPick);
 
     const crawlers = this.getPartyCrawlers();
     const currentActor = this.actor;
@@ -229,6 +240,11 @@ export class COGAchievementManagerApp extends COGToolApp {
     const all = this.getUnifiedAchievements();
     const targetAch = all.find(a => a.key === achId);
     if (!targetAch) return;
+
+    if (this.onPick) {
+      await this.onPick(pickData(targetAch), targetAch);
+      return;
+    }
 
     const actorId = this.element.querySelector('[name="targetCrawler"]')?.value || this.actor?.id;
     if (!actorId) {

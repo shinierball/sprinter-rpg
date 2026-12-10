@@ -461,6 +461,12 @@ export function interruptEffectsText(source) {
   return parts.join(', ');
 }
 
+/** The interception record an interrupt card carries; null for a message that is no interrupt card or holds none. */
+export function interceptionOf(message) {
+  const flags = message ? readFlags(message, ['isInterrupt', 'interception']) : null;
+  return flags?.isInterrupt === true ? flags.interception ?? null : null;
+}
+
 /**
  * The latest trusted interception of an attack by one interrupter, read from the interrupt cards in the chat log. The
  * interrupter's damage application uses its `drBonus` / `ignoreDebuffs` for that attack only: a different attack message
@@ -475,8 +481,7 @@ export function findInterceptionFor(messages, { attackMessageId, interrupterUuid
   for (let i = list.length - 1, scanned = 0; i >= 0 && scanned < MAX_EVADE_SCAN; i--, scanned++) {
     const message = list[i];
     if (message?.id === attackMessageId) break;
-    const flags = message ? readFlags(message, ['isInterrupt', 'interception']) : null;
-    const rec = flags?.isInterrupt === true ? flags.interception : null;
+    const rec = interceptionOf(message);
     if (!rec || rec.attackMessageId !== attackMessageId || rec.toActorUuid !== interrupterUuid) continue;
     const record = {
       messageId: message.id ?? null,
@@ -570,18 +575,19 @@ export function interruptCardHtml(interrupt, actorName, targetName = '', isFree 
 /** Every `data-*` value of an offer button (camel-cased names); a value the offer does not carry is the empty string, which the click handlers read as absent. */
 const NO_OFFER_ATTRS = Object.freeze({
   actorUuid: '', combatantId: '', interruptId: '', targetName: '', defenderId: '', defenderUuid: '', defenderTokenId: '',
-  attackerUuid: '', attackTotal: '', floor: '', d20: '', canUse: '', reason: '', role: ''
+  attackerUuid: '', attackTotal: '', floor: '', d20: '', canUse: '', reason: '', role: '', interceptMode: ''
 });
 
 /**
  * The chat block of interrupt offers, one button per offer (the attack card's prompts and the movement offers share it).
  * Every value reaches the markup through `escapeAttr`; the layout lives in `.cog-interrupt-offers` (styles/chat.css), so
  * the name wraps and the cost and effect detail sits under it.
- * @param {{ offers: Array<{ attrs: Record<string, unknown>, label: string, detail?: string, icon?: string, isFree?: boolean }>, headRight?: string, lead?: string, note?: string }} spec
+ * @param {{ offers: Array<{ attrs: Record<string, unknown>, label: string, detail?: string, icon?: string, isFree?: boolean }>, headRight?: string, lead?: string, note?: string, takeHits?: Array<{ defenderUuid: string, defenderId: string, defenderTokenId: string, targetName: string, label: string }> }} spec
+ *   `takeHits` are 10.72's "Take the hit" buttons, one per ally, above the offers.
  *   `attrs` maps a key of `NO_OFFER_ATTRS` to the button's `data-*` value; `lead` (bold) and `note` make the plain line under the title.
  * @returns {string}
  */
-export function interruptOffersHtml({ offers, headRight = '', lead = '', note = '' }) {
+export function interruptOffersHtml({ offers, headRight = '', lead = '', note = '', takeHits = [] }) {
   const buttons = offers.map(o => {
     const a = { ...NO_OFFER_ATTRS, ...o.attrs };
     const freeBadge = o.isFree ? '<span class="cog-interrupt-offer-free cog-bg-success-fill cog-text-on-fill">FREE</span>' : '';
@@ -601,7 +607,7 @@ export function interruptOffersHtml({ offers, headRight = '', lead = '', note = 
         data-d20="${escapeAttr(a.d20)}"
         data-can-use="${escapeAttr(a.canUse)}"
         data-reason="${escapeAttr(a.reason)}"
-        data-role="${escapeAttr(a.role)}">
+        data-role="${escapeAttr(a.role)}"${a.interceptMode ? ` data-intercept-mode="${escapeAttr(a.interceptMode)}"` : ''}>
         <span class="cog-interrupt-offer-name">
           <i class="${escapeAttr(o.icon || 'fa-solid fa-bolt')} cog-text-warning"></i>
           <span class="cog-interrupt-offer-label">${escapeAttr(o.label)}</span>
@@ -610,6 +616,13 @@ export function interruptOffersHtml({ offers, headRight = '', lead = '', note = 
         ${detail}
       </button>`;
   }).join('');
+  const takeHitHtml = takeHits.map(t => `
+      <button type="button" class="cog-take-hit-btn cog-interrupt-offer cog-dark cog-bg-header-fill cog-text-on-fill" data-action="crawlerTakeHit"
+        data-defender-uuid="${escapeAttr(t.defenderUuid)}" data-defender-id="${escapeAttr(t.defenderId)}"
+        data-defender-token-id="${escapeAttr(t.defenderTokenId)}" data-target-name="${escapeAttr(t.targetName)}">
+        <span class="cog-interrupt-offer-name"><i class="fa-solid fa-hand cog-text-warning"></i>
+        <span class="cog-interrupt-offer-label">${escapeAttr(t.label)}</span></span>
+      </button>`).join('');
   const right = headRight ? `<span class="cog-interrupt-offers-hint cog-text-secondary">${escapeAttr(headRight)}</span>` : '';
   const noteHtml = lead || note ? `<div class="cog-interrupt-offers-note cog-text"><strong>${escapeAttr(lead)}</strong> ${escapeAttr(note)}</div>` : '';
   return `
@@ -619,6 +632,6 @@ export function interruptOffersHtml({ offers, headRight = '', lead = '', note = 
         ${right}
       </div>
       ${noteHtml}
-      ${buttons}
+      ${takeHitHtml}${buttons}
     </div>`;
 }

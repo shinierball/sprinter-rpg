@@ -15,6 +15,8 @@ import { startRequirementRow } from './context-requirements.mjs';
 import { hasSystemField, rowIndex, swapWithNeighbour, toArray } from './util.mjs';
 import { addGearGrant } from './gear-grants.mjs';
 import { startGrantRow } from './grant-row-fields.mjs';
+import { setQueryBuckets } from './actions-tags.mjs';
+import { conditionWithTier } from '../../utils/gear/gear-sets.mjs';
 
 /**
  * @typedef {object} RowKind
@@ -138,6 +140,21 @@ export const ROW_ACTIONS = {
     if (idx < 0 || idx >= rows.length) return;
     rows.splice(idx + 1, 0, foundry.utils.deepClone(rows[idx]));
     await this.item.update({ [`system.${table.field}`]: rows });
+  },
+
+  /**
+   * The Tier select or its "until next tier" checkbox of a grant or modifier row: both carry the row's
+   * `data-path`; the pair is read together and only the set-tier tags of the row's condition are rewritten, so any other tag stays.
+   */
+  async setRowTier(event, target) {
+    if (!this.isEditable) return;
+    const control = target.closest('.cog-row-tier');
+    const picked = String(control?.querySelector('select')?.value ?? '');
+    const [setId, pieces] = picked.split(':');
+    const tier = picked && Number.isInteger(Number(pieces)) ? { setId, pieces: Number(pieces), until: Boolean(control.querySelector('input[type="checkbox"]')?.checked) } : null;
+    const path = `${target.dataset.path}.condition`;
+    const { all, none } = conditionWithTier(foundry.utils.getProperty(this.item, path), tier);
+    await setQueryBuckets(this.item, path, { all, none });
   },
 
   /** Reset one kind-selectable field of a modifier row to its schema initial (the "set but not used" chips). */

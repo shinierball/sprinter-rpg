@@ -53,7 +53,8 @@ export const WORKBENCH_BLANKS = Object.freeze({
   buffTarget: Object.freeze({ kind: 'select', options: 'buffTargets', labelKey: 'COG.Workbench.Sentences.Blank.buffTarget' }),
   giftZone: Object.freeze({ kind: 'select', options: 'giftZones', labelKey: 'COG.Workbench.Sentences.Blank.giftZone' }),
   words: Object.freeze({ kind: 'text', labelKey: 'COG.Workbench.Sentences.Blank.words' }),
-  tableType: Object.freeze({ kind: 'select', options: 'tableTypes', labelKey: 'COG.Workbench.Sentences.Blank.tableType' })
+  tableType: Object.freeze({ kind: 'select', options: 'tableTypes', labelKey: 'COG.Workbench.Sentences.Blank.tableType' }),
+  bossTier: Object.freeze({ kind: 'select', options: 'bossTiers', labelKey: 'COG.Workbench.Sentences.Blank.bossTier' })
 });
 
 /**
@@ -90,13 +91,19 @@ export function readBlank(part, system, place, key, field = blankField(place, ke
  * @param {string} raw what the control holds
  * @param {string} [field] the field to write when the part does not answer; default `blankField(place, key)`
  * @param {object} [ctx] the window's catalogs (what the part's `add` is given), passed on as `setBlank`'s fifth argument
+ * @param {Function} [onNote] called with the part's note when its `setBlank` answered `{ update, note }` (a lang key, or `{ key, data }` as an
+ *   `addNote` may give); a `setBlank` that answers a plain update has none
  * @returns {object} an update for the draft (empty for a key outside the vocabulary)
  */
-export function writeBlank(part, system, place, key, raw, field = blankField(place, key), ctx = {}) {
+export function writeBlank(part, system, place, key, raw, field = blankField(place, key), ctx = {}, onNote = null) {
   const kind = WORKBENCH_BLANKS[key]?.kind;
   if (!kind) return {};
   const whole = kind === 'whole';
-  const own = part?.setBlank?.(system, place, key, blankUpdate('v', whole ? 'number' : kind, raw, { whole }).v, ctx);
+  const answer = part?.setBlank?.(system, place, key, blankUpdate('v', whole ? 'number' : kind, raw, { whole }).v, ctx);
+  // A part may add a note to its update: `{ update, note }`. No update path is spelled `update`, so the pair is told from a plain update by that key.
+  const noted = answer && typeof answer === 'object' && Object.hasOwn(answer, 'update') && Object.hasOwn(answer, 'note');
+  if (noted && answer.note) onNote?.(answer.note);
+  const own = noted ? answer.update : answer;
   return own ?? blankUpdate(field, whole ? 'number' : kind, raw, { whole });
 }
 

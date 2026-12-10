@@ -5,9 +5,11 @@
  */
 import { SYSTEM_PATH } from '../../../constants.mjs';
 import { registerWorkbenchControls } from '../kinds.mjs';
+import { durationTextHooks } from './duration-text.mjs';
 import { buffs, skills } from '../catalogs.mjs';
 
 registerWorkbenchControls('buff', {
+  ...durationTextHooks(),
   partials: [`${SYSTEM_PATH}/templates/items/parts/workbench-duration-control.hbs`],
   /** The sheet's context already holds `durationEditor` (`prepareItemContext`); nothing is added. */
   context() {},

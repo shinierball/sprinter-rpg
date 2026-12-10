@@ -125,7 +125,7 @@ function appliedBuffRank(holder, row, rank) {
  * @param {number} rank the Rank the item was used at
  * @returns {{ type: string, value: number, scaleBy: null, endsWithCombat: boolean }|null}
  */
-function appliedBuffDuration(holder, item, rank) {
+export function appliedBuffDuration(holder, item, rank) {
   const eff = effectiveDuration(item, { rank });
   if (!eff.type || eff.type === 'instant' || !TIME_UNITS[eff.type]) return null;
   // The Rank an amount scales by is the one the item is used at, not the one it happens to have stored.

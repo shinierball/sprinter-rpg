@@ -1,0 +1,9 @@
+{{!--
+  The deity Workbench's strip: the sheet's own signature Stat and Title inputs (system.signature.stat, system.title) and the signature
+  Skills pick list (no name: an action delegate) over the draft. Context: deityStatOptions, deitySignatureSkills, system.
+--}}
+<div class="cog-field-row cog-wb-deity" data-wb-deity>
+  {{> "systems/sprinter-rpg/templates/items/parts/controls/deity-stat.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/controls/deity-title.hbs"}}
+</div>
+{{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=deitySignatureSkills}}

@@ -2,6 +2,7 @@ import { HandlebarsApplicationMixin, ActorSheetV2, getSortingHelpers } from '../
 import { COGSheetMixin } from './sheet-mixin.mjs';
 import { completeItemTransfer, refuseGmOnlyDrop } from './item-transfer.mjs';
 import { dropContainerTree } from '../../documents/item/container-moves.mjs';
+import { dropDebuffOn } from '../crawler/drop.mjs';
 import { withGiverStamp } from '../../documents/item/item-history-record.mjs';
 
 const DEFAULT_SORT_DENSITY = 100000;
@@ -44,6 +45,12 @@ export class COGActorSheetV2 extends COGSheetMixin(HandlebarsApplicationMixin(Ac
     // A container from another actor comes with everything inside it (containers, 12.36)
     const tree = await dropContainerTree(item, this.actor);
     if (tree !== undefined) return tree;
+    // 10.74: a Debuff lands through `applyCondition` (the immunity question, the repeat rule)
+    if (item.type === 'debuff') {
+      const landed = await dropDebuffOn(this.actor, item);
+      if (landed) await completeItemTransfer(item, this.actor);
+      return landed;
+    }
     const created = await this._onDropItemCreate(withGiverStamp(item.toObject(), item), event);
     if (created && (!Array.isArray(created) || created.length)) await completeItemTransfer(item, this.actor);
     return created;

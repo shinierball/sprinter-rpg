@@ -1,0 +1,13 @@
+{{!--
+  The gear sets a crawler wears: one compact chip per set with a piece on, "Name 3/4" ("2/?" for a
+  set with no definition). The tooltip lists the tiers in force and what the next piece adds. Context: wornSets from
+  src/sheets/crawler/context-gear-sets.mjs. Display only: no inputs.
+--}}
+{{#if wornSets.length}}
+<div class="cog-worn-sets">
+  <span class="cog-field-label">{{localize "COG.GearSets.Crawler.Title"}}</span>
+  {{#each wornSets as |set|}}
+    <span class="cog-state-badge cog-worn-set {{#if set.complete}}cog-worn-set-complete{{/if}}" data-tooltip-class="cog-tooltip-lines" data-tooltip-text="{{set.tooltip}}">{{set.label}} {{set.count}}/{{set.size}}</span>
+  {{/each}}
+</div>
+{{/if}}

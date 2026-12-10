@@ -15,7 +15,7 @@
             </td>
             <td>
               {{#if patron.isDeity}}<span class="cog-badge">{{localize 'COG.Patron.Picker.Deity'}}</span>{{/if}}
-              {{#if patron.isKnown}}<span class="cog-badge cog-sm-on-sheet-badge">{{localize 'COG.Patron.Picker.Known'}}</span>{{/if}}
+              {{#if (and patron.isKnown (not ../pickMode))}}<span class="cog-badge cog-sm-on-sheet-badge">{{localize 'COG.Patron.Picker.Known'}}</span>{{/if}}
               {{#if patron.noPatronage}}<span class="cog-badge">{{localize 'COG.Patron.Picker.NoPatronage'}}</span>{{/if}}
               {{#if patron.isOffered}}<span class="cog-badge">{{localize 'COG.Patron.Picker.Offered'}}</span>{{/if}}
             </td>
@@ -25,8 +25,8 @@
                   <i class="fa-solid {{#if patron.isOffered}}fa-square-check{{else}}fa-square{{/if}}"></i> {{localize 'COG.Patron.Picker.Offer'}}
                 </button>
               {{else}}
-                <button type="button" data-action="pickPatron" data-patron-id="{{patron.id}}" {{#if patron.isKnown}}disabled{{/if}}>
-                  <i class="fa-solid fa-user-plus"></i> {{localize 'COG.Patron.Picker.Pick'}}
+                <button type="button" data-action="pickPatron" data-patron-id="{{patron.id}}" {{#if (and patron.isKnown (not ../pickMode))}}disabled{{/if}}>
+                  <i class="fa-solid fa-user-plus"></i> {{#if ../pickMode}}{{localize 'COG.Workbench.Patron.PickStart'}}{{else}}{{localize 'COG.Patron.Picker.Pick'}}{{/if}}
                 </button>
               {{/if}}
             </td>

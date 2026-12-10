@@ -32,10 +32,14 @@ const PROUD = Object.freeze({
   arms: [[280, 95, 210, 190], [360, 95, 430, 190]],
   extraArms: [[280, 125, 200, 225], [360, 125, 440, 225]]
 });
+/**
+ * The slumped pose's arms turn only at the shoulder: each hand is a point of the page, so the arm swings out and hangs clear of the
+ * leaning torso (a hand turned with the torso would hang over it).
+ */
 const SLUMPED = Object.freeze({
-  tilt: SLUMP_TILT_DEGREES, drop: SLUMP_HEAD_DROP,
-  arms: [[280, 95, 276, 205], [360, 95, 364, 205]],
-  extraArms: [[280, 125, 262, 225], [360, 125, 378, 225]]
+  tilt: SLUMP_TILT_DEGREES, drop: SLUMP_HEAD_DROP, handsFixed: true,
+  arms: [[280, 95, 248, 215], [360, 95, 418, 225]],
+  extraArms: [[280, 125, 232, 245], [360, 125, 436, 250]]
 });
 
 /** @param {number} tilt degrees @returns {([x, y]: number[]) => number[]} turns a point about the hips (clockwise on the page) */
@@ -51,6 +55,9 @@ function turner(tilt) {
 }
 
 const shift = ([x, y], dx = 0, dy = 0) => [x + dx, y + dy];
+
+/** The point half way from a hand to its shoulder: the forearm's elbow end. */
+const halfway = ([x1, y1], [x2, y2]) => [(x1 + x2) / 2, (y1 + y2) / 2];
 
 /**
  * A closed polygon of points as a path, always wound the way `circlePath` is (anticlockwise on the page), so the figure's
@@ -92,7 +99,7 @@ function figure(pose, options) {
   const head = dropped([HEAD.cx, HEAD.cy]);
   const arms = limbsFor(pose.arms, pose.extraArms, limbCount(options.arms));
   const legs = limbsFor(LEGS, EXTRA_LEGS, limbCount(options.legs));
-  const armLines = [...arms.base, ...arms.extra].map(([x1, y1, x2, y2]) => [turn([x1, y1]), turn([x2, y2])]);
+  const armLines = [...arms.base, ...arms.extra].map(([x1, y1, x2, y2]) => [turn([x1, y1]), pose.handsFixed ? [x2, y2] : turn([x2, y2])]);
   const legLines = [...legs.base, ...legs.extra].map(([x1, y1, x2, y2]) => [[x1, y1], [x2, y2]]);
   const torso = TORSO.map(turn);
   /** The figure's whole outline as one path, moved sideways by `dx` (the stacked copies reuse it). */
@@ -105,9 +112,12 @@ function figure(pose, options) {
   // The left arm is the first, the right the second; a missing one stands at its shoulder.
   const shoulders = [turn(pose.arms[0].slice(0, 2)), turn(pose.arms[1].slice(0, 2))];
   const hands = [limbCount(options.arms) > -2 ? armLines[0][1] : shoulders[0], limbCount(options.arms) > -1 ? armLines[1][1] : shoulders[1]];
+  // The right arms are the odd lines (base then extra); the crutch's hand is the last of them, the one that reaches furthest out.
+  const rightHands = armLines.filter((_, i) => i % 2 === 1).map(([, hand]) => hand);
+  const crutchHand = rightHands.length ? rightHands[rightHands.length - 1] : hands[1];
   const neck = [shift(turn([300, 70]), 0, pose.drop), shift(turn([340, 70]), 0, pose.drop)];
   const top = shift(head, 0, -HEAD.r);
-  return { head, torso, turn, outline, shoulders, hands, neck, top };
+  return { head, torso, turn, outline, shoulders, hands, crutchHand, neck, top };
 }
 
 /** The sash across the proud dummy's chest: a band from the left shoulder to the right hip. */
@@ -142,7 +152,7 @@ function sign(turn) {
   ];
 }
 
-/** A crutch under the slumped dummy's right hand, from the hand to the plinth. */
+/** A crutch under the slumped dummy's right-most hand: its crossbar sits at the hand's tip, its foot on the plinth. */
 function crutch([hx, hy]) {
   return [
     { el: 'line', cls: 'woodline', x1: round1(hx), y1: round1(hy), x2: round1(hx + 8), y2: PLINTH.y, strokeWidth: 7 },
@@ -163,7 +173,7 @@ function drawDummy(pose, { proud }, options = {}) {
   ];
   const over = [
     ...(proud ? [{ el: 'path', cls: 'goldfill', d: SASH }] : sign(f.turn)),
-    ...(options.major && !proud ? [...bandage(f.head), ...crutch(f.hands[1])] : []),
+    ...(options.major && !proud ? [...bandage(f.head), ...crutch(f.crutchHand)] : []),
     ...(options.fragile ? [{ el: 'path', cls: 'ember-crack', d: crack(f.turn) }] : [])
   ];
   return {
@@ -172,9 +182,9 @@ function drawDummy(pose, { proud }, options = {}) {
     strike: f.outline(),
     strikeCls: 'wood',
     over,
-    // Head, shoulders and arms as one polyline; the drip runs along the left forearm (a drawing has one drip line, Question 5025).
+    // Head, shoulders and arms as one polyline; the drip is another: left forearm, across the chest, right forearm (Question 5025 b).
     edge: [f.hands[0], f.shoulders[0], f.neck[0], f.top, f.neck[1], f.shoulders[1], f.hands[1]].map(([x, y]) => [round1(x), round1(y)]),
-    drip: [f.hands[0], shift(f.hands[0], (f.shoulders[0][0] - f.hands[0][0]) * 0.5, (f.shoulders[0][1] - f.hands[0][1]) * 0.5)].map(([x, y]) => [round1(x), round1(y)]),
+    drip: [f.hands[0], halfway(f.hands[0], f.shoulders[0]), halfway(f.hands[1], f.shoulders[1]), f.hands[1]].map(([x, y]) => [round1(x), round1(y)]),
     socket: f.turn([320, 130]).map(round1),
     grip: { ...PLINTH },
     tip: [round1(f.top[0]), round1(f.top[1] - 20)]

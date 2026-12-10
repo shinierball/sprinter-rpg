@@ -39,7 +39,7 @@ for (const shape of SHAPES) {
   registerWorkbenchPart({
     id: `attack-shape.${shape.id}`,
     group: 'shape',
-    createTypes: ['weapon'],
+    createTypes: ['weapon', 'spell', 'skill', 'attack'],
     labelKey: `COG.Workbench.Part.AttackShape.${Label(shape.id)}.Label`,
     hintKey: `COG.Workbench.Part.AttackShape.${Label(shape.id)}.Hint`,
     slot: 'tip',

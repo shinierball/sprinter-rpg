@@ -1,0 +1,10 @@
+{{!--
+  The loot Workbench's card under an outcome's sentence: the sheet's own outcome row (`outcome-row.hbs`) in a one-row table, so its
+  fields keep the names `system.outcomes.<n>.<field>` the draft already edits. The x of the sentence removes the row, so the
+  row's delete link is left out. Parameter: entry = `{ key, out, idx, ticket, random }` from the glue's `cards.entries`.
+--}}
+<table class="cog-table cog-wb-outcome-card" style="width: 100%; font-size: 12px; margin-bottom: 0;">
+  <tbody>
+    {{> "systems/sprinter-rpg/templates/items/parts/outcome-row.hbs" out=entry.out idx=entry.idx ticket=entry.ticket random=entry.random noDelete=true}}
+  </tbody>
+</table>

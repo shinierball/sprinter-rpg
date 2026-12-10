@@ -1,0 +1,27 @@
+<div class="cog-sm-list-container">
+  {{#if rows.length}}
+    <table class="cog-sm-table">
+      <tbody>
+        {{#each rows as |row|}}
+          <tr class="cog-sm-row" data-row-id="{{row.id}}">
+            <td>
+              <div class="cog-sm-name-cell">
+                {{#if row.badge}}{{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=row.badge}}{{/if}}
+                {{#if row.img}}<img src="{{row.img}}" class="cog-sm-icon" />{{/if}}
+                <span class="cog-sm-name">{{row.name}}</span>
+              </div>
+            </td>
+            <td><span class="cog-text-muted">{{row.detail}}</span></td>
+            <td>
+              <button type="button" data-action="pickMob" data-row-id="{{row.id}}">
+                <i class="fa-solid fa-copy"></i> {{localize 'COG.Workbench.Mob.Specs.Pick'}}
+              </button>
+            </td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  {{else}}
+    <p class="cog-text-muted">{{localize 'COG.Workbench.Mob.Specs.Empty'}}</p>
+  {{/if}}
+</div>

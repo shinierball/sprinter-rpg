@@ -160,6 +160,9 @@ export async function dropItem(sheet, event, item) {
 
   if (item.type === 'buff') return dropMinionAwareBuff(actor, item);
 
+  // 10.74: a Debuff lands through `applyCondition` (immunity question, repeat rule), as a chat Apply card does.
+  if (item.type === 'debuff') return dropDebuffOn(actor, item);
+
   if (item.type === 'sponsor') {
     const added = await confirmSponsorAdd(actor, { name: item.name });
     if (!added.ok) return null;
@@ -168,6 +171,11 @@ export async function dropItem(sheet, event, item) {
   }
 
   return createDropped(sheet, item, event, isInventoryItem(item) ? withPlace(dropCreateData(item), dropPlace(actor, event)) : undefined);
+}
+
+/** A Debuff dropped on an actor's sheet lands through `applyCondition`, keeping the dropped data's flags and compendium link (10.74). */
+export function dropDebuffOn(actor, item) {
+  return actor.applyCondition(dropCreateData(item), { keepSourceData: true });
 }
 
 /** A buff dropped on the sheet body lands in force and timed, through the one landing rule. Returns the copy, or null when declined. */

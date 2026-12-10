@@ -8,6 +8,7 @@
 import { localiseKey as t } from '../../utils/lang-text.mjs';
 import { identifierOptions } from '../../utils/ui/identifier-options.mjs';
 import { deityRecords } from '../../utils/deity/deity-names.mjs';
+import { giftEntry } from '../../utils/deity/gift-entries.mjs';
 
 /**
  * Catalog entries as `{ value, label, group }`: by identifier in name order, `group` the name of the source the entry's stamp
@@ -16,6 +17,23 @@ import { deityRecords } from '../../utils/deity/deity-names.mjs';
  */
 function listOf(entries) {
   return identifierOptions(entries ?? [], null).map(({ value, label, sourceBadge }) => ({ value, label, group: sourceBadge?.label || t('COG.Workbench.Pick.World') }));
+}
+
+/**
+ * The whole records of effects a part copies (a deity's gifts): `{ identifier, name, img, system }`, in the order `listOf` gives
+ * (by name, one per identifier), `system` plain data. An entry with no identifier is never offered, as in the pick lists.
+ * @param {object[]} entries documents or catalog entries
+ */
+function recordsOf(entries) {
+  const first = new Map();
+  for (const entry of entries ?? []) {
+    const identifier = entry?.system?.identifier;
+    if (identifier && !first.has(identifier)) first.set(identifier, entry);
+  }
+  return listOf(entries).map(({ value }) => {
+    const { name, img, system } = giftEntry(first.get(value));
+    return { identifier: value, name, img, system };
+  });
 }
 
 /** @param {object} context the sheet context @returns {Array<{ value: string, label: string, group: string }>} */
@@ -29,3 +47,9 @@ export const skills = (context) => listOf(context?.availableSkills);
 
 /** @returns {Array<{ value: string, label: string, group: string }>} the world's and the catalog's deities */
 export const deities = () => listOf(deityRecords());
+
+/** @param {object} context the sheet context @returns {Array<{ identifier: string, name: string, img: string, system: object }>} the buffs a gift copies */
+export const buffRecords = (context) => recordsOf(context?.availableBuffs);
+
+/** @param {object} context the sheet context @returns {Array<{ identifier: string, name: string, img: string, system: object }>} the debuffs a gift copies */
+export const debuffRecords = (context) => recordsOf(context?.availableDebuffs);

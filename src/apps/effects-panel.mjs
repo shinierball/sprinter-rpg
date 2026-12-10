@@ -4,6 +4,7 @@ import { auraSourceUuidOf, sourceAuraOf } from '../utils/area/aura-flags.mjs';
 import { HIDEABLE_HUD_CLASS } from '../utils/effects/hud-visibility.mjs';
 import { htmlSnippet } from '../utils/ui/html-snippet.mjs';
 import { isAuraItem } from '../utils/tag/tag-mechanics.mjs';
+import { getActiveBuffs } from '../documents/actor/actor-conditions.mjs';
 import { COGToolApp } from './tool-app.mjs';
 import { durationRounds, durationRemainingLabel, durationConfigText } from '../utils/time/durations.mjs';
 import { getSingleton } from './singleton.mjs';
@@ -35,7 +36,8 @@ const DISMISS_LABELS = Object.freeze({
 const dismissText = langText({
   'COG.EffectsPanel.DismissAura': 'Dismiss aura',
   'COG.EffectsPanel.EndBuff': 'End buff',
-  'COG.EffectsPanel.RemoveDebuff': 'Remove debuff'
+  'COG.EffectsPanel.RemoveDebuff': 'Remove debuff',
+  'COG.GearSets.Panel.FullSet': '{buff} ({set}, full set)'
 });
 
 /**
@@ -273,6 +275,33 @@ export class COGEffectsPanel extends COGToolApp {
         detailsText: htmlSnippet(sys.description) || 'Grants enhancement.',
         // An effect received from an aura ends with the aura (its holder dismisses that), not by itself (3.40 m).
         canDismiss: !auraSourceUuidOf(item),
+        dismissKind: 'buff',
+        sortPriority: 4
+      });
+    }
+
+    // 4b. A gear set's full-set Buff (held by the worn pieces, not an embedded item), labelled with its set.
+    for (const buff of getActiveBuffs(actor).filter(b => b.sourceSetId)) {
+      effects.push({
+        id: buff.id,
+        itemId: '',
+        actorId: actor.id,
+        name: dismissText('COG.GearSets.Panel.FullSet', { buff: buff.name, set: buff.sourceSetName }),
+        img: buff.img || 'icons/svg/aura.svg',
+        type: 'buff',
+        typeClass: 'is-buff',
+        typeBadge: '[BUFF]',
+        isAuraEmitter: false,
+        isAuraReceiver: false,
+        isBuff: true,
+        isDebuff: false,
+        sourceName: buff.sourceSetName,
+        remainingRounds: 0,
+        remainingText: '',
+        durationLabel: '∞',
+        fullDurationText: 'While the full set is worn',
+        detailsText: htmlSnippet(buff.system?.description) || 'Grants enhancement.',
+        canDismiss: false,
         dismissKind: 'buff',
         sortPriority: 4
       });

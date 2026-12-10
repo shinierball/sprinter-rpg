@@ -15,8 +15,9 @@ export function getSpellRank(actor, ref) {
   if (spell) return Number(spell.system?.modifiedRank ?? spell.system?.rank) || 1;
   const equippedGear = actor.items.filter(i => i.type === 'gear' && i.system?.equipped);
   const sources = rankGrantSources(actor, equippedGear);
-  const granted = collectGearSkillBonuses(sources).get(gearGrantKey('spell', identifier));
-  if (granted) return raisedRank(granted.rank || 1, raiseRowsFor({ system: { identifier } }, collectRankRaiseGrants({ sources })));
+  const tags = actor.system?.selfTags;
+  const granted = collectGearSkillBonuses(sources, { tags }).get(gearGrantKey('spell', identifier));
+  if (granted) return raisedRank(granted.rank || 1, raiseRowsFor({ system: { identifier } }, collectRankRaiseGrants({ sources, tags })));
   for (const item of equippedGear) {
     const rawOutcomes = item.system?.outcomes;
     const outcomes = Array.isArray(rawOutcomes) ? rawOutcomes : (rawOutcomes && typeof rawOutcomes === 'object' ? Object.values(rawOutcomes) : []);

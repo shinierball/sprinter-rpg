@@ -62,11 +62,23 @@ export function slotPoints(drawing, slot, mark) {
   return placeSlot(drawing, slot, mark).map(([x, y]) => [x + dx, y + dy]);
 }
 
+/**
+ * Which of a drawing's `lanes` a `drip` mark stands in: the mark's `lane` (a whole number), kept inside the list; 0 when the mark names none.
+ * A lane is a ready-made list of points (a step of the shrine, a row of the room's floor) that a mark takes whole, with no resampling.
+ * @param {object} drawing @param {{ lane?: number }} [mark] @returns {number}
+ */
+export function laneIndex(drawing, mark) {
+  const count = Array.isArray(drawing?.lanes) ? drawing.lanes.length : 0;
+  return count ? Math.min(Math.max(Math.trunc(Number(mark?.lane)) || 0, 0), count - 1) : 0;
+}
+
 /** The points of a slot before any offset. */
 function placeSlot(drawing, slot, mark) {
   const spacing = mark?.spacing > 0 ? mark.spacing : EDGE_SPACING;
   switch (slot) {
-    case 'strike': return resample(mark?.along === 'drip' ? drawing.drip : drawing.edge, spacing);
+    case 'strike':
+      if (mark?.along === 'drip' && Array.isArray(drawing.lanes) && drawing.lanes.length) return drawing.lanes[laneIndex(drawing, mark)];
+      return resample(mark?.along === 'drip' ? drawing.drip : drawing.edge, spacing);
     case 'socket': return [drawing.socket];
     case 'tip': return [drawing.tip];
     case 'grip': return [[drawing.grip.x + drawing.grip.w / 2, drawing.grip.y + drawing.grip.h / 2]];

@@ -1,0 +1,67 @@
+<div class="cog-gear-sets">
+  <p class="cog-text-secondary">{{localize "COG.GearSets.Window.Hint"}}</p>
+  {{#if canEdit}}
+  <div class="cog-gear-sets-new">
+    <input type="text" class="cog-field-input" data-new-label placeholder="{{localize "COG.GearSets.Window.NewName"}}" aria-label="{{localize "COG.GearSets.Window.NewName"}}">
+    <input type="number" class="cog-field-input" data-new-size min="{{minSize}}" max="{{maxSize}}" value="{{newSize}}" aria-label="{{localize "COG.GearSets.Window.Pieces"}}">
+    <button type="button" class="cog-btn" data-action="newGearSet"><i class="fa-solid fa-plus"></i> {{localize "COG.GearSets.Window.NewSet"}}</button>
+  </div>
+  {{else}}
+  <p class="cog-rule-hint">{{localize "COG.GearSets.Window.ReadOnly"}}</p>
+  {{/if}}
+  <table class="cog-gear-sets-table">
+    <thead>
+      <tr>
+        <th>{{localize "COG.GearSets.Window.Name"}}</th>
+        <th>{{localize "COG.GearSets.Window.Id"}}</th>
+        <th>{{localize "COG.GearSets.Window.Pieces"}}</th>
+        <th>{{localize "COG.GearSets.Window.Buff"}}</th>
+        <th>{{localize "COG.GearSets.Window.Source"}}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each rows as |row|}}
+      <tr data-set-id="{{row.id}}">
+        <td>
+          {{#if row.editable}}
+          <input type="text" class="cog-field-input" data-field="label" data-change-action="saveGearSetField" value="{{row.label}}" aria-label="{{localize "COG.GearSets.Window.Name"}}">
+          <input type="text" class="cog-field-input" data-field="description" data-change-action="saveGearSetField" value="{{row.description}}" placeholder="{{localize "COG.GearSets.Window.Description"}}" aria-label="{{localize "COG.GearSets.Window.Description"}}">
+          {{else}}
+          <span>{{row.label}}</span>
+          {{#if row.description}}<span class="cog-text-secondary">{{row.description}}</span>{{/if}}
+          {{/if}}
+        </td>
+        <td><code>{{row.id}}</code></td>
+        <td>
+          {{#if row.editable}}
+          <input type="number" class="cog-field-input" data-field="size" data-change-action="saveGearSetField" min="{{../minSize}}" max="{{../maxSize}}" value="{{row.size}}" aria-label="{{localize "COG.GearSets.Window.Pieces"}}">
+          {{else}}{{row.size}}{{/if}}
+        </td>
+        <td>
+          <span class="{{#if row.buffMissing}}cog-gear-sets-missing{{/if}}" {{#if row.buffMissing}}data-tooltip-text="{{localize "COG.GearSets.Window.BuffMissing"}}"{{/if}}>{{#if row.buff}}{{row.buffName}}{{else}}{{localize "COG.GearSets.Window.NoBuff"}}{{/if}}</span>
+          {{#if row.editable}}
+          <button type="button" class="cog-btn" data-action="pickGearSetBuff" data-tooltip-text="{{localize "COG.GearSets.Window.PickBuff"}}"><i class="fa-solid fa-shield-virus"></i></button>
+          {{#if row.buff}}<button type="button" class="cog-btn" data-action="clearGearSetBuff" data-tooltip-text="{{localize "COG.GearSets.Window.ClearBuff"}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+          {{/if}}
+        </td>
+        <td>
+          <span>{{row.sourceLabel}}</span>
+          {{#if row.editedByLine}}<span class="cog-text-secondary">{{row.editedByLine}}</span>{{/if}}
+        </td>
+        <td>
+          {{#if row.canReplace}}<button type="button" class="cog-btn" data-action="replaceGearSet" data-tooltip-text="{{localize "COG.GearSets.Window.ReplaceTip"}}">{{localize "COG.GearSets.Window.Replace"}}</button>{{/if}}
+          {{#if row.editable}}
+          {{#if row.replaced}}
+          <button type="button" class="cog-btn" data-action="revertGearSet" data-tooltip-text="{{localize "COG.GearSets.Window.RevertTip"}}">{{localize "COG.GearSets.Window.Revert"}}</button>
+          {{else}}
+          <button type="button" class="cog-btn" data-action="deleteGearSet" data-tooltip-text="{{localize "COG.GearSets.Window.Delete"}}"><i class="fa-solid fa-trash"></i></button>
+          {{/if}}
+          {{/if}}
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{#unless rows.length}}<p class="cog-text-secondary">{{localize "COG.GearSets.Window.Empty"}}</p>{{/unless}}
+</div>

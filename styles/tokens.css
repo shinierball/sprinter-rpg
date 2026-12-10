@@ -70,11 +70,21 @@
   --cog-material-wood: #8d5c36;
   --cog-material-wrap: #3a281c;
   --cog-material-rubber: #b5483a;
+  --cog-material-cloth: #5d7fa3;
+  --cog-material-wool: #b8574b;
   --cog-material-stone: #9a9a94;
   --cog-material-linen: #e6dcc4;
   --cog-material-glass: #6f98a6;
   --cog-material-glass-edge: #cfe6ee;
   --cog-material-liquid: #5bbf6a;
+  --cog-material-plaster: #e3b894;
+  /* The loot box drawing's front, in each built-in tier's colour. */
+  --cog-material-tier-bronze: #cd7f32;
+  --cog-material-tier-silver: #bdc3c7;
+  --cog-material-tier-gold: #f1c40f;
+  --cog-material-tier-platinum: #00d2d3;
+  --cog-material-tier-legendary: #e67e22;
+  --cog-material-tier-celestial: #9b59b6;
   /* One colour per built-in damage type, and the neutral one a homebrew type uses; the bench draws them on its dark ground. */
   --cog-damage-acid: #a8d62b;
   --cog-damage-bludgeoning: #b89270;

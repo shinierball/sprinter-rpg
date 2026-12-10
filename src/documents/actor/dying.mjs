@@ -45,7 +45,7 @@ export function zeroHealthOutcome(actor) {
 }
 
 /** The Dying countdown at onset: the crawler's plain Con Mod, never below 0. The one place that reading lives. */
-function dyingRounds(actor) {
+export function dyingRounds(actor) {
   return Math.max(0, Math.floor(Number(actor?.system?.abilities?.con?.mod) || 0));
 }
 

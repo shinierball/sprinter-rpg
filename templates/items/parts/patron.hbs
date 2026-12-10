@@ -23,13 +23,7 @@
     <span class="cog-field-label">{{localize "COG.Patron.Sheet.Venues"}}</span>
     <input class="cog-field-input" type="text" name="system.venues" value="{{system.venues}}" />
   </div>
-  <div class="cog-field-group small">
-    <span class="cog-field-label">{{localize "COG.Patron.Sheet.Messaging"}}</span>
-    <select class="cog-field-input" name="system.messaging">
-      {{#each patronMessagingOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
-    </select>
-    <span class="cog-text-muted">{{patronMessagingHint}}</span>
-  </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/controls/patron-messaging.hbs"}}
   <div class="cog-field-group cog-patron-actor">
     <span class="cog-field-label">{{localize "COG.Patron.Sheet.Actor"}}</span>
     {{#if patronActor.uuid}}

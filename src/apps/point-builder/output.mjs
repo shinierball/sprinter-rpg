@@ -8,6 +8,7 @@ import { gmWhisper } from '../../utils/owner-recipients.mjs';
 import { confirmRuleBreak, isRuleBreak } from '../../utils/rule-break.mjs';
 import { buildPayload } from '../../data/builders/item-payload.mjs';
 import { buildBreakReasons } from '../../data/rules/point-buy-budget.mjs';
+import { ItemDraftHost } from '../item-builder/draft-host.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { localiseKey } from '../../utils/lang-text.mjs';
 
@@ -47,7 +48,7 @@ function breakReasonLine(reason) {
  * The one Rule Break confirm of a build over a limit (`pointLedger`): every exceeded limit is a line under one
  * question. Resolves `null` when the build exceeds nothing (nothing is asked), else the `confirmRuleBreak` result.
  * @param {object} ledger
- * @param {'Save'|'Apply'} action
+ * @param {'Save'|'Apply'|'Advanced'} action
  * @param {object} options the caller's options (`interactive`, `ruleBreak`)
  */
 async function confirmBookBreak(ledger, action, options) {
@@ -111,7 +112,9 @@ export function exportJSON(app) {
     statPools: app.spec.statPools,
     rankBonuses: app.spec.rankBonuses,
     buffs: app.spec.buffs,
-    debuffs: app.spec.debuffs
+    debuffs: app.spec.debuffs,
+    // What the advanced builder set, under its own key: `system` above is the compiled item, overlay merged in.
+    ...(app.spec.system ? { overlay: app.spec.system } : {})
   }, null, 2);
 }
 
@@ -169,4 +172,44 @@ export async function applyToActor(app, actor, options = {}) {
   }
 
   return applied;
+}
+
+
+/** The ledger as the advanced builder's Review page shows it: what was spent of what budget, and each exceeded limit as a plain line. */
+function ledgerSummary(ledger) {
+  return { spent: ledger.pointsSpent, budget: ledger.effectiveBudget, lines: buildBreakReasons(ledger).map(breakReasonLine) };
+}
+
+/**
+ * The studio's switch to Advanced: ask the Rule Break question when the build is over a limit (declined: the studio stays
+ * open), then close the studio and open the advanced builder on the build. The build travels as a seed (the compiled item
+ * with the Rule Break stamp), the studio's own spec rides beside it unchanged, and `studioBase` is the build compiled
+ * without its overlay in the draft host's shape, recorded once here and never recompiled.
+ * @param {object} app the creator app
+ * @returns {Promise<object|null>} the opened builder, or null when the switch was declined or no opener is wired
+ */
+export async function openInAdvanced(app) {
+  const open = app.constructor.advancedOpener;
+  if (typeof open !== 'function') return null;
+  const ledger = app.getPointLedger();
+  const confirmRes = await confirmBookBreak(ledger, 'Advanced', {});
+  if (confirmRes && !confirmRes.confirmed) {
+    app._notifyRuleBreakRefused(confirmRes);
+    return null;
+  }
+  const createType = app.spec.builderType === 'race' ? 'race' : 'class';
+  const seed = app.createItemData({ ruleBreak: Boolean(confirmRes) });
+  app._surfaceWarnings();
+  delete seed.type;
+  delete seed._id;
+  const studioSpec = structuredClone(app.spec);
+  const bare = buildPayload(createType, { ...studioSpec, system: undefined });
+  const studioBase = new ItemDraftHost(createType, { system: bare.system }).toSpec().system;
+  const { left, top } = app.position ?? {};
+  const options = {
+    createType, seed, studioSpec, studioBase, ledger: ledgerSummary(ledger), actor: app.targetActor, createOptions: app.createOptions,
+    ...(Number.isFinite(left) && Number.isFinite(top) ? { position: { left, top } } : {})
+  };
+  await app.close();
+  return open(options);
 }

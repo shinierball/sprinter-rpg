@@ -1,5 +1,6 @@
 <!-- 7. Unique Permanent Buffs & Debuffs: inline rows. A catalog pick copies the whole payload. -->
-<section class="cog-builder-section">
+<section class="cog-builder-section{{#if (lookup sectionLocks 'effects')}} cog-section-locked{{/if}}" data-section="effects">
+  {{> "systems/sprinter-rpg/templates/apps/point-builder/section-lock.hbs" section="effects"}}
   <div class="cog-section-title">
     <i class="fa-solid fa-shield-heart"></i> 7. Unique Permanent Buffs & Debuffs
     <span class="cog-section-badge">Granted Status Conditions</span>

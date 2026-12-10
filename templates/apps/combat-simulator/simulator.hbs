@@ -1,0 +1,112 @@
+<section class="cog-sim-setup">
+  <div class="cog-sim-block">
+    <header class="cog-sim-head">
+      <h3>{{localize "COG.CombatSim.Window.Roster"}}</h3>
+      <button type="button" class="cog-sim-icon" data-action="reloadRoster" data-tooltip="COG.CombatSim.Window.Reload" aria-label="{{localize 'COG.CombatSim.Window.Reload'}}"><i class="fa-solid fa-rotate" inert></i></button>
+    </header>
+    <ul class="cog-sim-roster">
+      {{#each roster}}
+        <li class="cog-sim-row cog-sim-row--{{side}}" data-id="{{id}}">
+          <span class="cog-sim-name">{{name}}</span>
+          <span class="cog-sim-badge cog-sim-badge--{{side}}">{{sideLabel}}</span>
+          {{#if notSimulated}}<span class="cog-sim-badge cog-sim-badge--warn" data-tooltip="COG.CombatSim.Window.RowNotSimulated">{{notSimulated}}</span>{{/if}}
+          <select class="cog-sim-zone" data-change-action="setZone" data-id="{{id}}" aria-label="{{localize 'COG.CombatSim.Window.Zone.Label'}}">
+            {{#each zones}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+          {{#if isMob}}
+            <button type="button" class="cog-sim-icon {{#if pinned}}is-on{{/if}}" data-action="togglePin" data-id="{{id}}" data-tooltip="COG.CombatSim.Window.Pin" aria-label="{{localize 'COG.CombatSim.Window.Pin'}}"><i class="fa-solid fa-crosshairs" inert></i></button>
+          {{/if}}
+          <button type="button" class="cog-sim-icon" data-action="duplicateEntry" data-id="{{id}}" data-tooltip="COG.CombatSim.Window.Duplicate" aria-label="{{localize 'COG.CombatSim.Window.Duplicate'}}"><i class="fa-solid fa-clone" inert></i></button>
+          <button type="button" class="cog-sim-icon" data-action="removeEntry" data-id="{{id}}" data-tooltip="COG.CombatSim.Window.Remove" aria-label="{{localize 'COG.CombatSim.Window.Remove'}}"><i class="fa-solid fa-xmark" inert></i></button>
+        </li>
+      {{/each}}
+    </ul>
+    <div class="cog-sim-drop {{#unless hasRoster}}is-empty{{/unless}}">{{localize "COG.CombatSim.Window.Drop"}}</div>
+  </div>
+
+  <div class="cog-sim-block cog-sim-settings">
+    <label class="cog-sim-field" data-tooltip-text="{{presetHint}}">
+      <span>{{localize "COG.CombatSim.Window.Preset"}}</span>
+      <select data-change-action="setField" data-field="preset">
+        {{#each presets}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+    <label class="cog-sim-field cog-sim-field--small">
+      <span>{{localize "COG.CombatSim.Window.Runs"}}</span>
+      <input type="number" min="1" step="50" value="{{fields.runs}}" data-change-action="setField" data-field="runs">
+    </label>
+    <label class="cog-sim-field cog-sim-field--small">
+      <span>{{localize "COG.CombatSim.Window.Seed"}}</span>
+      <input type="text" value="{{fields.seed}}" placeholder="{{localize 'COG.CombatSim.Window.SeedRandom'}}" data-change-action="setField" data-field="seed">
+    </label>
+    <label class="cog-sim-check" data-tooltip="COG.CombatSim.Window.FreshHint">
+      <input type="checkbox" {{checked fields.fresh}} data-change-action="setField" data-field="fresh">
+      <span>{{localize "COG.CombatSim.Window.Fresh"}}</span>
+    </label>
+  </div>
+
+  <div class="cog-sim-block cog-sim-picker">
+    <header class="cog-sim-head"><h3>{{localize "COG.CombatSim.Window.Challenge"}}</h3></header>
+    <div class="cog-sim-settings">
+      <label class="cog-sim-field cog-sim-field--small">
+        <span>{{localize "COG.CombatSim.Window.Band"}}</span>
+        <select data-change-action="setField" data-field="band">
+          {{#each bands}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <label class="cog-sim-field">
+        <span>{{localize "COG.CombatSim.Window.KindA"}}</span>
+        <select data-change-action="setField" data-field="kindA">
+          {{#each kindsA}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <label class="cog-sim-check">
+        <input type="checkbox" {{checked fields.twoKinds}} data-change-action="setField" data-field="twoKinds">
+        <span>{{localize "COG.CombatSim.Window.TwoKinds"}}</span>
+      </label>
+      {{#if fields.twoKinds}}
+        <label class="cog-sim-field">
+          <span>{{localize "COG.CombatSim.Window.KindB"}}</span>
+          <select data-change-action="setField" data-field="kindB">
+            {{#each kindsB}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </label>
+      {{/if}}
+    </div>
+    <div class="cog-sim-settings">
+      <label class="cog-sim-field cog-sim-field--small">
+        <span>{{localize "COG.CombatSim.Window.CreatureType"}}</span>
+        <input type="text" value="{{fields.creatureType}}" data-change-action="setField" data-field="creatureType">
+      </label>
+      <label class="cog-sim-field cog-sim-field--small">
+        <span>{{localize "COG.CombatSim.Window.Tags"}}</span>
+        <input type="text" value="{{fields.tags}}" data-change-action="setField" data-field="tags">
+      </label>
+      <label class="cog-sim-field cog-sim-field--small">
+        <span>{{localize "COG.CombatSim.Window.Folder"}}</span>
+        <select data-change-action="setField" data-field="folder">
+          {{#each folders}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+    </div>
+    {{#if poolEmpty}}<p class="cog-sim-note">{{localize "COG.CombatSim.Pool.Empty"}}</p>{{/if}}
+    {{#if hasGroup}}
+      <ul class="cog-sim-group">
+        {{#each group}}<li><span class="cog-sim-name">{{name}}</span><span class="cog-sim-count">&times;{{count}}</span></li>{{/each}}
+      </ul>
+    {{/if}}
+    <div class="cog-sim-actions">
+      <button type="button" data-action="fillGroup" data-tooltip="COG.CombatSim.Window.FillHint">{{localize "COG.CombatSim.Window.Fill"}}</button>
+      <button type="button" data-action="clearGroup" {{disabled (not hasGroup)}}>{{localize "COG.CombatSim.Window.Clear"}}</button>
+      <button type="button" data-action="tune" data-tooltip="COG.CombatSim.Window.TuneHint">{{localize "COG.CombatSim.Window.Tune"}}</button>
+      <button type="button" data-action="addToCombat" {{disabled (not canAdd)}} data-tooltip="COG.CombatSim.Window.AddHint">{{localize "COG.CombatSim.Window.Add"}}</button>
+    </div>
+    {{#if tuneLine}}<p class="cog-sim-tune">{{tuneLine}}</p>{{/if}}
+  </div>
+
+  <div class="cog-sim-actions cog-sim-runbar">
+    <button type="button" class="cog-sim-run" data-action="run" {{disabled running}}><i class="fa-solid fa-play" inert></i> {{localize "COG.CombatSim.Window.Run"}}</button>
+    {{#if running}}<button type="button" data-action="cancelRun">{{localize "COG.CombatSim.Window.Cancel"}}</button>{{/if}}
+    <span class="cog-sim-progress" data-role="progress" aria-live="polite"></span>
+  </div>
+</section>

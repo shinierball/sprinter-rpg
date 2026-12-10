@@ -4,6 +4,7 @@
  */
 import { bindChatActions } from './dispatch.mjs';
 import { hideForeignInterruptButtons, hideGmOnlyButtons } from './render/interrupt-visibility.mjs';
+import { renderCatcherGate } from './render/catcher-gate.mjs';
 import { addSenderBadges } from './render/sender-badges.mjs';
 import { renderCameraAward, renderCameraPrompt } from './render/cameras.mjs';
 import { renderDamageApplications } from './render/damage-applications.mjs';
@@ -50,6 +51,7 @@ export function onRenderChatMessage(message, root, data) {
   renderDamageApplications(root, message);
   renderForcedMoves(root, message);
   renderSafeFall(root, message);
+  renderCatcherGate(root, message);
   hideForeignInterruptButtons(root);
   hideForeignContestButtons(root);
   renderContestDifficulty(root, message);

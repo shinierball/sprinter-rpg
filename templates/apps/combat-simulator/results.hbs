@@ -1,0 +1,56 @@
+<section class="cog-sim-results">
+  {{#if results}}
+    <p class="cog-sim-runs">{{results.runsLine}}</p>
+    <div class="cog-sim-tiles">
+      <div class="cog-sim-tile cog-sim-tile--band cog-sim-tile--{{results.band.id}}" data-tooltip-text="{{results.band.reading}}">
+        <span class="cog-sim-tile-label">{{results.band.label}}</span>
+        <span class="cog-sim-tile-value">{{results.band.value}}</span>
+      </div>
+      <div class="cog-sim-tile cog-sim-tile--table cog-sim-tile--{{results.table49.id}}">
+        <span class="cog-sim-tile-label">{{results.table49.label}}</span>
+        <span class="cog-sim-tile-value">{{results.table49.value}}</span>
+      </div>
+      {{#each results.rates}}
+        <div class="cog-sim-tile {{#if bad}}is-bad{{/if}}">
+          <span class="cog-sim-tile-label">{{label}}</span>
+          <span class="cog-sim-tile-value">{{value}}</span>
+        </div>
+      {{/each}}
+    </div>
+    <p class="cog-sim-rounds">{{results.rounds}}</p>
+    <table class="cog-sim-table">
+      <thead>
+        <tr>
+          <th>{{localize "COG.CombatSim.Window.Col.Name"}}</th>
+          <th data-tooltip="COG.CombatSim.Window.Col.DyingHint">{{localize "COG.CombatSim.Window.Col.Dying"}}</th>
+          <th>{{localize "COG.CombatSim.Window.Col.Dead"}}</th>
+          <th data-tooltip="COG.CombatSim.Window.Col.SlotsHint">{{localize "COG.CombatSim.Window.Col.Slots"}}</th>
+          <th>{{localize "COG.CombatSim.Window.Col.Mana"}}</th>
+          <th>{{localize "COG.CombatSim.Window.Col.Potions"}}</th>
+          <th data-tooltip="COG.CombatSim.Window.Col.InjuriesHint">{{localize "COG.CombatSim.Window.Col.Injuries"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each results.combatants}}
+          <tr class="{{#if isMob}}is-mob{{/if}}">
+            <td class="cog-sim-name">{{name}}</td><td>{{dying}}</td><td>{{death}}</td><td>{{slots}}</td><td>{{mana}}</td><td>{{potions}}</td><td>{{injuries}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    <details class="cog-sim-notsim" {{#if results.hasNotSimulated}}open{{/if}}>
+      <summary>{{localize "COG.CombatSim.Window.NotSimulated"}} ({{results.notSimulated.length}})</summary>
+      {{#if results.hasNotSimulated}}
+        <ul>
+          {{#each results.notSimulated}}
+            <li><span class="cog-sim-note-label">{{label}}</span>{{#if detail}} <em>{{detail}}</em>{{/if}} <span class="cog-sim-note-who">{{who}}</span></li>
+          {{/each}}
+        </ul>
+      {{else}}
+        <p class="cog-sim-note">{{localize "COG.CombatSim.Window.NothingLeftOut"}}</p>
+      {{/if}}
+    </details>
+  {{else}}
+    <p class="cog-sim-note">{{localize "COG.CombatSim.Window.NoReport"}}</p>
+  {{/if}}
+</section>

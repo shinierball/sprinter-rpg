@@ -9,7 +9,7 @@ import { ONE_HANDED } from '../../../utils/gear/wield-mode.mjs';
 registerWorkbenchPart({
   id: 'two-handed',
   group: 'shape',
-  createTypes: ['weapon'],
+  createTypes: ['weapon', 'attack'],
   labelKey: 'COG.Workbench.Part.TwoHanded.Label',
   hintKey: 'COG.Workbench.Part.TwoHanded.Hint',
   slot: 'grip',

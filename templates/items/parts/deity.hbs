@@ -6,11 +6,7 @@
 --}}
 <section class="cog-item-body cog-item-body-deity">
   <div class="cog-field-row">
-    <div class="cog-field-group">
-      <span class="cog-field-label">{{localize "COG.Deity.Sheet.Title"}}</span>
-      <input class="cog-field-input" type="text" name="system.title" value="{{system.title}}" />
-      <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.Deity.Sheet.TitleHint"}}</p>
-    </div>
+    {{> "systems/sprinter-rpg/templates/items/parts/controls/deity-title.hbs"}}
     <div class="cog-field-group">
       <span class="cog-field-label">{{localize "COG.Deity.Sheet.Temple"}}</span>
       <input class="cog-field-input" type="text" name="system.temple" value="{{system.temple}}" />
@@ -70,13 +66,7 @@
 
   {{!-- RIVALS AND SIGNATURE --}}
   {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=deityRivals}}
-  <div class="cog-field-group small">
-    <span class="cog-field-label">{{localize "COG.Deity.Sheet.SignatureStat"}}</span>
-    <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.Deity.Sheet.SignatureStatHint"}}</p>
-    <select class="cog-field-input" name="system.signature.stat">
-      {{#each deityStatOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
-    </select>
-  </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/controls/deity-stat.hbs"}}
   {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=deitySignatureSkills}}
 
   {{!-- SIGNATURE EFFECTS --}}

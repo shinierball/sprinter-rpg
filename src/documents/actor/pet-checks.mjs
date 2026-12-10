@@ -44,7 +44,7 @@ const RIDING_QUERY = Object.freeze({ all: [PET_TAGS.skillRiding] });
  * @param {Actor} actor
  * @returns {object|null}
  */
-function handlingSkillFor(actor) {
+export function handlingSkillFor(actor) {
   return skillByQuery(actor, HANDLING_QUERY);
 }
 

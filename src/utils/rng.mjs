@@ -19,6 +19,48 @@ export function foundryRng() {
   };
 }
 
+/** A 32-bit hash of seed text (xmur3): the starting state of `seededRng`. */
+function seedState(seed) {
+  let h = 1779033703 ^ String(seed ?? '').length;
+  for (const ch of String(seed ?? '')) {
+    h = Math.imul(h ^ ch.charCodeAt(0), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  h = Math.imul(h ^ (h >>> 16), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/**
+ * A reproducible RNG in the shape `foundryRng()` returns (mulberry32 over a 32-bit hash of the seed text): the same seed
+ * gives the same faces in the same order, so a simulated fight can be rerun. Not for anything a player must not predict.
+ * @param {string|number} seed
+ * @returns {{ die: (sides: number) => number, uniform: () => number }}
+ */
+export function seededRng(seed) {
+  let state = seedState(seed);
+  const uniform = () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return {
+    uniform,
+    die(sides) {
+      const n = Math.trunc(Number(sides));
+      if (!Number.isFinite(n) || n < 1) throw new RangeError(`rng.die needs a positive side count, got ${sides}`);
+      return Math.min(n, Math.floor(uniform() * n) + 1);
+    }
+  };
+}
+
+/** The seed of run `i` of a seeded batch, so one run can be replayed alone. */
+export function runSeed(seed, i) {
+  return `${seed}:${i}`;
+}
+
 /**
  * A uniform index in `[0, n)` from an injected RNG: an `{ die }` RNG (`die(n) - 1`) or a uniform function in the
  * `Math.random` shape. A choice of one asks the RNG nothing (a test `sequenceRng` is not spent on it). -1 when `n` is below 1.

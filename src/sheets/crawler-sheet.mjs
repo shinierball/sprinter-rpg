@@ -21,6 +21,7 @@ import { prepareItemLists, prepareItemSummaries, prepareGrantedSummaries } from 
 import { prepareCoreContext, MOB_AUTO_FIELDS } from './crawler/context-core.mjs';
 import { prepareSkillsAndSpells } from './crawler/context-skills.mjs';
 import { prepareInventory } from './crawler/context-inventory.mjs';
+import { wornSetChips } from './crawler/context-gear-sets.mjs';
 import { prepareSheetTables } from './crawler/context-tables.mjs';
 import { prepareCombat } from './crawler/context-combat.mjs';
 import { prepareHotlist, prepareExternalBuffs } from './crawler/context-slots.mjs';
@@ -57,6 +58,7 @@ import { MOB_TIER_PREFIX } from '../utils/tag/tag-mechanics.mjs';
 import { MOB_BOSS_TAG } from '../data/tag-vocabulary.mjs';
 import { isInventoryItem, isRaceOrClass } from '../utils/document-types.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { REST_HOURS, LONG_REST_HOURS } from '../data/rules/rest-rules.mjs';
 
 const PARTS_PATH = `${SYSTEM_PATH}/templates/actors/parts`;
 
@@ -86,8 +88,6 @@ const REST_LABELS = {
 };
 /** A checkbox's state: the live `checked` property, or the static attribute where the DOM has no property. */
 const isChecked = (el) => (typeof el?.checked === 'boolean' ? el.checked : Boolean(el?.hasAttribute?.('checked')));
-/** Hours each rest takes. */
-const REST_HOURS = { '1hour': 1, 'short': 2, 'long': 8, 'fullDay': 30 };
 const REST_DESCRIPTIONS = {
   '1hour': 'Recovers 1 Health Bar slot and 5 Mana.',
   'short': 'Recovers 5 Health Bar slots and half Mana regeneration (round down). Clears short rest conditions.',
@@ -200,6 +200,7 @@ export class COGCrawlerSheet extends PageZeroHostMixin(COGActorSheetV2) {
     this._grantedSpells = grantedSpells;
     await prepareGrantedSummaries([...grantedSkills.values(), ...grantedSpells.values()], actor);
     prepareInventory(context, actor, this._inventorySort, this._inventoryTab, this._openContainers);
+    context.wornSets = await wornSetChips(actor);
     await prepareSheetTables(context, this);
     prepareCombat(context, actor, { showStowedAttacks: this._showStowedAttacks, showImprovisedAttacks: this._showImprovisedAttacks });
     prepareHotlist(context, actor);
@@ -379,7 +380,7 @@ export class COGCrawlerSheet extends PageZeroHostMixin(COGActorSheetV2) {
   async _onRest(restType = 'long') {
     const label = REST_LABELS[restType] || 'Rest';
     const desc = REST_DESCRIPTIONS[restType] || '';
-    const hours = REST_HOURS[restType] ?? 8;
+    const hours = REST_HOURS[restType] ?? LONG_REST_HOURS;
     const answer = await foundry.applications.api.DialogV2.wait({
       window: { title: label },
       content: `<p>Take a <strong>${escapeAttr(label)}</strong>?</p><p class="cog-text-muted" style="font-size: 13px;">${escapeAttr(desc)}</p>`

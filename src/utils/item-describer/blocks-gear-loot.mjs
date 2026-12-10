@@ -35,6 +35,8 @@ import { ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME, COAT_WEAPON_OUTCOME, outcomeRec
 import { isRankedItem, isWeaponCapable } from '../document-types.mjs';
 import { isContainer, contentsOf, containerKindLabel } from '../gear/containers.mjs';
 import { deityName } from '../deity/deity-names.mjs';
+import { ARMOR_KIND_TAG } from '../../data/tag-vocabulary.mjs';
+import { RULE_FLAGS, tagsWithFlag } from '../tag/tag-behaviour.mjs';
 
 const K = 'COG.ItemSummary.GearLoot.';
 
@@ -113,7 +115,9 @@ defineItemSummaryTemplates({
   [`${K}OutcomeTableUnnamed`]: 'Rolls on a table',
   [`${K}Container`]: 'Container: {kind}',
   [`${K}Holds`]: 'Holds {count} items',
-  [`${K}HoldsOne`]: 'Holds 1 item'
+  [`${K}HoldsOne`]: 'Holds 1 item',
+  [`${K}ArmourTag`]: 'Counts as armour',
+  [`${K}WornTag`]: 'Worn on the hands, not held: takes no hand'
 });
 
 /* -------------------------------------------- */
@@ -269,8 +273,13 @@ const asTriggers = {
   group: 'effect',
   applies: (item) => (isGear(item) || item?.type === 'attack' || item?.type === 'buff' || isRankedItem(item)) && Array.isArray(sysOf(item).asTriggers) && sysOf(item).asTriggers.length > 0,
   describe: (item, ctx) => {
-    const triggers = sysOf(item).asTriggers.filter((x) => x && typeof x === 'object'
-      && ((x.type === 'debuff' && str(x.identifier)) || (x.type === 'narrative' && str(x.text))));
+    // `at` keeps each kept row's index in the stored array, so its line's `rowPath` names that row
+    const at = [];
+    const triggers = sysOf(item).asTriggers.filter((x, i) => {
+      const keep = x && typeof x === 'object' && ((x.type === 'debuff' && str(x.identifier)) || (x.type === 'narrative' && str(x.text)));
+      if (keep) at.push(i);
+      return keep;
+    });
     const found = new Map();
     for (const trig of triggers) {
       if (trig.type === 'debuff' && trig.identifier) found.set(trig.identifier, conditionName('debuffs', trig.identifier, ctx));
@@ -278,7 +287,7 @@ const asTriggers = {
     // A buff's, skill's or spell's row starts at its own Rank (`minRank`); asTriggerLines keeps the order of `triggers`, one line each
     const ranked = item.type === 'buff' || isRankedItem(item) ? triggers.map((x) => num(x.minRank)) : [];
     return asTriggerLines(triggers, { found }).map((l, i) => itemLine('on-hit',
-      ranked[i] > 0 ? t(`${K}AsTriggerFromRank`, { text: l.text, rank: ranked[i] }) : l.text, 'system.asTriggers'));
+      ranked[i] > 0 ? t(`${K}AsTriggerFromRank`, { text: l.text, rank: ranked[i] }) : l.text, `system.asTriggers.${at[i]}`));
   }
 };
 
@@ -628,10 +637,28 @@ const container = {
   }
 };
 
+/**
+ * The two stored tags no other block prints: `kind.armor` (the gear counts as armour) and a tag carrying the `worn` rule flag
+ * (`rule.worn`: worn in a held slot, takes no hand). One line per stored tag, at its own index, so a Workbench chip for the tag sits
+ * under its line.
+ */
+const gearTags = {
+  id: 'gear-tags',
+  group: 'other',
+  applies: (item) => isGear(item) && Array.isArray(sysOf(item).tags) && sysOf(item).tags.some((tag) => tag === ARMOR_KIND_TAG || tagsWithFlag(RULE_FLAGS.worn).has(tag)),
+  describe: (item) => {
+    const worn = tagsWithFlag(RULE_FLAGS.worn);
+    return sysOf(item).tags.flatMap((tag, index) => {
+      const key = tag === ARMOR_KIND_TAG ? 'ArmourTag' : worn.has(tag) ? 'WornTag' : '';
+      return key ? [itemLine('tag', t(`${K}${key}`), `system.tags.${index}`)] : [];
+    });
+  }
+};
+
 /** @type {ReadonlyArray<import('./shared.mjs').ItemSummaryBlock>} */
 export const BLOCKS = Object.freeze([
   gearSlot, wieldMode, weaponFlag, gearAreaEffects, areaObscures, weaponSkills, optionalEffects,
   weaponToHit, weaponDamage, weaponCrit, ignoreDR, asTriggers, weaponRankBreaks,
   persistentBuffs, persistentDebuffs, gearHealing, gearTempBars,
-  activatedAbility, lootType, usageLine, charges, lootCooldown, linkedSpell, lootPrayer, outcomes, container
+  activatedAbility, lootType, usageLine, charges, lootCooldown, linkedSpell, lootPrayer, outcomes, container, gearTags
 ]);

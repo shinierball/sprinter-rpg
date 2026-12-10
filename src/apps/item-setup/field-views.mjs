@@ -12,8 +12,6 @@
 import { statOptions, choiceOptions, configuredDamageTypes } from '../../utils/ui/field-options.mjs';
 import { checkTypeOptions } from '../../data/rules/check-types.mjs';
 import { GEAR_SLOTS } from '../../utils/gear/gear-slots.mjs';
-import { lootBoxTierOptions } from '../../data/loot-box-tiers.mjs';
-import { COG_ACHIEVEMENT_TIERS } from '../../data/rules/achievement-tiers.mjs';
 import { BONUS_NUMBERS } from '../../utils/item-describer/space-upgrade-fields.mjs';
 import { tableTypeOptions } from '../../documents/actor/space-purchases.mjs';
 import { tagCatalog } from '../../utils/tag/tag-list.mjs';
@@ -21,7 +19,7 @@ import { toStringList } from '../../utils/first-scalar.mjs';
 import { unitOptions } from '../../sheets/item/context-timing.mjs';
 import { buildPickList, identifierEntries } from '../../sheets/item/context-pick-list.mjs';
 import { getCompendiumSkills, getAvailableSpells, getAvailableBuffs, getAvailableDebuffs } from '../../sheets/item/catalogs.mjs';
-import { HANDS_CHOICES, skillRows, typesFromFirstSkill, weaponTypeChoices } from '../../data/item-setup/kinds/weapon.mjs';
+import { HANDS_CHOICES, skillRows, weaponTypeChoices } from '../../data/item-setup/kinds/weapon.mjs';
 import { idList, checked, followedChoice } from '../../data/item-setup/answers.mjs';
 
 const t = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
@@ -54,8 +52,6 @@ const CHOICE_SOURCES = {
   checkTypes: ({ field }) => pairs(checkTypeOptions(undefined)).filter((o) => !field.values || field.values.includes(o.value)),
   slots: () => Object.values(GEAR_SLOTS).map((slot) => ({ value: slot.id, label: slot.label })),
   hands: ({ kind, field }) => HANDS_CHOICES.map((value) => ({ value, label: t(`${wordBase(kind, field)}.Options.${value}`) })),
-  lootBoxTiers: () => lootBoxTierOptions().map((o) => ({ value: o.key, label: o.label })),
-  achievementTiers: () => Object.values(COG_ACHIEVEMENT_TIERS).map(({ id, label }) => ({ value: id, label })),
   spaceBonuses: () => BONUS_NUMBERS.map(([value, label]) => ({ value, label })),
   tableTypes: () => tableTypeOptions().map(({ tag, label }) => ({ value: tag, label }))
 };
@@ -82,11 +78,10 @@ export async function loadCatalogs(names, into = {}) {
   return into;
 }
 
-/** The `tagChips` sources: `chips()` is every chip; `derive(ids, deps)` the tags a following field starts with. */
+/** The `tagChips` sources: `chips()` is every chip the field offers. */
 const CHIP_SOURCES = {
   weaponTypes: {
-    chips: () => weaponTypeChoices(tagCatalog()),
-    derive: (skillIds, deps) => typesFromFirstSkill(skillIds, deps.resolver)
+    chips: () => weaponTypeChoices(tagCatalog())
   },
   skillGroups: {
     chips: () => tagCatalog().filter((tag) => tag.namespace === 'skillGroup').map((tag) => ({ id: tag.id, label: tag.label, description: tag.description ?? '' }))
@@ -94,17 +89,14 @@ const CHIP_SOURCES = {
 };
 
 /**
- * The tags a chip field has selected: its own list, or while it follows another field the tags derived from that field.
+ * The tags a chip field has selected: the creator's own list, empty until the creator picks.
  * @param {object} field a `tagChips` field
  * @param {object} answers
- * @param {{ resolver?: object }} deps
  * @returns {string[]}
  */
-export function chipSelection(field, answers, deps) {
+export function chipSelection(field, answers) {
   const stored = answers?.[field.id];
-  if (Array.isArray(stored)) return toStringList(stored);
-  const derive = CHIP_SOURCES[field.chips]?.derive;
-  return field.follows && derive ? derive(idList(answers?.[field.follows]), deps) : [];
+  return Array.isArray(stored) ? toStringList(stored) : [];
 }
 
 // ---------------------------------------------------------------------------
@@ -182,16 +174,9 @@ function catalogListView(kind, field, answers, deps, base) {
   };
 }
 
-function tagChipsView(field, answers, deps, base) {
-  const chosen = new Set(chipSelection(field, answers, deps).map(lower));
-  const chips = (CHIP_SOURCES[field.chips]?.chips() ?? []).map((chip) => ({ ...chip, selected: chosen.has(lower(chip.id)) }));
-  return {
-    chips,
-    hasFollow: Boolean(field.follows),
-    following: Boolean(field.follows) && !Array.isArray(answers?.[field.id]),
-    followNote: word(`${base}.FromSkill`),
-    followLink: t('COG.ItemSetup.Follow.UseFirst')
-  };
+function tagChipsView(field, answers) {
+  const chosen = new Set(chipSelection(field, answers).map(lower));
+  return { chips: (CHIP_SOURCES[field.chips]?.chips() ?? []).map((chip) => ({ ...chip, selected: chosen.has(lower(chip.id)) })) };
 }
 
 /**
@@ -242,7 +227,7 @@ export function fieldView(kind, field, answers, deps = {}) {
     case 'catalogList':
       return Object.assign(view, catalogListView(kind, field, answers, deps, base));
     case 'tagChips':
-      return Object.assign(view, tagChipsView(field, answers, deps, base));
+      return Object.assign(view, tagChipsView(field, answers));
     default:
       return view;
   }

@@ -1,6 +1,6 @@
 {{!-- What the item will be worth: a readout only. Parameters: itemValue (from buildValueContext, set for a GM), where = the value of its data-item-worth mark. --}}
 <p class="cog-item-worth-readout" data-item-worth="{{where}}" data-worth-gold="{{itemValue.shown}}" data-worth-by-hand="{{#if itemValue.setByHand}}true{{else}}false{{/if}}" data-tooltip-text="{{itemValue.tooltip}}">
-  <i class="fa-solid fa-coins cog-text-gold"></i> <strong>{{localize "COG.ItemBuilder.Review.Worth"}}:</strong> {{localize "COG.ItemBuilder.Review.WorthGold" gold=itemValue.shown}}
+  <i class="fa-solid fa-coins cog-text-gold"></i> <strong>{{localize "COG.ItemBuilder.Review.Worth"}}:</strong> {{localize "COG.ItemBuilder.Review.WorthGold" gold=itemValue.shownText}}
   {{#if itemValue.setByHand}}<span class="cog-state-badge">{{localize 'COG.ItemValue.SetByHand'}}</span>{{else}}<span class="cog-state-badge">{{localize 'COG.ItemValue.Automatic'}}</span>{{/if}}
   {{#if itemValue.partial}}<span class="cog-state-badge" data-item-partial="true" data-tooltip-text="{{localize 'COG.ItemValue.PartialTip'}} {{itemValue.unpriced}}">{{localize 'COG.ItemValue.Partial'}}</span>{{/if}}
 </p>

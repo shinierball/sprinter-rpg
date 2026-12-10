@@ -7,7 +7,7 @@ import { handleApplyReflect } from './apply-reflect.mjs';
 import { handleRollSpellDamage, handleRollItemDamage } from './roll-damage.mjs';
 import { handleRollSpellAttack } from './roll-spell-attack.mjs';
 import { handleRollEvade } from './roll-evade.mjs';
-import { handleTriggerInterrupt, handleRetargetInterrupter } from './interrupts.mjs';
+import { handleTriggerInterrupt, handleRetargetInterrupter, handleTakeHit } from './interrupts.mjs';
 import { handleApplyHealing, handleApplyMana, handleApplyHoT, handleApplyManaOverTime } from './restore.mjs';
 import { handleApplyBuff } from './apply-buff.mjs';
 import { handleApplyItemBuff, handleRemoveItemBuff } from './apply-item-buff.mjs';
@@ -108,6 +108,7 @@ export const CHAT_ACTIONS = Object.freeze({
   crawlerRollEvade: handleRollEvade,
   crawlerTriggerInterrupt: handleTriggerInterrupt,
   crawlerRetargetInterrupter: handleRetargetInterrupter,
+  crawlerTakeHit: handleTakeHit,
   crawlerApplyHealing: handleApplyHealing,
   crawlerApplyMana: handleApplyMana,
   crawlerApplyHoT: handleApplyHoT,

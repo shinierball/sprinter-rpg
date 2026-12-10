@@ -22,6 +22,7 @@ import { COG_SPACE_TYPES, COG_SPACE_UPGRADES } from '../data/personal-spaces.mjs
 import { COG_SPECIES_DATA } from '../data/crawler-creation.mjs';
 import { COG_PERK_TAGS } from '../data/perk-tags.mjs';
 import { COG_CREATION_LOADOUTS } from './specs/creation-loadouts.mjs';
+import { gearSets as EXAMPLE_GEAR_SETS } from './specs/examples/items/spokesmodel-ensemble.mjs';
 import { BOOKS } from '../sourcery/canon.mjs';
 import { BUNDLED_SET_ID } from '../utils/content-source.mjs';
 import './migrate-creature-types.mjs';
@@ -104,6 +105,9 @@ export function registerBundledCOGContent(registry = contentRegistry) {
       registry.registerSpaceUpgrade(upgrade.id, upgrade, opts);
     }
   }
+
+  // 2b. Gear sets (10.71): each set's `set.<id>` tag, size and full-set buff, from the example set's `gearSets` export
+  for (const def of EXAMPLE_GEAR_SETS) registry.registerGearSet(def, opts);
 
   // 3. Playable Species & Background Creation Matrices
   if (COG_SPECIES_DATA) {

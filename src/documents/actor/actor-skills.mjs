@@ -1,4 +1,5 @@
 import { COGCombatMetrics, getHpPerBar } from '../combat-metrics.mjs';
+import { ONE_HOUR_REST_HOURS, SHORT_REST_HOURS, longRestHours } from '../../data/rules/rest-rules.mjs';
 import { getRequiredGrindingHours, getAdvancementTarget, planGrindHours } from '../../data/rules/grinding-rules.mjs';
 import { DAY_HOURS, SECONDS_PER_HOUR } from '../../utils/time/timing.mjs';
 import { grindHoursWithin } from '../../utils/skill/grind-log.mjs';
@@ -279,7 +280,7 @@ export async function rest(actor, restType = 'long', options = {}) {
   const allDebuffs = actor.items ? actor.items.filter(i => i.type === 'debuff') : [];
 
   if (normType === '1hour' || normType === '1h' || normType === 'hour') {
-    hours = 1;
+    hours = ONE_HOUR_REST_HOURS;
     title = '1-HOUR NON-COMBAT REST';
     icon = 'fa-solid fa-hourglass-start';
     color = 'var(--cog-header-fill)';
@@ -293,7 +294,7 @@ export async function rest(actor, restType = 'long', options = {}) {
     manaDesc = `Recovered +${Math.max(0, newMana - currentMana)} Mana${manaRecovery.breakdown.length ? ` ${manaRecovery.breakdown.map(b => `[${b}]`).join(' ')}` : ''}`;
 
   } else if (normType === 'short' || normType === '2hour' || normType === '2h') {
-    hours = 2;
+    hours = SHORT_REST_HOURS;
     title = '2-HOUR SHORT REST';
     icon = 'fa-solid fa-mug-hot';
     color = 'var(--cog-info-fill)';
@@ -310,8 +311,7 @@ export async function rest(actor, restType = 'long', options = {}) {
     clearedConditions.push(...allDebuffs.filter(d => clearedOnRest(d, restLevelOf(normType), options)));
 
   } else if (normType === 'long' || normType === '8hour' || normType === '8h' || normType === 'safe' || normType === 'saferoom') {
-    const hoursReduction = Math.min(6, Math.max(0, Number(options.hoursReduced) || 0));
-    hours = Math.max(1, 8 - hoursReduction);
+    hours = longRestHours(options.hoursReduced, options.restFloorHours);
     title = options.inPersonalSpace
       ? `${hours}-HOUR SAFE ROOM REST (${options.spaceName || 'PERSONAL SPACE'})`
       : '8-HOUR SAFE ROOM LONG REST';
@@ -328,7 +328,7 @@ export async function rest(actor, restType = 'long', options = {}) {
     clearedConditions.push(...allDebuffs.filter(d => clearedOnRest(d, restLevelOf(normType), options)));
 
   } else if (normType === 'fullday' || normType === 'day' || normType === '30hour' || normType === '30h') {
-    hours = 30;
+    hours = DAY_HOURS;
     title = '30-HOUR FULL DAY REST';
     icon = 'fa-solid fa-sun';
     color = 'var(--cog-magic-fill)';

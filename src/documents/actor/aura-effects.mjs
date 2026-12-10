@@ -8,6 +8,7 @@
 import { withAuraStamp } from '../../utils/area/aura-flags.mjs';
 import { auraConfigOf, pulseConfigOf } from '../../utils/area/aura-config.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
+import { durationRounds } from '../../utils/time/durations.mjs';
 import { tempBarBaseSlots, tempBarHpPerSlot, tempBarPassTag } from '../../utils/damage/temp-bars.mjs';
 import { normalizeElementTag } from '../../data/tag-vocabulary.mjs';
 import { conditionItemData } from './condition-data.mjs';
@@ -22,6 +23,11 @@ export function auraRank(holder, item) {
       ? (holder?.getSkillRank ? holder.getSkillRank(item) : (sys.modifiedRank ?? sys.rank))
       : (holder?.items ? getSpellRank(holder, item) : (sys.modifiedRank ?? sys.rank))
   ) || Number(sys.rank) || 1;
+}
+
+/** The rounds an aura runs when it is raised: its own duration (2 when it names none) and the reached rank breaks' bonus. */
+export function auraRoundsOf(item, resolvedBreaks) {
+  return (durationRounds(item?.system?.durationConfig) || 2) + (resolvedBreaks?.durationBonus || 0);
 }
 
 /** The `element.<type>` tag an item's temporary bars are limited to (the item's aura block, `system.aura`); empty = any damage. */

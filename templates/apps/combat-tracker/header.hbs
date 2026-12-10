@@ -191,6 +191,11 @@
     <button type="button" class="cog-combat-awards-btn" data-action="openAwards" data-tooltip="Open AI Performance & Awards Dashboard">
       <i class="fa-solid fa-trophy cog-dark cog-text-gold"></i> AI AWARDS
     </button>
+    {{#if combatSimulator}}
+    <button type="button" class="cog-combat-simulator-btn" data-action="openCombatSimulator" data-tooltip="COG.CombatSim.Open">
+      <i class="fa-solid fa-dice-d20"></i> {{localize "COG.CombatSim.OpenShort"}}
+    </button>
+    {{/if}}
     <button type="button" class="cog-combat-archive-btn" data-action="openArchive" data-tooltip="Open Archived Battles History">
       <i class="fa-solid fa-book-skull cog-text-danger"></i> ARCHIVED BATTLES
     </button>

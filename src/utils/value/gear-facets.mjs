@@ -55,7 +55,10 @@ function auraEffectEntries(aura, ctx) {
   list(aura.grantedBuffs).map(text).filter(Boolean).forEach((ref, i) => {
     const buff = buffParts(ref, ctx);
     if (!buff) out.push(unpriced(`aura.grantedBuffs[${i}]`, ref));
-    else buff.parts.forEach(({ label, bonusLevel, category }) => out.push(effect(`aura.grantedBuffs[${i}]`, `${buff.label}: ${label}`, bonusLevel, category)));
+    else {
+      buff.parts.forEach(({ label, bonusLevel, category }) => out.push(effect(`aura.grantedBuffs[${i}]`, `${buff.label}: ${label}`, bonusLevel, category)));
+      buff.unpriced.forEach(({ label }) => out.push(unpriced(`aura.grantedBuffs[${i}]`, `${buff.label}: ${label}`)));
+    }
   });
   return out;
 }

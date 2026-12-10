@@ -44,8 +44,8 @@ export class COGRaceCreatorApp extends COGBasePointBuilderApp {
   };
 
   static PARTS = {
-    header: { template: `${SYSTEM_PATH}/templates/apps/point-builder/header.hbs` },
-    builder: { template: `${SYSTEM_PATH}/templates/apps/race-creator/builder.hbs`, scrollable: ['', '.cog-studio-builder'] },
+    header: { template: `${SYSTEM_PATH}/templates/apps/point-builder/header.hbs`, templates: [`${SYSTEM_PATH}/templates/apps/workbench/mode-switch.hbs`] },
+    builder: { template: `${SYSTEM_PATH}/templates/apps/race-creator/builder.hbs`, templates: [`${SYSTEM_PATH}/templates/apps/point-builder/section-lock.hbs`, `${SYSTEM_PATH}/templates/apps/point-builder/overlay-extras.hbs`], scrollable: ['', '.cog-studio-builder'] },
     receipt: { template: `${SYSTEM_PATH}/templates/apps/point-builder/receipt.hbs`, scrollable: ['', '.cog-receipt-list'] }
   };
 

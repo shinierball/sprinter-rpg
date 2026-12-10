@@ -134,7 +134,7 @@ export function compileAbilitiesList(spec = {}) {
   return list.filter((line) => typeof line === 'string' && line.trim() !== '');
 }
 
-function isPlainObject(v) {
+export function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 

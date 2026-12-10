@@ -9,7 +9,7 @@ import { registerWorkbenchPart } from '../registry.mjs';
 registerWorkbenchPart({
   id: 'reach',
   group: 'shape',
-  createTypes: ['weapon'],
+  createTypes: ['weapon', 'attack'],
   labelKey: 'COG.Workbench.Part.Reach.Label',
   hintKey: 'COG.Workbench.Part.Reach.Hint',
   slot: 'grip',

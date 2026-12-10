@@ -18,12 +18,14 @@ import {
   sizePoints, statPoints, skillSpellPoints, benefitPoints, grantRowPoints, detrimentPoints, pointLedger
 } from '../data/rules/point-buy-budget.mjs';
 import { PERK_ROW_DELEGATES } from './perk-rows-host.mjs';
-import { blankPointBuySpec } from '../data/builders/point-buy-payload.mjs';
+import { blankPointBuySpec, isPlainObject } from '../data/builders/point-buy-payload.mjs';
 import * as specEdits from '../data/builders/point-buy-spec-edits.mjs';
 import { POINT_BUY_FORM, POINT_BUY_PILL_PROPS, rowActions } from './point-builder/form.mjs';
 import * as rowEdits from './point-builder/row-edits.mjs';
 import { pointBuyRowViews, pointBuyContextFields, bookCapNotes } from './point-builder/row-views.mjs';
 import * as output from './point-builder/output.mjs';
+import { overlayContext, lockSections } from './point-builder/overlay-sections.mjs';
+import { localiseKey } from '../utils/lang-text.mjs';
 
 export class COGBasePointBuilderApp extends COGToolApp {
   // Shared actions for the class and race studios; subclasses add their own and inherit these.
@@ -54,16 +56,31 @@ export class COGBasePointBuilderApp extends COGToolApp {
       importJson: COGBasePointBuilderApp.#onImportJson,
       importJsonFile: COGBasePointBuilderApp.#onImportJsonFile,
       applyToCrawler: COGBasePointBuilderApp.#onApplyToCrawler,
-      resetBlank: COGBasePointBuilderApp.#onResetBlank
+      resetBlank: COGBasePointBuilderApp.#onResetBlank,
+      switchMode: COGBasePointBuilderApp.#onSwitchMode,
+      clearOverlay: COGBasePointBuilderApp.#onClearOverlay
     }
   };
+
+  /**
+   * Opens the advanced builder for the Studio / Advanced switch (`(options) => Promise`). `src/hooks/handlebars.mjs` sets it:
+   * this module cannot import the builder, which imports the studios.
+   * @type {Function|null}
+   */
+  static advancedOpener = null;
 
   constructor(options = {}) {
     super(options);
 
     // The build's content: one spec object, the same shape `buildPayload` reads.
     const builderType = options.builderType || 'class'; // 'class' | 'race'
-    this.spec = blankPointBuySpec(builderType, options);
+    // Internal, from the advanced builder's way back (10.57 Question 3906 a): `spec` is the studio's own spec, kept as it was (its rows
+    // are copied whole, since `blankPointBuySpec` drops some of a skill row's keys), with its `system` overlay (what Advanced changed)
+    // beside it. Without `spec` the studio opens empty.
+    this.spec = isPlainObject(options.spec)
+      ? { ...blankPointBuySpec(builderType, options.spec), ...structuredClone(options.spec), builderType }
+      : blankPointBuySpec(builderType, options);
+    if (!isPlainObject(this.spec.system)) delete this.spec.system;
     this.baseBudget = options.baseBudget ?? (this.spec.builderType === 'race' ? 25 : 30);
     /** @type {object|null} the crawler this studio applies to (an actor document, token actors included); null from the Items directory */
     this.targetActor = options.actor ?? null;
@@ -259,7 +276,23 @@ export class COGBasePointBuilderApp extends COGToolApp {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const ledger = this.getPointLedger();
-    return Object.assign(context, await this._rowViews(), pointBuyContextFields(this, ledger), bookCapNotes(ledger), this.targetContext());
+    Object.assign(context, await this._rowViews(), pointBuyContextFields(this, ledger), bookCapNotes(ledger), this.targetContext());
+    // The mode switch beside the title: Studio, and Advanced where the studio has an opener.
+    if (this.constructor.advancedOpener) {
+      context.modes = [
+        { id: 'studio', label: localiseKey('COG.PointBuilder.Mode.Studio'), pressed: true },
+        { id: 'advanced', label: localiseKey('COG.Workbench.Mode.Advanced'), pressed: false, hint: localiseKey('COG.PointBuilder.Mode.AdvancedHint') }
+      ];
+    }
+    // What the advanced builder set (the spec's `system` overlay): locked sections, extras and the budget's outside list.
+    Object.assign(context, overlayContext(this.spec));
+    return context;
+  }
+
+  /** @override */
+  async _onRender(context, options) {
+    await super._onRender?.(context, options);
+    lockSections(this.element);
   }
 
 
@@ -454,6 +487,18 @@ export class COGBasePointBuilderApp extends COGToolApp {
     const applied = await this.applyToActor(actor, { interactive: true });
     // Handed a crawler by its sheet, the studio's job is done once the race or class is on it.
     if (applied && this.targetActor) await this.close();
+  }
+
+  /** The switch: Advanced hands the build to the advanced builder (after the Rule Break question); the pressed mode (Studio) does nothing. */
+  static async #onSwitchMode(event, target) {
+    if (String(target.dataset.mode ?? '') !== 'advanced') return;
+    await output.openInAdvanced(this);
+  }
+
+  /** "Clear" on a locked section or an extra: drop the overlay keys it names and give the section back to the studio. */
+  static async #onClearOverlay(event, target) {
+    specEdits.clearOverlayKeys(this.spec, String(target.dataset.keys ?? '').split(' ').filter(Boolean));
+    await this.render();
   }
 
   static async #onResetBlank() {

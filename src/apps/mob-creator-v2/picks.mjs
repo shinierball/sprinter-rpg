@@ -70,6 +70,13 @@ export function openPicker(kind, draft, after) {
   return manager.render({ force: true });
 }
 
+/** The parsed payload of a drag event (Foundry's own reader when it is there), or null. */
+export function readDragData(event) {
+  const reader = globalThis.foundry?.applications?.ux?.TextEditor?.implementation?.getDragEventData;
+  if (typeof reader === 'function') return reader.call(globalThis.foundry.applications.ux.TextEditor.implementation, event);
+  try { return JSON.parse(event.dataTransfer?.getData('text/plain') ?? ''); } catch { return null; }
+}
+
 /** The Item a drag event carries, as a document (a uuid or inline data), or null. */
 const defaultResolve = (data) => globalThis.Item?.implementation?.fromDropData?.(data) ?? null;
 

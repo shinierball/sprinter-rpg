@@ -19,7 +19,7 @@ import { asTriggerLines, amazingNames, isAmazingOutcome, amazingCardText } from 
 import { clickTargetsOf } from '../../utils/roll/scalars.mjs';
 import { findOutOfRange, rangeText } from '../../utils/attack/attack-range.mjs';
 import { isHeadOn, occupantEvadeLine, vehicleEvadeDifficulty, vehicleTargetOf } from '../../utils/vehicle/vehicle-combat.mjs';
-import { mobAttackText } from '../../utils/combat/declared-attacks.mjs';
+import { mobAttackText, TARGET_VIA } from '../../utils/combat/declared-attacks.mjs';
 import { isPlayerControlled, isPlayerCrawler } from '../../utils/combat/combat-sides.mjs';
 import { npcComparison, targetRowText } from '../../utils/combat/npc-vs-npc.mjs';
 import { collectActorTags } from '../active-tags.mjs';
@@ -39,7 +39,7 @@ const vehicleText = (key, fallback) => {
 /** The mob qualities whose Difficulty a net Advantage shifts (book p. 60). */
 export const MOB_QUALITIES = Object.freeze({ action: 'action', evade: 'evade', surprise: 'surprise', check: 'check' });
 /** Points per net step. */
-const MOB_ADVANTAGE_SHIFT = 5;
+export const MOB_ADVANTAGE_SHIFT = 5;
 
 /**
  * A mob's net Advantage for one quality, as a Difficulty shift (E6.10 D-M1). Each quality is judged in its own roll
@@ -465,8 +465,15 @@ export function interruptPromptsHtml(actor, targetResults, options = {}) {
 
   if (prompts.length === 0) return '';
 
+  // An attack that can be caught lets the ally take the hit, and each Catcher
+  // offer says it is a catch so the card can gate it. Area attacks have no Catcher offer, so no button.
+  const gated = isAutoHit;
+  const isCatch = (p) => gated && p.interrupt?.interceptMode === TARGET_VIA.INTERCEPT;
+  const takeHits = gated ? takeHitsOf(prompts.filter(isCatch)) : [];
+
   return interruptOffersHtml({
     headRight: '1 Action Out-of-Turn',
+    takeHits,
     offers: prompts.map(p => ({
       label: p.label,
       detail: p.detail,
@@ -487,10 +494,25 @@ export function interruptPromptsHtml(actor, targetResults, options = {}) {
         floor: options.floor ?? '',
         d20: options.d20Face ?? '',
         ...(isDefaultNaturals(options.naturals) ? {} : { critFailMax: sanitizeNaturals(options.naturals).failMax, critHitMin: sanitizeNaturals(options.naturals).hitMin }),
-        role: p.role
+        role: p.role,
+        ...(isCatch(p) ? { interceptMode: TARGET_VIA.INTERCEPT } : {})
       }
     }))
   });
+}
+
+/** One "Take the hit" button spec per defender the given Catcher offers are for (10.72). */
+function takeHitsOf(catchOffers) {
+  const byDefender = new Map();
+  for (const p of catchOffers) {
+    const key = p.defender?.uuid || p.defenderId;
+    if (!key || byDefender.has(key)) continue;
+    byDefender.set(key, {
+      defenderUuid: p.defender?.uuid || '', defenderId: p.defenderId, defenderTokenId: p.defenderTokenId || '',
+      targetName: p.defenderName, label: mobAttackText('COG.MobAttack.TakeHitButton', { name: p.defenderName })
+    });
+  }
+  return [...byDefender.values()];
 }
 
 /**

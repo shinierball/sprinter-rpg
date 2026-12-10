@@ -12,7 +12,8 @@
  * @property {number} quantity how many units the box stands for
  * @property {object|null} actor the crawler that holds the box (rolls use its owned skills), or null
  * @property {boolean} isBox the host really is a loot box
- * @property {boolean} canFill the GM, the host editable and a loot box
+ * @property {boolean} drafted the host is an unsaved draft: its author may fill it, not only the GM
+ * @property {boolean} canFill the GM (or the author of a draft), the host editable and a loot box
  */
 import { sanitizeLootBox } from '../../data/loot-box-rows.mjs';
 import { isLootBoxType } from '../../models/items/loot-model.mjs';
@@ -33,7 +34,8 @@ export function itemBoxHost(item, { editable = true } = {}) {
     get quantity() { return Number(item?.system?.quantity) || 1; },
     get actor() { return item?.parent?.documentName === 'Actor' ? item.parent : null; },
     get isBox() { return isLootBoxType(item?.system?.lootType); },
-    get canFill() { return Boolean(editable) && globalThis.game?.user?.isGM === true && isLootBoxType(item?.system?.lootType); }
+    get drafted() { return item?.isDraft === true; },
+    get canFill() { return Boolean(editable) && (globalThis.game?.user?.isGM === true || item?.isDraft === true) && isLootBoxType(item?.system?.lootType); }
   };
 }
 
@@ -55,6 +57,7 @@ export function entryBoxHost(actor, entryId, { editable = true } = {}) {
     get quantity() { return Number(entry()?.quantity) || 1; },
     get actor() { return actor ?? null; },
     get isBox() { return Boolean(entry()); },
+    get drafted() { return false; },
     get canFill() { return Boolean(editable) && globalThis.game?.user?.isGM === true && Boolean(entry()); }
   };
 }

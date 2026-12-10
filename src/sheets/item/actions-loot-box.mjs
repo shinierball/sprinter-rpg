@@ -143,7 +143,7 @@ async function addBoxRow(host, row, same = null) {
  */
 export async function dropBoxItem(box, doc) {
   const host = asBoxHost(box);
-  if (!isGM()) return null;
+  if (!isGM() && !host.drafted) return null;
   if (!doc?.name || (doc.uuid && doc.uuid === host.uuid)) return null;
   const spell = doc.type === 'spell';
   const row = {
@@ -162,7 +162,7 @@ export async function dropBoxItem(box, doc) {
 /** A dropped RollTable becomes a `table` row (looked up by its table key first, then its uuid). */
 export async function dropBoxTable(box, table) {
   const host = asBoxHost(box);
-  if (!isGM() || !table?.name) return null;
+  if ((!isGM() && !host.drafted) || !table?.name) return null;
   const row = {
     kind: 'table',
     uuid: String(table.uuid ?? ''),

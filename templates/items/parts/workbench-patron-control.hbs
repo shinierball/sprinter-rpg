@@ -1,0 +1,9 @@
+{{!--
+  The patron Workbench's strip: the performance Skills and mentored Skills pick lists (no name: action delegates) and the sheet's own
+  advice-channel input (system.messaging) over the draft. Context: patronPerformanceSkills, patronSkills, patronMessagingOptions, patronMessagingHint.
+--}}
+{{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=patronPerformanceSkills}}
+{{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=patronSkills}}
+<div class="cog-field-row cog-wb-patron" data-wb-patron>
+  {{> "systems/sprinter-rpg/templates/items/parts/controls/patron-messaging.hbs"}}
+</div>

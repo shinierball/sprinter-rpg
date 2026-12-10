@@ -7,6 +7,7 @@
  * appliedConditionTargets, buffBlocks }`, where `cost` is the `resolveSpellCost` result.
  */
 import { attackText } from '../../utils/attack/attack-text.mjs';
+import { langText } from '../../utils/lang-text.mjs';
 import { castRangeText } from '../../utils/attack/cast-range-text.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 import { cardItemNameHtml } from '../../utils/card/item-name.mjs';
@@ -37,14 +38,18 @@ import { castOptionDataAttr } from '../../utils/skill/cast-options.mjs';
 import { castOptionLabel, castOptionText } from '../../utils/skill/cast-option-label.mjs';
 import { conditionLabel } from './condition-data.mjs';
 
+const TARGET_TEXT = Object.freeze({ 'COG.SpellCard.TargetAuraAndArea': 'Self + {filter}' });
+const targetText = langText(TARGET_TEXT);
+
 /**
- * The Target line of a spell card: Self for an aura, the heal's target, else the area's target filter. A spell with
- * none of those has no stated target, so the line is left out ('').
+ * The Target line of a spell card: Self for an aura (Self plus the area's filter when it has an area too), the heal's
+ * target, else the area's target filter. A spell with none of those has no stated target, so the line is left out ('').
  * @param {object} sys the spell's system data
- * @param {{ isAura?: boolean, healInfo?: object|null }} [cast]
+ * @param {{ isAura?: boolean, auraAndArea?: boolean, healInfo?: object|null }} [cast]
  * @returns {string}
  */
-export function castTargetText(sys, { isAura = false, healInfo = null } = {}) {
+export function castTargetText(sys, { isAura = false, auraAndArea = false, healInfo = null } = {}) {
+  if (auraAndArea) return targetText('COG.SpellCard.TargetAuraAndArea', { filter: targetFilterLabel(sys?.area?.targetFilter) });
   if (isAura) return 'Self';
   if (healInfo) return healInfo.isSelfTarget ? 'Self only' : targetFilterLabel(healInfo.target);
   if (sys?.area?.hasArea) return targetFilterLabel(sys.area.targetFilter);
@@ -97,7 +102,7 @@ function castHeaderHtml(spell, sys, isFreeCast, itemRuleBreak = false) {
 
 /** The Mana / Range / Target / Duration / Cooldown / Favored row, then the out-of-range line. */
 function castInfoRowHtml(spell, sys, opts, cast) {
-  const { cost, isAura, newMana, healInfo, castRange } = cast;
+  const { cost, isAura, auraOnly, newMana, healInfo, castRange } = cast;
   const { isFreeCast, manaCost, favoredPenalty } = cost;
   const spellTags = spell.allTags || getItemAllTags(spell);
   const manaDisplay = isFreeCast
@@ -109,8 +114,8 @@ function castInfoRowHtml(spell, sys, opts, cast) {
     : '';
 
   const resolvedSpellBreaks = resolveReachedRankBreaks(spell, castRankOf(spell, opts));
-  const rangeDisplay = castRangeText(sys, resolvedSpellBreaks, isAura);
-  const targetDisplay = castTargetText(areaSystemAt(spell, castRankOf(spell, opts)), { isAura, healInfo });
+  const rangeDisplay = castRangeText(sys, resolvedSpellBreaks, auraOnly);
+  const targetDisplay = castTargetText(areaSystemAt(spell, castRankOf(spell, opts)), { isAura, auraAndArea: Boolean(isAura && !auraOnly), healInfo });
   const spellRank = castRankOf(spell, opts);
   const bonusUnit = TIME_UNITS[effectiveDuration(spell, { rank: spellRank }).type]?.label ?? 'rounds';
   const durationDisplay = resolvedSpellBreaks.durationBonus > 0
@@ -250,7 +255,7 @@ function castAttackHtml(actor, spell, sys, opts = {}) {
 export function spellCastCard(actor, spell, opts, cast, summaryHtml = '', contestHtml = '') {
   const sys = spell.system || {};
   const spellTags = spell.allTags || getItemAllTags(spell);
-  const { cost, isAura, healInfo, auraData, nonAuraTempBars, offersAttack } = cast;
+  const { cost, auraOnly, healInfo, auraData, nonAuraTempBars, offersAttack } = cast;
   const dmgData = actor.getSpellDamageData(spell, opts);
 
   let content = castHeaderHtml(spell, sys, cost.isFreeCast, opts.itemRuleBreak === true);
@@ -264,13 +269,13 @@ export function spellCastCard(actor, spell, opts, cast, summaryHtml = '', contes
   if (auraData) content += auraActiveBlockHtml(actor, spell, auraData);
 
   // Only offer "Place Area of Effect" template button if the spell actually has an area of effect
-  if (!isAura && offersAreaTemplate(areaSystemAt(spell, castRankOf(spell, opts)), spellTags)) {
+  if (!auraOnly && offersAreaTemplate(areaSystemAt(spell, castRankOf(spell, opts)), spellTags)) {
     content += areaTemplateButtonHtml(actor, spell, {
       rank: castRankOf(spell, opts),
       idKind: 'spell',
       wrapperStyle: 'margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--cog-danger);'
     });
-  } else if (!isAura) {
+  } else if (!auraOnly) {
     content += areaBonusLinesHtml(actor, spell);
   }
 

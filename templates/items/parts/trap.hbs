@@ -36,10 +36,7 @@
     </div>
 
     <div class="cog-trap-grid">
-      <div class="cog-field-group cog-trap-tight">
-        <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.DcHint'}}">{{localize "COG.TrapSheet.Dc"}}</span>
-        <input class="cog-field-input" type="number" name="system.trap.dc" value="{{system.trap.dc}}" />
-      </div>
+      {{> "systems/sprinter-rpg/templates/items/parts/trap-essentials.hbs" part="dc"}}
       <div class="cog-field-group">
         <span class="cog-field-label">{{localize "COG.TrapSheet.MakerName"}}</span>
         <input class="cog-field-input" type="text" name="system.trap.maker.name" value="{{system.trap.maker.name}}" />
@@ -74,20 +71,8 @@
     </div>
 
     <div class="cog-trap-grid">
-      <div class="cog-field-group">
-        <span class="cog-field-label">{{localize "COG.TrapSheet.AvoidMode"}}</span>
-        <select class="cog-field-input" name="system.trap.avoid.mode">
-          {{#each trap.avoidModeOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
-        </select>
-      </div>
-      {{#if trap.showAvoidStat}}
-        <div class="cog-field-group cog-trap-tight">
-          <span class="cog-field-label">{{localize "COG.TrapSheet.AvoidStat"}}</span>
-          <select class="cog-field-input" name="system.trap.avoid.stat">
-            {{#each trap.avoidStatOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
-          </select>
-        </div>
-      {{/if}}
+      {{> "systems/sprinter-rpg/templates/items/parts/trap-essentials.hbs" part="mode"}}
+      {{> "systems/sprinter-rpg/templates/items/parts/trap-essentials.hbs" part="stat"}}
       <div class="cog-field-group cog-trap-tight">
         <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.AvoidDcHint'}}">{{localize "COG.TrapSheet.AvoidDc"}}</span>
         <input class="cog-field-input" type="number" name="system.trap.avoid.dc" value="{{system.trap.avoid.dc}}" />
@@ -131,6 +116,21 @@
       <div class="cog-field-group cog-trap-tight">
         <span class="cog-field-label">{{localize "COG.TrapSheet.Alarm"}}</span>
         <input type="checkbox" name="system.trap.effects.alarm" {{#if system.trap.effects.alarm}}checked{{/if}} data-tooltip-text="{{localize 'COG.TrapSheet.AlarmHint'}}" />
+      </div>
+    </div>
+
+    <div class="cog-trap-grid">
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.DieFacesHint'}}">{{localize "COG.TrapSheet.DieFaces"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.effects.dieFaces" value="{{system.trap.effects.dieFaces}}" min="2" step="1" />
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.SplashHint'}}">{{localize "COG.TrapSheet.Splash"}}</span>
+        <input class="cog-field-input" type="number" name="system.trap.splash" value="{{system.trap.splash}}" min="0" step="1" />
+      </div>
+      <div class="cog-field-group cog-trap-tight">
+        <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.TargetedHint'}}">{{localize "COG.TrapSheet.Targeted"}}</span>
+        <input type="checkbox" name="system.trap.targeted" {{#if system.trap.targeted}}checked{{/if}} />
       </div>
     </div>
 

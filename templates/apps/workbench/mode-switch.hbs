@@ -1,4 +1,4 @@
-{{!-- The Workbench / Advanced switch, shared by both windows. `modes` is [{ id, label, pressed, hint? }] built by the window; the pressed one does nothing. No `name`: a data-action control (GEMINI.md Principle 5). --}}
+{{!-- The Workbench / Advanced switch, shared by both windows. `modes` is [{ id, label, pressed, hint? }] built by the window; the pressed one does nothing; `disabled` greys one out. No `name`: a data-action control (GEMINI.md Principle 5). --}}
 <div class="cog-wb-mode" role="group" aria-label="{{localize 'COG.Workbench.Mode.Label'}}">
-  {{#each modes}}<button type="button" class="cog-wb-mode-btn{{#if pressed}} cog-wb-mode-on{{/if}}" data-action="switchMode" data-mode="{{id}}" aria-pressed="{{#if pressed}}true{{else}}false{{/if}}"{{#if hint}} data-tooltip-text="{{hint}}"{{/if}}>{{label}}</button>{{/each}}
+  {{#each modes}}<button type="button" class="cog-wb-mode-btn{{#if pressed}} cog-wb-mode-on{{/if}}" data-action="switchMode" data-mode="{{id}}" aria-pressed="{{#if pressed}}true{{else}}false{{/if}}"{{#if disabled}} disabled{{/if}}{{#if hint}} data-tooltip-text="{{hint}}"{{/if}}>{{label}}</button>{{/each}}
 </div>

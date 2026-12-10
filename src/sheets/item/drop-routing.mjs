@@ -4,7 +4,9 @@
  */
 import { getDragDropClass } from '../../compat.mjs';
 import { itemIdentifier } from '../../utils/identifier.mjs';
+import { appendOutcome, buffUseRow, debuffUseRow } from '../../utils/loot/outcome-rows.mjs';
 import { isBlueprintLootType, isLootBoxType } from '../../models/items/loot-model.mjs';
+import { lootCreateType, USABLE_LOOT_CREATE_TYPES } from '../../data/builders/loot-create-types.mjs';
 import { itemBoxHost } from './box-host.mjs';
 import { dropBoxItem, dropBoxTable, dropRewardBoxTemplate } from './actions-loot-box.mjs';
 import { dropDeityEffect } from './deity-effects.mjs';
@@ -18,13 +20,28 @@ async function dropBlueprintOutput(host, item) {
   return output;
 }
 
+/** Whether a dropped buff or debuff on this loot item becomes an outcome row: the item runs outcomes when used, and the item is not a box. */
+function takesUseDrop(host, item) {
+  return host?.type === 'loot' && USABLE_LOOT_CREATE_TYPES.includes(lootCreateType(host.system?.lootType)) && ['buff', 'debuff'].includes(item?.type);
+}
+
+/** A buff or debuff dropped on a consumable becomes what the Workbench's "grant a buff" / "inflict a debuff" part writes (Question 5035 (a)). */
+async function dropUseOutcome(host, item) {
+  const identifier = itemIdentifier(item);
+  if (!identifier) return null;
+  const row = item.type === 'buff' ? buffUseRow(identifier) : debuffUseRow(identifier);
+  const update = appendOutcome(host.system, row);
+  await host.update(update);
+  return update['system.outcomes'];
+}
+
 /**
  * Which of the sheet's own drop rules an Item dropped on `host` takes, or null when the sheet gives it no meaning (the one
  * rule `dropItemOnItem` runs and the Workbench asks before it reads a drop as "Start from").
  * @param {{ type?: string, system?: object }} host The item dropped on.
  * @param {{ type?: string }} item The dropped item (its creation data or a document).
  * @param {{ editable?: boolean }} [options]
- * @returns {'box'|'reward'|'deity'|'blueprint'|'grant'|null}
+ * @returns {'box'|'reward'|'deity'|'blueprint'|'grant'|'use'|null}
  */
 export function itemDropRoute(host, item, { editable = true } = {}) {
   if (!editable) return null;
@@ -33,12 +50,13 @@ export function itemDropRoute(host, item, { editable = true } = {}) {
   if (host?.type === 'deity') return 'deity';
   if (host?.type === 'loot' && isBlueprintLootType(host.system?.lootType)) return 'blueprint';
   if (host?.type === 'gear' && GEAR_GRANT_KINDS.includes(item?.type)) return 'grant';
+  if (takesUseDrop(host, item)) return 'use';
   return null;
 }
 
 /**
  * An Item dropped on an item. A loot box takes it as a row, an achievement as a reward box, a deity as a gift (in the
- * `zone` it landed on), a blueprint as its output. A skill or spell dropped on gear adds a skill/spell bonus row
+ * `zone` it landed on), a blueprint as its output, a buff or debuff dropped on a consumable as a use. A skill or spell dropped on gear adds a skill/spell bonus row
  * (`grants`, by identifier): a new skill row is +1, a new spell row grants the spell at Rank 1, and dropping one the
  * gear already names adds +1 to it.
  * @param {Item} host The item dropped on.
@@ -51,6 +69,7 @@ export async function dropItemOnItem(host, item, { editable, zone } = {}) {
   if (route === 'reward') return dropRewardBoxTemplate(host, item);
   if (route === 'deity') return dropDeityEffect(host, item, zone);
   if (route === 'blueprint') return dropBlueprintOutput(host, item);
+  if (route === 'use') return dropUseOutcome(host, item);
   if (route !== 'grant') return null;
   const identifier = itemIdentifier(item);
   if (!identifier) return null;

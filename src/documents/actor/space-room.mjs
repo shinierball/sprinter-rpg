@@ -1,6 +1,8 @@
 import { spaceRules, tableSpacesFor } from '../../data/rules/space-rank-rules.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { confirmRuleBreak, withRuleBreak } from '../../utils/rule-break.mjs';
+import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
+import { instantRestProblem } from '../../data/rules/rest-rules.mjs';
 import { isCraftingTable, isStudio } from './crafting-tables.mjs';
 import { spaceGroup, spaceGroupFurniture } from './space-group.mjs';
 
@@ -123,6 +125,43 @@ export async function confirmStudioFor(space, items, options = {}) {
 /** Stamp `flags.<system>.ruleBreak` on the studios in item data `list`, as deposits record a break. */
 export function stampStudioRuleBreaks(list) {
   for (const data of countedStudios(list)) {
+    data.flags = withRuleBreak(data).flags;
+  }
+  return list;
+}
+
+/** Upgrades among `items` (item data or documents; only an upgrade has a `bonuses.restFloorDrop`) that make the long rest instant and are taken before the floor that allows it. */
+const earlyInstantRests = (items) => {
+  const floor = getCurrentFloor();
+  return Array.from(items ?? []).filter(item => item?.system?.purchased !== false
+    && instantRestProblem(item.system?.bonuses?.restFloorDrop, floor));
+};
+
+/**
+ * Ask a Rule Break when `items` hold an upgrade that makes the long rest instant while the current floor is below the one that
+ * allows it (house rule, Question 3988). Never blocks; the caller stamps the flag.
+ * @param {Array<object>} items item data or documents about to land in the space
+ * @param {{ ruleBreak?: boolean, interactive?: boolean }} [options] as `confirmRuleBreak`'s
+ * @returns {Promise<{ ok: true, ruleBreak: boolean } | { ok: false, reason: 'noInstantRest' }>}
+ */
+export async function confirmInstantRestFor(items, options = {}) {
+  const early = earlyInstantRests(items);
+  if (!early.length) return { ok: true, ruleBreak: false };
+  const names = early.map(item => item.name).join(', ');
+  const { floor } = instantRestProblem(early[0].system.bonuses.restFloorDrop, getCurrentFloor());
+  const problem = roomText('InstantRest', { names, floor }, `House rule: an instant rest opens on Floor ${floor}.`);
+  const confirm = await confirmRuleBreak({
+    title: 'Instant Rest',
+    message: `${problem} ${roomText('InstantRestAsk', { names }, `Add ${names} anyway as a Rule Break?`)}`,
+    reason: problem,
+    options
+  });
+  return confirm.confirmed ? { ok: true, ruleBreak: true } : { ok: false, reason: 'noInstantRest' };
+}
+
+/** Stamp `flags.<system>.ruleBreak` on the early instant-rest upgrades in item data `list`, as deposits record a break. */
+export function stampInstantRestRuleBreaks(list) {
+  for (const data of earlyInstantRests(list)) {
     data.flags = withRuleBreak(data).flags;
   }
   return list;

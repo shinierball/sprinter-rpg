@@ -1,0 +1,38 @@
+{{!-- The mob Workbench: the parts bin, the bench with the draft's mob (drawn from its spec by the shape its creature tags pick, src/data/workbench/), the stat block and notes under the status line, and the sentences. The bin, the drawing and the sentences are the item Workbench's partials (bin.hbs, drawing.hbs, sentences.hbs); the strip is the mob's (mob-strip.hbs). No named control: the name box and every strip control are data-change-actions (Principle 5). --}}
+<section class="cog-wb cog-wb-mob" data-shape="{{bench.shapeId}}">
+{{> "systems/sprinter-rpg/templates/apps/workbench/bin.hbs"}}
+  <div class="cog-wb-bench">
+    <header class="cog-wb-head">
+      <input type="text" class="cog-field-input cog-wb-name" data-change-action="kindAction" data-kind-action="setMobField" data-path="name" value="{{typedName}}" placeholder="{{suggestedName}}" aria-label="{{localize 'COG.Workbench.NameLabel'}}">
+      {{> "systems/sprinter-rpg/templates/apps/workbench/mode-switch.hbs"}}
+    </header>
+    <div class="cog-wb-controls" aria-label="{{controlsLabel}}">
+      {{#each controlPartials}}{{> (lookup this "path") @root}}{{/each}}
+      {{#if startFromShown}}<button type="button" class="cog-btn cog-wb-start" data-action="startFrom" data-tooltip-text="{{startHint}}"><i class="fa-solid fa-copy"></i> {{localize "COG.Workbench.Start.Button"}}</button>{{/if}}
+    </div>
+{{> "systems/sprinter-rpg/templates/apps/workbench/drawing.hbs"}}
+    <p class="cog-wb-status" role="status">{{#if status}}{{status}}{{else}}{{stageHint}}{{/if}}</p>
+    {{#if notes.length}}
+    <section class="cog-item-findings" data-mob-notes>
+      <h4 class="cog-field-label">{{localize "COG.Workbench.Mob.Notes"}}</h4>
+      <ul class="cog-item-findings-list">
+        {{#each notes}}
+        <li class="cog-item-finding {{#if broken}}cog-param-warning{{else}}cog-rule-hint{{/if}}">
+          <i class="fa-solid {{#if broken}}fa-triangle-exclamation{{else}}fa-circle-info{{/if}}"></i>
+          <span class="cog-item-finding-text">{{text}}</span>
+        </li>
+        {{/each}}
+      </ul>
+    </section>
+    {{/if}}
+    {{#with block}}{{> "systems/sprinter-rpg/templates/apps/mob-creator-v2/preview.hbs"}}{{/with}}
+  </div>
+{{> "systems/sprinter-rpg/templates/apps/workbench/sentences.hbs"}}
+  <footer class="cog-wb-footer">
+    <span></span>
+    <span class="cog-wb-footer-end">
+      <button type="button" class="cog-btn" data-action="cancel">{{localize "COG.Workbench.Cancel"}}</button>
+      <button type="button" class="cog-btn cog-bg-success-fill cog-text-on-fill" data-action="create"><i class="fa-solid fa-check"></i> {{localize "COG.Workbench.Create"}}</button>
+    </span>
+  </footer>
+</section>

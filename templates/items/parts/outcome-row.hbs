@@ -1,0 +1,182 @@
+{{!--
+  One outcome of an item's use: its table rows (name, weight, what it does and who it acts on, the fields that type needs, a delete
+  link, a description and the "meant for" query). Parameters: out = one decorated entry of `system.outcomes` (`buildOutcomesContext`),
+  idx = its index, ticket = the lottery's table (every row weighs in; its type and damage-type selects differ), random = the item
+  runs one outcome at random (the weight shows), noDelete = leave out the delete link (the Workbench's x is the sentence's).
+  The loot sheet's two tables include it once per row; the Workbench includes it, in a one-row table, under a clicked sentence.
+--}}
+<tr style="border-bottom: 1px solid var(--cog-divider);">
+  <td>
+    <input class="cog-field-input" type="text" name="system.outcomes.{{idx}}.name" value="{{out.name}}" placeholder="{{localize "COG.Loot.Sheet.Outcome.Name"}}" style="width: 100%; font-size: 11px;" />
+  </td>
+  {{#if (or ticket random)}}
+    <td>
+      <input class="cog-field-input" data-input-action="sanitizeWeight" type="number" name="system.outcomes.{{idx}}.weight" value="{{out.weight}}" min="0" max="100" data-index="{{idx}}" style="width: 100%; font-size: 11px;" />
+    </td>
+  {{/if}}
+  <td>
+    <select class="cog-field-input" data-index="{{idx}}" name="system.outcomes.{{idx}}.type" style="width: 100%; font-size: 11px;">
+      {{#if ticket}}{{#each out.typeOptionsLoot as |tOpt|}}<option value="{{tOpt.value}}" {{#if tOpt.selected}}selected{{/if}}>{{tOpt.label}}</option>{{/each}}{{else}}{{#each out.typeOptionsEffect as |tOpt|}}<option value="{{tOpt.value}}" {{#if tOpt.selected}}selected{{/if}}>{{tOpt.label}}</option>{{/each}}{{/if}}
+    </select>
+  </td>
+  <td>
+    <select class="cog-field-input" name="system.outcomes.{{idx}}.targetType" style="width: 100%; font-size: 11px;">
+      {{#each out.targetOptions as |tOpt|}}<option value="{{tOpt.value}}" {{#if tOpt.selected}}selected{{/if}}>{{tOpt.label}}</option>{{/each}}
+    </select>
+  </td>
+  <td>
+    {{#if (eq out.type "heal")}}
+      <div style="display: flex; gap: 4px; align-items: center;">
+        <input class="cog-field-input" type="number" name="system.outcomes.{{idx}}.healBars" value="{{out.healBars}}" placeholder="{{localize "COG.Loot.Sheet.Outcome.Bars"}}" style="width: 50px; font-size: 11px;" />
+        <span style="font-size: 10px;">{{localize "COG.Loot.Sheet.Outcome.Bars"}}</span>
+      </div>
+    {{else if (eq out.type "heal_over_time")}}
+      <div style="display: flex; gap: 4px; align-items: center;">
+        <input class="cog-field-input" type="number" name="system.outcomes.{{idx}}.healBars" value="{{out.healBars}}" placeholder="{{localize "COG.Loot.Sheet.Outcome.Bars"}}" style="width: 40px; font-size: 11px;" />
+        <span style="font-size: 10px;">{{localize "COG.Loot.Sheet.Outcome.BarsPerRound"}}</span>
+        <input class="cog-field-input" type="number" name="system.outcomes.{{idx}}.rounds" value="{{out.rounds}}" placeholder="3" style="width: 40px; font-size: 11px;" />
+        <span style="font-size: 10px;">{{localize "COG.Loot.Sheet.Outcome.Rounds"}}</span>
+      </div>
+    {{else if (eq out.type "restore_resource")}}
+      <div style="display: flex; gap: 4px; align-items: center;">
+        <select class="cog-field-input" name="system.outcomes.{{idx}}.resource" style="width: 30%; font-size: 11px;">
+          {{#each out.resourceOptions as |rOpt|}}<option value="{{rOpt.value}}" {{#if rOpt.selected}}selected{{/if}}>{{rOpt.label}}</option>{{/each}}
+        </select>
+        <select class="cog-field-input" name="system.outcomes.{{idx}}.mode" style="width: 35%; font-size: 11px;">
+          <option value="full" {{#if out.restoreFull}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.Full"}}</option>
+          <option value="amount" {{#unless out.restoreFull}}selected{{/unless}}>{{localize "COG.Loot.Sheet.Outcome.AmountMode"}}</option>
+        </select>
+        <input class="cog-field-input" type="number" name="system.outcomes.{{idx}}.amount" value="{{out.amount}}" placeholder="10" style="width: 35%; font-size: 11px;" />
+      </div>
+      <div style="display: flex; gap: 4px; align-items: center; margin-top: 2px;" title="{{localize "COG.Outcome.Restore.OverRoundsHint"}}">
+        <span style="font-size: 10px;">{{localize "COG.Outcome.Restore.OverRounds"}}</span>
+        <input class="cog-field-input" type="number" min="0" step="1" name="system.outcomes.{{idx}}.overRounds" value="{{out.overRounds}}" placeholder="{{localize "COG.Outcome.Restore.AtOnce"}}" style="width: 60px; font-size: 11px;" />
+      </div>
+    {{else if (eq out.type "mend_injury")}}
+      <select class="cog-field-input" name="system.outcomes.{{idx}}.injurySeverity" style="width: 100%; font-size: 11px;">
+        <option value="minor" {{#if (eq out.injurySeverity "minor")}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.InjuryMinor"}}</option>
+        <option value="major" {{#if (eq out.injurySeverity "major")}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.InjuryMajor"}}</option>
+        <option value="worst" {{#if (eq out.injurySeverity "worst")}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.InjuryWorst"}}</option>
+        <option value="all" {{#if (eq out.injurySeverity "all")}}selected{{/if}}>{{localize "COG.Loot.Sheet.Outcome.InjuryAll"}}</option>
+      </select>
+    {{else if (eq out.type "cure_debuff")}}
+      {{> "systems/sprinter-rpg/templates/items/parts/outcome-cure-filter.hbs" out=out idx=idx}}
+    {{else if (eq out.type "skill_rank")}}
+      <div style="display: flex; gap: 4px; align-items: center;">
+        <select class="cog-field-input" name="system.outcomes.{{idx}}.skillIdentifier" style="width: 70%; font-size: 11px;">
+          {{#each out.skillOptions as |sk|}}
+            <option value="{{sk.value}}" {{#if sk.selected}}selected{{/if}}>{{sk.label}}</option>
+          {{/each}}
+        </select> {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=out.skillBadge}}
+        <input class="cog-field-input" type="number" name="system.outcomes.{{idx}}.rankBonus" value="{{out.rankBonus}}" placeholder="+1" style="width: 30%; font-size: 11px;" />
+      </div>
+    {{else if (eq out.type "learn_spell")}}
+      <div style="display: flex; gap: 4px; align-items: center;">
+        <select class="cog-field-input" name="system.outcomes.{{idx}}.spellIdentifier" style="width: 70%; font-size: 11px;">
+          <option value="">{{localize "COG.Loot.Sheet.Outcome.ChooseSpell"}}</option>
+          {{#each out.spellOptions as |sOpt|}}
+            <option value="{{sOpt.value}}" {{#if sOpt.selected}}selected{{/if}}>{{sOpt.label}}</option>
+          {{/each}}
+        </select> {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=out.spellBadge}}
+        <input class="cog-field-input" type="number" min="1" name="system.outcomes.{{idx}}.rank" value="{{out.rank}}" placeholder="Rank 1" style="width: 30%; font-size: 11px;" />
+      </div>
+    {{else if (eq out.type "stat_permanent")}}
+      <div style="display: flex; gap: 4px; align-items: center;">
+        <select class="cog-field-input" name="system.outcomes.{{idx}}.stat" style="width: 50%; font-size: 11px;">
+          {{#each out.statOptions as |so|}}
+            <option value="{{so.value}}" {{#if so.selected}}selected{{/if}}>{{so.label}}</option>
+          {{/each}}
+        </select>
+        <input class="cog-field-input" type="number" name="system.outcomes.{{idx}}.value" value="{{out.value}}" placeholder="+1" style="width: 50%; font-size: 11px;" />
+      </div>
+    {{else if (eq out.type "buff")}}
+      <select class="cog-field-input" data-change-action="selectOutcomeBuff" data-index="{{idx}}" name="system.outcomes.{{idx}}.buffIdentifier" style="width: 100%; font-size: 11px;">
+        <option value="">{{localize "COG.Loot.Sheet.Outcome.ChooseBuff"}}</option>
+        {{#each out.buffOptions as |bOpt|}}
+          <option value="{{bOpt.value}}" {{#if bOpt.selected}}selected{{/if}}>{{bOpt.label}}</option>
+        {{/each}}
+      </select> {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=out.buffBadge}}
+      {{> "systems/sprinter-rpg/templates/items/parts/outcome-buff-grant.hbs" out=out idx=idx}}
+    {{else if (eq out.type "debuff")}}
+      <select class="cog-field-input" data-change-action="selectOutcomeDebuff" data-index="{{idx}}" name="system.outcomes.{{idx}}.debuffIdentifier" style="width: 100%; font-size: 11px;">
+        <option value="">{{localize "COG.Loot.Sheet.Outcome.ChooseDebuff"}}</option>
+        {{#each out.debuffOptions as |dOpt|}}
+          <option value="{{dOpt.value}}" {{#if dOpt.selected}}selected{{/if}}>{{dOpt.label}}</option>
+        {{/each}}
+      </select> {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=out.debuffBadge}}
+    {{else if (and (not ticket) (eq out.type "spell"))}}
+      <select class="cog-field-input" data-change-action="selectOutcomeSpell" data-index="{{idx}}" name="system.outcomes.{{idx}}.spellIdentifier" style="width: 100%; font-size: 11px;">
+        <option value="">{{localize "COG.Loot.Sheet.Outcome.ChooseSpell"}}</option>
+        {{#each out.spellOptions as |sOpt|}}
+          <option value="{{sOpt.value}}" {{#if sOpt.selected}}selected{{/if}}>{{sOpt.label}}</option>
+        {{/each}}
+      </select> {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=out.spellBadge}}
+{{> "systems/sprinter-rpg/templates/items/parts/outcome-spell-damage.hbs" out=out idx=idx}}
+    {{else if (eq out.type "roll_table")}}
+      <select class="cog-field-input" data-change-action="selectOutcomeTable" data-index="{{idx}}" name="system.outcomes.{{idx}}.tableUuid" style="width: 100%; font-size: 11px;">
+        <option value="">{{localize "COG.Loot.Sheet.Outcome.ChooseTable"}}</option>
+        {{#each out.tableOptions as |tOpt|}}
+          <option value="{{tOpt.uuid}}" {{#if tOpt.selected}}selected{{/if}}>{{tOpt.name}}</option>
+        {{/each}}
+      </select>
+    {{else if out.isRecharge}}
+      {{> "systems/sprinter-rpg/templates/items/parts/outcome-recharge-amount.hbs" out=out idx=idx}}
+    {{else if out.isCoatWeapon}}
+      {{> "systems/sprinter-rpg/templates/items/parts/outcome-coat-weapon.hbs" out=out idx=idx}}
+    {{else if out.isEnchantItem}}
+      <span class="cog-text-secondary">{{localize "COG.CraftSheet.Outcome.Summary" count=out.enchantTemplates.length}}</span>
+    {{else}}
+      <div data-outcome-damage>
+      <div style="display: flex; gap: 4px;">
+        <input class="cog-field-input" data-input-action="checkOutcomeDamage" type="text" name="system.outcomes.{{idx}}.damage" value="{{out.damage}}" placeholder="NdM" style="width: 40%; font-size: 11px;" />
+        <select class="cog-field-input" name="system.outcomes.{{idx}}.damageStat" data-tooltip="{{localize "COG.Item.OutcomeDamageStat"}}" style="width: {{#if ticket}}20%{{else}}25%{{/if}}; font-size: 11px;">
+          {{#each out.damageStatOptions as |sOpt|}}
+            <option value="{{sOpt.value}}" {{#if sOpt.selected}}selected{{/if}}>{{sOpt.label}}</option>
+          {{/each}}
+        </select>
+        {{#if ticket}}
+        <select class="cog-field-input" name="system.outcomes.{{idx}}.damageType" style="width: 40%; font-size: 11px;">
+          <option value="">-- Type --</option>
+          {{#each out.damageTypeOptions as |dtOpt|}}
+            <option value="{{dtOpt.value}}" {{#if dtOpt.selected}}selected{{/if}}>{{dtOpt.label}}</option>
+          {{/each}}
+        </select>
+        {{else}}
+        <input class="cog-field-input" type="text" name="system.outcomes.{{idx}}.damageType" value="{{out.damageType}}" placeholder="Fire" style="width: 35%; font-size: 11px;" />
+        {{/if}}
+      </div>
+      <div class="cog-text-accent" data-outcome-damage-warn {{#unless out.damageWarn}}hidden{{/unless}} style="font-size: 10px;">{{localize "COG.Item.OutcomeDamageNoRoll"}}</div>
+      </div>
+    {{/if}}
+  </td>
+  <td style="text-align: center;">
+    {{#unless noDelete}}<a class="cog-text-accent" data-action="deleteLootOutcome" data-index="{{idx}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></a>{{/unless}}
+  </td>
+</tr>
+<tr>
+  <td colspan="{{#if (or ticket random)}}6{{else}}5{{/if}}" style="padding-bottom: 6px; padding-top: 2px;">
+    <input class="cog-field-input" type="text" name="system.outcomes.{{idx}}.description" value="{{out.description}}" placeholder="{{localize "COG.Loot.Sheet.Outcome.DescriptionPlaceholder"}}" style="width: 100%; font-size: 11px;" />
+  </td>
+</tr>
+{{> "systems/sprinter-rpg/templates/items/parts/outcome-target-meta.hbs" out=out idx=idx colspan=6}}
+{{#if out.isRecharge}}
+  {{> "systems/sprinter-rpg/templates/items/parts/outcome-recharge-query.hbs" out=out colspan=6}}
+{{/if}}
+{{#if out.isEnchantItem}}
+  <tr>
+    <td colspan="6" class="cog-outcome-enchant-table">
+      <label class="cog-text-secondary" style="font-size: 11px;">{{localize "COG.Outcome.EnchantTable.Label"}}</label>
+      <select class="cog-field-input" data-change-action="selectOutcomeTable" data-index="{{idx}}" style="width: 100%; font-size: 11px;">
+        {{#each out.enchantTableOptions as |tOpt|}}<option value="{{tOpt.value}}" {{#if tOpt.selected}}selected{{/if}}>{{#if tOpt.group}}{{tOpt.group}}: {{/if}}{{tOpt.name}}</option>{{/each}}
+      </select>
+      <div class="cog-text-secondary" style="font-size: 11px;">{{localize "COG.Outcome.EnchantTable.Hint"}}</div>
+    </td>
+  </tr>
+{{/if}}
+{{#if out.isEnchantItem}}
+  <tr>
+    <td colspan="6" class="cog-outcome-enchantments">
+      {{> "systems/sprinter-rpg/templates/items/parts/enchantment-templates.hbs" templates=out.enchantTemplates templatesPath=out.enchantTemplatesPath}}
+    </td>
+  </tr>
+{{/if}}

@@ -22,10 +22,24 @@ const ATTACK_CHECK = 'attack';
  * @param {{ get: Function }} [tags] the tag lookup `weaponTypeTags` reads
  * @returns {{ 'system.tags': string[] }}
  */
-function setWeaponType(system, tagId, tags = DEFAULT_TAG_LOOKUP) {
+export function setWeaponType(system, tagId, tags = DEFAULT_TAG_LOOKUP) {
   const have = Array.isArray(system?.tags) ? system.tags : [];
   const types = new Set(weaponTypeTags(have, tags));
   return { 'system.tags': [...have.filter((id) => !types.has(id)), ...(tagId ? [tagId] : [])] };
+}
+
+/**
+ * The update that makes `tagId` the weapon type a technique applies to: the weapon type tags of `appliesToQuery.any` are replaced by it, the
+ * other entries of `any` stay, and `all` and `none` are not touched. An empty `tagId` removes the type.
+ * @param {object} system the draft's `system`
+ * @param {string} tagId the new type tag, or '' for none
+ * @param {{ get: Function }} [tags] the tag lookup `weaponTypeTags` reads
+ * @returns {{ 'system.appliesToQuery.any': string[] }}
+ */
+export function setAppliesToType(system, tagId, tags = DEFAULT_TAG_LOOKUP) {
+  const have = toStringList(system?.appliesToQuery?.any);
+  const types = new Set(weaponTypeTags(have, tags));
+  return { 'system.appliesToQuery.any': [...have.filter((id) => !types.has(id)), ...(tagId ? [tagId] : [])] };
 }
 
 /**

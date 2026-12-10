@@ -27,6 +27,7 @@ import { zoneNoticeRecipients } from '../../models/region-behaviors/zero-zone-be
 import { regionVisibility } from './obstacle-place.mjs';
 import { isForcedMovement } from '../../utils/combat/forced-move-action.mjs';
 import { gmWhisper } from '../../utils/owner-recipients.mjs';
+import { tokensInRegion as tokensStandingIn, tokensNearRegion } from '../../utils/area/region-shapes.mjs';
 
 const text = langText({
   'COG.Obstacle.Trap.Click': 'Click.',
@@ -48,7 +49,8 @@ const text = langText({
   'COG.Obstacle.Trap.AvoidResult': '{victim} rolled {degree} against {name}.',
   'COG.Obstacle.Trap.NoSkill': 'No skill matches this trap\'s avoid check.',
   'COG.Obstacle.Trap.DamageTitle': '{name} hits {victim}',
-  'COG.Obstacle.Trap.CollapseDone': 'The collapse clock ran down {hours} hour(s).'
+  'COG.Obstacle.Trap.CollapseDone': 'The collapse clock ran down {hours} hour(s).',
+  'COG.Obstacle.Trap.Splash': '{name} (Splash)'
 });
 
 /** The card kind and the damage card's attack type for a trap. */
@@ -58,8 +60,29 @@ const TRAP_ATTACK_TYPE = 'trap';
 /** A Sprung card lists at most this many victims: two buttons each, and a card carries at most 20 buttons (tooling, not a rule). */
 const MAX_LISTED_VICTIMS = 9;
 
+/** The feet of Splash around a trap's Region (`splash`; a missing or unreadable value is none). */
+const splashFeetOf = (trap) => Math.max(0, Math.trunc(Number(trap?.splash)) || 0);
+
+/**
+ * Whether this victim takes the Splash of this trap: the trap has Splash and the victim's token stands outside its Region (the
+ * Splash is the ring around it, pp. 83-84). Read where the victim stands when the question is asked.
+ * @param {object} behavior the trap behaviour document
+ * @param {Actor} actor the victim
+ * @returns {boolean}
+ */
+function isSplashVictim(behavior, actor) {
+  const region = behavior.parent;
+  if (!(splashFeetOf(behavior.system.trap) > 0) || !region) return false;
+  const scene = region.parent?.tokens;
+  const tokens = Array.from(scene?.contents ?? scene ?? []).filter((token) => token.actor?.uuid === actor.uuid);
+  return tokens.length > 0 && !tokens.some((token) => tokensStandingIn(region).some((inside) => inside.id === token.id));
+}
+
 /** One spring per trap and token inside the spring window (a token may re-enter while it animates). */
 const recentSprings = new Map();
+
+/** A victim's name on a card: marked "(Splash)" when the trap's Splash reaches them. */
+const victimLabel = (behavior, actor) => (isSplashVictim(behavior, actor) ? text('COG.Obstacle.Trap.Splash', { name: actor.name ?? '' }) : (actor.name ?? ''));
 
 const degreeLabel = (outcome) => COG_OUTCOME_CONFIG[outcome]?.label ?? outcome;
 
@@ -86,20 +109,22 @@ const isAlarmOnly = (trap) => trap?.effects?.alarm === true && String(trap?.effe
  * @param {Actor} actor the victim
  * @param {object} behavior the trap behaviour document
  * @param {string} outcome a `COG_ROLL_OUTCOMES` id
+ * @param {{ splash?: boolean }} [options] `splash`: the victim stands in the trap's Splash, so the damage is halved, rounded down (p. 83); the debuffs of the degree land whole
  * @returns {Promise<ChatMessage|null>}
  */
-async function landTrapEffects(actor, behavior, outcome) {
+async function landTrapEffects(actor, behavior, outcome, { splash = false } = {}) {
   const sys = behavior.system;
   const { dice, damageType, debuffs } = trapEffectsFor(sys.trap.effects, outcome, { floor: getCurrentFloor() });
   if (!dice && !debuffs.length) return null;
   const roll = dice ? await new Roll(dice).evaluate() : null;
-  const total = Math.max(0, Number(roll?.total) || 0);
+  const rolled = Math.max(0, Number(roll?.total) || 0);
+  const total = splash ? Math.floor(rolled / 2) : rolled;
   const name = sys.name || behavior.name || '';
   const content = plainDamageCardHtml({
     attackerUuid: '',
     attackType: TRAP_ATTACK_TYPE,
     itemName: name,
-    title: text('COG.Obstacle.Trap.DamageTitle', { name, victim: actor.name ?? '' }),
+    title: text('COG.Obstacle.Trap.DamageTitle', { name, victim: splash ? text('COG.Obstacle.Trap.Splash', { name: actor.name ?? '' }) : (actor.name ?? '') }),
     parts: roll ? [{ type: damageType, finalDamage: total, baseTotal: total, formula: dice }] : [],
     rollContext: buildRollContext({ actor: null, phase: 'damage', other: actor }),
     debuffs,
@@ -209,7 +234,7 @@ async function settleAvoid(message, { record, ref, outcome }) {
     gmCopy: {
       lines: [],
       notes: [text('COG.Obstacle.Trap.AvoidResult', { victim: victim.name, degree: degreeLabel(outcome), name })],
-      buttons: [{ kind: AVOID_KIND, button: 'land', label: text('COG.Obstacle.Trap.Land', { victim: victim.name }), data: { behaviorUuid: behavior.uuid, victimUuid: victim.uuid, cardId: message.id } }]
+      buttons: [{ kind: AVOID_KIND, button: 'land', label: text('COG.Obstacle.Trap.Land', { victim: victimLabel(behavior, victim) }), data: { behaviorUuid: behavior.uuid, victimUuid: victim.uuid, cardId: message.id } }]
     }
   };
 }
@@ -248,7 +273,7 @@ const buttons = {
     const victim = resolveActorByUuid(data.victimUuid);
     if (!behavior || !victim) return null;
     const outcome = cardDegree(data.cardId) ?? COG_ROLL_OUTCOMES.FAILURE;
-    const card = await landTrapEffects(victim, behavior, outcome);
+    const card = await landTrapEffects(victim, behavior, outcome, { splash: isSplashVictim(behavior, victim) });
     await spendTrap(behavior);
     const line = text(card ? 'COG.Obstacle.Trap.Landed' : 'COG.Obstacle.Trap.Nothing', { victim: victim.name, degree: degreeLabel(outcome) });
     await retireButtons(message, (b) => !(b.button === 'land' && b.data.victimUuid === data.victimUuid) && !(b.button === 'ask' && b.data.victimUuid === data.victimUuid), line);
@@ -304,6 +329,14 @@ export async function springTrap(behavior, tokenDocs, { now = Date.now(), avoid 
     const actor = token.actor;
     if (actor && !isMarkerActor(actor) && !victims.some((v) => v.uuid === actor.uuid)) victims.push(actor);
   }
+  // Those in the ring of Splash around the Region: the same creatures the trap springs for, listed after the core.
+  const splashFeet = splashFeetOf(sys.trap);
+  if (splashFeet > 0) {
+    for (const token of tokensNearRegion(behavior.parent, splashFeet)) {
+      const actor = token.actor;
+      if (actor && springsFor(actor.type, sys, { actorUuid: actor.uuid, isMarker: isMarkerActor(actor) }) && !victims.some((v) => v.uuid === actor.uuid)) victims.push(actor);
+    }
+  }
   await behavior.update({ 'system.state.sprungAt': now });
   const name = sys.name || behavior.name || '';
   const listed = victims.slice(0, MAX_LISTED_VICTIMS);
@@ -319,8 +352,8 @@ export async function springTrap(behavior, tokenDocs, { now = Date.now(), avoid 
   const cardButtons = [];
   for (const victim of listed) {
     const data = { behaviorUuid: behavior.uuid, victimUuid: victim.uuid };
-    if (avoid && sys.trap.avoid.mode !== 'none') cardButtons.push({ kind: AVOID_KIND, button: 'ask', label: text('COG.Obstacle.Trap.Ask', { victim: victim.name }), data });
-    cardButtons.push({ kind: AVOID_KIND, button: 'land', label: text('COG.Obstacle.Trap.Land', { victim: victim.name }), data: { ...data, cardId } });
+    if (avoid && sys.trap.avoid.mode !== 'none') cardButtons.push({ kind: AVOID_KIND, button: 'ask', label: text('COG.Obstacle.Trap.Ask', { victim: victimLabel(behavior, victim) }), data });
+    cardButtons.push({ kind: AVOID_KIND, button: 'land', label: text('COG.Obstacle.Trap.Land', { victim: victimLabel(behavior, victim) }), data: { ...data, cardId } });
   }
   cardButtons.push({ kind: AVOID_KIND, button: 'ignore', label: text('COG.Obstacle.Trap.Ignore'), data: {} });
   const hours = Number(sys.trap.effects.collapseHours) || 0;
@@ -329,7 +362,7 @@ export async function springTrap(behavior, tokenDocs, { now = Date.now(), avoid 
     await globalThis.ChatMessage.create({ speaker: { alias: name }, content: `<p>${escapeAttr(sys.trap.springText || text('COG.Obstacle.Trap.Click'))}</p>` });
   }
   return globalThis.ChatMessage.create(withObstacleResult({
-    content: `<p><strong>${escapeAttr(text('COG.Obstacle.Trap.Sprung', { name, victims: listed.map((v) => v.name).join(', ') }))}</strong></p>`,
+    content: `<p><strong>${escapeAttr(text('COG.Obstacle.Trap.Sprung', { name, victims: listed.map((v) => victimLabel(behavior, v)).join(', ') }))}</strong></p>`,
     whisper: gmWhisper(),
     speaker: { alias: name }
   }, { kind: AVOID_KIND, lines, notes, buttons: cardButtons }));

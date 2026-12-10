@@ -66,6 +66,28 @@ function rankDieParts(rank) {
 }
 
 /**
+ * The one walk over a readable, non-`full` heal's terms: the break bonus first, then each term as flat numbers (`flat(n)`)
+ * and dice (`dice(count, sides)`), a Rank die as its dice then its flat part. The compiler, the range and the sim's
+ * roll all read the terms through it, so a new term kind is added once.
+ * @param {ParsedHeal} parsed
+ * @param {{ mods?: Record<string, number>, rank?: number, bonus?: number }} ctx
+ * @param {{ flat: (n: number) => void, dice: (count: number, sides: number) => void }} visit
+ */
+function walkHealTerms(parsed, { mods = {}, rank = 0, bonus = 0 }, { flat, dice }) {
+  flat(Number(bonus) || 0);
+  for (const term of parsed.terms) {
+    if (term.kind === 'int') flat(term.n);
+    else if (term.kind === 'dice') dice(term.count, term.sides);
+    else if (term.kind === 'stat') flat(Number(mods[term.stat]) || 0);
+    else {
+      const die = rankDieParts(rank);
+      for (const { count, sides } of die.dice) dice(count, sides);
+      flat(die.flat);
+    }
+  }
+}
+
+/**
  * The Foundry `Roll` formula of a readable, non-`full` heal: the dice, then the flat part (numbers, Stat Mods, a Rank
  * die's flat, the break bonus). No `@` references. `null` for `full` and for an unreadable formula.
  * @param {ParsedHeal} parsed
@@ -73,20 +95,11 @@ function rankDieParts(rank) {
  *   `bonus` the reached rank breaks' `barsBonus`
  * @returns {string|null}
  */
-export function healRollFormula(parsed, { mods = {}, rank = 0, bonus = 0 } = {}) {
+export function healRollFormula(parsed, ctx = {}) {
   if (!parsed?.readable || parsed.full) return null;
   const dice = [];
-  let flat = Number(bonus) || 0;
-  for (const term of parsed.terms) {
-    if (term.kind === 'int') flat += term.n;
-    else if (term.kind === 'dice') dice.push({ count: term.count, sides: term.sides });
-    else if (term.kind === 'stat') flat += Number(mods[term.stat]) || 0;
-    else {
-      const die = rankDieParts(rank);
-      dice.push(...die.dice);
-      flat += die.flat;
-    }
-  }
+  let flat = 0;
+  walkHealTerms(parsed, ctx, { flat: (n) => { flat += n; }, dice: (count, sides) => dice.push({ count, sides }) });
   const diceText = dice.map(({ count, sides }) => `${count}d${sides}`).join(' + ');
   if (!diceText) return String(flat);
   if (flat === 0) return diceText;
@@ -100,25 +113,35 @@ export function healRollFormula(parsed, { mods = {}, rank = 0, bonus = 0 } = {})
  * @param {{ mods?: Record<string, number>, rank?: number, bonus?: number }} ctx
  * @returns {{ min: number, max: number, mean: number }|null}
  */
-export function healFormulaRange(parsed, { mods = {}, rank = 0, bonus = 0 } = {}) {
+export function healFormulaRange(parsed, ctx = {}) {
   if (!parsed?.readable || parsed.full) return null;
   let min = 0;
   let max = 0;
   let mean = 0;
-  const addFlat = (n) => { min += n; max += n; mean += n; };
-  const addDice = (count, sides) => { min += count; max += count * sides; mean += (count * (sides + 1)) / 2; };
-  addFlat(Number(bonus) || 0);
-  for (const term of parsed.terms) {
-    if (term.kind === 'int') addFlat(term.n);
-    else if (term.kind === 'dice') addDice(term.count, term.sides);
-    else if (term.kind === 'stat') addFlat(Number(mods[term.stat]) || 0);
-    else {
-      const die = rankDieParts(rank);
-      for (const { count, sides } of die.dice) addDice(count, sides);
-      addFlat(die.flat);
-    }
-  }
+  walkHealTerms(parsed, ctx, {
+    flat: (n) => { min += n; max += n; mean += n; },
+    dice: (count, sides) => { min += count; max += count * sides; mean += (count * (sides + 1)) / 2; }
+  });
   return { min: Math.max(1, min), max: Math.max(1, max), mean: Math.max(1, mean) };
+}
+
+/**
+ * Roll a heal's slots on a supplied RNG (each die through `rng.die(sides)`), with the heal's floor of 1 slot: the
+ * combat simulator's `rollHealing`. `null` for an unreadable formula; `{ full: true }` for `full` (resolved at the target).
+ * @param {ParsedHeal} parsed
+ * @param {{ mods?: Record<string, number>, rank?: number, bonus?: number }} ctx
+ * @param {{ die: (sides: number) => number }} rng
+ * @returns {{ full: true }|{ full: false, bars: number }|null}
+ */
+export function rollHealSlots(parsed, ctx, rng) {
+  if (!parsed?.readable) return null;
+  if (parsed.full) return { full: true };
+  let total = 0;
+  walkHealTerms(parsed, ctx ?? {}, {
+    flat: (n) => { total += n; },
+    dice: (count, sides) => { for (let i = 0; i < count; i += 1) total += rng.die(sides); }
+  });
+  return { full: false, bars: Math.max(1, total) };
 }
 
 const statLabel = (stat) => `${stat[0].toUpperCase()}${stat.slice(1)} Mod`;

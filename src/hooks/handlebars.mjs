@@ -23,10 +23,13 @@ import { COGItemBuilderApp } from '../apps/item-builder/item-builder-app.mjs';
 import { COGRecipeApp } from '../apps/recipe-app/recipe-app.mjs';
 import { COGRecipeCreatorApp } from '../apps/recipe-app/recipe-creator-app.mjs';
 import { COGWorkbenchApp } from '../apps/workbench/workbench-app.mjs';
+import { COGMobWorkbenchApp } from '../apps/workbench/mob-workbench-app.mjs';
 import '../apps/workbench/kinds/index.mjs';
 import { COGSpellManager } from '../apps/spell-manager.mjs';
 import { COGItemManager } from '../apps/item-manager.mjs';
 import { COGDeityPicker } from '../apps/deity-picker.mjs';
+import { COGMobAttackPicker } from '../apps/workbench/mob-attack-picker.mjs';
+import { COGMobSpecPicker } from '../apps/workbench/mob-spec-picker.mjs';
 import { COGPatronPicker } from '../apps/patron-picker.mjs';
 import { COGGrindApp } from '../apps/grind-app.mjs';
 import { COGCraftingApp } from '../apps/crafting-app.mjs';
@@ -43,12 +46,15 @@ import { COGDraftReviewApp } from '../apps/draft-review-app.mjs';
 import { COGThemeCleanupApp } from '../apps/theme-cleanup.mjs';
 import { COGSpacePricesApp } from '../apps/space-prices-app.mjs';
 import { COGItemPricesApp } from '../apps/item-prices-app.mjs';
+import { COGGearSetsApp } from '../apps/gear-sets-app.mjs';
 import { COGRapidBatchImportApp } from '../apps/rapid-batch-import.mjs';
 import { COGMercenaryGuildApp } from '../apps/mercenary-guild.mjs';
 import { COGCombatArchiveApp } from '../apps/combat-archive.mjs';
 import { COGCombatMetricsApp } from '../apps/combat-metrics.mjs';
+import { COGCombatSimulatorApp } from '../apps/combat-simulator/combat-simulator-app.mjs';
 import { COGSessionManagerApp } from '../apps/session-manager/manager-app.mjs';
 import { COGClassCreatorApp } from '../apps/class-creator.mjs';
+import { COGBasePointBuilderApp } from '../apps/base-point-builder.mjs';
 import { COGRaceCreatorApp } from '../apps/race-creator.mjs';
 import { COGCrawlerCreatorApp } from '../apps/crawler-creator.mjs';
 import { COGContestTrackerApp } from '../apps/contest-tracker.mjs';
@@ -137,6 +143,7 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/actors/parts/page0/spells.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/reactions-readout.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/page4-inventory.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/worn-sets.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/conditions.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/transformation-banner.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/story-extras.hbs`,
@@ -148,6 +155,8 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/base-damage.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gold-value-input.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/basics.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/gear/slot-select.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-gear-set-control.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/weapon.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/weapon-skills.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/weapon-type.hbs`,
@@ -203,10 +212,24 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/ability/rank-break-item.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/ability/rank-break-list.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/ability/rank-damage-parts.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/ability/check-type.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/ability/stat-select.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/ability/mana-cost.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-spell-control.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/controls/deity-stat.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/controls/deity-title.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-deity-control.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/controls/patron-messaging.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-patron-control.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/controls/space-tier-cost.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-space-control.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-skill-control.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/area-shape.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/target-filter-select.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/absorb-element-select.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/tag-query-editor.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/row-tier.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/grant-condition.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/modifier-rows.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/modifier-row.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/worth-readout.hbs`,
@@ -223,6 +246,8 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/timing.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/duration-amount.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/debuff-severity.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/achievement-tier.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-achievement-control.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/workbench-debuff-control.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/loot-type-select.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/loot-spell.hbs`,
@@ -238,6 +263,15 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/loot-box.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/trap.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/loot-box-rows.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/loot-box-row.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/loot-box-tier.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-loot-box-control.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-loot-box-card.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/trap-essentials.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-trap-control.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/outcome-row.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-outcome-card.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/workbench-rank-break-card.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/outcome-cure-filter.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/outcome-spell-damage.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/outcome-recharge-amount.hbs`,
@@ -261,12 +295,31 @@ export const TEMPLATE_PATHS = Object.freeze([
 ]);
 
 /** Sheet classes whose PARTS declare their own templates (CONTRIBUTING §5: sheets register themselves). */
+// The race and class studios' Advanced switch opens the item builder; the studios cannot import it (an import cycle), so it is wired here.
+COGBasePointBuilderApp.advancedOpener = (options) => COGItemBuilderApp.open(options);
+// The builder's Quick mode for a sponsor opens the setup page; the builder cannot import it (it imports the builder), so it is wired here.
+COGItemBuilderApp.setupOpener = (options) => COGItemSetupApp.open(options);
+
 // The Workbench's "Start from one like it" opens a library in pick mode (a kind names its library; rows add theirs); the window cannot import the library (an import cycle), so it is wired here.
 COGWorkbenchApp.libraryOpeners = {
   items: (options) => new COGItemManager(options).render({ force: true }),
   buffs: (options) => new COGBuffDebuffManager(options).render({ force: true }),
-  debuffs: (options) => new COGBuffDebuffManager(options).render({ force: true })
+  debuffs: (options) => new COGBuffDebuffManager(options).render({ force: true }),
+  achievements: (options) => new COGAchievementManagerApp(options).render({ force: true }),
+  spells: (options) => new COGSpellManager(options).render({ force: true }),
+  skills: (options) => new COGSkillManager(options).render({ force: true }),
+  deities: (options) => new COGDeityPicker(options).render({ force: true }),
+  patrons: (options) => new COGPatronPicker(options).render({ force: true }),
+  mobAttacks: (options) => new COGMobAttackPicker(options).render({ force: true })
 };
+
+// The mob Workbench has its own libraries (10.62 review L1: `libraryOpeners` is per window class): the attacks of other mobs, and the mobs it starts from.
+COGMobWorkbenchApp.libraryOpeners = {
+  mobAttacks: (options) => new COGMobAttackPicker(options).render({ force: true }),
+  mobSpecs: (options) => new COGMobSpecPicker(options).render({ force: true })
+};
+// The Mob Creator's Workbench / Advanced switch reaches the mob Workbench through this hook: the Workbench imports the creator's stage modules, so the creator cannot import it back (an import cycle).
+COGMobCreatorV2App.workbenchOpener = (options) => COGMobWorkbenchApp.open(options);
 
 const SHEET_CLASSES = [COGCrawlerSheet, COGPetSheet, COGMercenarySheet, COGVehicleSheet, COGMobSheet, COGPersonalSpaceSheet, COGMarkerSheet, COGItemSheet];
 
@@ -275,11 +328,11 @@ const SHEET_CLASSES = [COGCrawlerSheet, COGPetSheet, COGMercenarySheet, COGVehic
  */
 export const TOOL_APP_CLASSES = [
   COGStashApp, COGBuffDebuffManager, COGTagManager, COGAchievementManagerApp, COGSkillManager,
-  COGSpellManager, COGItemManager, COGDeityPicker, COGPatronPicker, COGDeityGiftDialog, COGOfferingDialog, COGGrindApp, COGCraftingApp, COGAwardLevelsApp, COGTransformDialog, COGAttackSituationsApp, COGObstacleSearchApp, COGObstaclesApp, COGRapidBatchImportApp, COGMercenaryGuildApp,
-  COGCombatArchiveApp, COGCombatMetricsApp, COGSessionManagerApp, COGClassCreatorApp,
+  COGSpellManager, COGItemManager, COGDeityPicker, COGMobAttackPicker, COGMobSpecPicker, COGPatronPicker, COGDeityGiftDialog, COGOfferingDialog, COGGrindApp, COGCraftingApp, COGAwardLevelsApp, COGTransformDialog, COGAttackSituationsApp, COGObstacleSearchApp, COGObstaclesApp, COGRapidBatchImportApp, COGMercenaryGuildApp,
+  COGCombatArchiveApp, COGCombatMetricsApp, COGCombatSimulatorApp, COGSessionManagerApp, COGClassCreatorApp,
   COGRaceCreatorApp, COGCrawlerCreatorApp, COGMobCreatorV2App, COGPetCreatorApp, COGContestTrackerApp,
   COGFloorClockHUD, COGCrawlerClockHUD, COGEffectsPanel,
-  COGCrawlerHotbarHUD, COGCrawlerActionHUD, COGSourceryImporterApp, COGLootBoxShowApp, COGLootBoxEditorApp, COGAuthorshipApp, COGThemeCleanupApp, COGSpacePricesApp, COGItemPricesApp, COGItemFromWordsApp, COGDraftReviewApp, COGItemSetupApp, COGItemBuilderApp, COGRecipeApp, COGRecipeCreatorApp, COGPopularityChecklistApp, COGItemDefinitionApp, COGMerchantApp, COGWorkbenchApp
+  COGCrawlerHotbarHUD, COGCrawlerActionHUD, COGSourceryImporterApp, COGLootBoxShowApp, COGLootBoxEditorApp, COGAuthorshipApp, COGThemeCleanupApp, COGSpacePricesApp, COGItemPricesApp, COGItemFromWordsApp, COGDraftReviewApp, COGItemSetupApp, COGItemBuilderApp, COGRecipeApp, COGRecipeCreatorApp, COGPopularityChecklistApp, COGItemDefinitionApp, COGMerchantApp, COGWorkbenchApp, COGMobWorkbenchApp, COGGearSetsApp
 ];
 
 export function preloadTemplates() {

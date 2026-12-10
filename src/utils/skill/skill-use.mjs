@@ -10,7 +10,7 @@ import { buildSkillStandIn, grantedSkillDefinition } from './skill-stand-in.mjs'
 import { worldSkillResolver } from './weapon-skill-options.mjs';
 import { rankGrantSources } from './rank-grant-sources.mjs';
 import { getCurrentFloor } from '../floor/current-floor.mjs';
-import { GRANT_NO_STAT } from '../../models/items/grant-validation.mjs';
+import { GRANT_NO_STAT, grantInForce } from '../../models/items/grant-validation.mjs';
 
 /** The id prefix of a listed use: a quick slot or a roll action names the use by it. */
 const SKILL_USE_ID_PREFIX = 'granted-use-';
@@ -32,11 +32,12 @@ function skillUseGrants(actor, equippedGear = []) {
   if (!items || typeof items.filter !== 'function') return [];
   const identity = items.filter((i) => IDENTITY_TYPES.includes(i?.type));
   const uses = [];
+  const tags = actor?.system?.selfTags;
   for (const carrier of [...identity, ...rankGrantSources(actor, equippedGear)]) {
     const grants = carrier?.system?.grants;
     if (!Array.isArray(grants)) continue;
     for (const [grantIndex, row] of grants.entries()) {
-      if (row?.kind !== 'skill_use' || (row.mode && row.mode !== 'fixed')) continue;
+      if (row?.kind !== 'skill_use' || (row.mode && row.mode !== 'fixed') || !grantInForce(row, tags)) continue;
       const identifier = String(row.identifier ?? '').trim();
       if (identifier) uses.push({ row, carrier, grantIndex, identifier, key: `grant.skill_use.${identifier}` });
     }

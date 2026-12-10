@@ -77,6 +77,7 @@
     </div>
   {{/if}}
   {{#if row.scale}}{{> "systems/sprinter-rpg/templates/items/parts/row-scale-editor.hbs" scale=row.scale tagOptions=tagOptions}}{{/if}}
+  {{> "systems/sprinter-rpg/templates/items/parts/row-tier.hbs" tier=row.tier}}
   <span class="cog-field-label">{{localize conditionHintKey}}</span>
   {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=row.condition tagOptions=tagOptions}}
 </div>

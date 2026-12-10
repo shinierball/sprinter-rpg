@@ -1,5 +1,6 @@
 <!-- 6. Custom Perks: inline rows and each perk's Mechanics rows editor (D5). -->
-<section class="cog-builder-section">
+<section class="cog-builder-section{{#if (lookup sectionLocks 'perks')}} cog-section-locked{{/if}}" data-section="perks">
+  {{> "systems/sprinter-rpg/templates/apps/point-builder/section-lock.hbs" section="perks"}}
   <div class="cog-section-title">
     <i class="fa-solid fa-pen-ruler"></i> 6. Custom Homebrew Perks
     <span class="cog-section-badge">Custom Benefits & Drawbacks</span>

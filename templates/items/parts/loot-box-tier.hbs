@@ -1,0 +1,18 @@
+{{!--
+  The loot box's tier and kind selects, the schema inputs system.box.tier and system.box.kind. Shared by the item sheet's Box part
+  (loot-box.hbs) and the box Workbench's strip. Context: lootBox = buildLootBoxContext(...).
+--}}
+    <div class="cog-field-row">
+      <div class="cog-field-group flex-1">
+        <span class="cog-field-label">{{localize "COG.LootBoxSheet.Tier"}}</span>
+        <select class="cog-field-input" name="system.box.tier">
+          {{#each lootBox.tierOptions as |o|}}<option value="{{o.key}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-field-group flex-1">
+        <span class="cog-field-label" data-tooltip="{{localize 'COG.RewardBoxes.KindHint'}}">{{localize "COG.LootBoxSheet.BoxKind"}}</span>
+        <select class="cog-field-input" name="system.box.kind">
+          {{#each lootBox.kindOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+    </div>

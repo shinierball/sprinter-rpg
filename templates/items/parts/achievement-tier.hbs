@@ -1,0 +1,10 @@
+{{!--
+  The achievement's tier select, the schema input system.tier. Shared by the item sheet's achievement body (achievement.hbs) and the
+  achievement Workbench's strip. Context: achievementTierOptions (buildAchievementTierContext).
+--}}
+<div class="cog-field-group flex-1">
+  <span class="cog-field-label" style="font-weight: bold;">{{localize "COG.Achievement.Sheet.Tier"}}</span>
+  <select class="cog-field-input" name="system.tier" style="font-family: 'Oswald', sans-serif;">
+    {{#each achievementTierOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+  </select>
+</div>

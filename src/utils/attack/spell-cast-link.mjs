@@ -5,7 +5,8 @@
  */
 import { readFlags } from '../flags.mjs';
 import { attackCardOf } from '../combat/card-flags.mjs';
-import { isAttackSkill, isAuraItem } from '../tag/tag-mechanics.mjs';
+import { isAttackSkill } from '../tag/tag-mechanics.mjs';
+import { castsAuraOnly } from '../area/aura-only.mjs';
 import { attackText } from './attack-text.mjs';
 import { combatRefFor } from '../roll/check-assists.mjs';
 import { MAX_CARD_SCAN, messageList, scopeCombatId, inScope } from '../card/recent-cards.mjs';
@@ -40,7 +41,7 @@ function idString(raw) {
  * @param {object} spell
  */
 export function offersSpellAttack(spell) {
-  return spell?.type === 'spell' && Boolean(spell.id) && isAttackSkill(spell) && !isAuraItem(spell);
+  return spell?.type === 'spell' && Boolean(spell.id) && isAttackSkill(spell) && !castsAuraOnly(spell);
 }
 
 /**

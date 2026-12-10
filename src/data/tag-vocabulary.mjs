@@ -77,6 +77,7 @@ export const TAG_NAMESPACES = {
   self:         { label: 'Self Tag', description: 'A tag on the row owner itself: self.<any registered tag> (self.condition.fatigued)' },
   attacker:     { label: 'Attacker Tag', description: 'A tag on the attacker in a damage or defense condition: attacker.<any registered tag> (attacker.creature.dog)' },
   subject:      { label: 'Other Party Tag', description: 'A tag on the party the owner acts on (target of a check, attack or damage, or the creature a kill trigger killed): subject.<any registered tag> (subject.creature.elf), filled from the targeted token or a roll-dialog toggle' },
+  set:          { label: 'Gear Set', description: 'The gear set a piece belongs to, and (derived) how many pieces a wearer has on' },
   mark:         { label: 'Mark', description: 'A mark on a crawler\'s record: skull, boss star, Top Ten place (derived)' },
   faction:      { label: 'Faction', description: 'A group that is not a Race, on a Mob or NPC (descriptive)' },
   sense:        { label: 'Sense', description: 'Senses such as darkvision or water breathing (descriptive or derived)' },
@@ -306,6 +307,36 @@ export const MARK_EXTINCTION_PREFIX = `${MARK_PREFIX}extinction.`;
 
 /** The prefix of a faction tag (`faction.<id>`): a group that is not a Race, stored on a Mob or NPC. */
 export const FACTION_TAG_PREFIX = 'faction.';
+
+/** A gear piece names its set with `set.<id>`; the engine derives `set.<id>.pieces_<n>` on the wearer (cumulative: "n or more"). */
+const GEAR_SET_TAG_PREFIX = 'set.';
+const GEAR_SET_TIER_PREFIX = 'pieces_';
+/** A set id has no dot, so a tier tag splits cleanly into the id and the tier. */
+export const GEAR_SET_ID_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
+
+/** `set.<id>` */
+export function gearSetTag(id) { return `${GEAR_SET_TAG_PREFIX}${id}`; }
+/** `set.<id>.pieces_<n>` */
+export function gearSetTierTag(id, n) { return `${gearSetTag(id)}.${GEAR_SET_TIER_PREFIX}${n}`; }
+
+/**
+ * Read a set tag: `{ id, pieces }`, `pieces` null for the bare `set.<id>` tag. A role prefix (`self.`, `subject.`) is
+ * stripped first. Null for any other tag or a malformed set id or tier.
+ * @param {string} tagId
+ * @returns {{ id: string, pieces: number|null }|null}
+ */
+export function parseGearSetTag(tagId) {
+  if (typeof tagId !== 'string') return null;
+  let tag = tagId.trim();
+  const role = splitRoleTag(tag);
+  if (role) tag = role.tag;
+  if (!tag.startsWith(GEAR_SET_TAG_PREFIX)) return null;
+  const [id, tier, ...rest] = tag.slice(GEAR_SET_TAG_PREFIX.length).split('.');
+  if (rest.length || !GEAR_SET_ID_PATTERN.test(id ?? '')) return null;
+  if (tier === undefined) return { id, pieces: null };
+  const m = new RegExp(`^${GEAR_SET_TIER_PREFIX}([1-9][0-9]*)$`).exec(tier);
+  return m ? { id, pieces: Number(m[1]) } : null;
+}
 
 /** The context tags of a ranged weapon attack (ranged gear derives `weaponGroup.ranged`); use as `condition.any`, spread, never share the array. */
 export const RANGED_ANY = Object.freeze(['weaponClass.ranged', 'weaponGroup.ranged']);

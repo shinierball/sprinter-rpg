@@ -74,6 +74,8 @@ export function isEffectPaused(actor) {
  * item ignores the zone, and the Buff it keeps is part of what it does. `buff.sourceGearId` names that gear.
  */
 export function keptByWorkingGear(actor, buff) {
+  // A set's full-set buff: the count already passed the zone, so the zone's buff pause does not pause it twice.
+  if (buff?.sourceSetId) return true;
   const id = buff?.sourceGearId;
   if (!id) return false;
   const gear = actor?.items?.get(id);

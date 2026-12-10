@@ -1,0 +1,10 @@
+{{!-- The space upgrade's tier and cost inputs (system.tier, system.cost), shared by the space upgrade sheet and its Workbench strip. --}}
+<div class="cog-field-group flex-1">
+  <span class="cog-field-label">{{localize "COG.SpaceUpgrade.Sheet.Tier"}}</span>
+  <input class="cog-field-input" type="number" min="1" step="1" name="system.tier" value="{{system.tier}}" />
+  <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.SpaceUpgrade.Sheet.TierHint"}}</p>
+</div>
+<div class="cog-field-group flex-1">
+  <span class="cog-field-label">{{localize "COG.SpaceUpgrade.Sheet.Cost"}}</span>
+  <input class="cog-field-input" type="number" min="0" name="system.cost" value="{{system.cost}}" />
+</div>

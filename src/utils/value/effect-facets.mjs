@@ -65,7 +65,10 @@ registerValueFacet({
       const source = `persistentBuffs[${i}]`;
       const buff = buffParts(raw, ctx);
       if (!buff) out.push({ source, label: text(raw), unpriced: true });
-      else buff.parts.forEach(({ label, bonusLevel, category }) => out.push({ source, label: `${buff.label}: ${label}`, bonusLevel, category, ...LASTING }));
+      else {
+        buff.parts.forEach(({ label, bonusLevel, category }) => out.push({ source, label: `${buff.label}: ${label}`, bonusLevel, category, ...LASTING }));
+        buff.unpriced.forEach(({ label }) => out.push({ source, label: `${buff.label}: ${label}`, unpriced: true }));
+      }
     });
     if (data.type === 'gear') list(data.system?.persistentDebuffs).forEach((raw, i) => {
       const source = `persistentDebuffs[${i}]`;

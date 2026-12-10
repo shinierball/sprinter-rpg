@@ -35,4 +35,4 @@ function drawShuriken(options = {}) {
   };
 }
 
-registerWorkbenchShape({ id: 'shuriken', labelKey: 'COG.Workbench.Shape.shuriken', tags: ['weapon.shuriken'], draw: drawShuriken });
+registerWorkbenchShape({ id: 'shuriken', labelKey: 'COG.Workbench.Shape.shuriken', createTypes: ['weapon', 'attack'], tags: ['weapon.shuriken'], draw: drawShuriken });

@@ -1,0 +1,10 @@
+{{!-- The spell's check type select, the schema input system.checkType. Shared by the spell sheet (spell.hbs) and the spell Workbench's strip. Context: checkTypeOptions; optional label and hint (the Skill Workbench's strip passes its own and a shorter option list). --}}
+<div class="cog-field-group small">
+  <span class="cog-field-label">{{#if label}}{{label}}{{else}}{{localize "COG.Spell.Sheet.CheckType"}}{{/if}}</span>
+  <select class="cog-field-input" name="system.checkType">
+    {{#each checkTypeOptions as |ct|}}
+      <option value="{{ct.value}}" {{#if ct.selected}}selected{{/if}}>{{ct.label}}</option>
+    {{/each}}
+  </select>
+  <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{#if hint}}{{hint}}{{else}}{{localize "COG.Spell.Sheet.CheckTypeHint"}}{{/if}}</p>
+</div>

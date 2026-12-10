@@ -1,0 +1,17 @@
+{{!--
+  The Tier controls of one row: a select of "Always" and each tier of the item's sets, and the
+  "until next tier" checkbox. Parameters: tier = { rowPath, options, until, untilDisabled } from rowTierView (context-gear-sets.mjs),
+  or nothing. Neither control has a `name`: both are `setRowTier` change actions that find their row from `data-path`.
+--}}
+{{#if tier}}
+<span class="cog-row-tier">
+  <span class="cog-field-label">{{localize "COG.GearSets.Sheet.Tier"}}</span>
+  <select class="cog-field-input cog-row-tier-select" data-change-action="setRowTier" data-path="{{tier.rowPath}}">
+    {{#each tier.options as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+  </select>
+  <label class="cog-row-tier-until" data-tooltip="{{localize "COG.GearSets.Sheet.TierUntilTip"}}">
+    <input type="checkbox" data-change-action="setRowTier" data-path="{{tier.rowPath}}" {{#if tier.until}}checked{{/if}} {{#if tier.untilDisabled}}disabled{{/if}} />
+    {{localize "COG.GearSets.Sheet.TierUntil"}}
+  </label>
+</span>
+{{/if}}

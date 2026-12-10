@@ -1,0 +1,14 @@
+{{!--
+  The Skill Workbench's strip: the "What it does" select (an action control over the draft, no name) and the sheet's own Stat input
+  (system.stat) and, for a check Skill, the Check select (system.checkType, the four check types). The Type control is its own partial (workbench-type-control.hbs). Context: skillRoleOptions, skillRoleLabel, statOptions, skillCheckOptions, skillCheckLabel, skillCheckHint.
+--}}
+<div class="cog-field-row cog-wb-skill-strip" data-wb-skill-strip>
+  <div class="cog-field-group">
+    <span class="cog-field-label">{{skillRoleLabel}}</span>
+    <select class="cog-field-input" data-change-action="kindAction" data-kind-action="setSkillRole" aria-label="{{skillRoleLabel}}">
+      {{#each skillRoleOptions as |role|}}<option value="{{role.value}}" {{#if role.selected}}selected{{/if}}>{{role.label}}</option>{{/each}}
+    </select>
+  </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/ability/stat-select.hbs" label=(localize "COG.Skill.Sheet.Stat")}}
+  {{#if skillCheckOptions}}{{> "systems/sprinter-rpg/templates/items/parts/ability/check-type.hbs" label=skillCheckLabel hint=skillCheckHint checkTypeOptions=skillCheckOptions}}{{/if}}
+</div>

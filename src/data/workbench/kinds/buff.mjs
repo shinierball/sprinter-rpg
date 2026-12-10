@@ -1,12 +1,9 @@
 /**
  * src/data/workbench/kinds/buff.mjs
  * The buff's kind (10.60 sections 4.1, 6.1, 9, 10): its bin, the dummy it is drawn on, its name, and what "Start from one like it"
- * accepts. Offered only while the live flag `workbench-effects` is on. The window's side (the "How long" control, the catalogs) is
- * `src/apps/workbench/kinds/buff.mjs`.
+ * accepts. The window's side (the "How long" control, the catalogs) is `src/apps/workbench/kinds/buff.mjs`.
  */
-import { liveFlag } from '../../../utils/live-flags.mjs';
 import { localiseKey as t } from '../../../utils/lang-text.mjs';
-import { START_DURATION } from '../../item-setup/kinds/buff.mjs';
 import { registerWorkbenchKind } from '../kinds.mjs';
 import { DUMMY_PROUD, dummyDrawOptions } from '../shapes/dummy.mjs';
 import { hasSharedEffect } from '../shared-effect.mjs';
@@ -14,10 +11,8 @@ import { hasSharedEffect } from '../shared-effect.mjs';
 /** The example set whose buffs "Start from one like it" lists first (`src/content/specs/examples/sets.mjs`; 10.60g adds it). */
 const STARTING_POINT_SET = 'prop-bench';
 
-/** The only reader of the flag for the buff kind (rail 13: one flag, read in one small function). */
-function effectsFlagOn() {
-  return liveFlag('workbench-effects');
-}
+/** How long a new buff lasts when the draft says nothing: one hour. */
+const START_DURATION = Object.freeze({ value: 1, unit: 'hours' });
 
 /** Whether the draft carries any effect a part could have written: until it does the name is the type's own default. */
 function hasEffect(system) {
@@ -26,9 +21,8 @@ function hasEffect(system) {
 
 registerWorkbenchKind({
   createType: 'buff',
-  available: effectsFlagOn,
   groups: ['stats', 'defense', 'rolls', 'elements', 'perRound', 'stacking', 'fields', 'conditions'],
-  /** A new buff lasts the setup page's start (one hour). */
+  /** A new buff lasts one hour (`START_DURATION`). */
   seed: () => ({ durationConfig: { type: START_DURATION.unit, value: START_DURATION.value } }),
   /** The contestant dummy, drawn with what the draft changes. */
   fallbackShape: DUMMY_PROUD,

@@ -3,6 +3,8 @@
  * picks when the percent is worked out. Shared by models, documents and settings.
  */
 import { SYSTEM_ID } from '../../constants.mjs';
+import { percentAfterFlats } from '../../models/items/grant-validation.mjs';
+import { STAT_KEYS } from '../ui/field-options.mjs';
 
 /** World setting key: `fixed` (book, Core Rulebook p.222) or `live` (house rule). */
 export const PERCENT_STAT_SETTING = 'percentStatBonuses';
@@ -48,9 +50,11 @@ export function roundPercent(base, percent) {
  * @param {object|null} [opts.unenhanced] the owner's unenhanced scores by stat (`{ str: 15, ... }`); absent = no owner
  * @param {Record<string, number>|null} [opts.early] every before-percent flat on the owner by stat (what `statBonuses`
  *   takes percents from); absent = a before-percent row's own flat only
- * @returns {Array<{ index: number, stat: string, flat: number, percent: number, beforePercent: boolean, fromFloor: boolean, state: 'live'|'locked'|'unlocked'|'plain', now: number|null }>}
+ * @param {Record<string, number>|null} [opts.flats] every flat stat bonus in force on the owner by stat (what a row with
+ *   `percentFrom: 'flats'` takes its percent from, with the unenhanced score); absent = that row's own flat only
+ * @returns {Array<{ index: number, stat: string, flat: number, percent: number, beforePercent: boolean, afterFlats: boolean, fromFloor: boolean, state: 'live'|'locked'|'unlocked'|'plain', now: number|null }>}
  */
-export function statGrantEntries(grants, { mode = percentStatMode(), unenhanced = null, early = null } = {}) {
+export function statGrantEntries(grants, { mode = percentStatMode(), unenhanced = null, early = null, flats = null } = {}) {
   const list = Array.isArray(grants) ? grants : Object.values(grants ?? {});
   const owned = Boolean(unenhanced) && typeof unenhanced === 'object';
   const out = [];
@@ -63,10 +67,15 @@ export function statGrantEntries(grants, { mode = percentStatMode(), unenhanced 
     const beforePercent = row.beforePercent === true && flat !== 0;
     if (flat === 0 && percent === 0 && !fromFloor) return;
     const stat = String(row.stat ?? '').toLowerCase();
+    // A percent taken after the flats is always worked out live, never locked
+    const afterFlats = percent !== 0 && percentAfterFlats(row.percentFrom);
     let state = 'plain';
     let now = null;
     if (percent !== 0) {
-      if (mode === PERCENT_STAT_MODES.LIVE) {
+      if (afterFlats) {
+        state = 'live';
+        if (owned) now = roundPercent(Number(unenhanced[stat]) + (flats ? Number(flats[stat]) || 0 : flat), percent);
+      } else if (mode === PERCENT_STAT_MODES.LIVE) {
         state = 'live';
         if (owned) now = roundPercent(Number(unenhanced[stat]) + (early ? Number(early[stat]) || 0 : (beforePercent ? flat : 0)), percent);
       } else if (row.locked !== null && row.locked !== undefined && row.locked !== '' && Number.isFinite(Number(row.locked))) {
@@ -76,7 +85,7 @@ export function statGrantEntries(grants, { mode = percentStatMode(), unenhanced 
         state = 'unlocked';
       }
     }
-    out.push({ index, stat, flat, percent, beforePercent, fromFloor, state, now });
+    out.push({ index, stat, flat, percent, beforePercent, afterFlats, fromFloor, state, now });
   });
   return out;
 }
@@ -89,11 +98,24 @@ export function statGrantEntries(grants, { mode = percentStatMode(), unenhanced 
 export function unenhancedScores(abilities) {
   if (!abilities || typeof abilities !== 'object') return null;
   const out = {};
-  for (const stat of ['str', 'dex', 'con', 'int', 'cha']) {
+  for (const stat of STAT_KEYS) {
     const raw = abilities[stat]?.unenhanced;
     const n = raw === null || raw === undefined || raw === '' ? NaN : Number(raw);
     const v = Number(abilities[stat]?.value);
     out[stat] = Number.isFinite(n) ? n : (Number.isFinite(v) ? v : 10);
   }
+  return out;
+}
+
+/**
+ * Every flat stat bonus in force on an actor, by stat (the derived `flatBonuses` of its `system.abilities`: gear, buffs and
+ * debuffs, the base a `percentFrom: 'flats'` row takes its percent from beside the unenhanced score).
+ * @param {object|null|undefined} abilities
+ * @returns {Record<string, number>|null} null with no abilities
+ */
+export function flatBonusScores(abilities) {
+  if (!abilities || typeof abilities !== 'object') return null;
+  const out = {};
+  for (const stat of STAT_KEYS) out[stat] = Number(abilities[stat]?.flatBonuses) || 0;
   return out;
 }

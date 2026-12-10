@@ -143,6 +143,7 @@
                 {{#if item.mask.hidden}}<span class="cog-state-badge cog-badge-spell" data-tooltip-text="{{localize "COG.Debuff.Masked.HiddenBadgeTooltip"}}">{{localize "COG.Debuff.Masked.HiddenBadge"}}</span>{{/if}}
                 {{#if item.system.paused}}{{#if item.lightGateBadge.pausedTip}}<span class="cog-state-badge cog-badge-undone" data-tooltip-text="{{item.lightGateBadge.pausedTip}}">[PAUSED]</span>{{else}}<span class="cog-state-badge cog-badge-undone" data-tooltip="Paused: does nothing until switched back on">[PAUSED]</span>{{/if}}{{/if}}
                 {{#if item.lightGateBadge}}<span class="cog-state-badge" data-tooltip-text="{{item.lightGateBadge.tip}}">{{item.lightGateBadge.label}}</span>{{/if}}
+                {{#if item.ruleBreakMark}}<span class="cog-state-badge cog-badge-rule-break">[RULE BREAK]</span>{{/if}}
                 {{#if item.transform}}<span class="cog-state-badge cog-badge-spell cog-transform-stage" data-tooltip="{{localize "COG.Transform.Title"}}">[{{item.transform.stageLabel}}]</span>{{/if}}
               </div>
               {{#if item.transform}}

@@ -13,7 +13,7 @@
  *
  * A shape `{ id, tags, draw(options), createTypes?, matches?(system), labelKey? }`: `tags` are the type tags it draws (empty when `matches` is given),
  * `createTypes` the drafts it draws (the weapon by default), `matches(system)` picks it by a field of the draft, `labelKey` names it in a list; `draw` is pure geometry in the fixed box
- * (`geometry.mjs`) and returns `{ body, strike, strikeCls?, over, edge, drip, socket, grip, tip }`, where `body` and `over`
+ * (`geometry.mjs`) and returns `{ body, strike, strikeCls?, over, edge, drip, socket, grip, tip, lanes? }` (`lanes`: ready-made point lists a `drip` mark takes whole, picked by the mark's `lane`), where `body` and `over`
  * are lists of drawing primitives `{ el: 'rect' | 'circle' | 'line' | 'path', cls, ...attributes }` (no HTML) and the rest
  * are the slots marks attach to. `options` are `{ twoHanded, reach, heavy }` read from the draft.
  *
@@ -26,12 +26,13 @@ import { WORKBENCH_BLANKS } from './blanks.mjs';
 
 /**
  * Where in the bin a part is listed: the one closed list of every group of every item type (a kind lists its own subset in the
- * order its bin shows them). The first six are the weapon's; the rest are provisional until the flag that owns each is removed.
+ * order its bin shows them).
  */
 export const WORKBENCH_GROUPS = Object.freeze([
   'elements', 'shape', 'sockets', 'onHit', 'conditions', 'fields',
   'defense', 'stats', 'rolls', 'perRound', 'timing', 'stacking', 'uses', 'rewards', 'springs', 'struck', 'ranks', 'support',
-  'gifts', 'offering', 'access', 'facilities', 'comforts'
+  'gifts', 'offering', 'access', 'facilities', 'comforts',
+  'attacks', 'billing', 'body', 'abilities'
 ]);
 
 /** Where on the drawing a part lands. */
@@ -47,20 +48,20 @@ const WORKBENCH_PART_KEYS = Object.freeze([
   'conditionTag', 'offers', 'dropZone', 'drop'
 ]);
 
-/** The keys a mark carries: its drawing, its colour, and how its copies are placed along the slot. */
-const WORKBENCH_MARK_KEYS = Object.freeze(['kind', 'colour', 'offset', 'along', 'spacing']);
+/** The keys a mark carries: its drawing, its colour, and how its copies are placed along the slot (`each`: one copy per instance). */
+const WORKBENCH_MARK_KEYS = Object.freeze(['kind', 'colour', 'offset', 'along', 'spacing', 'each', 'lane']);
 
 /** The drawings a mark can be (`motes` is the shared one for a type the system does not ship; `tagNone` is a struck-through tag). */
 const WORKBENCH_MARK_KINDS = Object.freeze([
   'flame', 'shard', 'drip', 'bolt', 'bubble', 'impact', 'ring', 'rays', 'wisp', 'spike', 'eye', 'slash', 'wave', 'ember',
   'motes', 'gem', 'fan', 'blast', 'bar', 'burst', 'tag', 'tagNone',
-  // Drawn as `motes` until the partial of its own exists (the row that owns the drawing adds it).
   'medal', 'medalCracked', 'arrowUp', 'arrowDown', 'heart', 'sparkle', 'bulb', 'moon', 'key', 'tally', 'ward', 'wardFull',
   'bullseye', 'feather', 'rivets',
   'gift', 'coin', 'bell', 'hourglass', 'pips', 'balloon', 'sign',
   'stitch', 'lens', 'mirror', 'swirl', 'button', 'sticker',
   'star', 'dots', 'shield',
-  'crate', 'bed', 'bunk', 'dumbbell', 'anvil', 'easel', 'till', 'door', 'poster'
+  'crate', 'bed', 'bunk', 'dumbbell', 'anvil', 'easel', 'till', 'door', 'poster',
+  'crown'
 ]);
 
 /** The colour tokens a mark is drawn in (each a theme token). */
@@ -133,6 +134,8 @@ function checkedMark(def, name) {
   if (!WORKBENCH_MARK_KINDS.includes(mark.kind)) throw new Error(name(`has mark kind "${mark.kind}"; use one of ${WORKBENCH_MARK_KINDS.join(', ')}`));
   if (!WORKBENCH_MARK_COLOURS.includes(mark.colour)) throw new Error(name(`has mark colour "${mark.colour}"; use one of ${WORKBENCH_MARK_COLOURS.join(', ')}`));
   if (mark.along !== undefined && !MARK_ALONG.includes(mark.along)) throw new Error(name(`has mark "along" "${mark.along}"; use ${MARK_ALONG.join(', ')}`));
+  if (mark.lane !== undefined && !Number.isInteger(mark.lane)) throw new Error(name('has a mark "lane" that is not a whole number'));
+  if (mark.each !== undefined && typeof mark.each !== 'boolean') throw new Error(name('has a mark "each" that is not true or false'));
 }
 
 /** A part's `blanks` and `lineBlanks` checked against the vocabulary of `blanks.mjs`. */

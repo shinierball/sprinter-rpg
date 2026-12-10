@@ -1,0 +1,22 @@
+{{!--
+  The trap Workbench's strip: how to find and avoid the trap (the sheet's own inputs, system.trap.dc, system.trap.avoid.mode and
+  system.trap.avoid.stat over the draft) and "Who makes it": the crawler's trap-making Skill, the reason the bin is empty for a user
+  who cannot make traps, the maker the draft is signed with and the "Sign it" button. Read-only lines; nothing is written by rendering.
+  Context: system, trap (buildTrapContext), trapMaker (the glue).
+--}}
+<div class="cog-wb-trap" data-wb-trap>
+  <div class="cog-field-row cog-wb-trap-essentials">
+    {{> "systems/sprinter-rpg/templates/items/parts/trap-essentials.hbs" part="dc"}}
+    {{> "systems/sprinter-rpg/templates/items/parts/trap-essentials.hbs" part="mode"}}
+    {{> "systems/sprinter-rpg/templates/items/parts/trap-essentials.hbs" part="stat"}}
+  </div>
+  <div class="cog-wb-trap-maker" data-wb-trap-maker>
+    {{#if trapMaker.skillLine}}<span class="cog-text-secondary" data-wb-trap-skill><i class="fa-solid fa-screwdriver-wrench"></i> {{trapMaker.skillLine}}</span>{{/if}}
+    {{#if trapMaker.reason}}<span class="cog-text-secondary" data-wb-trap-reason><i class="fa-solid fa-circle-info"></i> {{trapMaker.reason}}</span>{{/if}}
+    {{#if trapMaker.signedLine}}<span class="cog-text-secondary" data-wb-trap-signed><i class="fa-solid fa-signature"></i> {{trapMaker.signedLine}}</span>{{/if}}
+    {{#each trapMaker.settings as |line|}}<span class="cog-text-secondary" data-wb-trap-setting="{{line.id}}">{{line.text}}</span>{{/each}}
+    {{#if trapMaker.canSign}}
+      <button type="button" class="cog-btn" data-action="kindAction" data-kind-action="signTrap" data-tooltip-text="{{localize 'COG.Workbench.Trap.SignHint'}}">{{localize "COG.Workbench.Trap.Sign"}}</button>
+    {{/if}}
+  </div>
+</div>

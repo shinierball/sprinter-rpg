@@ -1,0 +1,13 @@
+{{!--
+  A grant row's gear-set controls: the Tier controls and, collapsed, the tag-query editor for any other
+  condition. Parameters: condition = { tier, query, count } from grantConditionView (context-gear-sets.mjs),
+  tagOptions = registered tags grouped by namespace. No control here has a `name`.
+--}}
+<div class="cog-grant-condition">
+  {{> "systems/sprinter-rpg/templates/items/parts/row-tier.hbs" tier=condition.tier}}
+  <details class="cog-grant-condition-details">
+    <summary class="cog-field-label">{{localize "COG.GearSets.Sheet.Condition"}}{{#if condition.count}} ({{condition.count}}){{/if}}</summary>
+    <div class="cog-modifier-hint">{{localize "COG.GearSets.Sheet.ConditionHint"}}</div>
+    {{> "systems/sprinter-rpg/templates/items/parts/tag-query-editor.hbs" query=condition.query tagOptions=tagOptions}}
+  </details>
+</div>

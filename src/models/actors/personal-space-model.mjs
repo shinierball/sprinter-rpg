@@ -5,6 +5,7 @@ import { userOwnsActor } from '../../documents/actor/personal-space-links.mjs';
 import { getSpaceUpgrade, spaceUpgradeItemData } from '../../data/rules/personal-space-rules.mjs';
 import { couponPriceFor, rankPoints, spaceRules, spaceTypeForRank, tableSpacesFor } from '../../data/rules/space-rank-rules.mjs';
 import { isCraftingTable } from '../../documents/actor/crafting-tables.mjs';
+import { clampRestFloorDrop, maxRestHoursSaved, restFloorHours } from '../../data/rules/rest-rules.mjs';
 import { confirmRuleBreak, ruleBreakUpdate, withRuleBreak } from '../../utils/rule-break.mjs';
 
 /**
@@ -100,6 +101,7 @@ export class PersonalSpaceDataModel extends (globalThis.foundry?.abstract?.TypeD
     const baseMercCap = Number(typeDef?.mercenaryCapacity) || 0;
 
     // Tally upgrade modifiers
+    let restFloorDrop = 0;
     let hoursRed = Number(this.restHoursReduction) || 0;
     let wellRested = Number(this.wellRestedBonus) || 1;
     let trainHours = Number(this.trainingBonusHours) || 1;
@@ -126,6 +128,7 @@ export class PersonalSpaceDataModel extends (globalThis.foundry?.abstract?.TypeD
       if (bonuses.defenseBonus) extraDef += Number(bonuses.defenseBonus) || 0;
       if (bonuses.stashCapacityBonus) extraCap += Number(bonuses.stashCapacityBonus) || 0;
       if (bonuses.restRecoveryBonus) hoursRed += Number(bonuses.restRecoveryBonus) || 0;
+      if (bonuses.restFloorDrop) restFloorDrop = Math.max(restFloorDrop, clampRestFloorDrop(bonuses.restFloorDrop)); // the lowest minimum any upgrade sets
       if (bonuses.mercenaryCapacityBonus) extraMercCap += Number(bonuses.mercenaryCapacityBonus) || 0;
       if (bonuses.petCapacityBonus) extraPetCap += Number(bonuses.petCapacityBonus) || 0;
       if (bonuses.mountCapacityBonus) extraMountCap += Number(bonuses.mountCapacityBonus) || 0;
@@ -146,7 +149,9 @@ export class PersonalSpaceDataModel extends (globalThis.foundry?.abstract?.TypeD
     const totalDefense = baseDef + extraDef;
     const totalMercCap = baseMercCap + extraMercCap;
 
-    this.effectiveRestHoursReduction = Math.min(6, hoursRed); // Cannot reduce 8h rest below 2h
+    // A long rest never takes less than the lowest minimum an upgrade sets (a short rest's 2 hours when none lowers it)
+    this.effectiveRestFloorHours = restFloorHours(restFloorDrop);
+    this.effectiveRestHoursReduction = Math.min(maxRestHoursSaved(this.effectiveRestFloorHours), hoursRed);
     this.effectiveWellRestedBonus = wellRested;
     this.effectiveTrainingBonusHours = trainHours;
     this.effectiveTrainingAdvancementBonus = trainAdv;

@@ -48,6 +48,22 @@ export function nameWordKeyOf(part, found, kindWords = {}) {
   return found?.[0]?.nameWordKey ?? kindWords?.[part.id] ?? part.nameWordKey ?? '';
 }
 
+/**
+ * The suggested-name word each shape gives a spell, Skill or attack (a kind's `nameWords`). The weapon bench has none, so a weapon
+ * with a cone is named as it always was.
+ */
+export const ATTACK_SHAPE_NAME_WORDS = Object.freeze({
+  'attack-shape.burst': 'COG.Workbench.Ability.NameWord.Wide',
+  'attack-shape.cone': 'COG.Workbench.Ability.NameWord.Sweeping',
+  'attack-shape.line': 'COG.Workbench.Ability.NameWord.Long'
+});
+
+/** The words of a spell or a Skill: the attack shapes' and "Lingering" for the aura (an attack has no aura). */
+export const ABILITY_NAME_WORDS = Object.freeze({
+  ...ATTACK_SHAPE_NAME_WORDS,
+  aura: 'COG.Workbench.Ability.NameWord.Lingering'
+});
+
 /** Most adjectives a suggested name takes: more would read as a list. */
 const MAX_NAME_WORDS = 3;
 

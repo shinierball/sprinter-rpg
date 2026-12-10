@@ -1,14 +1,6 @@
 <section class="cog-item-body cog-item-body-space-upgrade">
   <div class="cog-field-row">
-    <div class="cog-field-group flex-1">
-      <span class="cog-field-label">{{localize "COG.SpaceUpgrade.Sheet.Tier"}}</span>
-      <input class="cog-field-input" type="number" min="1" step="1" name="system.tier" value="{{system.tier}}" />
-      <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.SpaceUpgrade.Sheet.TierHint"}}</p>
-    </div>
-    <div class="cog-field-group flex-1">
-      <span class="cog-field-label">{{localize "COG.SpaceUpgrade.Sheet.Cost"}}</span>
-      <input class="cog-field-input" type="number" min="0" name="system.cost" value="{{system.cost}}" />
-    </div>
+    {{> "systems/sprinter-rpg/templates/items/parts/controls/space-tier-cost.hbs"}}
     <div class="cog-field-group flex-1">
       <label class="cog-field-label">
         <input type="checkbox" name="system.purchased" {{#if system.purchased}}checked{{/if}} />

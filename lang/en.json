@@ -54,6 +54,12 @@
       "DiceHint": "Blank is one d6 per Floor number. 0 is no damage line.",
       "DamageType": "Damage type",
       "DamageTypeNone": "None",
+      "DieFaces": "Die faces",
+      "DieFacesHint": "Faces of the die a blank dice line rolls: 6, or 10 for an Improvised Explosive Device at Rank 10 (a d10).",
+      "Splash": "Splash (ft)",
+      "SplashHint": "Feet of Splash around the trap: those in the ring take half damage, rounded down.",
+      "Targeted": "Targeted",
+      "TargetedHint": "Asks which creature it springs for when it is placed, and springs for that one alone.",
       "Collapse": "Hours lost",
       "CollapseHint": "Hours this trap takes off the time left before the Floor collapses.",
       "Alarm": "Alarm",
@@ -160,7 +166,11 @@
         "AvoidResult": "{victim} rolled {degree} against {name}.",
         "NoSkill": "No skill matches this trap's avoid check.",
         "DamageTitle": "{name} hits {victim}",
-        "CollapseDone": "The collapse clock ran down {hours} hour(s)."
+        "CollapseDone": "The collapse clock ran down {hours} hour(s).",
+        "Splash": "{name} (Splash)",
+        "TargetTitle": "Who does {name} spring for?",
+        "TargetLabel": "Target",
+        "TargetPlace": "Place trap"
       },
       "Search": {
         "NothingFound": "Nothing turns up.",
@@ -505,7 +515,9 @@
         "Intro": "This is everything the item will be made with. Nothing blocks you: anything broken is asked about again when you create.",
         "Clean": "Nothing is missing.",
         "Worth": "Worth",
-        "WorthGold": "{gold} gold"
+        "WorthGold": "{gold} gold",
+        "StudioLedger": "The point budget is not counted in Advanced. The build left the studio at: {ledger}",
+        "StudioLedgerPoints": "{spent} of {budget} points spent."
       },
       "Footer": { "Note": "Creates one new item", "Back": "Back", "Next": "Next", "Create": "Create item" },
       "Page": {
@@ -532,6 +544,8 @@
         "Label": "Window",
         "Workbench": "Workbench",
         "Advanced": "Advanced",
+        "Quick": "Quick",
+        "QuickHint": "Name and gifts on one page. Tags and notes are set in Advanced.",
         "WorkbenchHint": "Draw the item on a bench. The item comes with you.",
         "AdvancedHint": "Every field of the item on its own pages. The item comes with you."
       },
@@ -543,6 +557,7 @@
       "Cancel": "Cancel",
       "Create": "Create",
       "Controls": "The weapon's Skill and hands",
+      "ControlsHere": "The settings beside the name",
       "Bin": "Parts",
       "Search": "Search parts",
       "SearchPlaceholder": "Search parts...",
@@ -553,12 +568,78 @@
       "Bench": "Bench",
       "BinEmpty": "Nothing to add for this kind of item; its details are in Advanced.",
       "Redirected": "Opened on the {type} Workbench.",
+      "CopyOf": "Copy of {name}",
       "TypeLabelWeapon": "weapon",
       "StageHint": "Drop a part on the weapon, or click it.",
       "Added": "Added {part}.",
       "NameLabel": "Name",
       "NameFallback": "Weapon",
       "HowLong": "How long",
+      "Mob": {
+        "Title": "Mob Workbench",
+        "StageHint": "Drop a part on the creature, or click it. Click a sentence to open its card.",
+        "StartHint": "Start from an example mob, or from any mob in the world or the compendiums.",
+        "StartStarted": "Started from {name}.",
+        "StartCopied": "Started from {name}. Left behind: {left}.",
+        "StartReplaceTitle": "Start from this mob?",
+        "NotMob": "That is not a mob, so it was not used as a start.",
+        "DropNotItem": "Drop an attack or an item, or a mob to start from.",
+        "LeftBehind": {
+          "hpPerBar": "its HP per Bar",
+          "treasure": "its treasure",
+          "special": "its special text",
+          "token": "its token settings",
+          "picture": "its picture"
+        },
+        "Specs": {
+          "Title": "Start from a mob",
+          "SearchPlaceholder": "Search by mob name...",
+          "Clear": "Clear search",
+          "Pick": "Start from this",
+          "Empty": "No named mobs to list yet: import the book with Sourcery, or turn on the example sets.",
+          "NoPick": "This window only starts a draft on the Mob Workbench.",
+          "Detail": "Level {level}, Floor {floor}",
+          "DetailBoss": "Level {level}, Floor {floor}, boss ({tier})"
+        },
+        "DropAdded": "Added what you dropped.",
+        "DropModifier": "{part} added to {attack}.",
+        "AttackNumber": "Attack {number}",
+        "Note": {
+          "AttackAdded": "The mob had no attack, so one was added with it.",
+          "NoDebuff": "This world has no debuff to name yet, so it was added with none. Pick one in its sentence.",
+          "AttackAddedNoDebuff": "The mob had no attack, so one was added with it. This world has no debuff to name yet, so it has none: pick one in its sentence.",
+          "NatureNoDebuff": "Every debuff this world has is already in the nature, or it has none, so it was added with none. Pick one in its sentence.",
+          "DroppedNoDebuff": "{part} added to {attack}. This world has no debuff to name yet, so it has none: pick one in its sentence."
+        },
+        "Word": { "Arcane": "Arcane" },
+        "Moment": {
+          "onHitDebuffs": "Any hit",
+          "evadeFailDebuffs": "Failed Evade",
+          "slotLossDebuffs": "Slots lost",
+          "critDebuffs": "Critical Hit",
+          "lethalDebuffs": "Lethal hit"
+        },
+        "NoTarget": "Add an attack first, then the part that changes it.",
+        "Drawing": "{name}, a contestant in a monster suit on a numbered spot",
+        "NameFallback": "Mob",
+        "Notes": "Notes",
+        "Libraries": "Add from the libraries",
+        "Library": {
+          "spell": "Spell",
+          "skill": "Skill",
+          "buff": "Ability",
+          "weapon": "Weapon",
+          "item": "Item",
+          "mobAttack": "An attack from another mob"
+        },
+        "SetInAdvanced": "{path} is set in Advanced.",
+        "NotAdded": "{name} was not added.",
+        "ThatItem": "That item",
+        "ReplaceCreatorTitle": "Replace the Mob Creator's draft?",
+        "ReplaceCreator": "The Mob Creator is open with its own draft ({name}). Replace it with this one?",
+        "CreatorKept": "The Mob Creator's draft was left as it was.",
+        "NoPermission": "You do not have permission to create Actors."
+      },
       "Buff": {
         "Title": "Buff Workbench",
         "StageHint": "Drop a part on the dummy, or click it.",
@@ -581,6 +662,199 @@
         "LandsAs": "Lands as",
         "LandsAsHint": "The condition other rules check for: the debuff's name, made into a tag. Create stores this; rename the debuff to change it."
       },
+      "Gear": {
+        "Title": "Gear Workbench",
+        "StageHint": "Drop a part on the gear, or click it.",
+        "StartHint": "Copy a piece of gear from the library. The Fitting Room set is listed first. Nothing is changed on the item you pick. A weapon opens the weapon Workbench.",
+        "StartStarted": "Started from {name}. It has no identifier of its own yet; the new item is named below.",
+        "StartNotItem": "That is not gear: the bench starts only from gear.",
+        "NoTarget": "Add a ward, Retaliation, Reflection or Hard to hit first: a condition limits a row.",
+        "Drawing": "{name}, worn on the {slotLabel} slot",
+        "NameFallback": "Gear",
+        "NounFallback": "Gear",
+        "Noun": {
+          "mitt": "Gloves",
+          "lantern": "Lantern",
+          "shield": "Shield",
+          "helmet": { "Plated": "Helmet", "Cloth": "Hat" },
+          "amulet": "Amulet",
+          "chest": { "Plated": "Breastplate", "Cloth": "Shirt" },
+          "ring": "Ring",
+          "boots": "Boots",
+          "cape": "Cape",
+          "bracers": "Bracers",
+          "greaves": { "Plated": "Greaves", "Cloth": "Trousers" },
+          "belt": "Belt",
+          "tattoo": "Tattoo",
+          "patch": "Patch",
+          "collar": "Collar",
+          "barding": "Barding",
+          "saddle": "Saddle",
+          "pack": "Pack",
+          "arrow": { "Arrow": "Arrows", "Bolt": "Bolts", "Other": "Ammunition" }
+        },
+        "Part": {
+          "Plating": { "Label": "Plating", "Hint": "Flat Damage Resistance while worn: each hit loses this many points. Armour is plated; a cloth garment is not." },
+          "Padding": { "Label": "Padding", "Hint": "Temp HP while worn." },
+          "ArmourTag": { "Label": "Counts as armour", "Hint": "Marks the gear as armour (the tag armour is stored with). Plating alone does not: a Damage Resistance ring is not armour." },
+          "Worn": { "Label": "Worn, not held", "Hint": "Worn on the hands, not held in them: takes no hand, so a weapon and a shield fit over it." },
+          "NightLens": { "Label": "Night lens", "Hint": "The wearer sees in the dark out to this many feet while it is worn. Set the distance beside its sentence." },
+          "Retaliate": { "Label": "Retaliation", "Hint": "Every hit that lands on the wearer offers a hit back on the attacker: set its dice and damage type beside its sentence." },
+          "Reflect": { "Label": "Reflection", "Hint": "When one blow costs the wearer at least this many Health Bar slots, the attacker is offered the loss of one slot." },
+          "HardToHit": { "Label": "Hard to hit", "Hint": "Attackers roll against the wearer with Disadvantage." },
+          "Light": { "Label": "Light", "Hint": "The item sheds light around its holder. Set the bright radius beside its sentence; the dim one follows it." },
+          "AuraBuff": { "Label": "Aura grants a buff", "Hint": "Allies inside the aura get a buff. Pick it beside its sentence; add the part again for each further buff." },
+          "Charm": { "Label": "Charm", "Hint": "The wearer keeps a buff for as long as the item is equipped. Pick it beside its sentence; add the part again for each further buff." },
+          "Curse": { "Label": "Curse", "Hint": "The wearer suffers a debuff for as long as the item is equipped. Pick it beside its sentence; add the part again for each further debuff." },
+          "SplashGuard": { "Label": "Splash guard", "Hint": "Every line attack of the wielder that is not a spell grows a Splash on each side, and anyone standing in it Evades with Advantage. Set the feet beside its sentence." },
+          "LineAttackOnly": { "Label": "Line attack only", "Hint": "Whoever equips it should have a line attack that is not a spell; without one, equipping it asks for a Rule Break." }
+        },
+        "NameWord": {
+          "Plating": "Plated",
+          "Padding": "Padded",
+          "ArmourTag": "Armoured",
+          "NightLens": "Night-Sight",
+          "Retaliate": "Spiked",
+          "Reflect": "Mirrored",
+          "HardToHit": "Blurry"
+        },
+        "Note": {
+          "WornNotHeld": "Worn, not held only changes gear in a held slot (the hands). It was added, and does nothing on this slot.",
+          "NoBuffInWorld": "This world has no buff to name yet, so nothing was added.",
+          "NoDebuffInWorld": "This world has no debuff to name yet, so nothing was added.",
+          "AuraSwitchedOn": "The gear had no aura, so one was switched on for allies.",
+          "AuraWidened": "An aura buff reaches allies only, so the aura now affects enemies and allies."
+        }
+      },
+      "Deity": {
+        "Title": "Deity Workbench",
+        "StageHint": "Drop a part on the shrine, or click it.",
+        "StartHint": "Copy a deity from the library as the start of this one. Nothing is changed on the deity you pick.",
+        "StartStarted": "Started from {name}. It has no identifier of its own yet; the new deity is named below.",
+        "StartNotItem": "That is not a deity, so it was not used as a start.",
+        "PickStart": "Start from this one",
+        "NoTarget": "A deity has nothing a condition can limit.",
+        "Drawing": "{name}, drawn as a network shrine",
+        "NameFallback": "New Deity",
+        "Noun": "God",
+        "OfferingStart": "A candle, lit",
+        "Zone": {
+          "signature": "Signature",
+          "tier1": "Acolyte",
+          "tier2": "Devotee",
+          "tier3": "Zealot"
+        },
+        "Note": {
+          "NoGiftBuff": "This world has no buff to give as a gift. Make one first.",
+          "NoGiftDebuff": "This world has no debuff to give as a smite. Make one first.",
+          "NoRival": "No other god is left to be a rival.",
+          "GiftReplaced": "{name} was the signature gift of its kind, and this one takes its place."
+        },
+        "Part": {
+          "GiftBuff": { "Label": "Gift: a buff", "Hint": "A buff the god hands to its worshippers. Pick which, and the tier it comes at." },
+          "GiftDebuff": { "Label": "Gift: a debuff", "Hint": "A debuff the god smites with. Pick which, and the tier it comes at." },
+          "OfferingWords": { "Label": "Asks for something", "Hint": "The god asks a worshipper for an offering each day, in words." },
+          "OfferingGold": { "Label": "Asks for gold", "Hint": "The god asks a worshipper for gold each day." },
+          "OfferingNone": { "Label": "Asks for nothing", "Hint": "Worshippers never lapse for a missed offering." },
+          "Rival": { "Label": "A rival god", "Hint": "Worshipping a rival of this god is a conflict. Either god listing the other is enough." },
+          "Patronage": { "Label": "Takes a Bard as patron", "Hint": "A Bard who knows this god is offered Make Patron for it." }
+        }
+      },
+      "Patron": {
+        "Title": "Patron Workbench",
+        "StageHint": "Drop a part on the stage, or click it.",
+        "StartHint": "Copy a patron from the library as the start of this one. Nothing is changed on the patron you pick.",
+        "StartStarted": "Started from {name}. It has no identifier of its own yet; the new patron is named below.",
+        "StartNotItem": "That is not a patron, so it was not used as a start.",
+        "PickStart": "Start from this one",
+        "NoTarget": "A patron has nothing a condition can limit.",
+        "Drawing": "{name}, drawn as an audition stage",
+        "NameFallback": "New Patron",
+        "Noun": "Patron",
+        "NounCoach": "{name} Coach",
+        "NameWord": {
+          "Clubhouse": "Clubhouse",
+          "Guildhall": "Guildhall",
+          "Agency": "Agency"
+        },
+        "Part": {
+          "ChampionsClub": { "Label": "Gets a Bard into the Champions' Club", "Hint": "Meets the audition's access criterion." },
+          "OutlawsClub": { "Label": "Gets a Bard into the Outlaws' Club", "Hint": "Meets the audition's access criterion." },
+          "AllMemberships": { "Label": "Gets a Bard into every membership club", "Hint": "Meets the audition's access criterion; it includes both named clubs." },
+          "GuildOutreach": { "Label": "Gets a Bard into a guild's outreach centres", "Hint": "Meets the audition's access criterion." },
+          "OutreachAgent": { "Label": "Gives a Bard an outreach PR agent", "Hint": "Meets the audition's access criterion." }
+        }
+      },
+      "Space": {
+        "Title": "Space Upgrade Workbench",
+        "StageHint": "Drop a part in the room, or click it.",
+        "StartHint": "Drop a space upgrade on the bench to copy it as the start of this one. Nothing is changed on the upgrade you drop.",
+        "StartStarted": "Started from {name}. It has no identifier of its own yet; the new upgrade is named below.",
+        "StartNotItem": "That is not a space upgrade, so it was not used as a start.",
+        "NoTarget": "A space upgrade has nothing a condition can limit here; its crafting rows take theirs on the row card.",
+        "Drawing": "{name}, drawn as a room",
+        "NameFallback": "New Space Upgrade",
+        "Noun": {
+          "Room": "Room",
+          "TrainingRoom": "Training Room",
+          "CraftingTable": "Crafting Table",
+          "Studio": "Studio",
+          "Storefront": "Storefront"
+        },
+        "NameWord": { "Cozy": "Cozy", "Fortified": "Fortified", "Roomy": "Roomy" },
+        "Note": {
+          "NoBuffInWorld": "This world has no buff to give to those who rest. Make one first.",
+          "NoTableType": "No crafting table type exists in this world yet, so the table type is empty. Add a crafting.table tag first.",
+          "StudioRank": "A studio takes no table space but wants a space of a minimum rank. What it does is its crafting rows."
+        },
+        "Part": {
+          "Defense": { "Label": "Defense", "Hint": "A reinforced door: the space's Defense goes up by this much." },
+          "Stash": { "Label": "Stash capacity", "Hint": "A crate: the space holds this many more items." },
+          "RestHours": { "Label": "Rest hours saved", "Hint": "A bed: a long rest in this space takes this many hours fewer, never less than a short rest." },
+          "RestFloor": { "Label": "Rest minimum lowered", "Hint": "A better bed: lowers the shortest a long rest can take by this many hours (2 makes it instant, from the 9th floor)." },
+          "WellRested": { "Label": "Well Rested bonus", "Hint": "A bed: the bonus to checks the Well Rested buff gives after a long rest here." },
+          "MercenaryCapacity": { "Label": "Mercenary capacity", "Hint": "A bunk: the space houses this many more mercenaries." },
+          "MercenaryDiscount": { "Label": "Mercenary discount", "Hint": "A coin: the percent off hiring mercenaries. Two upgrades do not add; the largest applies." },
+          "PetCapacity": { "Label": "Pet capacity", "Hint": "A bunk: the space houses this many more pets." },
+          "MountCapacity": { "Label": "Mount capacity", "Hint": "A bunk: the space houses this many more mounts." },
+          "GrindHours": { "Label": "Bonus grind hours", "Hint": "A dumbbell: this many more hours of grinding are banked at each long rest here." },
+          "Advancement": { "Label": "Advancement bonus", "Hint": "A dumbbell: a bonus to the advancement rolls of grinding done here." },
+          "TempBars": { "Label": "Temporary Health Bars", "Hint": "A bed: a long rest here grants this many temporary Health Bars." },
+          "TempBarHp": { "Label": "HP per temporary bar", "Hint": "A bed: how much HP each temporary bar the space grants holds. Two upgrades do not add; the largest applies." },
+          "Injuries": { "Label": "Rest heals injuries", "Hint": "A bed: a long rest here heals injuries." },
+          "RestBuff": { "Label": "A buff on everyone who rests", "Hint": "A poster: whoever rests here gets this buff, once however many upgrades list it. Pick the buff beside its sentence." },
+          "Training": { "Label": "Training room", "Hint": "A dumbbell: the space can be used for training. Set the roll bonus beside its sentence; the rest is in Advanced." },
+          "CraftingTable": { "Label": "Crafting table", "Hint": "An anvil: a crafting table of the table type you pick beside its sentence." },
+          "Studio": { "Label": "Studio", "Hint": "An easel: a studio for the table type you pick beside its sentence. Its crafting rows apply to crafts at that kind of table." },
+          "Storefront": { "Label": "Storefront (house rule)", "Hint": "A till: the owner's stash items can be put on sale to other crawlers." },
+          "CraftTime": { "Label": "Crafting time", "Hint": "A poster: crafting takes this fraction of the time. Two such rows multiply." },
+          "CraftBatchTime": { "Label": "Batch time", "Hint": "A poster: each extra unit of a batch adds this fraction of the minutes." },
+          "CraftMaterials": { "Label": "Crafting materials", "Hint": "A poster: crafting uses this fraction of the materials." },
+          "CraftSalvage": { "Label": "Better salvage", "Hint": "A poster: a failed craft salvages this many tiers better." },
+          "CraftCheckBonus": { "Label": "Crafting check bonus", "Hint": "A poster: a bonus to the crafting check of a craft that uses this upgrade." },
+          "CraftCheckAdvantage": { "Label": "Crafting check with Advantage", "Hint": "A poster: the crafting check of a craft that uses this upgrade is rolled with Advantage." }
+        }
+      },
+      "Achievement": {
+        "Title": "Achievement Workbench",
+        "StageHint": "Drop a part on the trophy, or click it.",
+        "StartHint": "Pick an achievement to copy as the start of this one. The Prop Bench set is listed first. Nothing is changed on the achievement you pick.",
+        "StartStarted": "Started from {name}. It has no identifier of its own yet; the new achievement is named below.",
+        "StartNotItem": "That is not an achievement, so it was not used as a start.",
+        "NoTarget": "An achievement has nothing a condition can limit.",
+        "Drawing": "{name}, drawn as a trophy",
+        "NameFallback": "New Achievement",
+        "StartFromThis": "Start from this one",
+        "EarnedBy": "How it is earned",
+        "EarnedByPlaceholder": "e.g. Attended the first session, and stayed for the second.",
+        "EarnedInAdvanced": "Edit the description in Advanced.",
+        "WhenEmptyOpens": "Opens to the tier's contents",
+        "Part": {
+          "Box": { "Label": "A reward box", "Hint": "The award hands the crawler a loot box. Set its tier, kind and quantity beside its sentence; drop a box on the trophy to use it as a template." },
+          "Xp": { "Label": "XP", "Hint": "The award gives the crawler this much XP, once. Set the amount beside its sentence." },
+          "Favor": { "Label": "AI favor", "Hint": "The award gives the crawler this much Favor, once; it may be below zero. Set the amount beside its sentence." }
+        }
+      },
       "Loot": {
         "Title": "Loot Workbench",
         "StageHint": "Drop a part on the item, or click it.",
@@ -590,6 +864,119 @@
         "NoTarget": "Loot has nothing a condition can limit.",
         "Drawing": "{name}, drawn from its loot type",
         "NameFallback": "New Loot"
+      },
+      "Uses": {
+        "UsedFormDefault": "Its default",
+        "Part": {
+          "Heal": { "Label": "Heal", "Hint": "Using it heals the drinker's Health Bars. Set how many beside its sentence." },
+          "HealOverTime": { "Label": "Heal over time", "Hint": "Using it heals some Health Bars each round for a few rounds. Set the bars beside its sentence and the rounds in its row." },
+          "Mana": { "Label": "Restore Mana", "Hint": "Using it gives back Mana. Set how much beside its sentence." },
+          "Mend": { "Label": "Mend an injury", "Hint": "Using it mends an injury. Choose which in its row." },
+          "Cure": { "Label": "Cure", "Hint": "Using it ends debuffs: all of them, one, or those of a damage type. Choose beside its sentence." },
+          "Buff": { "Label": "Grant a buff", "Hint": "Using it gives the target a buff. Pick the buff beside its sentence." },
+          "Debuff": { "Label": "Inflict a debuff", "Hint": "Using it lands a debuff on the target. Pick the debuff beside its sentence." },
+          "Damage": { "Label": "{type} damage", "Hint": "Using it deals {type} damage to the target, like a thrown bottle of it. Set the dice beside its sentence." },
+          "Stat": { "Label": "Raise a Stat", "Hint": "Using it raises one of the user's Stats for good. Set the Stat and the amount beside its sentence." },
+          "SkillRank": { "Label": "Raise a Skill", "Hint": "Using it adds Ranks to one Skill of the user's. Pick the Skill and the amount beside its sentence." },
+          "Coat": { "Label": "Coat a weapon", "Hint": "Using it coats a chosen weapon for a day, so its hits land a debuff. Pick the debuff beside its sentence." },
+          "Charges": { "Label": "Charges", "Hint": "It can be used this many times before it is spent. Using it with none left asks for a Rule Break. Set the number beside its sentence." },
+          "Prayer": { "Label": "Prayer", "Hint": "Whoever reads it adds a god to the ones they know. Pick the god beside its sentence." },
+          "UseButton": { "Label": "Use button", "Hint": "Gives the item a Use button, so using it runs its effects. Gear does nothing when used without it." },
+          "SingleUse": { "Label": "Single use", "Hint": "Each use spends one of the item, and the last one leaves what you choose beside its sentence. Without a Use button it adds one." }
+        },
+        "NameWord": {
+          "Heal": "Healing",
+          "HealOverTime": "Soothing",
+          "Mana": "Replenishing",
+          "Mend": "Mending",
+          "Cure": "Curative",
+          "Buff": "Empowering",
+          "Debuff": "Hexing",
+          "Stat": "Fortifying",
+          "SkillRank": "Studious",
+          "Coat": "Envenoming",
+          "Charges": "Charged",
+          "Prayer": "Devout",
+          "UseButton": "Push-Button",
+          "SingleUse": "Disposable"
+        },
+        "Note": {
+          "Activated": "Gear only does something when used if its activated ability is on, so it was switched on.",
+          "SingleUseCharges": "The item has charges, so it stays a multi-dose item: each use spends a charge, and it is spent when the last charge goes.",
+          "NoBuffToPick": "This world has no buff to name yet, so it was added with none. Pick one in its sentence.",
+          "NoDebuffToPick": "This world has no debuff to name yet, so it was added with none. Pick one in its sentence.",
+          "NoSkillToRaise": "This world has no Skill to raise yet, so it was added with none. Pick one in its sentence.",
+          "PrayerOnlyScroll": "Only a scroll of prayer adds its god to the reader; on any other item this is stored but does nothing.",
+          "NoDeityToPick": "This world has no god to name yet, so it was added with none. Pick one in its sentence."
+        },
+        "Target": {
+          "self": "Self",
+          "closest_mob": "Closest Mob",
+          "target": "Targeted Token"
+        }
+      },
+      "Box": {
+        "Part": {
+          "Gold": { "Label": "Gold", "Hint": "Opening the box pays gold. Set the amount or dice beside its sentence." },
+          "Magic": { "Label": "Magic item", "Hint": "Opening the box generates a magic item. Set its tier beside its sentence; blank is the box's own tier." },
+          "Choice": { "Label": "The opener's pick", "Hint": "Opening the box lets the opener pick one item from a query. Set the query in its row." },
+          "Item": { "Label": "An item, spell or table", "Hint": "A prize made from a document. Drop an item, a spell or a roll table on the box to add it." },
+          "Sealed": { "Label": "Keep sealed", "Hint": "The box stays sealed until the GM fills it." }
+        },
+        "NameWord": {
+          "Gold": "Golden",
+          "Magic": "Enchanted",
+          "Choice": "Selective",
+          "Item": "Stocked",
+          "Sealed": "Sealed"
+        },
+        "Note": {
+          "DropItem": "A prize needs a document: drop an item, a spell or a roll table on the box."
+        },
+        "SystemNote": "Loot boxes come from the System. The GM decides whether this one is real."
+      },
+      "Trap": {
+        "Part": {
+          "Damage": { "Label": "{type} damage", "Hint": "Springing it deals {type} damage. A trap deals one kind: a second replaces it. Set the dice beside its sentence; blank is one die per Floor number." },
+          "Debuff": { "Label": "Lands a debuff", "Hint": "A victim who fails to avoid it gets a debuff. Pick the debuff and the degree of failure it lands on beside its sentence." },
+          "Alarm": { "Label": "Alarm", "Hint": "Springing it raises an alarm." },
+          "Collapse": { "Label": "Time lost", "Hint": "Springing it takes hours off the time left before the Floor collapses. Set the hours beside its sentence." },
+          "Area": { "Label": "Hits everyone in its area", "Hint": "Everyone in the trap's area makes the avoid check, not only whoever sprang it." },
+          "Rearms": { "Label": "Rearms", "Hint": "The trap stays armed after it springs." },
+          "Splash": { "Label": "Splash", "Hint": "Creatures in a ring around the trap's area also make the avoid check and take half damage, rounded down. Set the feet beside its sentence. A Rank 15 Trap Engineer adds 5 ft." },
+          "Targeted": { "Label": "Targeted", "Hint": "The trap springs for one creature, picked when it is placed. Takes Trap Engineer Rank 10 or Improvised Explosive Device Rank 15." },
+          "D10": { "Label": "d10 damage", "Hint": "A blank damage line rolls a d10 a Floor number instead of a d6. Takes Improvised Explosive Device Rank 10." }
+        },
+        "NameWord": {
+          "Alarm": "Noisy",
+          "Collapse": "Hasty",
+          "Area": "Sweeping",
+          "Rearms": "Persistent"
+        },
+        "Note": {
+          "OneDamageType": "A trap deals one kind of damage, so this replaced the one it had.",
+          "NoDebuffToPick": "This world has no debuff to name yet, so it was added with none. Pick one in its sentence.",
+          "TypedDice": "The damage line has dice typed, and a typed formula is used as written, so the d10 changes nothing until it is blank."
+        },
+        "Setting": {
+          "Splash": "+{feet} ft Splash",
+          "Targeted": "A targeted trap",
+          "D10": "d10 damage",
+          "Needs": "{skill} Rank {rank}",
+          "Either": "{a} or {b}",
+          "Short": "{setting} takes {needs}; {name} has {has}. Over to the GM.",
+          "NoCrawler": "{setting} takes {needs}; there is no crawler to check. Over to the GM.",
+          "Met": "{name}'s {skill} Rank {rank} allows {setting}.",
+          "HasRank": "{skill} Rank {rank}",
+          "HasNone": "no such Rank"
+        },
+        "MadeWith": "Made with {skill}, Rank {rank}",
+        "MadeBy": "Made by {name} (Int {mod})",
+        "MadeByNoInt": "Made by {name}",
+        "NoMakingSkill": "Making traps takes a trap-making Skill{skills}; {name} has none, so the trap's parts are not offered. A GM can make this one.",
+        "NoCrawler": "No crawler: making traps takes a trap-making Skill{skills}, so the trap's parts are not offered. A GM can make this one.",
+        "Sign": "Sign it",
+        "SignHint": "Put this crawler's name and Int modifier on the trap as its maker. The find Difficulty is worked out from it."
       },
       "Start": {
         "Button": "Start from one like it",
@@ -613,6 +1000,8 @@
         "SkillDamage": "Damage: {text} (from its Skill)",
         "OpenCard": "Open this row's fields",
         "Remove": "Take this off the weapon",
+        "RemoveHere": "Take this off",
+        "RemovedHere": "Taken off.",
         "Removed": "Taken off the weapon.",
         "ShowData": "Show data",
         "HideData": "Hide data",
@@ -652,7 +1041,8 @@
           "buffTarget": "Gives it to",
           "giftZone": "Zone",
           "words": "Words",
-          "tableType": "Table"
+          "tableType": "Table",
+          "bossTier": "Boss tier"
         }
       },
       "Shape": {
@@ -675,7 +1065,8 @@
         "javelin": "Javelin",
         "herding_weapon": "Herding Weapon",
         "herding_tools": "Herding Tools",
-        "improvised": "Improvised Weapon"
+        "improvised": "Improvised Weapon",
+        "treasure-chest": "Treasure chest"
       },
       "WeaponType": {
         "Label": "Type",
@@ -759,7 +1150,11 @@
         "offering": "Offering",
         "access": "Access",
         "facilities": "Facilities",
-        "comforts": "Comforts"
+        "comforts": "Comforts",
+        "attacks": "Attacks",
+        "billing": "Billing",
+        "body": "Body",
+        "abilities": "Abilities"
       },
       "Part": {
         "Element": { "Label": "{type}", "Hint": "Every hit also deals {type} damage." },
@@ -768,8 +1163,8 @@
         "TwoHanded": { "Label": "Two-handed grip", "Hint": "The weapon takes both hands." },
         "Aura": { "Label": "Aura", "Hint": "A ring around whoever carries it. Drop an element or a debuff on its sentence to say what it does to those inside." },
         "Gem": { "Label": "Accuracy gem", "Hint": "A gem set in the weapon adds to the attack roll." },
-        "StatGem": { "Label": "Stat gem", "Hint": "A gem that raises one of the wielder's Stats while the weapon is equipped." },
-        "SkillGem": { "Label": "Skill gem", "Hint": "A gem that raises one Skill's Rank while the weapon is equipped." },
+        "StatGem": { "Label": "Stat gem", "Hint": "A gem that raises one of the wielder's Stats while it is equipped." },
+        "SkillGem": { "Label": "Skill gem", "Hint": "A gem that raises one Skill's Rank while it is equipped." },
         "GuardGem": { "Label": "Guard gem", "Hint": "A gem that takes a flat amount off every hit the wielder suffers." },
         "WardGem": { "Label": "Ward gem", "Hint": "A gem that halves the damage of one type the wielder suffers." },
         "HealPerRound": { "Label": "Heal every round", "Hint": "The bearer heals this much at the start of each of their rounds. Set the dice beside its sentence." },
@@ -803,6 +1198,35 @@
         "LimbHandsPenalty": { "Label": "Fewer hands", "Hint": "The bearer has fewer hands: one missing for each point. Capacity is adjudicated, never blocked." },
         "Ward": { "Label": "{type} ward", "Hint": "Resist (half damage), be Immune to or be Weak against {type} damage. Choose which beside its sentence." },
         "WardAll": { "Label": "All damage ward", "Hint": "Resist, be Immune to or be Weak against damage of every type. Choose which beside its sentence." },
+        "MobStat": {
+          "str": { "Label": "Strength", "Hint": "One more point of Strength than the mob has. Spending past the stat budget is allowed; Create asks about it." },
+          "dex": { "Label": "Dexterity", "Hint": "One more point of Dexterity than the mob has. Spending past the stat budget is allowed; Create asks about it." },
+          "con": { "Label": "Constitution", "Hint": "One more point of Constitution than the mob has. Spending past the stat budget is allowed; Create asks about it." },
+          "int": { "Label": "Intelligence", "Hint": "One more point of Intelligence than the mob has. Spending past the stat budget is allowed; Create asks about it." },
+          "cha": { "Label": "Charisma", "Hint": "One more point of Charisma than the mob has. Spending past the stat budget is allowed; Create asks about it." }
+        },
+        "MobBoss": { "Label": "Boss", "Hint": "Bill the mob as a boss of a tier (Table 50): stats start at 5, with the tier's points per Level and its Health Bars. Choose the tier beside its sentence." },
+        "MobUnique": { "Label": "Unique", "Hint": "There is only one of this mob." },
+        "MobMinion": { "Label": "Minion", "Hint": "A minion of a bigger mob." },
+        "MobSummoned": { "Label": "Summoned", "Hint": "The mob is called into the fight by something else." },
+        "MobBars": { "Label": "Health Bars", "Hint": "Set the number of Health Bars yourself, one above what the rules give. Remove it for the rules' count." },
+        "MobSpeed": { "Label": "Faster", "Hint": "Add 10 ft of Move and 5 ft of Step. Set each beside its sentence." },
+        "MobDr": { "Label": "DR", "Hint": "Damage Reduction. The Floor the mob fights on is added to it." },
+        "MobEvade": { "Label": "Evade", "Hint": "An Evade base of your own, one above the rules' 10 plus the Dexterity modifier. The Floor is added to it." },
+        "MobSurprise": { "Label": "Surprise", "Hint": "A Surprise base of your own, one above the rules' 10 plus the Intelligence modifier. The Floor is added to it." },
+        "MobMana": { "Label": "Mana", "Hint": "Ten Mana for the mob's spells. Set the amount beside its sentence." },
+        "MobNature": { "Label": "Nature", "Hint": "An affliction the mob is made with. It is held pending, with no landing card. Choose which beside its sentence." },
+        "MobTrophy": { "Label": "Trophy", "Hint": "Something a crawler can take from the remains. Set how many beside its sentence; name it and value it in its card." },
+        "MobWard": { "Label": "{type} ward", "Hint": "The mob resists (takes half) or is Immune to (takes none of) {type} damage. Choose which beside its sentence." },
+        "MobAttack": { "Label": "Attack", "Hint": "Another attack for the mob. Drop a part below on its sentence to change that attack." },
+        "MobAttackRange": { "Label": "Range", "Hint": "The attack reaches 10 ft. Set the distance beside its sentence." },
+        "MobAttackArea": { "Label": "{shape}", "Hint": "The attack covers a {shape}. Table 51 gives an area attack one fewer die. Set its size beside its sentence." },
+        "MobAttackRider": { "Label": "Rider", "Hint": "A hit leaves the target with a debuff. Table 51 gives an attack with a rider one fewer die. Choose the debuff and when it lands beside its sentence." },
+        "MobAttackSave": { "Label": "Save", "Hint": "The target rolls a check against the attack or takes a debuff. Choose the stat and the debuff beside its sentence." },
+        "MobAttackCooldown": { "Label": "Cooldown", "Hint": "The attack cannot be used again for a time. Set it beside its sentence." },
+        "MobAttackPierce": { "Label": "Ignores DR", "Hint": "The attack's damage ignores the target's Damage Reduction." },
+        "MobAttackClass": { "Label": "{name} attack", "Hint": "The attack is a {name} attack; it keeps one class, so this replaces the one it had." },
+        "MobMultiplier": { "Label": "Damage multiplier", "Hint": "The mob's own damage of a type is multiplied. Choose the type and the factor beside its sentence." },
         "AttackShape": {
           "Burst": { "Label": "Burst", "Hint": "Every attack with this weapon bursts out in a circle." },
           "Cone": { "Label": "Cone", "Hint": "Every attack with this weapon covers a cone." },
@@ -867,12 +1291,110 @@
           "Psychic": "Mindproof",
           "Slashing": "Cut-proof",
           "Sonic": "Soundproof",
-          "Brimstone": "Brimstoneproof"
+          "Brimstone": "Brimstoneproof",
+          "Physical": "Ironhide"
         }
+      },
+      "Ability": {
+        "Part": {
+          "Damage": { "Label": "Its own damage", "Hint": "The damage this rolls by itself. Set the dice and the type beside its sentence." },
+          "Range": { "Label": "Range", "Hint": "How far away it can be used, in feet. Set the distance beside its sentence." },
+          "Save": { "Label": "Save or else", "Hint": "The target rolls a Stat check against it. Drop a debuff on its sentence for what a failed check leaves." },
+          "IgnoreDr": { "Label": "Armour-piercing", "Hint": "The damage ignores the target's Damage Reduction." },
+          "Cooldown": { "Label": "Cooldown", "Hint": "How long before it can be used again. Using it sooner asks for a Rule Break." },
+          "Heal": { "Label": "Heal", "Hint": "Restores Health Bars to those it reaches. Set the bars beside its sentence; drop a debuff on its sentence to cleanse it too." },
+          "HealOverTime": { "Label": "Heal over time", "Hint": "The heal repeats each round for a few rounds. Set the rounds beside its sentence." },
+          "GrantBuff": { "Label": "Grants a buff", "Hint": "Puts a buff on whom it reaches when the card's Apply button is clicked. Pick the buff and who gets it beside its sentence." },
+          "RankDamage": { "Label": "At Rank: more damage", "Hint": "From the Rank beside its sentence, the damage rolls extra dice. Click its sentence for everything else a Rank break can change; drop a debuff or an element on it." },
+          "RankArea": { "Label": "At Rank: a bigger area", "Hint": "From the Rank beside its sentence, the area reaches further. On a draft with no area of its own, it switches the area on." },
+          "RankHit": { "Label": "At Rank: a surer hit", "Hint": "From the Rank beside its sentence, the attack roll gets a bonus." },
+          "RankHeal": { "Label": "At Rank: a bigger heal", "Hint": "From the Rank beside its sentence, the heal restores more Health Bars." }
+        },
+        "Note": {
+          "TechniqueDamage": "A technique adds to another attack's damage; its own dice are on the Advanced page.",
+          "AuraRange": "An aura reaches around its caster; the range is shown as Self.",
+          "GemNoAttack": "This rolls no attack: the bonus counts only when it does.",
+          "HealAdded": "Added a heal for it to repeat.",
+          "RankHealNone": "This heals nothing yet: the bigger heal needs a heal to grow.",
+          "RankAreaSwitchesOn": "From Rank {rank} this is a {shape} of {feet} ft: a Rank break switches the area on.",
+          "RankAreaGrowsAura": "From Rank {rank} the aura reaches {feet} ft further."
+        },
+        "Save": {
+          "Fails": "A failed check leaves the target with {name}.",
+          "Replaced": "A save leaves one debuff; {name} replaces the one before."
+        },
+        "Heal": {
+          "Cleanses": "The heal also cleanses {name}."
+        },
+        "RankBreak": {
+          "Debuff": "From Rank {rank} a hit leaves {name}.",
+          "DebuffReplaced": "A Rank break leaves one debuff; {name} replaces the one before.",
+          "DamageType": "From Rank {rank} the extra damage is {type}."
+        },
+        "NameWord": { "Wide": "Wide", "Sweeping": "Sweeping", "Long": "Long", "Nagging": "Nagging", "Lingering": "Lingering", "Soothing": "Soothing" }
+      },
+      "Spell": {
+        "Title": "Spell Workbench",
+        "StageHint": "Drop a part on the scroll, or click it.",
+        "StartHint": "Pick a spell to copy as the start of this one. The Rehearsal Room set is listed first. Nothing is changed on the spell you pick. Its duration is kept; its play state is not.",
+        "StartStarted": "Started from {name}. It has no identifier of its own yet; the new spell is named below.",
+        "StartNotItem": "That is not a spell, so it was not used as a start.",
+        "NoTarget": "Add a part that can be limited first (bonus damage or an accuracy gem), then the condition.",
+        "Drawing": "{name}, drawn from what it does, its range, damage and Mana cost",
+        "NameFallback": "New Spell",
+        "Noun": { "Aura": "Field", "Attack": "Bolt", "Heal": "Patch", "Default": "Spell" },
+        "Shape": { "Aura": "Caster in a pointed hat", "Fling": "Flinging hand", "Plaster": "Hand with a sticking plaster" }
+      },
+      "Skill": {
+        "Title": "Skill Workbench",
+        "StageHint": "Drop a part on the manual, or click it.",
+        "StartHint": "Pick a Skill to copy as the start of this one. The Rehearsal Room set is listed first. Nothing is changed on the Skill you pick. Its Rank and play state are not kept.",
+        "StartStarted": "Started from {name}. It has no identifier of its own yet; the new Skill is named below.",
+        "StartNotItem": "That is not a Skill, so it was not used as a start.",
+        "NoTarget": "Add a part that can be limited first (bonus damage or an accuracy gem), then the condition.",
+        "Drawing": "{name}, drawn from what it does and its Rank breaks",
+        "NameFallback": "New Skill",
+        "RoleLabel": "What it does",
+        "CheckLabel": "Check",
+        "CheckHint": "How the Skill is rolled when it is used. A Stat Check is 1d20 plus the Stat Mod, with no Rank added.",
+        "Role": {
+          "weapon": "Attacks with a weapon type",
+          "attack": "Rolls an attack",
+          "check": "Makes a check",
+          "passive": "Always on",
+          "technique": "Adds to another attack"
+        },
+        "RoleSet": "It now does this: {role}.",
+        "AppliesTo": "Applies to",
+        "AppliesSet": "It now applies to {type} attacks.",
+        "AppliesCleared": "It no longer names a weapon type it applies to.",
+        "Noun": { "Strike": "Strike", "Check": "Know-How", "Passive": "Knack", "Technique": "Move" },
+        "Shape": { "Dummy": "Practice dummy", "Whistle": "Coach's clipboard" }
+      },
+      "Attack": {
+        "Title": "Attack Workbench",
+        "StageHint": "Drop a part on the fist, or click it.",
+        "StartHint": "Pick a mob's attack, or drag an attack from an actor's sheet onto the bench, to copy it as the start of this one. Nothing is changed on the attack you pick.",
+        "StartStarted": "Started from {name}. It has no identifier of its own yet; the new attack is named below.",
+        "StartNotItem": "That is not an attack, so it was not used as a start.",
+        "NoTarget": "Add a part that can be limited first (bonus damage), then the condition.",
+        "Drawing": "{name}, drawn from its type, its hands and its damage",
+        "NameFallback": "New Attack",
+        "Noun": { "Natural": "Claws", "Unarmed": "Fists", "Default": "Attack" },
+        "Shape": { "Fist": "Cartoon fist", "Claw": "Three-talon claw" }
+      },
+      "MobAttacks": {
+        "Title": "Start from a mob's attack",
+        "SearchPlaceholder": "Search by mob or attack name...",
+        "Clear": "Clear search",
+        "Pick": "Start from this",
+        "Empty": "No named mobs to list yet: import the book with Sourcery, or turn on the example sets.",
+        "NoPick": "This window only starts a draft on the Attack Workbench."
       },
       "Noun": {
         "Buff": "Boost",
-        "Debuff": "Curse"
+        "Debuff": "Curse",
+        "Achievement": "{tier} Achievement"
       },
       "Ward": {
         "resistance": "Resist",
@@ -912,8 +1434,7 @@
           },
           "types": {
             "Label": "Weapon type",
-            "Hint": "Skills and techniques that match by weapon type use these.",
-            "FromSkill": "Filled in from the first Skill. Pick chips to choose your own."
+            "Hint": "Skills and techniques that match by weapon type use these."
           },
           "differentDamage": {
             "Label": "This weapon deals different damage than its Skill",
@@ -928,128 +1449,19 @@
         },
         "attack": {
           "Label": "Attack",
-          "Hint": "A way this crawler attacks. It rolls the damage of the Skill it is used with.",
-          "skills": {
-            "Label": "Skills it is used with",
-            "Hint": "Whoever has the first Skill they are trained in uses it. Anyone with none of these attacks at Disadvantage.",
-            "Empty": "No Skill yet. Pick one below.",
-            "Choose": "Add a Skill...",
-            "NoDamage": "no Base Damage",
-            "NotInWorld": "not in this world",
-            "Default": "Used first",
-            "MoveUp": "Move up",
-            "MoveDown": "Move down",
-            "Remove": "Remove"
-          },
-          "hands": {
-            "Label": "Hands",
-            "Options": {
-              "one_handed": "One-handed",
-              "two_handed": "Two-handed"
-            }
-          },
-          "differentDamage": {
-            "Label": "This attack deals different damage than its Skill",
-            "Hint": "A box you fill replaces the Skill's; a blank box keeps the Skill's.",
-            "Dice": "Dice",
-            "Stat": "Stat",
-            "StatOwn": "The Skill's",
-            "StatNone": "None",
-            "Type": "Damage type",
-            "TypeOwn": "The Skill's"
-          }
+          "Hint": "A way this crawler attacks. It rolls the damage of the Skill it is used with."
         },
         "gear": {
           "Label": "Gear or Armor",
-          "Hint": "Something worn or carried, with Damage Resistance and perks.",
-          "slot": {
-            "Label": "Where it is worn"
-          },
-          "dr": {
-            "Label": "Damage Resistance"
-          }
+          "Hint": "Something worn or carried, with Damage Resistance and perks."
         },
         "spell": {
           "Label": "Spell",
-          "Hint": "A spell a crawler can learn and cast.",
-          "role": {
-            "Label": "What does this spell do?",
-            "Hint": "This decides how it works and what else is asked.",
-            "Options": {
-              "attack": "Attacks a target and deals damage",
-              "heal": "Restores Health Bars",
-              "other": "Something else, with no attack roll",
-              "passive": "Is always on (never cast)"
-            }
-          },
-          "manaCost": {
-            "Label": "Mana cost"
-          },
-          "stat": {
-            "Label": "Stat it casts with"
-          },
-          "baseDamage": {
-            "Label": "Base Damage",
-            "Hint": "What a hit rolls.",
-            "Dice": "Dice",
-            "Stat": "Stat",
-            "StatOwn": "The spell's stat",
-            "StatNone": "None",
-            "Type": "Damage type"
-          },
-          "healBars": {
-            "Label": "Health Bars restored",
-            "Hint": "A number, dice or a formula such as 1d4 + int (also rank, or full on its own). A formula that cannot be read shows under What's missing once the spell exists.",
-            "Placeholder": "1"
-          }
+          "Hint": "A spell a crawler can learn and cast."
         },
         "skill": {
           "Label": "Skill",
-          "Hint": "Something a crawler trains and rolls.",
-          "role": {
-            "Label": "What does this Skill do?",
-            "Hint": "This decides how the Skill rolls and what else is asked.",
-            "Options": {
-              "weapon": "Attacks with a weapon it is used with",
-              "attack": "Attacks without a weapon (a punch, a bite, a power)",
-              "check": "Is rolled as a check",
-              "passive": "Is always on (never rolled)",
-              "technique": "Adds an effect to another attack"
-            }
-          },
-          "stat": {
-            "Label": "Stat it rolls with"
-          },
-          "checkType": {
-            "Label": "How it is rolled",
-            "Hint": "Against a difficulty, against someone else's roll, or with a tool."
-          },
-          "baseDamage": {
-            "Label": "Base Damage",
-            "Hint": "What a hit rolls. A weapon listing this Skill rolls it too.",
-            "Dice": "Dice",
-            "Stat": "Stat",
-            "StatOwn": "The Skill's stat",
-            "StatNone": "None",
-            "Type": "Damage type"
-          },
-          "types": {
-            "Label": "Weapon type",
-            "Hint": "Weapons of this type can use this Skill, and the setup page for a weapon fills its type from it."
-          },
-          "groups": {
-            "Label": "Skill group",
-            "Hint": "Groups that race and class choices and Skill pickers filter by."
-          },
-          "appliesTo": {
-            "Label": "Used with attacks that have",
-            "Hint": "Pick weapon types or groups. The technique is offered when an attack's weapon or Skill matches one."
-          },
-          "extraDice": {
-            "Label": "Extra damage it adds",
-            "Hint": "Dice added to the attack it is used with. Leave blank for none.",
-            "Placeholder": "1d4"
-          }
+          "Hint": "Something a crawler trains and rolls."
         },
         "class": {
           "Label": "Class",
@@ -1061,165 +1473,27 @@
         },
         "deity": {
           "Label": "Deity",
-          "Hint": "A god crawlers can worship.",
-          "title": {
-            "Label": "God of",
-            "Hint": "Shown with the name.",
-            "Placeholder": "God of Reruns"
-          },
-          "signatureStat": {
-            "Label": "Signature Stat",
-            "Hint": "A Zealot of this god gains points in this Stat."
-          },
-          "offeringRequired": {
-            "Label": "Asks for an offering each day",
-            "Hint": "Off: worshippers never lapse for a missed offering."
-          },
-          "offeringGold": {
-            "Label": "Gold each offering",
-            "Hint": "Before any tithe."
-          }
+          "Hint": "A god crawlers can worship."
         },
         "patron": {
           "Label": "Patron",
-          "Hint": "A patron who sponsors crawlers.",
-          "performanceSkills": {
-            "Label": "Performance Skill",
-            "Hint": "The Skill a Bard's performance is measured against. Pick one or more.",
-            "Empty": "No Skill yet. Pick one below.",
-            "Choose": "Add a Skill...",
-            "MoveUp": "Move up",
-            "MoveDown": "Move down",
-            "Remove": "Remove"
-          },
-          "skills": {
-            "Label": "Skills and spells it mentors",
-            "Hint": "Optional. A Bard it sponsors can be taught these.",
-            "Empty": "None yet. Pick one below.",
-            "Choose": "Add a Skill...",
-            "MoveUp": "Move up",
-            "MoveDown": "Move down",
-            "Remove": "Remove"
-          }
+          "Hint": "A patron who sponsors crawlers."
         },
         "buff": {
           "Label": "Buff",
-          "Hint": "A lasting benefit placed on a crawler.",
-          "duration": {
-            "Label": "How long it lasts"
-          },
-          "effect": {
-            "Label": "What it does",
-            "Hint": "One effect to start with. Add more on the sheet.",
-            "Options": {
-              "stat": "Raises a stat",
-              "dr": "Adds Damage Resistance",
-              "toHit": "Adds to attack rolls",
-              "damage": "Adds damage dice to attacks",
-              "none": "Nothing yet"
-            }
-          },
-          "effectStat": {
-            "Label": "Stat"
-          },
-          "amount": {
-            "Label": "By how much"
-          },
-          "dice": {
-            "Label": "Dice",
-            "Placeholder": "1d6"
-          }
+          "Hint": "A lasting benefit placed on a crawler."
         },
         "debuff": {
           "Label": "Debuff",
-          "Hint": "A lasting condition placed on a crawler.",
-          "severity": {
-            "Label": "How bad",
-            "Options": {
-              "Minor": "Minor",
-              "Major": "Major"
-            }
-          },
-          "duration": {
-            "Label": "What ends it"
-          },
-          "effect": {
-            "Label": "What it does",
-            "Hint": "One effect to start with. A debuff with none is still a condition other things can check for.",
-            "Options": {
-              "statPenalty": "Lowers a stat",
-              "toHit": "Takes from attack rolls",
-              "perRound": "Deals damage each round",
-              "none": "Nothing yet"
-            }
-          },
-          "effectStat": {
-            "Label": "Stat"
-          },
-          "amount": {
-            "Label": "By how much",
-            "Hint": "Type a positive number; it is taken away."
-          },
-          "dice": {
-            "Label": "Damage each round",
-            "Placeholder": "1d4"
-          },
-          "damageType": {
-            "Label": "Damage type"
-          }
+          "Hint": "A lasting condition placed on a crawler."
         },
         "loot": {
           "Label": "Consumable, Item or Loot",
-          "Hint": "Something found, used up or sold.",
-          "lootType": {
-            "Label": "What kind of item"
-          },
-          "use": {
-            "Label": "What using it does",
-            "Options": {
-              "heal": "Restores Health Bars",
-              "buff": "Gives a buff",
-              "spell": "Casts a spell",
-              "none": "Nothing yet"
-            }
-          },
-          "healBars": {
-            "Label": "Health Bars"
-          },
-          "buff": {
-            "Label": "Buff it gives",
-            "Blank": "Choose a buff"
-          },
-          "spell": {
-            "Label": "Spell it casts",
-            "Blank": "Choose a spell"
-          },
-          "inscribed": {
-            "Label": "Spell it holds",
-            "Blank": "Choose a spell"
-          },
-          "charges": {
-            "Label": "Charges"
-          },
-          "boxTier": {
-            "Label": "Box tier"
-          }
+          "Hint": "Something found, used up or sold."
         },
         "achievement": {
           "Label": "Achievement",
-          "Hint": "A trophy the GM awards, with the boxes and favor it pays out.",
-          "tier": {
-            "Label": "Trophy tier"
-          },
-          "earnedBy": {
-            "Label": "How it is earned",
-            "Hint": "Shown on the trophy and the announcement."
-          },
-          "rewardBox": {
-            "Label": "Reward box",
-            "Hint": "Starts at the trophy's own tier until you pick a box.",
-            "None": "No box"
-          }
+          "Hint": "A trophy the GM awards, with the boxes and favor it pays out."
         },
         "sponsor": {
           "Label": "Sponsor",
@@ -1231,34 +1505,13 @@
         },
         "space_upgrade": {
           "Label": "Space upgrade",
-          "Hint": "A room or fixture for a personal space: a bonus, a training room or a crafting table.",
-          "kind": {
-            "Label": "What it is",
-            "Options": {
-              "bonus": "Gives the space a bonus",
-              "training": "A training room",
-              "table": "A crafting table",
-              "studio": "A studio that serves one kind of crafting table"
-            }
-          },
-          "bonus": {
-            "Label": "Which bonus"
-          },
-          "amount": {
-            "Label": "By how much"
-          },
-          "tableType": {
-            "Label": "Which crafting table"
-          }
+          "Hint": "A room or fixture for a personal space: a bonus, a training room or a crafting table."
         }
       },
       "Field": {
         "Name": "Name",
         "NamePlaceholder": "Leave blank for a default name",
         "None": "None"
-      },
-      "Follow": {
-        "UseFirst": "Use the first Skill's"
       },
       "NoPermission": "You do not have permission to create Items.",
       "CreateAnyway": {
@@ -1288,6 +1541,7 @@
         "thrown-with-ammunition": "This weapon is tagged Consumable and also names ammunition. It spends its ammunition, not itself."
       },
       "row": {
+        "immunity-every-effect": "This immunity names no effect, so it stops every Debuff and contest while its condition holds. Add the effect's tag to narrow it.",
         "grant-incomplete": "A grant row is incomplete: {detail}.",
         "incomplete": "A modifier row will not apply: {detail}.",
         "reference-unresolved": "A {kind} reference \"{ref}\" does not exist in this world.",
@@ -2311,7 +2565,9 @@
         "tempHp": { "Label": "Temporary Health level", "Hint": "Bonus levels one temporary Health Bar is worth." },
         "healAdd": { "Label": "Healing level", "Hint": "Bonus levels one extra Health Bar of healing is worth." },
         "pushPer5ft": { "Label": "Push level per 5 ft", "Hint": "Bonus levels each 5 ft of forced movement is worth." },
-        "lastingAreaShare": { "Label": "Lasting area share", "Hint": "How much of an area's worth counts when the area is an attack shape or an aura rather than an explosive. 1 prices it as an explosive, 0 prices it at nothing." },
+        "lastingShare": { "Label": "Lasting share", "Hint": "How many times its level a lasting effect that needs no action is worth: a charm, an aura, a worn property. 1 prices it at its book level." },
+        "reusableShare": { "Label": "Used-by-action share", "Hint": "How many times its level a lasting effect used by an action is worth: a reusable item, a cooldown or recharge outcome, a weapon's own damage dice. 1 prices it at its book level." },
+        "lastingAreaShare": { "Label": "Lasting area share", "Hint": "How many times its level an area counts when it is an attack shape or an aura rather than an explosive, on top of the lasting share. 1 prices it as an explosive, 0 prices it at nothing." },
         "effectImmunity": { "Label": "Debuff immunity level", "Hint": "Bonus levels immunity to one Debuff is worth." },
         "momentHit": { "Label": "On-hit debuff share", "Hint": "How many times a debuff's level an On Hit debuff is worth. An Amazing Success debuff is worth its level once." },
         "momentAmazing": { "Label": "Amazing Success share", "Hint": "How many times a debuff's level a debuff landed by an Amazing Success is worth." },
@@ -2350,6 +2606,7 @@
       "TipAutomatic": "Automatic: {gold} gold, worked out from what the item does.",
       "TipSet": "Set by hand: {value} gold. Worked out from the item it would be {gold}.",
       "TipPart": "{label}: {gold}",
+      "TipPartNegative": "{label}: -D {d}",
       "TipPartNote": "{label}: {gold} ({note})",
       "TipLasting": "Lasting effects together (D {d}): {gold}",
       "TipNotPriced": "Not priced: {list}"
@@ -2583,6 +2840,8 @@
       "StudioRank": "{space} is rank {rank}; a studio needs rank {min} or more.",
       "StudioDuplicate": "{space} already has a studio for {type}.",
       "StudioAsk": "Add {names} anyway as a Rule Break?",
+      "InstantRest": "House rule: an instant rest ({names}) opens on Floor {floor}.",
+      "InstantRestAsk": "Add {names} anyway as a Rule Break?",
       "Tables": "Tables",
       "Group": "group",
       "GroupLine": "Group rank {rank}, {count} spaces",
@@ -2838,7 +3097,8 @@
       "StatBonuses": {
         "Title": "Stat bonuses while equipped",
         "Count": "[{count} STAT BONUSES]",
-        "Add": "[CLICK TO ADD STAT BONUSES]"
+        "Add": "[CLICK TO ADD STAT BONUSES]",
+        "PercentFromFlats": "{value} {stat} (after flat bonuses)"
       },
       "Grants": {
         "Active": "[EQUIPPED: ACTIVE]",
@@ -2974,6 +3234,91 @@
         "Choose": "+ Select Existing Technique/Effect...",
         "CustomPlaceholder": "Or technique identifier...",
         "AddCustom": "+ Add"
+      }
+    },
+    "GearSets": {
+      "Panel": {
+        "FullSet": "{buff} ({set}, full set)"
+      },
+      "Setting": {
+        "Name": "Gear Sets",
+        "Label": "Open Gear Sets",
+        "Hint": "The gear sets this world defines."
+      },
+      "Window": {
+        "Title": "Gear Sets",
+        "Hint": "A set is the pieces of gear that carry its tag. Worn together they unlock the pieces' tier rows, and the full set holds a Buff. Anyone who may create items can change a set; the window shows who saved it last.",
+        "ReadOnly": "You may look but not change: only users who may create items edit sets.",
+        "NewName": "Name of a new set",
+        "NewSet": "New set",
+        "Name": "Name",
+        "Id": "Id",
+        "Pieces": "Pieces",
+        "Buff": "Full-set Buff",
+        "Source": "Source",
+        "Description": "Description",
+        "NoBuff": "No Buff",
+        "BuffMissing": "No Buff in the library or the world answers to this reference, so the full set holds nothing.",
+        "PickBuff": "Choose the Buff the full set holds",
+        "ClearBuff": "No Buff for the full set",
+        "SourceShipped": "Shipped",
+        "SourceWorld": "This world",
+        "SourceReplaced": "Replaced in this world",
+        "EditedBy": "Saved by {name}",
+        "Replace": "Replace in this world",
+        "ReplaceTip": "Copy this set into the world, where you can change its size or Buff. Revert to get the shipped one back.",
+        "Revert": "Revert",
+        "RevertTip": "Delete this world's copy and use the shipped set again",
+        "Delete": "Delete this set (pieces keep their tag)",
+        "Empty": "No gear sets yet.",
+        "Refused": "The change was not allowed: only users who may create items can change a set.",
+        "Invalid": "Not saved: a set needs a name and a whole number of pieces from {min} to {max}.",
+        "IdTaken": "A set with the id \"{id}\" already exists."
+      },
+      "Workbench": {
+        "Set": "Set",
+        "SetHint": "The set this piece belongs to. Pieces that share a set unlock their tier rows when worn together.",
+        "NoSet": "No set",
+        "Chip": "With {pieces} pieces of {set}",
+        "ChipHint": "Limit the row to a wearer who has this many pieces of the set on."
+      },
+      "Sheet": {
+        "Manage": "Manage sets",
+        "ManageTip": "Open the Gear Sets window: define a set, its size and the Buff the full set holds.",
+        "Field": "Set",
+        "AddSet": "+ Set",
+        "AddSetTip": "Add this piece to a gear set. Pieces that share a set unlock the set's tier rows when worn together.",
+        "RemoveSet": "Take this piece out of the set",
+        "Unregistered": "Not a defined set: its pieces still count, but it has no name, size or full-set buff.",
+        "PillSized": "{label} ({size} pieces)",
+        "Tier": "Tier",
+        "TierAlways": "Always",
+        "TierOption": "With {pieces} pieces of {set}",
+        "TierUntil": "until next tier",
+        "TierUntilTip": "The row stops holding when the next tier is reached, so the next tier's row replaces it instead of adding to it.",
+        "Condition": "Condition",
+        "ConditionHint": "More tags the wearer must have for this row to hold. A condition reads what the wearer is and wears, not their Health."
+      },
+      "Tier": {
+        "With": "With {pieces} pieces of {set}: {text}",
+        "Until": "{text} (until {pieces} pieces)",
+        "SetLine": "Set: {set} ({size} pieces)",
+        "SetLineWorn": "Set: {set} ({worn} of {size} equipped)",
+        "SetLineOpen": "Set: {set}",
+        "FullSet": "Full set: {buff}"
+      },
+      "Badge": {
+        "InForce": "IN FORCE"
+      },
+      "Crawler": {
+        "Title": "Sets",
+        "InForce": "In force:",
+        "Next": "Next piece adds:",
+        "Nothing": "Nothing yet."
+      },
+      "Check": {
+        "NoSet": "A row is tied to {pieces} pieces of {set}, but this item is not a piece of that set, so the row never holds.",
+        "PastSize": "A row is tied to {pieces} pieces of {set}, but the set has only {size}, so the row can never hold."
       }
     },
     "AbilitySheet": {
@@ -3173,6 +3518,9 @@
         "IgnoreDebuffs": "Ignore debuffs attached to it",
         "Triggers": "Triggers:"
       }
+    },
+    "SpellCard": {
+      "TargetAuraAndArea": "Self + {filter}"
     },
     "AuraSheet": {
       "AreaTitle": "Area",
@@ -4420,6 +4768,8 @@
         "TrapAlarm": "Raises an alarm",
         "TrapArea": "Hits everyone in its area",
         "TrapRearms": "Rearms",
+        "TrapSplash": "+{feet} ft Splash: half damage",
+        "TrapTargeted": "Springs only for one creature, picked when it is placed",
         "BoxGold": "Gold: {formula}",
         "BoxItem": "Item: {name}",
         "BoxItemMany": "Item: {name} x{quantity}",
@@ -4512,7 +4862,9 @@
         "OutcomeTableUnnamed": "Rolls on a table",
         "Container": "Container: {kind}",
         "Holds": "Holds {count} items",
-        "HoldsOne": "Holds 1 item"
+        "HoldsOne": "Holds 1 item",
+        "ArmourTag": "Counts as armour",
+        "WornTag": "Worn on the hands, not held: takes no hand"
       },
       "Crafting": {
         "Enchantment": "Enchantment: {label} ({category}, bonus level {level}){extra}",
@@ -4679,7 +5031,8 @@
         "PatronLinked": "Linked to {name}",
         "PatronLinkBroken": "Linked actor: link broken",
         "PatronAvailability": "Available: {text}",
-        "PatronVenues": "Venues: {text}"
+        "PatronVenues": "Venues: {text}",
+        "PatronAccess": "Gets a Bard into: {name}"
       }
     },
     "StatGrant": {
@@ -4694,6 +5047,11 @@
         "Title": "Value from",
         "row": "The flat amount",
         "floor": "The Floor Number"
+      },
+      "PercentFrom": {
+        "Title": "Percent of",
+        "row": "Unenhanced score",
+        "flats": "The score after flat bonuses"
       },
       "Percent": "Percent (+ or -)",
       "BeforePercent": "Before %",
@@ -5266,8 +5624,42 @@
       "Back": "Back",
       "Next": "Next"
     },
+    "MobDescribe": {
+      "Identity": "Level {level} {size} {type}, made for Floor {floor}",
+      "IdentityNoType": "Level {level} {size}, made for Floor {floor}",
+      "Boss": "Boss: {tier} ({points} stat points per Level)",
+      "Unique": "Unique",
+      "Minion": "Minion",
+      "Summoned": "Summoned",
+      "Stat": {
+        "str": "Strength",
+        "dex": "Dexterity",
+        "con": "Constitution",
+        "int": "Intelligence",
+        "cha": "Charisma"
+      },
+      "StatLine": "{stat} {value} ({mod})",
+      "HealthOne": "1 Health Bar of {hp} HP ({max} HP)",
+      "HealthMany": "{bars} Health Bars of {hp} HP ({max} HP)",
+      "HealthSet": "{health} (set; Table {table} gives {derived})",
+      "Evade": "Evade {base}, plus the Floor ({dc} on Floor {floor})",
+      "Surprise": "Surprise {base}, plus the Floor ({dc} on Floor {floor})",
+      "DR": "DR {base}, plus the Floor ({total} on Floor {floor})",
+      "Set": "{line} (set; the rules give {derived})",
+      "Move": "Move {n} ft",
+      "Step": "Step {n} ft",
+      "Mana": "{n} Mana",
+      "ManaShort": "{line} (short of Mana: a held spell costs {cost})",
+      "Nature": "Made with: {name}",
+      "Held": "{name}: {text}",
+      "Loot": "Drops {quantity} {name}",
+      "LootValue": "{line} (worth {value})"
+    },
     "MobCreator": {
       "Title": "Mob Creator",
+      "Switch": {
+        "WorkbenchHint": "Draw the mob on a bench. The mob comes with you."
+      },
       "Custom": "custom",
       "Created": "Created mob \"{name}\".",
       "CreateFailed": "Mob creation failed: {message}",
@@ -5379,6 +5771,13 @@
         "CooldownUnit": "Cooldown unit",
         "AreaShape": "Area shape",
         "NoShape": "None (single target)",
+        "TagsLabel": "Attack tags",
+        "TagsHint": "Tags this attack carries, such as its weapon class (weaponClass.unarmed for a fist, weaponClass.natural for a claw). The attack bench draws from them.",
+        "TagsEmpty": "No tags. Pick one below, or type one.",
+        "TagsChoose": "+ Add tag...",
+        "TagsPlaceholder": "Or a tag id, e.g. weaponClass.natural",
+        "TagsGroup": "Tags",
+        "TagsButton": "Add",
         "LockLabel": "Usable while it has these tags",
         "LockHint": "This attack works only while the mob carries tags matching these lists (for example, a bite that works only in a shark form). Outside it, using it asks for a Rule Break.",
         "LockEmpty": "No restriction. Pick a tag below, or type one.",
@@ -5691,6 +6090,15 @@
       "CapBreakMessage": "This build goes past the book's limits. {action} anyway as a Rule Break?",
       "CapBreakSave": "Save",
       "CapBreakApply": "Apply",
+      "CapBreakAdvanced": "Take it to the advanced builder",
+      "Mode": { "Studio": "Studio", "AdvancedHint": "Every field of the race or class on its own pages. The build comes with you." },
+      "Overlay": {
+        "SetInAdvanced": "Set in Advanced",
+        "Clear": "Clear",
+        "ClearHint": "Drop what Advanced set here and give this section back to the studio.",
+        "Also": "Also set in Advanced",
+        "Outside": "Outside the budget (set in Advanced, no points counted)"
+      },
       "CapBreakOverBudget": "Points spent ({spent}) exceed the effective budget ({budget}).",
       "CapBreakDetriments": "Detriments earn at most {cap} extra BP; this build's {earned} count as {cap}.",
       "CapBreakPassive": "Passive Skill and Spell ranks ({ranks}) exceed the Class limit of {cap}.",
@@ -6601,8 +7009,204 @@
         "evaded": "Evaded",
         "evaded-half": "Evaded (half damage)",
         "hit": "Evade failed",
+        "took-hit": "Takes the hit",
         "missed": "Missed",
         "resolved": "Hit"
+      }
+    },
+    "CombatSim": {
+      "Open": "Open the Combat Simulator: play this fight many times and read the odds",
+      "OpenShort": "Simulator",
+      "Preset": {
+        "Coordinated": {
+          "Label": "Coordinated",
+          "Hint": "One shared focus, wounded mobs finished first, heals early, Taunts and guards, Intervenes."
+        },
+        "Average": {
+          "Label": "Average",
+          "Hint": "Splits its attacks, heals late, Taunts but never guards or Intervenes, and sometimes picks a poor target."
+        },
+        "Sloppy": {
+          "Label": "Sloppy",
+          "Hint": "Evades and heals only the Dying, drinks only for itself when nearly dead, and often picks a poor target."
+        }
+      },
+      "Window": {
+        "Title": "Combat Simulator",
+        "Roster": "Who fights",
+        "Reload": "Read the roster again from the Combat or the selected tokens",
+        "RowNotSimulated": "Things this combatant has that the simulator does not play (see Not simulated)",
+        "Zone": {
+          "Label": "Starting zone",
+          "partyFar": "Party far",
+          "partyBack": "Party back",
+          "clash": "Clash",
+          "mobBack": "Mob back",
+          "mobFar": "Mob far"
+        },
+        "SideParty": "Party",
+        "SideMobs": "Mobs",
+        "Pin": "Target this one first",
+        "Duplicate": "Duplicate",
+        "Remove": "Remove",
+        "Drop": "Drop an actor here to add it",
+        "Preset": "Crawler play",
+        "Runs": "Runs",
+        "Seed": "Seed",
+        "SeedRandom": "random",
+        "Fresh": "Start from full",
+        "FreshHint": "Start every combatant at full Health and Mana instead of as they are now",
+        "Challenge": "Challenge",
+        "Band": "Band",
+        "KindA": "Mob kind",
+        "KindB": "Second kind",
+        "TwoKinds": "Two kinds",
+        "CreatureType": "Creature type",
+        "Tags": "Tags",
+        "Folder": "Folder",
+        "NoKind": "Draw from the pool",
+        "NoFolder": "Any folder",
+        "Fill": "Fill",
+        "FillHint": "Fill the group with Table 49's count of mobs for this party and band",
+        "Clear": "Clear",
+        "Tune": "Tune",
+        "TuneHint": "Add or remove mobs, or swap a kind, until the measured band is the one asked for",
+        "Add": "Add to combat",
+        "AddHint": "Add the group's mobs to the viewed Combat (a compendium mob is imported into the world first)",
+        "Run": "Run",
+        "Cancel": "Cancel",
+        "Progress": "Run {done} of {total}",
+        "TuneProgress": "Tune: {measured} measured",
+        "Cancelled": "Cancelled.",
+        "NeedBoth": "The roster needs a crawler on the party side and a mob.",
+        "NeedParty": "Tune needs a crawler on the party side.",
+        "NeedPool": "No mob matches the pool, so there is nothing to fill the group from.",
+        "FillLine": "Table 49: {band}, {mobs}.",
+        "FillLineRoster": "Table 49: {band}, {mobs} ({inFight} in the fight, {toAdd} to add).",
+        "FillLineFull": "Table 49: {band}, {mobs} ({inFight} in the fight). The fight already reaches the band, so Fill adds none.",
+        "NoCombat": "There is no Combat to add the mobs to.",
+        "Added": "Added {count} combatant(s) to the Combat.",
+        "GmOnly": "Only the Game Master can use the Combat Simulator.",
+        "Rate": {
+          "win": "Party wins",
+          "tpk": "Total party kill",
+          "draw": "Draw",
+          "dying": "A crawler Dying",
+          "death": "Crawler death",
+          "slots": "Slots lost per crawler",
+          "healing": "Healing used"
+        },
+        "Measured": "Measured",
+        "Table49": "Table 49",
+        "Rounds": "Rounds {median} ({p10} to {p90}; {min} to {max})",
+        "RunsLine": "{runs} runs, seed {seed}, {preset}",
+        "NoLog": "No sample fight.",
+        "Round": "Round {round}",
+        "Col": {
+          "Name": "Combatant",
+          "Dying": "Dying",
+          "DyingHint": "Share of runs in which it went Dying (or died)",
+          "Dead": "Dead",
+          "Slots": "Slots",
+          "SlotsHint": "Mean Health Bar slots lost per run",
+          "Mana": "Mana",
+          "Potions": "Potions",
+          "Injuries": "Inj.",
+          "InjuriesHint": "Mean minor / major injuries per run"
+        },
+        "NotSimulated": "Not simulated",
+        "NothingLeftOut": "Nothing the simulator knows of was left out.",
+        "NoReport": "Press Run to measure the fight.",
+        "SampleLog": "Sample fight (a median run)"
+      },
+      "Pool": {
+        "Empty": "No mob matches this pool.",
+        "SourceWorld": "World",
+        "SourceCompendium": "Compendium"
+      },
+      "NotSimulated": {
+        "ForcedMove": "Forced movement (a push or pull) needs the grid and is not played.",
+        "EffectImmunity": "Immunity to an effect is not read for effects landed mid-fight.",
+        "ReflectRetaliate": "Reflected and retaliating damage is not played.",
+        "PaidDr": "Damage Reduction bought per hit is not played.",
+        "SpellBaseCap": "A cap on a spell's base damage is not played.",
+        "Reroll": "Rerolls are a choice made at the table and are not played.",
+        "DegreeShift": "Shifting a degree of success is a choice made at the table and is not played.",
+        "Waive": "Waived checks are a choice made at the table and are not played.",
+        "Declare": "Declared riders are a choice made at the table and are not played.",
+        "AreaBonus": "An area bonus is a choice made at the table and is not played.",
+        "FrozenConditions": "A row that depends on a condition or situation is judged once, at the start of the fight.",
+        "EventTriggers": "Triggers that fire on an event (a kill, a use) are not played.",
+        "AmazingTriggers": "Only the Floor bonus of an Amazing Success is played, not its other effects.",
+        "OutOfScope": "Vehicles, transformations, traps and terrain are outside the simulator.",
+        "TextOnly": "This is described in words only; the simulator cannot read it, so the GM judges it.",
+        "Techniques": "Damage Effects and techniques are not played: attacks are made with none.",
+        "DiceFormula": "A damage formula the simulator cannot read is left out, so the result is a lower bound.",
+        "RangeUnset": "A ranged weapon with no range set is treated as reaching the far band.",
+        "CooldownUnit": "A cooldown that is not in rounds is played as once per fight.",
+        "Contest": "Opposed effects are not played.",
+        "Scatter": "A missed attack that scatters lands nowhere.",
+        "AreaEach": "An area attack rolls once, not once per target.",
+        "Reload": "Ammunition and reloading are not counted.",
+        "Unseen": "Being unseen is not played.",
+        "MindControl": "Mind control is not played.",
+        "MountedOnly": "Mounted-only rules are not played.",
+        "OnHitRiders": "A rider the attacker picks, a rider on a killing blow, lifesteal and dispel are not played.",
+        "DebuffRows": "A debuff's other rows (Advantage, resistances, limbs, escape) are not played; only its round damage, length, Action limits and flat check bonus are.",
+        "TauntCheckRows": "A Taunt's, guide's or command's check is its flat figure: dice rows and Advantage or Disadvantage on it are not played.",
+        "AuraEffects": "An aura's granted resistances, immunities and buffs, the debuffs it inflicts, its pulse conditions and its cleansing are not played; its bonuses, temporary bars, healing and damage are.",
+        "BuffRows": "A buff with a row that is not a plain flat bonus (a condition, dice, another kind) is not played, and a buff that also reaches enemies is left out.",
+        "MountMovement": "A rider moving at no Action cost on a mount is not played: a mount is a pet with one Action.",
+        "PetNoOwner": "This pet's owner is not in the fight, so nobody can guide it and it does nothing."
+      },
+      "Log": {
+        "Surprise": "Surprise: the party acts first.",
+        "Hit": "{actor} hits {target}: {slots} slot(s) lost.",
+        "Miss": "{actor} misses {target}.",
+        "NearMiss": "{actor} narrowly misses {target}.",
+        "Fumble": "{actor} fumbles the attack (not played out).",
+        "Evaded": "{target} evades {actor}.",
+        "EvadeFailed": "{target} fails to evade {actor}.",
+        "Intervene": "{actor} intervenes for {target}.",
+        "Heal": "{actor} heals {target} for {slots} slot(s).",
+        "HotStart": "{actor} sets a heal over time on {target}: {slots} slot(s) a round for {rounds} round(s).",
+        "HotTick": "{target} is healed {slots} slot(s) over time.",
+        "Condition": "{target} is afflicted: {condition}.",
+        "Potion": "{actor} drinks a potion: {slots} slot(s).",
+        "Move": "{actor} moves.",
+        "Taunt": "{actor} taunts {target}.",
+        "Catcher": "{actor} guards {target}.",
+        "Dying": "{target} is Dying.",
+        "Died": "{target} dies.",
+        "Tick": "{target} takes {damage} from a condition.",
+        "TickAvoided": "{target} shrugs off a condition that would have dropped them.",
+        "Wasted": "{actor}'s attack finds no target.",
+        "OverCap": "{actor} has no attack left this round.",
+        "TableEight": "{actor} against {target} on the NPC table: {band}.",
+        "Guide": "{actor} guides {target}: {state}.",
+        "Command": "{actor} commands {target}.",
+        "AuraCast": "{actor} raises an aura.",
+        "AuraHeal": "{actor}'s aura heals {target} for {slots} slot(s).",
+        "AuraDamage": "{actor}'s aura hurts {target}: {slots} slot(s) lost.",
+        "BuffCast": "{actor} gives {target} {buff}."
+      },
+      "Band": {
+        "weak": "Weak",
+        "moderate": "Moderate",
+        "strong": "Strong",
+        "overwhelming": "Overwhelming"
+      },
+      "Result": {
+        "NoBand": "No band: a boss fight is always lethal.",
+        "MobCount": "{count} Mobs",
+        "MobCountOne": "{count} Mob",
+        "Tune": "Table 49: {band}, {mobs}. Measured: {measured}. Tuned: {tuned}.",
+        "TuneNotMet": "Table 49: {band}, {mobs}. Measured: {measured}. Closest found: {tuned} ({tunedBand}).",
+        "Reading": "The band is this system's reading of core p. 268, calibrated after the simulator was built."
+      },
+      "Api": {
+        "GmOnly": "Only the Game Master can use the Combat Simulator's API.",
+        "NeedBoth": "A simulation needs a crawler on the party side and a mob."
       }
     },
     "Migration": {
@@ -6646,6 +7250,28 @@
       "TauntNoTag": "{name} has no Taunt interrupt. Taunt anyway as a Rule Break?",
       "TauntNoRedirect": "This attack cannot be redirected. Taunt anyway as a Rule Break?",
       "CatchEvaded": "{name} already evaded this attack. Catch it anyway as a Rule Break?",
+      "TakeHitButton": "{name}: Take the hit (no Evade)",
+      "TookHitBadge": "{name}: TAKES THE HIT",
+      "CatchNowButton": "{name}: Catch now (Rule Break)",
+      "CatchEarlyHint": "{ally} has not Evaded or taken the hit yet.",
+      "CatchAnywayButton": "{name}: Catch anyway (Rule Break)",
+      "CatchClosed": "(no longer catchable)",
+      "CatchEarly": "{name} has not Evaded or taken the hit. Catch it now as a Rule Break? {name} makes no Evade against it.",
+      "CatchNoEvadeTitle": "Catch before the Evade?",
+      "CatchNoEvade": "{name} has not Evaded this attack yet. Catch it now? {name} makes no Evade against it.",
+      "CatcherNoEvade": "{name} caught this hit and cannot Evade it. Evade anyway as a Rule Break?",
+      "ApplyToCaught": "{names}: this hit was caught by {catcher}. Apply to them anyway as a Rule Break?",
+      "CaughtLine": "Caught by {catcher}: takes nothing",
+      "LastCallTitle": "Last call: Catcher",
+      "LastCallIntro": "These hits resolve now. A Catcher may still take one.",
+      "LastCallRow": "{attacker}'s {item} on {ally} ({standing})",
+      "LastCallFailed": "Evade failed",
+      "LastCallTookHit": "takes the hit",
+      "LastCallNoEvade": "no Evade",
+      "LastCallNobody": "Nobody",
+      "LastCallResolve": "Resolve",
+      "LastCallNotYet": "Not yet",
+      "LastCallRuleBreak": "{name} (Rule Break: {reason})",
       "ResolvePending": "Crawlers can still Interrupt (Step {step}). Resolve the declared attacks now as a Rule Break?",
       "PickCrawler": "Taunt with which crawler?",
       "PickCrawlerHint": "No crawler is selected. Choose who taunts.",
@@ -7616,7 +8242,7 @@
           },
           "effectImmunity": {
             "Label": "Immune to effect",
-            "Hint": "The row's condition is the effect: a Debuff or a contested Skill or Spell it matches does not land."
+            "Hint": "The row's condition is the effect: a Debuff or a contested Skill or Spell it matches does not land. Its plain tags are the effect; a self. tag (a set tier) is what the wearer must be or wear."
           },
           "spellBaseCap": {
             "Label": "Spell base cap",

@@ -3,13 +3,14 @@
  * the `condition` of a modifier row). Every handler runs with `this` = the item sheet.
  */
 import { COGTagManager } from '../../apps/tag-manager.mjs';
+import { openGearSetsWindow } from '../../utils/ui/gear-sets-opener.mjs';
 import { roleTag } from '../../data/tag-vocabulary.mjs';
 import { getTagDefinition, registerCustomTag } from '../../data/tag-definitions.mjs';
 import { tagIdFromLabel } from '../../utils/tag/tag-id.mjs';
 import { isNonEmptyTagQuery, normalizeTagList } from '../../utils/tag/tag-query.mjs';
 import { composeQueryTag } from './context-query.mjs';
 import { queryBucketsAt } from './util.mjs';
-import { addTagFromInput, removeTagFromDocument } from '../base/tag-editor.mjs';
+import { addTagFromInput, addTagToDocument, removeTagFromDocument } from '../base/tag-editor.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 
@@ -36,11 +37,11 @@ function readBucket(item, path, bucket) {
 }
 
 /**
- * Write one bucket. A query inside a row array is written by cloning the top-level array the path passes through,
- * setting the bucket in the clone and writing the whole array back (a null query becomes `{}` first); any other query
- * writes its own path.
+ * Write buckets of one query (`{ all: ids, none: ids }`). A query inside a row array is written by cloning the top-level
+ * array the path passes through, setting the buckets in the clone and writing the whole array back (a null query becomes
+ * `{}` first); any other query writes its own path.
  */
-async function writeBucket(item, path, bucket, ids) {
+async function writeBuckets(item, path, buckets) {
   const segments = path.split('.');
   let field = { fields: item.system.constructor.schema.fields };
   let arrayDepth = -1;
@@ -50,8 +51,8 @@ async function writeBucket(item, path, bucket, ids) {
   }
   if (arrayDepth < 0) {
     // An optional query (an activation window's) is null until first edited: write it whole
-    if (foundry.utils.getProperty(item, path) == null) return item.update({ [path]: { [bucket]: ids } });
-    return item.update({ [`${path}.${bucket}`]: ids });
+    if (foundry.utils.getProperty(item, path) == null) return item.update({ [path]: buckets });
+    return item.update(Object.fromEntries(Object.entries(buckets).map(([bucket, ids]) => [`${path}.${bucket}`, ids])));
   }
   const arrayPath = segments.slice(0, arrayDepth + 1).join('.');
   const rest = segments.slice(arrayDepth + 1).join('.');
@@ -59,12 +60,27 @@ async function writeBucket(item, path, bucket, ids) {
   if (foundry.utils.getProperty(rows, segments[arrayDepth + 1]) === undefined) return null;
   // An optional query (a grant row's) is null until first edited: start it as an empty object.
   if (foundry.utils.getProperty(rows, rest) == null) foundry.utils.setProperty(rows, rest, {});
-  foundry.utils.setProperty(rows, `${rest}.${bucket}`, ids);
+  for (const [bucket, ids] of Object.entries(buckets)) foundry.utils.setProperty(rows, `${rest}.${bucket}`, ids);
   // A nullable query whose last tag went is written back as null (it names nothing), never as an empty object.
   let target = field?.element;
   for (const key of segments.slice(arrayDepth + 2)) target = target?.fields?.[key];
   if (target?.nullable && !isNonEmptyTagQuery(foundry.utils.getProperty(rows, rest))) foundry.utils.setProperty(rows, rest, null);
   return item.update({ [arrayPath]: rows });
+}
+
+const writeBucket = (item, path, bucket, ids) => writeBuckets(item, path, { [bucket]: ids });
+
+/**
+ * Replace the `all` and `none` buckets of the query at `path` in one update (the tier select writes both at once).
+ * @param {COGItem} item
+ * @param {string} path e.g. `system.grants.2.condition`
+ * @param {{ all?: string[], none?: string[] }} buckets
+ * @returns {Promise<boolean>} true when the item was updated
+ */
+export async function setQueryBuckets(item, path, buckets) {
+  const editable = queryBucketsAt(item, path);
+  const wanted = Object.fromEntries(Object.entries(buckets).filter(([bucket]) => editable?.includes(bucket)).map(([bucket, ids]) => [bucket, [...ids]]));
+  return Object.keys(wanted).length > 0 && Boolean(await writeBuckets(item, path, wanted));
 }
 
 /**
@@ -142,6 +158,17 @@ export const TAG_ACTIONS = {
   async addTag(event, target) {
     if (!this.isEditable) return;
     await addTagFromInput(this.item, target.closest('[data-tag-entry]')?.querySelector('input, select'));
+  },
+
+  /** Change action on a gear sheet's "+ Set" select : its value is the `set.<id>` tag to add. */
+  async addGearSet(event, target) {
+    if (!this.isEditable) return;
+    await addTagToDocument(this.item, target.value);
+  },
+
+  /** The "Manage sets" button of a gear sheet's Set row: the world's Gear Sets window. */
+  openGearSets() {
+    return openGearSetsWindow();
   },
 
   /** Change action on an unnamed rank-break tag input (`data-rank-break="rank5"`). */

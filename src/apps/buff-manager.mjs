@@ -106,6 +106,8 @@ export class COGBuffDebuffManager extends CatalogBrowserMixin(COGToolApp) {
       // The description is HTML; the row shows its plain text on one line
       conditions: filtered.map(c => ({ ...c, descriptionText: htmlSnippet(c.system?.description) })),
       counts,
+      /** Pick mode (a Workbench part or "Start from" asked for one): the row's button reads as picking, not applying. */
+      pickMode: Boolean(this.onPick),
       activeTab: this.activeTab,
       targetSlot: this.targetSlot
     });
@@ -166,7 +168,12 @@ export class COGBuffDebuffManager extends CatalogBrowserMixin(COGToolApp) {
   /** Embed the condition on the actor: the full source document with its compendium link, then render. */
   #embed(row, message = undefined) {
     // A debuff is found in the `debuffs` catalog but packed with the buffs.
+    // 10.74: a Debuff added to an actor lands through `applyCondition` (the immunity question, the repeat rule).
+    const land = row.type === 'debuff' && !this.onPick
+      ? (payload) => this.actor.applyCondition(payload, { keepSourceData: true })
+      : undefined;
     return this.addRowToActor(row, {
+      land,
       mutate: (payload) => ({ ...payload, type: row.type }),
       message,
       collection: row.type === 'debuff' ? 'debuffs' : 'buffs',

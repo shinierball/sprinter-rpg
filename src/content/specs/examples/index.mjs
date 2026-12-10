@@ -111,6 +111,15 @@ import { SPECS as slowDripItems } from './items/slow-drip.mjs';
 import { SPECS as restStopItems } from './items/rest-stop.mjs';
 import { SPECS as bookGapsItems } from './items/book-gaps.mjs';
 import { SPECS as gemCounterItems } from './items/gem-counter.mjs';
+import { SPECS as propBenchItems } from './items/prop-bench.mjs';
+import { SPECS as fittingRoomItems } from './items/fitting-room.mjs';
+import { SPECS as ringSideItems } from './items/ring-side.mjs';
+import { SPECS as rehearsalRoomItems } from './items/rehearsal-room.mjs';
+import { SPECS as rehearsalRoomMobs } from './mobs/rehearsal-room.mjs';
+import { SPECS as upfrontsItems } from './items/upfronts.mjs';
+import { SPECS as spokesmodelEnsembleItems } from './items/spokesmodel-ensemble.mjs';
+import { SPECS as balanceCheckActors } from './actors/balance-check.mjs';
+import { SPECS as balanceCheckMobs } from './mobs/balance-check.mjs';
 import { SPECS as pawnCounterItems } from './items/pawn-counter.mjs';
 import { SPECS as lostPropertyItems } from './items/lost-property.mjs';
 import { SPECS as lostPropertyMobs } from './mobs/lost-property.mjs';
@@ -234,7 +243,16 @@ const RELEASE_FILES = Object.freeze([
   { set: 'plus-one', kind: 'actors', specs: plusOneActors },
   { set: 'rest-stop', kind: 'items', specs: restStopItems },
   { set: 'gem-counter', kind: 'items', specs: gemCounterItems },
-  { set: 'book-gaps', kind: 'items', specs: bookGapsItems }
+  { set: 'book-gaps', kind: 'items', specs: bookGapsItems },
+  { set: 'prop-bench', kind: 'items', specs: propBenchItems },
+  { set: 'fitting-room', kind: 'items', specs: fittingRoomItems },
+  { set: 'ring-side', kind: 'items', specs: ringSideItems },
+  { set: 'rehearsal-room', kind: 'items', specs: rehearsalRoomItems },
+  { set: 'rehearsal-room', kind: 'mobs', specs: rehearsalRoomMobs },
+  { set: 'upfronts', kind: 'items', specs: upfrontsItems },
+  { set: 'spokesmodel-ensemble', kind: 'items', specs: spokesmodelEnsembleItems },
+  { set: 'balance-check', kind: 'actors', specs: balanceCheckActors },
+  { set: 'balance-check', kind: 'mobs', specs: balanceCheckMobs }
 ]);
 
 /** Kind order inside a set's `specs`: referenced documents come first. `mobs` are Actors (the examples-actors pack). */

@@ -1,0 +1,10 @@
+{{!--
+  The box Workbench's strip: the box's tier and kind (the sheet's own inputs, system.box.tier and system.box.kind over the draft) and,
+  for a user who is not the GM, the note that loot boxes come from the System (Question 4820 (a)). Context: lootBox, boxSystemNote.
+--}}
+<div class="cog-wb-loot-box" data-wb-loot-box>
+  {{> "systems/sprinter-rpg/templates/items/parts/loot-box-tier.hbs"}}
+  {{#if boxSystemNote}}
+    <span class="cog-text-secondary" data-wb-box-note><i class="fa-solid fa-circle-info"></i> {{localize "COG.Workbench.Box.SystemNote"}}</span>
+  {{/if}}
+</div>

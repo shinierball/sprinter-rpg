@@ -59,7 +59,7 @@ export function buildGearContext(context, item) {
   context.showStandaloneCooldown = !hasAbility && (hasRows || Boolean(sys.cooldown?.unit));
   context.cleanseDebuffsString = listString(sys.healing?.cleanseDebuffs);
 
-  context.gearGrantRows = gearGrantRows(sys.grants, { skills: context.availableSkills, spells: context.availableSpells });
+  context.gearGrantRows = gearGrantRows(sys.grants, { skills: context.availableSkills, spells: context.availableSpells, gearSets: context.gearSets });
   // Rows waiting for the pick made when the item is received (12.43d): a Choose button each
   context.pendingPicks = pendingPicks(item).map((p) => ({ arrayKey: p.arrayKey, index: p.index, isSkill: p.kind === 'skill', label: p.label }));
   context.hasPendingPicks = context.pendingPicks.length > 0;

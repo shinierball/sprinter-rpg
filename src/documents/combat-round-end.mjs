@@ -18,7 +18,8 @@ import { buildRollContext, serializeRollContext, actionTagsOf } from '../utils/r
 import { isBuffSuppressed } from '../utils/effects/dispel.mjs';
 import { debuffInForce } from '../utils/effects/debuff-force.mjs';
 import { isEffectPaused, workingGear } from '../utils/effects/gear-suppression.mjs';
-import { restoredValue, BARS_EXPRESSION } from '../utils/damage/resource-restore.mjs';
+import { restoredValue } from '../utils/damage/resource-restore.mjs';
+import { readEffectFormula } from '../utils/damage/effect-formula.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { firstScalar } from '../utils/first-scalar.mjs';
 import { pausedByLight } from '../utils/effects/light-gate-state.mjs';
@@ -90,7 +91,7 @@ export function fatalDebuffPreview(actor, damageType, damageVal, rollContext) {
 const isBlankFormula = (expr) => !expr || (typeof expr === 'string' && !expr.trim());
 
 /** What a landed debuff adds to its round damage (a coated weapon's poison): a whole number, 0 or more. */
-const debuffRoundBonus = (debuff) => Math.max(0, Math.floor(Number(firstScalar(debuff.system?.roundDamageBonus, 0)) || 0));
+export const debuffRoundBonus = (debuff) => Math.max(0, Math.floor(Number(firstScalar(debuff.system?.roundDamageBonus, 0)) || 0));
 
 /** Bring a light-gated debuff's Paused state up to the band its bearer stands in at this tick. */
 async function syncRoundEndLight(actor, combatant) {
@@ -436,35 +437,9 @@ export async function roundEndGearEffects(actor, combatant, ctx) {
  * @returns {Promise<number>}
  */
 export async function evaluateEffectFormula(expr, { actor = null, floor = 1 } = {}) {
-  if (!expr && expr !== 0) return 0;
-  if (typeof expr === 'number') return Math.max(0, Math.floor(expr));
-
-  const str = String(expr).trim();
-  if (!str) return 0;
-
-  // Check for "X bar" or "X bars"
-  const barMatch = str.match(BARS_EXPRESSION);
-  if (barMatch) {
-    const bars = parseInt(barMatch[1], 10) || 0;
-    let hpPerBar = 4;
-    if (actor) {
-      hpPerBar = COGCombatMetrics.getHpPerBar(actor);
-    } else if (actor?.system?.attributes?.hp?.hpPerBar) {
-      hpPerBar = Number(actor.system.attributes.hp.hpPerBar) || 4;
-    } else if (actor?.getCOGStatModifier && actor?.system?.abilities?.con?.value !== undefined) {
-      hpPerBar = Math.max(1, actor.getCOGStatModifier(actor.system.abilities.con.value));
-    }
-    return bars * hpPerBar;
-  }
-
-  // Replace F (Floor) variable: e.g. 1d10+F or 1d8+F
-  const fVal = Number(floor) || 1;
-  const sanitized = str.replace(/\bF\b/gi, String(fVal));
-
-  // If pure number:
-  if (!isNaN(Number(sanitized))) {
-    return Math.max(0, Math.floor(Number(sanitized)));
-  }
+  const read = readEffectFormula(expr, { floor, hpPerBar: actor ? () => COGCombatMetrics.getHpPerBar(actor) : undefined });
+  if ('value' in read) return read.value;
+  const sanitized = read.expression;
 
   // Dice expression (e.g. 1d6, 1d8+1, 2d4):
   try {

@@ -10,6 +10,7 @@
 
 import { MOB_TIER_PREFIX } from '../utils/tag/tag-mechanics.mjs';
 import { flagPath, readFlag, withFlags } from '../utils/flags.mjs';
+import { forcedDeletion } from '../utils/forced-deletion.mjs';
 
 const SOURCERY = 'sourcery';
 
@@ -133,7 +134,7 @@ export function sourceryFlags(doc) {
 /**
  * The `sourcery` flag a synced copy should carry once its compendium document is current, or `undefined` when the copy's
  * own flag stays as it is. A copy marked `redacted` whose source is no longer redacted drops the marker, and one that
- * lists `emptied` paths while the source lists none drops them. Each dropped key is written as Foundry's `-=key` deletion
+ * lists `emptied` paths while the source lists none drops them. Each dropped key is written as a `ForcedDeletion`
  * so the merge removes the stale value and keeps the rest of the flag.
  * @param {object} target the world copy (document or data)
  * @param {object} source the compendium document it is synced from
@@ -143,13 +144,11 @@ export function syncedSourcery(target, source) {
   let next;
   if (own.redacted && !isRedacted(source)) {
     next = { ...own };
-    delete next.redacted;
-    next['-=redacted'] = null;
+    next.redacted = forcedDeletion();
   }
   if (own.emptied && !emptiedPaths(source).length) {
     next = { ...(next || own) };
-    delete next.emptied;
-    next['-=emptied'] = null;
+    next.emptied = forcedDeletion();
   }
   return next;
 }

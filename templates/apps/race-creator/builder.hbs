@@ -1,6 +1,8 @@
 <div class="cog-studio-builder">
+  {{> "systems/sprinter-rpg/templates/apps/point-builder/overlay-extras.hbs"}}
   <!-- 1. Identity, Heritage & Size -->
-  <section class="cog-builder-section">
+  <section class="cog-builder-section{{#if (lookup sectionLocks 'identity')}} cog-section-locked{{/if}}" data-section="identity">
+  {{> "systems/sprinter-rpg/templates/apps/point-builder/section-lock.hbs" section="identity"}}
     <div class="cog-section-title">
       <i class="fa-solid fa-id-card"></i> 1. Race Identity, Heritage & Creature Size
     </div>
@@ -56,7 +58,8 @@
 
   <!-- 2. Ability Score Deltas -->
   <!-- 2. Ability Score & Defense Adjustments -->
-  <section class="cog-builder-section">
+  <section class="cog-builder-section{{#if (lookup sectionLocks 'stats')}} cog-section-locked{{/if}}" data-section="stats">
+  {{> "systems/sprinter-rpg/templates/apps/point-builder/section-lock.hbs" section="stats"}}
     <div class="cog-section-title">
       <i class="fa-solid fa-bolt"></i> 2. Ability Score & Defense Adjustments
       <span class="cog-section-badge">+1 BP per +1 Stat | 2 BP per +1 DR (Max +3) | -2 Stats = +1 Extra BP</span>
@@ -160,7 +163,8 @@
   {{> "systems/sprinter-rpg/templates/apps/point-builder/skill-rows.hbs"}}
 
   <!-- 4. Benefit Accordion Drawers -->
-  <section class="cog-builder-section">
+  <section class="cog-builder-section{{#if (lookup sectionLocks 'benefits')}} cog-section-locked{{/if}}" data-section="benefits">
+  {{> "systems/sprinter-rpg/templates/apps/point-builder/section-lock.hbs" section="benefits"}}
     <div class="cog-section-title">
       <i class="fa-solid fa-award"></i> {{localize "COG.Content.BenefitsMenuHeading"}}
     </div>
@@ -217,7 +221,8 @@
   </section>
 
   <!-- 5. Detriments Accordion Drawer -->
-  <section class="cog-builder-section">
+  <section class="cog-builder-section{{#if (lookup sectionLocks 'detriments')}} cog-section-locked{{/if}}" data-section="detriments">
+  {{> "systems/sprinter-rpg/templates/apps/point-builder/section-lock.hbs" section="detriments"}}
     <div class="cog-section-title">
       <i class="fa-solid fa-triangle-exclamation"></i> 5. Detriments & Extra Build Points
       <span class="cog-section-badge">Refunds +1 to +3 BP | Max +5 Extra BP Standard Cap</span>

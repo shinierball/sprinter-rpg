@@ -1,6 +1,7 @@
 /** Personal-space lookups and upgrade-to-item payload (code). The space type and upgrade tables are content (`../personal-spaces.mjs`). */
 
 import { contentRegistry } from '../../content/registry.mjs';
+import { clampRestFloorDrop } from './rest-rules.mjs';
 import { buildPayload } from '../builders/item-payload.mjs';
 
 export function getSpaceUpgrade(upgradeId) {
@@ -28,6 +29,7 @@ export function spaceUpgradeItemData(def) {
       defenseBonus: num(def?.defenseBonus),
       stashCapacityBonus: num(def?.stashBonus, def?.stashCapacityBonus),
       restRecoveryBonus: num(def?.hoursReduction, def?.restRecoveryBonus),
+      restFloorDrop: clampRestFloorDrop(def?.restFloorDrop),
       mercenaryCapacityBonus: num(def?.mercenaryCapacity, def?.mercenaryCapacityBonus),
       petCapacityBonus: num(def?.petCapacityBonus),
       mountCapacityBonus: num(def?.mountCapacityBonus),

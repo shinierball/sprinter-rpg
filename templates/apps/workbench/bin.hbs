@@ -1,0 +1,23 @@
+  <aside class="cog-wb-bin" aria-label="{{localize 'COG.Workbench.Bin'}}">
+    {{#if binEmpty}}
+    <p class="cog-wb-bin-empty">{{binEmptyText}}</p>
+    {{else}}
+    <input type="search" class="cog-field-input cog-wb-search" data-input-action="searchParts" value="{{query}}" placeholder="{{localize 'COG.Workbench.SearchPlaceholder'}}" aria-label="{{localize 'COG.Workbench.Search'}}">
+    {{/if}}
+    {{#if bin.length}}<button type="button" class="cog-btn cog-wb-toggle-groups" data-action="toggleAllGroups"><i class="fa-solid {{#if allOpen}}fa-compress{{else}}fa-expand{{/if}}"></i> {{#if allOpen}}{{localize "COG.Workbench.Groups.CloseAll"}}{{else}}{{localize "COG.Workbench.Groups.OpenAll"}}{{/if}}</button>{{/if}}
+    {{#each bin}}
+    <details class="cog-wb-group" data-group="{{id}}" {{#if open}}open{{/if}} {{#if hidden}}hidden{{/if}}>
+      <summary class="cog-wb-group-title">{{label}} <span class="cog-wb-group-total">{{parts.length}}</span>{{#if onDraft}} <span class="cog-wb-count" data-tooltip-text="{{localize 'COG.Workbench.Groups.OnDraft' count=onDraft}}">{{onDraft}}</span>{{/if}}</summary>
+      <div class="cog-wb-parts">
+        {{#each parts}}
+        <button type="button" class="cog-wb-part" data-action="addPart" data-part-id="{{id}}"{{#if condition}} data-condition="true"{{/if}} data-search="{{search}}" data-tooltip-text="{{hint}}" {{#if hidden}}hidden{{/if}}>
+          <span class="cog-wb-swatch cog-wb-c-{{colour}}"></span>
+          <span class="cog-wb-part-label">{{label}}</span>
+          {{#if count}}<span class="cog-wb-count">{{count}}</span>{{/if}}
+        </button>
+        {{/each}}
+      </div>
+    </details>
+    {{/each}}
+    <section class="cog-wb-group cog-wb-search-results" data-search-chips aria-live="polite" hidden></section>
+  </aside>

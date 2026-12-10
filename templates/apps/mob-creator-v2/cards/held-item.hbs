@@ -1,0 +1,20 @@
+{{!-- One held item card (a buff, spell or Skill the mob holds; context: `itemRow`, with its group id in `group`). --}}
+  <article class="cog-mobv2-card" data-item-card data-group="{{group}}" data-index="{{index}}">
+    <header class="cog-mobv2-card-head">
+      <img src="{{img}}" alt="" class="cog-mobv2-icon cog-bg-icon-box" />
+      <b>{{name}}</b>
+      {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=badge}}
+      <button type="button" class="cog-btn" data-action="removeItem" data-index="{{index}}" title="{{localize 'COG.MobCreator.Abilities.Remove'}}"><i class="fa-solid fa-trash"></i></button>
+    </header>
+    {{#if brought}}<p class="cog-rule-hint">{{brought}}</p>{{/if}}
+    {{#if ranked}}
+    <div class="cog-form-group cog-mobv2-inline">
+      <label for="{{@root.rootId}}-item-{{index}}-rank">{{localize 'COG.MobCreator.Abilities.Rank'}}</label>
+      <select id="{{@root.rootId}}-item-{{index}}-rank" data-change-action="setItemRank" data-index="{{index}}" data-type="int">
+        {{#each rankOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+      {{#if follows}}<span class="cog-rule-hint">{{localize 'COG.MobCreator.Abilities.RankFollows'}}</span>{{/if}}
+    </div>
+    {{/if}}
+    {{#if readsAs}}<p class="cog-rule-hint" data-reads-as>{{readsAs}}</p>{{/if}}
+  </article>

@@ -10,10 +10,11 @@
  * The record never holds a number from a relay payload: the GM rebuilds the declaration from its copy of the attack
  * message and each Evade from its copy of the Evade message. 3.19 drives these from its five-step round.
  */
+import { combatOfDeclaration } from '../utils/combat/combat-of-declaration.mjs';
 import { registerRelayAction, requestRelay, isNoGmReason } from '../utils/gm-relay.mjs';
 import { runKeyed } from '../utils/keyed-queue.mjs';
 import { resolveActorByUuid } from '../utils/actor-uuid.mjs';
-import { findInterceptionFor } from '../utils/combat/interrupts.mjs';
+import { findInterceptionFor, interceptionOf } from '../utils/combat/interrupts.mjs';
 import { readEvadeRecord, findEvadeFor, appliedBeforeEvade } from '../utils/attack/evade-link.mjs';
 import { isMobSide } from '../utils/combat/combat-sides.mjs';
 import { confirmRuleBreak, isRuleBreak } from '../utils/rule-break.mjs';
@@ -49,7 +50,7 @@ function findCombatById(id) {
   return active && (!id || active.id === id) ? active : null;
 }
 
-function messageById(id) {
+export function messageById(id) {
   const messages = globalThis.game?.messages;
   if (!messages || !id) return null;
   if (typeof messages.get === 'function') return messages.get(id) ?? null;
@@ -63,7 +64,7 @@ const owns = (user, actor) => Boolean(user?.isGM || actor?.testUserPermission?.(
  * attacker that is on the mob side, written by a GM or by an owner of that attacker.
  * @returns {{ ok: true, attacker: object, message: object }|{ ok: false, reason: string }}
  */
-function verifyMobAttackMessage(message) {
+export function verifyMobAttackMessage(message) {
   const flags = attackCardOf(message);
   if (!message || flags?.isAutoHit !== true) return { ok: false, reason: 'not-attack' };
   const attacker = resolveActorByUuid(attackerUuidOf(message));
@@ -119,6 +120,19 @@ async function writeInterception(combat, { declarationId, fromUuid, fromActorId,
 }
 
 /**
+ * 10.72: the ally takes the hit (declares no Evade), which opens the Catcher gate. Written only on an open declaration's
+ * entry that is still the ally's, has no Evade and has not taken the hit yet; anything else writes nothing.
+ */
+async function writeTookHit(combat, { declarationId, uuid, actorId, tokenId }) {
+  const decl = combat.getDeclaredAttack(declarationId);
+  if (!decl || decl.status !== DECLARATION_STATUS.DECLARED) return null;
+  const target = findDeclarationTarget(decl, { uuid, actorId, tokenId });
+  if (!target || target.via || target.evade || target.tookHit) return null;
+  await combat.update({ [`${declaredAttackPath(declarationId)}.targets.${target.key}.tookHit`]: true });
+  return { declarationId, targetKey: target.key, tookHit: true };
+}
+
+/**
  * The interrupt card that justifies moving declaration `payload.declarationId` onto `payload.toUuid`: a Taunt or Catcher card
  * for that attack and interrupter, written by a GM or an owner of the interrupter (the `evade` op's rule).
  * @returns {{ message: object, record: object }|null}
@@ -132,6 +146,19 @@ function trustedInterruptCard(payload) {
   });
   const message = record ? messageById(record.messageId) : null;
   return message ? { message, record } : null;
+}
+
+/**
+ * A trusted card that names whom it was caught from (a catch card, 10.72) justifies moving only that ally's entry. A card with no
+ * such name (a Taunt, a card from before the flag) is not narrowed.
+ */
+function cardNamesAlly(card, payload) {
+  if (!card) return false;
+  const from = interceptionOf(card.message)?.fromActorUuid;
+  if (typeof from !== 'string' || !from) return true;
+  if (payload.fromUuid) return payload.fromUuid === from;
+  const actor = resolveActorByUuid(from);
+  return Boolean(actor && payload.fromActorId && payload.fromActorId === actor.id);
 }
 
 /** Each relayed op: `authorize(payload, user)` on the GM, then `apply(payload, user)`. */
@@ -159,11 +186,20 @@ const DECLARATION_OPS = {
   },
   intercept: {
     // The interrupt card the interrupter's own client posted is the proof: its mode and Rule Break are read from it, not from the request.
-    authorize: (payload, user) => owns(user, resolveActorByUuid(payload?.toUuid)) && Boolean(trustedInterruptCard(payload)),
+    authorize: (payload, user) => owns(user, resolveActorByUuid(payload?.toUuid)) && cardNamesAlly(trustedInterruptCard(payload), payload),
     apply: (combat, payload) => {
       const card = trustedInterruptCard(payload);
       return card ? writeInterception(combat, { ...payload, mode: card.record.mode, ruleBreak: isRuleBreak(card.message) }) : null;
     }
+  },
+  'take-hit': {
+    // The requester owns the actor of the entry the declaration holds for the ally (found by the GM, never by a name in the request), or is the GM.
+    authorize(payload, user) {
+      const decl = findCombatById(payload?.combatId)?.getDeclaredAttack(payload.declarationId);
+      const entry = decl ? findDeclarationTarget(decl, { uuid: payload.uuid, actorId: payload.actorId, tokenId: payload.tokenId }) : null;
+      return Boolean(entry && owns(user, resolveActorByUuid(entry.uuid)));
+    },
+    apply: (combat, payload) => writeTookHit(combat, payload)
   }
 };
 
@@ -278,19 +314,31 @@ async function resolveOne(combat, decl, { ruleBreak }) {
   return combat.getDeclaredAttack(decl.messageId);
 }
 
+/** The open declarations a resolve would take: `ids` when given, else the round's (default: the current one). */
+export function openDeclarationsOf(combat, { ids = null, round } = {}) {
+  const wanted = Array.isArray(ids) ? ids.filter(isDeclarationId) : null;
+  return combat.getDeclaredAttacks({ round: wanted ? null : round, status: DECLARATION_STATUS.DECLARED })
+    .filter(d => !wanted || wanted.includes(d.messageId));
+}
+
 /**
  * Step 3, once: the loop runs on the combat's declared-attack
  * queue and re-reads each declaration inside it, so a second overlapping call finds it resolved and does nothing.
  */
-async function resolveDeclaredAttacksOnce(combat, { ids = null, round, ruleBreak = false } = {}) {
+async function resolveDeclaredAttacksOnce(combat, { ids = null, round, ruleBreak = false, lastCallDone = false } = {}) {
   if (globalThis.game?.user && !globalThis.game.user.isGM) {
     globalThis.ui?.notifications?.warn?.(mobAttackText('COG.MobAttack.GmOnly'));
     return { resolved: [], ruleBreak: false, refused: 'gm-only' };
   }
-  const wanted = Array.isArray(ids) ? ids.filter(isDeclarationId) : null;
-  const open = combat.getDeclaredAttacks({ round: wanted ? null : round, status: DECLARATION_STATUS.DECLARED })
-    .filter(d => !wanted || wanted.includes(d.messageId));
+  const open = openDeclarationsOf(combat, { ids, round });
   if (!open.length) return { resolved: [], ruleBreak: false };
+
+  // The GM's last call comes before the hits land. The step advance made its own. With nothing to catch there is no
+  // call and no await, so this resolve takes its turn on the queue before a Clean Up asked after it.
+  if (!lastCallDone && combat.catcherLastCallNeeded?.({ ids, round }) !== false) {
+    const call = await combat.catcherLastCall({ ids, round });
+    if (!call.answered) return { resolved: [], ruleBreak: false, refused: 'last-call' };
+  }
 
   let broke = ruleBreak === true;
   if (!broke && typeof combat._interruptWindowOpen === 'function' && combat._interruptWindowOpen()) {
@@ -375,6 +423,17 @@ export const combatDeclarationsMixin = {
     };
     if (globalThis.game?.user?.isGM) return writeInterception(this, payload);
     return relayOp(this, 'intercept', payload);
+  },
+
+  /**
+   * Step 2 (10.72): the ally takes the hit and declares no Evade, which opens the Catcher's offer. Written by the GM.
+   * @param {{ declarationId: string, uuid?: string|null, actorId?: string|null, tokenId?: string|null }} p
+   */
+  async recordTookHit({ declarationId, uuid = null, actorId = null, tokenId = null } = {}) {
+    if (!this.getDeclaredAttack(declarationId)) return null;
+    const payload = { declarationId, uuid, actorId, tokenId };
+    if (globalThis.game?.user?.isGM) return writeTookHit(this, payload);
+    return relayOp(this, 'take-hit', payload);
   },
 
   /**
@@ -468,23 +527,6 @@ export async function recordEvade(evader, evadeMessage, attackMessageId, { ruleB
 }
 
 /**
- * The combat that holds declaration `id`: the one named by `combatId` (carried on the attack context), else the
- * active combat, else any combat in the world that holds it (the declaration id is its attack message id).
- */
-export function combatOfDeclaration(id, combatId = null) {
-  const game = globalThis.game;
-  const holds = (c) => (c?.getDeclaredAttack?.(id) ? c : null);
-  if (typeof combatId === 'string' && combatId) {
-    const named = holds(game?.combats?.get?.(combatId));
-    if (named) return named;
-  }
-  const active = holds(game?.combat);
-  if (active) return active;
-  for (const c of game?.combats ?? []) if (holds(c)) return c;
-  return null;
-}
-
-/**
  * Step 2 from a Taunt or Catcher on a declared attack: move the target entry to the interrupter.
  * @param {object|null} interception `resolveInterception`'s result
  * @param {object|null} attackContext the interrupt button's attack context
@@ -494,7 +536,7 @@ export async function recordInterceptionOnDeclaration(interception, attackContex
   const combat = combatOfDeclaration(id, attackContext?.combatId);
   if (!interception || !id || !combat) return null;
   try {
-    return await combat.recordDeclaredInterception({
+    const done = await combat.recordDeclaredInterception({
       declarationId: id,
       fromUuid: attackContext.defenderUuid ?? null,
       fromActorId: attackContext.defenderId ?? null,
@@ -503,8 +545,13 @@ export async function recordInterceptionOnDeclaration(interception, attackContex
       mode: interception.mode,
       ruleBreak: attackContext.ruleBreak === true
     });
+    // The card is already posted, so a refused or unrelayed write leaves a card saying one thing and a declaration saying another.
+    if (!done) globalThis.ui?.notifications?.warn?.('Sprinter RPG | The declared attack was not moved: the GM did not record it, or the hit is no longer open. The hit stays with its original target.');
+    return done;
   } catch (err) {
     console.error('Sprinter RPG | Could not record the interrupt on the declared attack:', err);
     return null;
   }
 }
+
+export { combatOfDeclaration };

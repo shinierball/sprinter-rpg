@@ -60,19 +60,19 @@ export class COGItemSetupApp extends COGToolApp {
     actions: {
       pickKind: COGItemSetupApp.#onPickKind,
       openItemBuilder: COGItemSetupApp.#onOpenItemBuilder,
+      switchMode: COGItemSetupApp.#onSwitchMode,
       back: COGItemSetupApp.#onBack,
       setChoice: COGItemSetupApp.#onSetChoice,
       addListEntry: COGItemSetupApp.#onAddListEntry,
       removeListEntry: COGItemSetupApp.#onRemoveListEntry,
       moveListEntry: COGItemSetupApp.#onMoveListEntry,
       toggleChip: COGItemSetupApp.#onToggleChip,
-      followAgain: COGItemSetupApp.#onFollowAgain,
       createItem: COGItemSetupApp.#onCreate
     }
   };
 
   static PARTS = {
-    body: { template: `${SYSTEM_PATH}/templates/apps/item-setup.hbs`, scrollable: [''] }
+    body: { template: `${SYSTEM_PATH}/templates/apps/item-setup.hbs`, scrollable: [''], templates: [`${SYSTEM_PATH}/templates/apps/workbench/mode-switch.hbs`] }
   };
 
   /**
@@ -130,7 +130,7 @@ export class COGItemSetupApp extends COGToolApp {
 
   #startKind(kind) {
     this.kind = kind;
-    this.answers = essentialsFor(kind).start();
+    this.answers = essentialsFor(kind).start(this.seed);
     this.openFields = new Set();
   }
 
@@ -167,7 +167,13 @@ export class COGItemSetupApp extends COGToolApp {
       kindHint: t(`COG.ItemSetup.Kind.${this.kind}.Hint`),
       fields: fields.map((field) => fieldView(this.kind, field, this.answers, this.#deps()))
     });
-    context.showBuilderLink = true;
+    if (kind.createType === 'sponsor') {
+      // The sponsor's page is its Quick mode: the switch replaces the "Advanced builder" link (design section 11.3).
+      context.modes = [
+        { id: 'quick', label: t('COG.Workbench.Mode.Quick'), pressed: true, hint: t('COG.Workbench.Mode.QuickHint') },
+        { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: false, hint: t('COG.Workbench.Mode.AdvancedHint') }
+      ];
+    } else context.showBuilderLink = true;
     context.weaponBuilderLink = t('COG.ItemBuilder.Entry.Link');
     context.weaponBuilderLinkHint = t('COG.ItemBuilder.Entry.LinkHint');
     context.canBuild = canCreateItems();
@@ -219,7 +225,19 @@ export class COGItemSetupApp extends COGToolApp {
    * The actor, create options and `onCreated` go with it.
    */
   static async #onOpenItemBuilder() {
-    const options = { actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated };
+    await this.#handOver();
+  }
+
+  /** The switch: Advanced is the hand-over, kept at this window's place; the pressed Quick does nothing. */
+  static async #onSwitchMode(event, target) {
+    if (String(target.dataset.mode ?? '') !== 'advanced' || this.kind === null) return;
+    const { left, top } = this.position ?? {};
+    await this.#handOver(Number.isFinite(left) && Number.isFinite(top) ? { position: { left, top } } : {});
+  }
+
+  /** Close this window and open the item builder in its place. */
+  async #handOver(extra = {}) {
+    const options = { ...extra, actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated };
     if (this.kind !== null) {
       options.kind = this.kind;
       options.seed = this.#seedWithAnswers();
@@ -283,14 +301,8 @@ export class COGItemSetupApp extends COGToolApp {
     const field = this.#visibleFields().find((f) => f.id === target.dataset.chips);
     if (!field) return;
     const id = String(target.dataset.tag ?? '');
-    const current = chipSelection(field, this.answers, this.#deps());
+    const current = chipSelection(field, this.answers);
     this.answers[field.id] = current.some((tag) => lower(tag) === lower(id)) ? current.filter((tag) => lower(tag) !== lower(id)) : [...current, id];
-    await this.render();
-  }
-
-  static async #onFollowAgain(event, target) {
-    this.#readForm();
-    this.answers[target.dataset.chips] = null;
     await this.render();
   }
 

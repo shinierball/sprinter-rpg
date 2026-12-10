@@ -32,8 +32,9 @@ export function hideForeignInterruptButtons(root) {
     if (btn.dataset) btn.dataset.cogHidden = 'true';
   }
   for (const container of containers) {
+    // The ally's "Take the hit" button (10.72) keeps the container open for its owner, who may own no Catcher.
     const inner = typeof container.querySelectorAll === 'function'
-      ? Array.from(container.querySelectorAll('.cog-trigger-interrupt-btn')) : [];
+      ? Array.from(container.querySelectorAll('.cog-trigger-interrupt-btn, .cog-take-hit-btn')) : [];
     if (inner.length > 0 && inner.every(b => b.dataset?.cogHidden === 'true') && container.style) {
       container.style.display = 'none';
     }

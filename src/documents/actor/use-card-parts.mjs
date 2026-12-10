@@ -57,6 +57,21 @@ export function auraDismissedMessage(actor, item, { cardClass, subtitle, flags }
 }
 
 /**
+ * The card line naming the allies an aura reached. It says "bonus health bars" only when the aura granted bars; an aura
+ * that gives allies something else (an Evade bonus, a buff) says it reaches them.
+ * @param {{ affectedAllies?: Actor[], totalTempHp?: number }} auraData the result of `actor.activateAura`
+ * @returns {string}
+ */
+function auraAlliesLineHtml(auraData) {
+  const allies = auraData.affectedAllies ?? [];
+  if (!allies.length) return '';
+  const count = allies.length;
+  const noun = count === 1 ? 'ally' : 'allies';
+  const lead = auraData.totalTempHp > 0 ? `Applied bonus health bars to <strong>${count}</strong> ${noun}` : `The aura reaches <strong>${count}</strong> ${noun}`;
+  return `<div><i class="fa-solid fa-user-shield cog-text-success"></i> ${lead} in radius: ${escapeAttr(allies.map((a) => a.name).join(', '))}</div>`;
+}
+
+/**
  * The "Aura Active" card block with its Dismiss button.
  * @param {Actor} actor
  * @param {Item} item
@@ -74,7 +89,7 @@ export function auraActiveBlockHtml(actor, item, auraData, { itemIdAttr = false 
             </button>
           </div>
           ${auraData.totalTempHp > 0 ? `<div><i class="fa-solid fa-shield-heart cog-text-gold"></i> Granted <strong>${escapeAttr(auraData.slots)}</strong> Temporary Health Bars (${escapeAttr(auraData.hpPerSlot)} HP/slot, <strong>${escapeAttr(auraData.totalTempHp)} Temp HP</strong> total)</div>` : ''}
-          ${auraData.affectedAllies?.length ? `<div><i class="fa-solid fa-user-shield cog-text-success"></i> Applied bonus health bars to <strong>${auraData.affectedAllies.length}</strong> allies in radius: ${escapeAttr(auraData.affectedAllies.map(a => a.name).join(', '))}</div>` : ''}
+          ${auraAlliesLineHtml(auraData)}
           <div><i class="fa-solid fa-users"></i> Target: <strong>${escapeAttr(auraData.target || 'Self')}</strong> (${escapeAttr(auraData.targetFilter)} within <strong>${escapeAttr(auraData.radius)}ft</strong>) • Duration: <strong>${escapeAttr(auraData.remainingRounds)} combat rounds</strong></div>
         </div>
       `;
@@ -188,8 +203,25 @@ export function areaBonusLinesHtml(actor, item) {
 }
 
 /**
- * Roll a healing item's slots: the highest reached rank break's formula when it has one, else the
- * item's own (`'1'` when blank), through the heal grammar (`heal-formula.mjs`) and a Foundry `Roll`. The reached breaks'
+ * What a healing item heals, before any dice: the highest reached rank break's formula when it has one, else the item's
+ * own (`'1'` when blank), read through the heal grammar, with the owner's Stat Mods and the breaks' `barsBonus`. Sync and
+ * pure: `rollHealing` rolls it, the combat simulator rolls it on its own RNG (`rollHealSlots`).
+ * @param {Actor} actor
+ * @param {Item} item the healing Skill or Spell
+ * @param {{ rank: number, resolvedBreaks: object }} use the acting Rank, and `resolveReachedRankBreaks(item, rank)`
+ * @returns {{ parsed: import('../../utils/damage/heal-formula.mjs').ParsedHeal, mods: Record<string, number>, rank: number, bonus: number|undefined, text: string, raw: string }}
+ *   `text` is the formula as a card reads it; `raw` the formula as read
+ */
+export function healingPlan(actor, item, { rank, resolvedBreaks }) {
+  const raw = resolvedBreaks?.healing?.barsFormula || item.system?.healing?.barsFormula || '1';
+  const parsed = parseHealFormula(raw);
+  const text = healFormulaText(parsed, { rank });
+  const mods = Object.fromEntries(STAT_KEYS.map((stat) => [stat, Number(actor.system?.abilities?.[stat]?.mod) || 0]));
+  return { parsed, mods, rank, bonus: resolvedBreaks?.healing?.barsBonus, text, raw: parsed.raw };
+}
+
+/**
+ * Roll a healing item's slots (`healingPlan`) through a Foundry `Roll`. The reached breaks'
  * `barsBonus` is part of the roll; a readable heal is at least 1 slot. `healBonusSlots` is the caller's.
  * @param {Actor} actor
  * @param {Item} item the healing Skill or Spell
@@ -198,14 +230,11 @@ export function areaBonusLinesHtml(actor, item) {
  *   `bars` is 0 for `full` (resolved at the target) and for an unreadable formula; `text` is the formula as a card reads it
  */
 export async function rollHealing(actor, item, { rank, resolvedBreaks }) {
-  const raw = resolvedBreaks?.healing?.barsFormula || item.system?.healing?.barsFormula || '1';
-  const parsed = parseHealFormula(raw);
-  const text = healFormulaText(parsed, { rank });
-  if (!parsed.readable || parsed.full) return { readable: parsed.readable, full: parsed.full, formula: '', roll: null, bars: 0, text, raw: parsed.raw };
-  const mods = Object.fromEntries(STAT_KEYS.map((stat) => [stat, Number(actor.system?.abilities?.[stat]?.mod) || 0]));
-  const formula = healRollFormula(parsed, { mods, rank, bonus: resolvedBreaks?.healing?.barsBonus });
+  const { parsed, mods, bonus, text, raw } = healingPlan(actor, item, { rank, resolvedBreaks });
+  if (!parsed.readable || parsed.full) return { readable: parsed.readable, full: parsed.full, formula: '', roll: null, bars: 0, text, raw };
+  const formula = healRollFormula(parsed, { mods, rank, bonus });
   const roll = await new Roll(formula).evaluate();
-  return { readable: true, full: false, formula, roll, bars: Math.max(1, Number(roll.total) || 0), text, raw: parsed.raw };
+  return { readable: true, full: false, formula, roll, bars: Math.max(1, Number(roll.total) || 0), text, raw };
 }
 
 /**

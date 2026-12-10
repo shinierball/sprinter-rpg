@@ -30,6 +30,7 @@ import { CURRENT_FLOOR_SETTING } from '../utils/floor/current-floor.mjs';
 import { SCENE_EPOCH_SETTING } from '../documents/actor/dungeon-time.mjs';
 import { SHOW_GM_RULE_BREAKS_SETTING } from '../utils/rule-break-visibility.mjs';
 import { CUSTOM_TAGS_SETTING } from '../data/tag-definitions.mjs';
+import { GEAR_SETS_SETTING } from '../data/rules/gear-sets.mjs';
 import { PRIMARY_THEME_SETTING, DISABLED_THEMES_SETTING } from '../content/registry/themes.mjs';
 import { AI_CONTENT_SETTING } from '../content/registry/authorship.mjs';
 import { PLAYER_PERMISSIONS_GRANTED_SETTING, ITEM_CREATE_GRANTED_SETTING } from './player-permissions-setting.mjs';
@@ -313,6 +314,16 @@ export function registerSettings({ launchers, onAiContentChange }) {
     type: Array,
     default: [],
     onChange: () => invalidateTagBehaviour()
+  });
+
+  // The world's own gear sets: definitions plus `editedBy`; a world entry replaces a registered set of its id.
+  game.settings.register(SYSTEM_ID, GEAR_SETS_SETTING, {
+    name: 'COG.GearSets.Setting.Name',
+    hint: 'COG.GearSets.Setting.Hint',
+    scope: 'world',
+    config: false,
+    type: Array,
+    default: []
   });
 
   // World overrides of a tag's behaviour { [tagId]: { rows?, flags? } }; the Tag Manager edits them (E7.5), the engine only reads.

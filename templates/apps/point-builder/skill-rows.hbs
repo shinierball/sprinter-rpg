@@ -1,5 +1,6 @@
 <!-- 3. Skills & Spells: inline rows. Row controls carry no `name`; they write the spec through setRowField. -->
-<section class="cog-builder-section">
+<section class="cog-builder-section{{#if (lookup sectionLocks 'skills')}} cog-section-locked{{/if}}" data-section="skills">
+  {{> "systems/sprinter-rpg/templates/apps/point-builder/section-lock.hbs" section="skills"}}
   <div class="cog-section-title">
     <i class="fa-solid fa-graduation-cap"></i> 3. Skills & Spells
     <span class="cog-section-badge">+2 BP per Rank | Max 5 Ranks of Passives</span>

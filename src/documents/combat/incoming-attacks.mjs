@@ -65,7 +65,7 @@ export function incomingAttacksView(actor, { combat, tokenId = null, user } = {}
       ...standing,
       outOfRange,
       retry,
-      canEvade: mayEvade && (standing.status === TARGET_STATUS.PENDING || retry) && !outOfRange
+      canEvade: mayEvade && (standing.status === TARGET_STATUS.PENDING || standing.status === TARGET_STATUS.TOOK_HIT || retry) && !outOfRange
     });
   }
   const eligibleIds = rows.filter(r => r.canEvade).map(r => r.declarationId);

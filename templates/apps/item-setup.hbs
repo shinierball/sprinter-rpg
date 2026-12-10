@@ -12,6 +12,7 @@
       {{/if}}
     </div>
   {{else}}
+    {{#if modes}}{{> "systems/sprinter-rpg/templates/apps/workbench/mode-switch.hbs"}}{{/if}}
     <h3 class="cog-item-setup-title"><i class="fa-solid {{kindIcon}}"></i> {{kindLabel}}</h3>
     <p class="cog-text-secondary">{{kindHint}}</p>
 

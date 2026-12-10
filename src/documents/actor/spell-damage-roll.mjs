@@ -18,6 +18,7 @@ import {
 import { attackOptionsLineHtml } from '../../utils/attack/attack-options-line.mjs';
 import { collectDamageModifiers, multiplierFor, applyRankBreakDamageMultiplier } from '../../utils/roll/damage-modifiers.mjs';
 import { damageCardDataAttrs, ignoreEvadeButtonHtml, spellBaseDataAttr } from '../../utils/damage/damage-parts.mjs';
+import { damagePartRoll, damagePartResult } from '../../utils/damage/damage-part-total.mjs';
 import { critDiceParts, cardShownParts, critDiceTotal, critDiceNoteHtml, critSubButtonHtml } from '../../utils/damage/crit-dice.mjs';
 import { resolveRollParts, targetRowsDataAttr, perTargetBoxHtml } from '../../utils/damage/per-target-damage.mjs';
 import { forcedMoveCardHtml } from './forced-move-card.mjs';
@@ -46,6 +47,59 @@ function spellHitAppliedConditions(message) {
 }
 
 /**
+ * The damage parts of a spell once its choices are settled, and the modifier engine's reading of them: the chosen Damage
+ * Effect and its techniques, the spell's parts (none when the cast option replaces the damage), the damage modifiers
+ * split by target with the rank breaks' multipliers, a Called Play's flat bonus and a Critical Hit's extra base dice
+ * (p. 79). Reads the actor and the context only: the live roller rolls the parts, the combat simulator rolls them on its
+ * own RNG with `emptyChoices()` and a context built with no targets.
+ * @param {object} actor
+ * @param {Item} spellItem
+ * @param {object} p
+ * @param {object} p.rollContext the damage RollContext, after the choices' situations and the Damage Effect tag
+ * @param {object} p.choices the attack choices (`emptyChoices()` for none)
+ * @param {object} [p.options] the roll's options with `resolvedCastOption` already set (`rollSpellDamage` does)
+ * @returns {{ parts: object[], dmod: object, primaryType: string, replacesDamage: boolean, critMultiplier: number,
+ *   assistParts: object[], resolvedBreaks: object, rank: number, dmgData: object }}
+ */
+export function prepareSpellDamage(actor, spellItem, { rollContext, choices, options = {} } = {}) {
+  const sys = spellItem.system || {};
+  const replacesDamage = options.resolvedCastOption?.replacesDamage === true;
+  const rank = castRankOf(spellItem, options);
+  const dmgData = getSpellDamageData(actor, spellItem, options);
+  // The chosen Damage Effect: the first pick is the effect, a further one rides as a technique (a Rule Break pick).
+  const damageOptions = choicesToDamageOptions(choices, actor);
+  const extraTechs = [...(Array.isArray(options.techniques) ? options.techniques : []), ...damageOptions.techniques]
+    .filter(t => isTechniqueApplicable(actor, t, spellItem));
+  // An option that replaces the damage rolls no part at all (its debuffs land instead, and nothing waits for the round's end)
+  const parts = replacesDamage ? [] : actor.getSpellDamageParts(spellItem, {
+    ...options, damageEffect: damageOptions.damageEffect, techniques: extraTechs, rollContext, withTargetRows: true
+  });
+  const primaryType = dmgData.damageType || parts[0]?.type || 'Magical';
+  const dmod = collectDamageModifiers(actor, rollContext, { primaryType, split: true });
+  applyRankBreakDamageMultiplier(dmod, spellItem, rank);
+  // A Called Play assist stored on the check card this damage answers adds flat damage of the main type (E7.9).
+  const assistParts = sourceDamageBonusParts(options.sourceMessageId, parts[0]?.type || primaryType);
+  if (parts.length > 0) parts.push(...assistParts);
+
+  // Dynamic critical multiplier from the spell's fields and resolved rank breaks: how many times a Critical Hit rolls the base dice
+  const resolvedBreaks = resolveReachedRankBreaks(spellItem, rank);
+  let critMultiplier = configuredCritMultiplier(sys.critMultiplier) || DEFAULT_CRIT_MULTIPLIER;
+  if (resolvedBreaks.critMultiplier > 1) {
+    critMultiplier = resolvedBreaks.critMultiplier;
+  }
+  if (critMultiplier === DEFAULT_CRIT_MULTIPLIER) {
+    if (configuredCritMultiplier(sys.critMultiplierR15) && rank >= CRIT_UPGRADE_RANK_HIGH) {
+      critMultiplier = configuredCritMultiplier(sys.critMultiplierR15);
+    } else if (configuredCritMultiplier(sys.critMultiplierR5) && rank >= CRIT_UPGRADE_RANK_LOW) {
+      critMultiplier = configuredCritMultiplier(sys.critMultiplierR5);
+    }
+  }
+  // A Critical Hit rolls the base dice again (p. 79): the extra dice are parts of their own, counted only by a crit apply.
+  parts.push(...critDiceParts(parts, critMultiplier));
+  return { parts, dmod, primaryType, replacesDamage, critMultiplier, assistParts, resolvedBreaks, rank, dmgData };
+}
+
+/**
  * Roll Spell Damage, producing an interactive Sprinter RPG damage card with complete sources breakdown
  * @param {COGItem} spellItem
  * @param {object} [options={}]
@@ -56,9 +110,6 @@ export async function rollSpellDamage(actor, spellItem, options = {}) {
   // The cast option this roll answers and the round-end split of a Rank die (12.19): resolved once
   const castOption = castOptionOf(spellItem, options)?.option ?? null;
   options = { ...options, resolvedCastOption: castOption, splitRoundEnd: true };
-  const replacesDamage = castOption?.replacesDamage === true;
-  const rank = castRankOf(spellItem, options);
-  const dmgData = getSpellDamageData(actor, spellItem, options);
   // One damage context per roll (see rollAttackDamage): inherited from the attack/cast card, or built from the live
   // targets with the damageModifiers situations offered.
   const baseContext = resolveDamageContext(actor, options, { item: spellItem });
@@ -91,75 +142,17 @@ export async function rollSpellDamage(actor, spellItem, options = {}) {
     const toggles = await settleChoiceToggles(actor, baseContext, choices, options, { keys: ['damageModifiers'], exclusive: true });
     rollContext = extendContext(rollContext, { situations: [...new Set([...toggles.situations, ...choices.maneuvers])] });
   }
-  // The chosen Damage Effect: the first pick is the effect, a further one rides as a technique (a Rule Break pick).
-  const damageOptions = choicesToDamageOptions(choices, actor);
-  const extraTechs = [...(Array.isArray(options.techniques) ? options.techniques : []), ...damageOptions.techniques]
-    .filter(t => isTechniqueApplicable(actor, t, spellItem));
   if (choices.effects.length > 0) rollContext = extendContext(rollContext, { tags: [ENGINE_SITUATIONS.damageEffect] });
-  // An option that replaces the damage rolls no part at all (its debuffs land instead, and nothing waits for the round's end)
-  const parts = replacesDamage ? [] : actor.getSpellDamageParts(spellItem, {
-    ...options, damageEffect: damageOptions.damageEffect, techniques: extraTechs, rollContext, withTargetRows: true
-  });
-  const primaryType = dmgData.damageType || parts[0]?.type || 'Magical';
-  const dmod = collectDamageModifiers(actor, rollContext, { primaryType, split: true });
-  applyRankBreakDamageMultiplier(dmod, spellItem, rank);
-  // A Called Play assist stored on the check card this damage answers adds flat damage of the main type (E7.9).
-  const assistParts = sourceDamageBonusParts(options.sourceMessageId, parts[0]?.type || primaryType);
-  if (parts.length > 0) parts.push(...assistParts);
-
-  // Dynamic critical multiplier from the spell's fields and resolved rank breaks: how many times a Critical Hit rolls the base dice
-  const resolvedBreaks = resolveReachedRankBreaks(spellItem, rank);
-  let critMultiplier = configuredCritMultiplier(sys.critMultiplier) || DEFAULT_CRIT_MULTIPLIER;
-  if (resolvedBreaks.critMultiplier > 1) {
-    critMultiplier = resolvedBreaks.critMultiplier;
-  }
-  if (critMultiplier === DEFAULT_CRIT_MULTIPLIER) {
-    if (configuredCritMultiplier(sys.critMultiplierR15) && rank >= CRIT_UPGRADE_RANK_HIGH) {
-      critMultiplier = configuredCritMultiplier(sys.critMultiplierR15);
-    } else if (configuredCritMultiplier(sys.critMultiplierR5) && rank >= CRIT_UPGRADE_RANK_LOW) {
-      critMultiplier = configuredCritMultiplier(sys.critMultiplierR5);
-    }
-  }
-  // A Critical Hit rolls the base dice again (p. 79): the extra dice are parts of their own, counted only by a crit apply.
-  parts.push(...critDiceParts(parts, critMultiplier));
+  const { parts, dmod, replacesDamage, critMultiplier, assistParts, resolvedBreaks, rank, dmgData } = prepareSpellDamage(actor, spellItem, { rollContext, choices, options });
 
   let allParts = [];
   const typedDamage = {};
 
   if (parts.length > 0) {
     for (const part of parts) {
-      let formulaParts = [];
-      if (part.dice) formulaParts.push(part.dice);
-      if (part.stat && part.statMod) {
-        formulaParts.push(part.statMod >= 0 ? `+ ${part.statMod}` : `- ${Math.abs(part.statMod)}`);
-      }
-      if (part.value) {
-        if (!part.dice && !part.stat) {
-          formulaParts.push(String(part.value));
-        } else {
-          formulaParts.push(part.value >= 0 ? `+ ${part.value}` : `- ${Math.abs(part.value)}`);
-        }
-      }
-
-      const formula = formulaParts.join(' ').trim() || '0';
-      let baseRollTotal;
-      if (!part.dice) {
-        baseRollTotal = (Number(part.value) || 0) + (part.stat ? Number(part.statMod) || 0 : 0);
-      } else {
-        const roll = await new Roll(formula).evaluate();
-        baseRollTotal = roll.total;
-      }
-
-      const mult = multiplierFor(dmod.multipliers, part.type);
-      const finalPartDamage = Math.max(0, Math.floor(baseRollTotal * mult));
-
-      allParts.push({
-        ...part,
-        formula,
-        baseTotal: baseRollTotal,
-        finalDamage: finalPartDamage,
-        multiplier: mult
-      });
+      const formula = damagePartRoll(part);
+      const rolled = formula ? (await new Roll(formula).evaluate()).total : 0;
+      allParts.push(damagePartResult(part, rolled, multiplierFor(dmod.multipliers, part.type)));
     }
     // The card shows the roll subject's amounts; the other targets' rows are worked out per target.
     allParts = resolveRollParts(allParts, dmod.targetRows, rollContext.tags);

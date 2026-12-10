@@ -22,8 +22,10 @@ import {
 } from './modifier-summary.mjs';
 import { str, signed, humanizeId } from './shared.mjs';
 import { formatTiming, normalizeTiming } from '../time/timing.mjs';
-import { PERCENT_STAT_MODES, percentStatMode, statGrantEntries, unenhancedScores } from '../character/stat-percent.mjs';
+import { PERCENT_STAT_MODES, percentStatMode, statGrantEntries, unenhancedScores, flatBonusScores } from '../character/stat-percent.mjs';
 import { isEffectItem } from '../document-types.mjs';
+import { tierOfCondition } from '../gear/gear-sets.mjs';
+import { gearSetLabel, gearSetText } from './gear-set-text.mjs';
 
 /**
  * @typedef {object} FeatureLine
@@ -168,6 +170,11 @@ function line(kind, text, rowPath, row, ruleText = '', subject = '') {
   return out;
 }
 
+/** A grant row's line: `line`, with the row's condition after the text. */
+function grantLine(kind, text, rowPath, row, ruleText = '', subject = '') {
+  return line(kind, withCondition(text, row?.condition), rowPath, row, ruleText, subject);
+}
+
 /**
  * Decision 332 (a): a labelled row reads "Label: what it does". The label is left out when it is empty, equals the
  * item's own name, equals the generated text or (334 a) equals the line's `subject`, the resolved name of the skill,
@@ -205,19 +212,29 @@ function splitTargetKinds(tags) {
   return { plain: tagLabels(ids.filter((id, i) => !kinds[i])), kinds: kinds.filter(Boolean) };
 }
 
-/** Append the row's tag-query condition to generated text. */
+/**
+ * Append the row's tag-query condition to generated text. The first gear-set tier the
+ * condition names comes first ("With 2 pieces of <set>: <text>", then "(until 3 pieces)" when the row stops) and its tags
+ * leave the "(when ...)" list.
+ */
 function withCondition(text, condition) {
+  const tier = tierOfCondition(condition)[0] ?? null;
+  const isTierTag = (id) => Boolean(tier) && [tier.pieces, tier.until].some((n) => n !== null && id === `self.set.${tier.setId}.pieces_${n}`);
+  const without = (list) => tagList(list).filter((id) => !isTierTag(id));
   const parts = [];
-  const all = splitTargetKinds(condition?.all);
+  const all = splitTargetKinds(without(condition?.all));
   const any = splitTargetKinds(condition?.any);
-  const none = splitTargetKinds(condition?.none);
+  const none = splitTargetKinds(without(condition?.none));
   if (all.plain) parts.push(all.plain);
   if (all.kinds.length) parts.push(t('COG.Feature.TargetIs', { kinds: all.kinds.join(' and ') }));
   if (any.plain) parts.push(`any of ${any.plain}`);
   if (any.kinds.length) parts.push(t('COG.Feature.TargetIs', { kinds: any.kinds.join(' or ') }));
   if (none.plain) parts.push(`not ${none.plain}`);
   if (none.kinds.length) parts.push(t('COG.Feature.TargetIsNot', { kinds: none.kinds.join(' or ') }));
-  return parts.length ? t('COG.Feature.Condition', { text, tags: parts.join('; ') }) : text;
+  const body = parts.length ? t('COG.Feature.Condition', { text, tags: parts.join('; ') }) : text;
+  if (!tier) return body;
+  const stops = tier.until === null ? body : gearSetText('COG.GearSets.Tier.Until', { text: body, pieces: tier.until });
+  return gearSetText('COG.GearSets.Tier.With', { pieces: tier.pieces, set: gearSetLabel(tier.setId), text: stops });
 }
 
 /** Name of the document a skill/spell row references; falls back to its stable identifier. */
@@ -250,7 +267,8 @@ async function describeStatGrants(item) {
   // Buffs and debuffs are always live; other items follow the world setting. The owner's unenhanced scores give "(+1 now)".
   const entries = statGrantEntries(grants, {
     mode: isEffectItem(item) ? PERCENT_STAT_MODES.LIVE : percentStatMode(),
-    unenhanced: unenhancedScores(item.parent?.system?.abilities)
+    unenhanced: unenhancedScores(item.parent?.system?.abilities),
+    flats: flatBonusScores(item.parent?.system?.abilities)
   });
   const entryAt = new Map(entries.map((e) => [e.index, e]));
   // Rows that only add the Floor, one for each of the five Stats, read as one line at the first of them
@@ -262,25 +280,28 @@ async function describeStatGrants(item) {
     if (g.kind !== 'stat') return;
     const path = `system.grants.${i}`;
     if (collapsed.has(i)) {
-      if (!floorLineDone) out.push(line('stat', t('COG.Feature.StatFloorAll'), path, g));
+      if (!floorLineDone) out.push(grantLine('stat', t('COG.Feature.StatFloorAll'), path, g));
       floorLineDone = true;
     } else if (g.mode === 'pool') {
       const options = (Array.isArray(g.options) ? g.options : []).map(statName).join(', ');
-      out.push(line('stat', t('COG.Feature.StatPool', { value: Number(g.value) || 0, options }), path, g));
+      out.push(grantLine('stat', t('COG.Feature.StatPool', { value: Number(g.value) || 0, options }), path, g));
     } else if (entryAt.has(i)) {
-      out.push(line('stat', statEntryText(entryAt.get(i)), path, g));
+      out.push(grantLine('stat', statEntryText(entryAt.get(i)), path, g));
     }
   });
   return out;
 }
 
 /** One stat row as text: "+5 STR, +10% STR (+1 now)", "+10% STR (locked at +1)" or "+10% STR (not locked yet)". */
-function statEntryText({ stat, flat, percent, beforePercent, fromFloor, state, now }) {
+function statEntryText({ stat, flat, percent, beforePercent, afterFlats, fromFloor, state, now }) {
   const name = statName(stat);
   const parts = [];
   if (fromFloor) parts.push(t('COG.Feature.StatFloor', { stat: name }));
   if (flat !== 0) parts.push(t(beforePercent && percent !== 0 ? 'COG.Feature.StatBeforePercent' : 'COG.Feature.Stat', { value: signed(flat), stat: name }));
-  if (percent !== 0) parts.push(t('COG.Feature.Stat', { value: `${signed(percent)}%`, stat: name }));
+  if (percent !== 0) {
+    const text = { value: `${signed(percent)}%`, stat: name };
+    parts.push(afterFlats ? gearSetText('COG.GearSheet.StatBonuses.PercentFromFlats', text) : t('COG.Feature.Stat', text));
+  }
   const text = parts.join(', ');
   if (state === 'live' && now !== null) return t('COG.Feature.StatNow', { text, value: signed(now) });
   if (state === 'locked') return t('COG.Feature.StatLocked', { text, value: signed(now) });
@@ -313,40 +334,40 @@ async function describeSkillGrants(item) {
       const text = g.kind === 'spell' && value === 0 && Number(g.rank) > 0
         ? t('COG.Feature.GearSpellAtRank', { name, rank: Math.floor(Number(g.rank)) })
         : t('COG.Feature.GearRankBonus', { value: signed(value), name });
-      out.push(line(g.kind, text, path, g, '', name));
+      out.push(grantLine(g.kind, text, path, g, '', name));
     } else if (g.kind === 'skill' || g.kind === 'spell') {
       const isSkill = g.kind === 'skill';
       if (g.mode === 'choice') {
         const key = isSkill ? 'COG.Feature.SkillChoice' : 'COG.Feature.SpellChoice';
-        out.push(line(g.kind, t(key, { count: Number(g.count) || 1, rank, options: choiceOptions(g) }), path, g));
+        out.push(grantLine(g.kind, t(key, { count: Number(g.count) || 1, rank, options: choiceOptions(g) }), path, g));
       } else {
         const key = isSkill ? 'COG.Feature.SkillRank' : 'COG.Feature.SpellRank';
         const name = await referencedName(g, g.kind);
-        out.push(line(g.kind, t(key, { rank, name }), path, g, '', name));
+        out.push(grantLine(g.kind, t(key, { rank, name }), path, g, '', name));
       }
     } else if (g.kind === 'rank_bonus') {
       const target = await targetOf(g);
       let text = t('COG.Feature.RankBonus', { value: signed(Number(g.value) || 0), target });
       if (Number(g.floor) > 0) text = t('COG.Feature.RankBonusFloor', { text, floor: Number(g.floor) });
       if (g.onlyIfOwned) text = t('COG.Feature.RankBonusOwned', { text });
-      out.push(line('skill', text, path, g, '', target));
+      out.push(grantLine('skill', text, path, g, '', target));
     } else if (g.kind === 'rank_raise') {
       const target = await targetOf(g);
       const key = g.floorFrom !== 'rank' ? 'COG.Feature.RankRaise' : (g.giveIfMissing ? 'COG.Feature.RankRaiseGiveFromCarrier' : 'COG.Feature.RankRaiseFromCarrier');
-      out.push(line('skill', t(key, { target, floor: Number(g.floor) || 0, value: signed(Number(g.value) || 0) }), path, g, '', target));
+      out.push(grantLine('skill', t(key, { target, floor: Number(g.floor) || 0, value: signed(Number(g.value) || 0) }), path, g, '', target));
     } else if (g.kind === 'skill_use') {
       const name = await referencedName(g, 'skill');
       const rankText = g.rankFrom === 'floor' ? t('COG.Feature.SkillUseRankFloor') : t('COG.Feature.SkillUseRank', { rank });
       const statText = g.stat === 'none' ? t('COG.Feature.SkillUseNoStat') : (STATS.includes(g.stat) ? t('COG.Feature.SkillUseStat', { stat: statName(g.stat) }) : '');
       const limited = normalizeTiming(g.cooldown).unit;
       const data = { name, rank: rankText, stat: statText, limit: limited ? formatTiming(g.cooldown) : '' };
-      out.push(line('skill', t(limited ? 'COG.Feature.SkillUseLimited' : 'COG.Feature.SkillUse', data), path, g, '', name));
+      out.push(grantLine('skill', t(limited ? 'COG.Feature.SkillUseLimited' : 'COG.Feature.SkillUse', data), path, g, '', name));
     } else if (g.kind === 'rank_cap') {
       const target = g.mode === 'choice' ? '' : await targetOf(g);
       const text = g.mode === 'choice'
         ? t('COG.Feature.RankCapChoice', { value: Number(g.value) || 0, count: Number(g.count) || 1 })
         : t('COG.Feature.RankCap', { value: Number(g.value) || 0, target });
-      out.push(line('skill', text, path, g, '', target));
+      out.push(grantLine('skill', text, path, g, '', target));
     }
   }
   return out;

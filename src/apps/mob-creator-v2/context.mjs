@@ -63,14 +63,14 @@ export function stageRail(draft, { active, visited }) {
  * One stage's part: the stage id, its title key, whether it is the active one, and (for the active stage only) the stage's
  * own data, spread at the top level. An inactive stage's part renders hidden and empty.
  */
-export function stagePart(draft, id, { active, rootId, fillFocus, debuffs, summaries }) {
+export function stagePart(draft, id, { active, rootId, fillFocus, debuffs, summaries, natureDebuffs }) {
   const stage = STAGES[stageAt(id)];
   const isActive = id === active;
   return {
     stage: id,
     titleKey: `${STAGE_KEY}.${id}`,
     active: isActive,
-    ...(isActive ? stage.context(draft, { rootId, fillFocus, debuffs, summaries }) : {})
+    ...(isActive ? stage.context(draft, { rootId, fillFocus, debuffs, summaries, natureDebuffs }) : {})
   };
 }
 

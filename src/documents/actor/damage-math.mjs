@@ -259,14 +259,16 @@ export function addDamageTaken(entries, damageTaken) {
  * @param {number} params.extraDr "+N DR against the triggering attack" from the target's interrupt
  * @param {number} params.conditionalDr
  * @param {number} [params.conditionalDrFactor] the product of the `drScale` rows this hit's conditions matched (1 = none)
+ * @param {number} [params.antiPiercingDr] the target's Anti-Piercing gear DR when the caller already read it (the combat
+ *   simulator reads it once); it replaces the scan of the target's items
  * @returns {{ dr: number, antiPiercingDr: number, interruptDr: number }}
  */
-export function totalDrFor(targetActor, { ignoreDR, slotMode, extraDr, conditionalDr, conditionalDrFactor = 1 }) {
+export function totalDrFor(targetActor, { ignoreDR, slotMode, extraDr, conditionalDr, conditionalDrFactor = 1, antiPiercingDr: knownAntiPiercingDr }) {
   // `drScale` rows multiply the DR in force: the holder's own factor (derived) and the ones this hit's conditions matched.
   // The interrupt's DR (and DR bought for one hit) is added after the multiplier.
   const drAttrs = targetActor.system?.attributes?.dr;
   const factor = (Number(drAttrs?.scale) || 1) * (Number(conditionalDrFactor) || 1);
-  const antiPiercingDr = ignoreDR ? scaledDr(antiPiercingGearDr(targetActor), factor) : 0;
+  const antiPiercingDr = ignoreDR ? scaledDr(knownAntiPiercingDr ?? antiPiercingGearDr(targetActor), factor) : 0;
   // The target's interrupt to this attack adds its DR (Catcher); Armor-Piercing ignores it with the rest.
   const interruptDr = ignoreDR || slotMode ? 0 : Math.min(1000, Math.max(0, Math.floor(Number(extraDr) || 0)));
   const dr = ignoreDR ? antiPiercingDr : factor === 1

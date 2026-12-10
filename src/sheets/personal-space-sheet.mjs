@@ -17,13 +17,14 @@ import { getCurrentFloor } from '../utils/floor/current-floor.mjs';
 import { tablePayer } from './item/actions-blueprint.mjs';
 import { detachSpaces, joinProblemLabel, joinSpace, mayDetachSpaces, mayJoinSpace } from '../documents/actor/space-join.mjs';
 import { sameParty } from '../utils/combat/party.mjs';
-import { roomOf, confirmRoomFor, stampTableRuleBreaks, confirmStudioFor, stampStudioRuleBreaks } from '../documents/actor/space-room.mjs';
+import { roomOf, confirmRoomFor, stampTableRuleBreaks, confirmStudioFor, stampStudioRuleBreaks, confirmInstantRestFor, stampInstantRestRuleBreaks } from '../documents/actor/space-room.mjs';
 import { couponPriceFor, spaceRules, upgradeFloorProblem } from '../data/rules/space-rank-rules.mjs';
 import { buySpaceUpgrade, buyTable, rankUpSpace, spaceCoupons, spacePayers, tableTypeOptions } from '../documents/actor/space-purchases.mjs';
 import { COGActorSheetV2 } from './base/actor-sheet-v2.mjs';
 import { COGRaceClassApplier } from '../data/race-class-applier.mjs';
 import { isRuleBreak, ruleBreakReasonOf } from '../utils/rule-break.mjs';
 import { storefrontUpgradeOf } from '../documents/actor/trade-profile.mjs';
+import { longRestHours } from '../data/rules/rest-rules.mjs';
 import { changeListing, changeShopOpen, changeVisitor, shopContext } from './personal-space/context-shop.mjs';
 import { openMerchant, postShopCard } from '../documents/actor/merchant-trade.mjs';
 
@@ -249,7 +250,7 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
 
     // Rest speed calculations
     const reduction = Number(sys.effectiveRestHoursReduction) || 0;
-    context.restHours = Math.max(1, 8 - reduction);
+    context.restHours = longRestHours(reduction, sys.effectiveRestFloorHours);
     context.hasRestReduction = reduction > 0;
 
     // Barracks & Retainer Housing
@@ -589,7 +590,7 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
   }
 
   /**
-   * A drop that would take more table spaces than the space has asks a Rule Break; declined, nothing lands.
+   * A drop that would take more table spaces than the space has (or an instant-rest upgrade before its floor) asks a Rule Break; declined, nothing lands.
    * @override
    */
   async _onDropItemCreate(itemData, event) {
@@ -598,6 +599,9 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
     if (!room.ok) return [];
     const studio = await confirmStudioFor(this.actor, list);
     if (!studio.ok) return [];
+    const instant = await confirmInstantRestFor(list);
+    if (!instant.ok) return [];
+    if (instant.ruleBreak) stampInstantRestRuleBreaks(list);
     if (room.ruleBreak) stampTableRuleBreaks(list);
     if (studio.ruleBreak) stampStudioRuleBreaks(list);
     return super._onDropItemCreate(list, event);

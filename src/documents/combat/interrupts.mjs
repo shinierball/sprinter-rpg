@@ -54,6 +54,7 @@ export async function recordInterruptAction(combat, combatantOrId, interrupt = {
  * @param {Actor} [options.targetActor=null]
  * @param {number|null} [options.round=null]
  * @param {boolean} [options.ruleBreak] the caller already confirmed the Rule Break
+ * @param {boolean} [options.catchRecord] a Catcher click: record the interception as a catch (10.72)
  * @returns {Promise<object>} `{ success: false, declined: true }` when the user declines an over-budget Action
  */
 export async function triggerInterrupt(combat, combatantOrId, interruptOrId, options = {}) {
@@ -135,15 +136,17 @@ export async function triggerInterrupt(combat, combatantOrId, interruptOrId, opt
   await interrupt.item?.useAsInterrupt?.(resolveActorByUuid(options.attackContext?.defenderUuid));
 
   // What the interrupt does to the attack that triggered it (redirect / intercept)
-  const interception = resolveInterception({ interrupter: actor, interrupt, attackContext: options.attackContext });
+  const resolved = resolveInterception({ interrupter: actor, interrupt, attackContext: options.attackContext });
+  // A Catcher's catch is recorded as one (`catchRecord`, set by the click), with whom it was caught from.
+  const interception = resolved && options.catchRecord === true && resolved.mode === 'intercept'
+    ? { ...resolved, caught: true, fromActorUuid: options.attackContext?.defenderUuid ?? null }
+    : resolved;
   const interceptionHtml = renderInterceptionHtml(interception, {
     interrupterUuid: actor.uuid,
     interrupterTokenId: findActorToken(actor, { combatant: c })?.id ?? c.tokenId ?? ''
   });
-  // A Taunt or Catcher on a declared mob attack moves the attack to the interrupter (3.18).
-  await recordInterceptionOnDeclaration(interception, options.attackContext);
-
-  // Post Interrupt Chat Message
+  // Post Interrupt Chat Message (before the declaration write: a player's write is relayed to the GM, who accepts it only
+  // on the strength of this card, 11.13)
   if (globalThis.ChatMessage?.create) {
     const content = interruptCardHtml(
       interrupt, c.name, options.targetName, isFree, `SPENT 1 ACTION (${updatedActions.spent}/${updatedActions.max})`, interceptionHtml
@@ -163,6 +166,8 @@ export async function triggerInterrupt(combat, combatantOrId, interruptOrId, opt
       ...(interception ? { interception } : {})
     }));
   }
+  // A Taunt or Catcher on a declared mob attack moves the attack to the interrupter (3.18).
+  await recordInterceptionOnDeclaration(interception, options.attackContext);
 
   return {
     success: true,

@@ -32,6 +32,7 @@ import { COGSpellManager } from '../apps/spell-manager.mjs';
 import { COGItemManager } from '../apps/item-manager.mjs';
 import { COGBuffDebuffManager } from '../apps/buff-manager.mjs';
 import { COGCombatTracker } from '../apps/combat-tracker.mjs';
+import { combatSimApi } from './combat-sim-api.mjs';
 import { COGCombatMetrics } from '../documents/combat-metrics.mjs';
 import { COGDamage } from '../documents/actor/damage-pipeline.mjs';
 import { COGCombatArchiveApp } from '../apps/combat-archive.mjs';
@@ -60,6 +61,7 @@ import { COG_DAMAGE_TYPES, COG_DAMAGE_TYPE_RARITY } from '../data/damage-types.m
 import { COG_STANDARD_ARRAY } from '../data/rules/crawler-creation-rules.mjs';
 import { CREATURE_SIZES, getSizeInfo } from '../data/sizes.mjs';
 import { HERITAGES } from '../data/rules/heritages.mjs';
+import { GEAR_SETS } from '../data/rules/gear-sets.mjs';
 import { POPULARITY_CHANGES, FAN_BOX_MILESTONE_RULE } from '../data/rules/popularity-changes.mjs';
 import { USED_FORMS } from '../data/rules/used-forms.mjs';
 import { LOOT_GENERATORS } from '../data/rules/loot-generators.mjs';
@@ -235,6 +237,7 @@ export function buildGameNamespace() {
       openReview: (options = {}) => new COGDraftReviewApp({ createItem: createAndEditItem, ...options }).render({ force: true })
     },
     openMobCreator: (options = {}) => COGMobCreatorV2App.open(options),
+    combatSim: combatSimApi,
     openWeaponBuilder: (options = {}) => COGItemBuilderApp.open({ ...creatorOptions(options), kind: 'weapon' }),
     openItemBuilder: (options = {}) => COGItemBuilderApp.open(creatorOptions(options)),
     TagIndex,
@@ -393,6 +396,7 @@ export function buildConfigCOG() {
     outcomeConfig: COG_OUTCOME_CONFIG,
     sizes: CREATURE_SIZES,
     heritages: HERITAGES,
+    gearSets: GEAR_SETS,
     // The book's standard Popularity changes and the Fan Box milestone rule `{ list, factor }` (a module may replace either)
     popularityChanges: POPULARITY_CHANGES,
     fanBoxMilestones: { list: [...FAN_BOX_MILESTONE_RULE.list], factor: FAN_BOX_MILESTONE_RULE.factor },

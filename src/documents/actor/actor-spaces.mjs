@@ -385,6 +385,7 @@ export async function restInPersonalSpace(actor, restType = 'long', options = {}
     inPersonalSpace: true,
     spaceName: space?.name || 'Personal Space',
     hoursReduced: effectiveRed,
+    restFloorHours: space?.system?.effectiveRestFloorHours,
     purgesInjuries
   });
 

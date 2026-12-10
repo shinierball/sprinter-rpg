@@ -66,7 +66,7 @@ export function enchantTableOptions(tables, out) {
  * @param {object[]} debuffs the debuff catalog
  * @param {string[]} damageTypes
  */
-function cureFilterOptions(out, debuffs, damageTypes) {
+export function cureFilterOptions(out, debuffs, damageTypes) {
   const raw = Array.isArray(out.debuffTarget) ? out.debuffTarget[0] : out.debuffTarget;
   const current = String(raw ?? '').trim().toLowerCase() || 'all';
   const options = [{ value: 'all', label: 'All debuffs' }];

@@ -21,3 +21,31 @@ export function trapMakingSkillOf(actor) {
   if (!best) return null;
   return { name: String(best.item?.name ?? ''), identifier: String(best.item?.system?.identifier ?? ''), rank: best.rank };
 }
+
+/**
+ * Who the author signs a trap as (Question 4652 (a)): the crawler's name and Int modifier, the two fields the find rule reads
+ * (`system.trap.maker`, `obstacleDifficultySpec`: a whole `maker.intMod` makes the find Difficulty an Int-Opposed check, p. 268).
+ * The modifier is the crawler's derived Int modifier (`system.abilities.int.mod`), as every other Int-Opposed rule reads it.
+ * @param {object|null} actor
+ * @returns {{ name: string, intMod: number }|null} null with no actor
+ */
+export function trapMakerOf(actor) {
+  if (!actor) return null;
+  return { name: String(actor.name ?? ''), intMod: Math.trunc(Number(actor.system?.abilities?.int?.mod)) || 0 };
+}
+
+/**
+ * The Rank of every trap-making Skill the actor owns, by Skill identifier (Question 4827 (a)): what the trap strip compares a
+ * Rank setting against (Trap Engineer 15 for a Splash, p. 201; Improvised Explosive Device 10 for a d10, p. 193). A Skill the
+ * actor does not own is not listed.
+ * @param {object|null} actor
+ * @returns {Record<string, number>}
+ */
+export function trapSkillRanks(actor) {
+  const ranks = {};
+  for (const { item, rank } of ownedSkillsByQuery(actor, TRAP_TAGS.makerSkillQuery)) {
+    const id = String(item?.system?.identifier ?? '');
+    if (id) ranks[id] = rank;
+  }
+  return ranks;
+}

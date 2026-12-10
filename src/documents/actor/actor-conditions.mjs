@@ -1,6 +1,6 @@
 import { firstScalar } from '../../utils/first-scalar.mjs';
 import { restampPatch } from './duration-expiry.mjs';
-import { findConditionEntry } from '../../content/catalog-lookup.mjs';
+import { findConditionEntry, findWorldBuff } from '../../content/catalog-lookup.mjs';
 import { maskOf, maskedCreationData, publicDebuffName } from '../../utils/effects/debuff-mask.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { getHpPerBar } from '../combat-metrics.mjs';
@@ -12,7 +12,9 @@ import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { resolveAreaGeometry } from '../../utils/area/area-geometry.mjs';
 import { collectAreaBonus } from '../../utils/area/area-bonus.mjs';
 import { isBuffSuppressed } from '../../utils/effects/dispel.mjs';
-import { isGearSuppressed } from '../../utils/effects/gear-suppression.mjs';
+import { isGearSuppressed, workingGear } from '../../utils/effects/gear-suppression.mjs';
+import { equippedSetCounts } from '../../utils/gear/gear-sets.mjs';
+import { gearSetDefinition } from '../../data/rules/gear-sets.mjs';
 import { isMarkerActor } from '../../utils/area/marker.mjs';
 import { restoredValue } from '../../utils/damage/resource-restore.mjs';
 import { conditionRefTag, conditionItemData, withInflictedBy } from './condition-data.mjs';
@@ -144,6 +146,15 @@ export function getActiveBuffs(actor) {
     }
   }
 
+  // The full set's Buff, held once per wearer (a buff already held by identifier is not doubled).
+  for (const [setId, count] of equippedSetCounts(workingGear(actor, actor.items, 'tags'))) {
+    const def = gearSetDefinition(setId);
+    if (!def?.buff || count < def.size) continue;
+    const buffObj = resolveBuff(actor, def.buff);
+    if (!buffObj || resolved.some(r => sameIdentifier(r, buffObj))) continue;
+    resolved.push({ ...buffObj, id: `set-${setId}-${buffObj.id || def.buff}`, sourceSetId: setId, sourceSetName: def.label });
+  }
+
   // A Buff a dispel suspends does not count (3.13-2): the buff slot, buff item and gear sources all end here.
   return resolved.filter(buff => !isBuffSuppressed(actor, buff));
 }
@@ -191,20 +202,18 @@ export function resolveBuff(actor, rawVal) {
   }
 
   // 3. Check world items
-  if (globalThis.game?.items) {
-    const worldItem = Array.from(game.items).find(i => (i.id === str || i._id === str || i.system?.identifier === str) && i.type === 'buff');
-    if (worldItem) {
-      const sysData = (typeof worldItem.system?.toObject === 'function')
-        ? worldItem.system.toObject(false)
-        : (globalThis.foundry?.utils?.deepClone ? foundry.utils.deepClone(worldItem.system || {}) : structuredClone(worldItem.system || {}));
-      return {
-        id: worldItem.id || worldItem._id,
-        name: worldItem.name,
-        type: 'buff',
-        img: worldItem.img || 'icons/svg/aura.svg',
-        system: sysData
-      };
-    }
+  const worldItem = findWorldBuff(str);
+  if (worldItem) {
+    const sysData = (typeof worldItem.system?.toObject === 'function')
+      ? worldItem.system.toObject(false)
+      : (globalThis.foundry?.utils?.deepClone ? foundry.utils.deepClone(worldItem.system || {}) : structuredClone(worldItem.system || {}));
+    return {
+      id: worldItem.id || worldItem._id,
+      name: worldItem.name,
+      type: 'buff',
+      img: worldItem.img || 'icons/svg/aura.svg',
+      system: sysData
+    };
   }
 
   // 4. A compendium buff by id: only a loaded document, whose system data is complete. An index
@@ -553,6 +562,17 @@ async function createThroughSeam(actor, debuffData, options, source) {
   return created;
 }
 
+/**
+ * `built` with what a direct embed of `raw` carries and the build above drops: its flags (the compendium link, the giver
+ * stamp, any other module's) and `_stats.compendiumSource`. The engine's own flags `built` already has win a clash.
+ */
+function withSourceData(built, raw) {
+  const flags = structuredClone(raw.flags ?? {});
+  for (const [scope, own] of Object.entries(built.flags ?? {})) flags[scope] = { ...flags[scope], ...own };
+  const compendiumSource = raw._stats?.compendiumSource;
+  return { ...built, flags, ...(compendiumSource ? { _stats: { ...built._stats, compendiumSource } } : {}) };
+}
+
 /** The immunity Rule Break question for a debuff that is about to land on an immune carrier. */
 function confirmImmunity(actor, debuffData, immunity, options) {
   const sources = immunity.sources.join(', ');
@@ -583,6 +603,7 @@ async function secondStageImmunity(actor, into, options) {
  * @param {object} [options={}] - Options (source, sourceItem, duration, durationRounds, description, img;
  *   `reveal: true` lands a secret debuff for real, `postCue: false` skips the landing card; both are the pending store's).
  *   `durationRounds` > 0 makes the condition a round-counted effect of that many combat rounds.
+ *   `keepSourceData: true` (a Debuff dragged or picked onto a sheet, 10.74) also keeps the data's `flags` and `_stats.compendiumSource`.
  *   `roundDamageBonus` > 0 adds that to the landed debuff's round damage (a refresh keeps the larger).
  * @returns {Promise<Item|null>} The created embedded debuff item
  */
@@ -619,6 +640,7 @@ export async function applyCondition(actor, conditionTagOrData, options = {}) {
       }
     }, options, tagId);
     carrySourceStamp(debuffData, rawData);
+    if (options.keepSourceData) debuffData = withSourceData(debuffData, rawData);
   } else {
     debuffData = conditionItemData(conditionTagOrData, options);
   }

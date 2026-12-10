@@ -11,7 +11,7 @@ import { COGRaceCreatorApp } from '../apps/race-creator.mjs';
 import { COGGrindApp } from '../apps/grind-app.mjs';
 import { COGContestTrackerApp } from '../apps/contest-tracker.mjs';
 import { COGTagManager } from '../apps/tag-manager.mjs';
-import { COGMobCreatorV2App } from '../apps/mob-creator-v2/app.mjs';
+import { COGMobWorkbenchApp } from '../apps/workbench/mob-workbench-app.mjs';
 import { COGPetCreatorApp } from '../apps/pet-creator.mjs';
 import { COGItemSetupApp } from '../apps/item-setup-app.mjs';
 import { canCreateItems } from '../apps/item-create.mjs';
@@ -156,7 +156,7 @@ export function injectActorDirectoryButtons(app, html) {
         <i class="fa-solid fa-dragon"></i> Mob Creator
       </button>
     `);
-    onClick(mobBtn, () => COGMobCreatorV2App.open(), { stop: true });
+    onClick(mobBtn, () => COGMobWorkbenchApp.open(), { stop: true });
     root.querySelector(HEADER_ACTIONS)?.append(mobBtn);
   }
 

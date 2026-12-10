@@ -1,0 +1,9 @@
+{{!-- Overlay keys no studio section owns (the advanced builder set them): listed, each with its Clear. --}}
+{{#if overlayExtras.length}}
+  <div class="cog-overlay-extras">
+    <span class="cog-section-badge">{{localize "COG.PointBuilder.Overlay.Also"}}</span>
+    {{#each overlayExtras}}
+      <span class="cog-overlay-extra"><code>{{this.key}}</code> <button type="button" class="cog-btn" data-action="clearOverlay" data-keys="{{this.key}}" data-tooltip-text="{{localize 'COG.PointBuilder.Overlay.ClearHint'}}">{{localize "COG.PointBuilder.Overlay.Clear"}}</button></span>
+    {{/each}}
+  </div>
+{{/if}}

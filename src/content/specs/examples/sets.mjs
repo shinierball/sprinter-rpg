@@ -418,6 +418,41 @@ export const EXAMPLE_SET_META = Object.freeze([
     id: 'book-gaps', symbol: 'BQ', code: 'bq', label: 'Book Gaps', release: '8.6.0',
     authorship: 'ai',
     premise: 'The row kinds the book items needed: a pair of loafers that lets a Dying contestant keep Moving, a rented fog machine whose cloud sits on the map for two minutes and hides whoever stands in it, goggles that read that cloud for a bonus to hit, and a badge that waits until you say which Skill and which crowd you like.'
+  }),
+  Object.freeze({
+    id: 'prop-bench', symbol: 'PB', code: 'pb', label: 'Prop Bench', release: '8.7.0',
+    authorship: 'ai',
+    premise: 'Props from the bench beside the weapons: a pep talk you can stack, a rash that only itches in the dark, a bottle of applause, a gift bag, a streamer mine, a glitter bomb with a grudge and two trophies for doing the bare minimum.'
+  }),
+  Object.freeze({
+    id: 'fitting-room', symbol: 'FT', code: 'ft', label: 'Fitting Room', release: '8.7.0',
+    authorship: 'ai',
+    premise: 'A wardrobe department that hands out what it has: kitchenware armour, a dustbin-lid shield, jewellery with opinions, and two gadgets you can only press so many times.'
+  }),
+  Object.freeze({
+    id: 'ring-side', symbol: 'RG', code: 'rg', label: 'Ring Side', release: '8.7.0',
+    authorship: 'ai',
+    premise: 'A smoke machine that fires a cone of burning fog and leaves a ring around the caster that makes allies harder to hit, and a crowd-surfing Skill whose aura passes a Health Bar to every ally nearby each round.'
+  }),
+  Object.freeze({
+    id: 'rehearsal-room', symbol: 'RR', code: 'rr', label: 'Rehearsal Room', release: '8.7.0',
+    authorship: 'ai',
+    premise: 'The understudies\' practice kit: spells and Skills rehearsed on the bench before the live show, and one stand-in with two well-drilled attacks.'
+  }),
+  Object.freeze({
+    id: 'upfronts', symbol: 'UF', code: 'uf', label: 'Upfronts', release: '8.7.0',
+    authorship: 'ai',
+    premise: 'The network presents next season\'s line-up to its sponsors: a god who is eleven people in a room, a guest host who asks for nothing, an assistant\'s assistant with a fairy, and three upgrades for the space the sponsors are shown round.'
+  }),
+  Object.freeze({
+    id: 'spokesmodel-ensemble', symbol: 'SN', code: 'sp', label: 'Spokesmodel\'s Ensemble', release: '8.7.0',
+    authorship: 'ai',
+    premise: 'Four pieces of a sponsored wardrobe that get more approachable with company: gloves, a sash, a mouthpiece and a microphone, with a full-set buff that counts the flat bonuses before it adds its percent.'
+  }),
+  Object.freeze({
+    id: 'balance-check', symbol: 'BC', code: 'bc', label: 'Balance Check', release: '8.7.0',
+    authorship: 'ai',
+    premise: 'A stock party of four crawlers (a club, a dagger, a bow and a spell) and three plain mobs of rising level that the Combat Simulator\'s balance report fights them against, so Table 49\'s bands can be set beside what the dice say.'
   })
 ]);
 

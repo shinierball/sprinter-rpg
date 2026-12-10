@@ -3,17 +3,13 @@
  * The answer readers every setup kind shares. An answer may arrive as anything the window or an import handed over, so each
  * reads through `firstScalar` / `toStringList` and falls back safely. Pure.
  */
-import { firstScalar, toStringList } from '../../utils/first-scalar.mjs';
-import { timeUnitsFor } from '../../utils/time/timing.mjs';
+import { firstScalar, proseText, toStringList } from '../../utils/first-scalar.mjs';
 
 /** A trimmed string; anything unreadable is ''. */
 export const text = (raw) => String(firstScalar(raw, '') ?? '').trim();
 
-/** An integer of at least 0; anything unreadable is 0. */
-export const wholeNumber = (raw) => {
-  const n = Math.trunc(Number(firstScalar(raw, 0)));
-  return Number.isFinite(n) && n > 0 ? n : 0;
-};
+/** Free text a person typed (a name, a title, a gifts note): trimmed, kept whole, a comma is text and never a list delimiter. */
+export const prose = (raw) => proseText(raw, '');
 
 /** A list of identifiers in order, each once (compared case-insensitively). */
 export function idList(raw) {
@@ -54,18 +50,6 @@ export const NAME_FIELD = Object.freeze({
 
 /** A name-only spec: a blank name is left out, so the builder's default name applies. */
 export const nameSpec = (answers) => {
-  const name = text(answers?.name);
+  const name = prose(answers?.name);
   return name ? { name } : {};
 };
-
-/**
- * A duration answer `{ value, unit }` as `{ type, value }` for `system.durationConfig`. `type` is kept only when it is a
- * unit a duration may use (`timeUnitsFor('duration')`), else ''; `value` is a whole number of at least 0.
- * @param {*} raw
- * @returns {{ type: string, value: number }}
- */
-export function durationSpec(raw) {
-  const unit = text(raw?.unit);
-  const known = timeUnitsFor('duration').some((def) => def.id === unit);
-  return { type: known ? unit : '', value: wholeNumber(raw?.value) };
-}

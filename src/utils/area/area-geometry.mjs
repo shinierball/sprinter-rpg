@@ -8,6 +8,7 @@ import { COG_TAGS } from '../../data/tag-catalog.mjs';
 import { resolveReachedRankBreaks } from '../skill/rank-breaks.mjs';
 import { durationRounds as configRounds } from '../time/durations.mjs';
 import { lineLengthFormulaOf } from './area-line-roll.mjs';
+import { isAuraSwitchedOn } from './aura-config.mjs';
 
 /** Default width in feet of a line, wall or rectangle when neither the item nor the shape definition names one. */
 const FALLBACK_WIDTH = 5;
@@ -29,14 +30,16 @@ const baseHasArea = (area) => Boolean(area?.hasArea) || Number(area?.radius) > 0
 
 /**
  * Whether a reached Rank break switches an area on that the base does not have (core pp. 206, 208): the base names a
- * shape, has no area of its own, and a reached break adds a radius, a line length or a splash.
+ * shape, has no area of its own, and a reached break adds a radius, a line length or a splash. Never while the item's
+ * aura is on: an aura's Rank breaks grow the aura, not an area it does not have.
  * @param {object} item an item document or its data
  * @param {number} [rank] the rank to measure at (default: the item's own)
  * @returns {boolean}
  */
-function rankSwitchesAreaOn(item, rank) {
+export function rankSwitchesAreaOn(item, rank) {
   const area = (item?.system || item || {}).area;
   if (!area || typeof area !== 'object' || baseHasArea(area) || !String(area.shape || '').trim()) return false;
+  if (isAuraSwitchedOn({ system: item?.system || item })) return false;
   const bonus = resolveReachedRankBreaks(item, rank).area;
   return feet(bonus.radiusBonus) > 0 || feet(bonus.lineLengthBonus) > 0 || feet(bonus.splashBonus) > 0;
 }

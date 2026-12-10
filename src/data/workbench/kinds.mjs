@@ -11,20 +11,24 @@
  * `{ text, badge, kind, rowPath }` laid before the describer's (one at a path the describer also fills is dropped);
  * `startFrom` is `{ library, options, accepts(data) }`: the name of the library "Start from" opens (a key of `COGWorkbenchApp.libraryOpeners`),
  * the options it opens with, and the rule for what may seed a draft.
+ * Optional `documentName` (`'Item'` when absent, or `'Actor'`): the document the kind drafts, which decides the window that opens it.
  * Also required: `fallbackShape`, the drawing when no registered shape is picked. Optional: `setupKind` (the setup and builder kind the
  * mode switch hands the draft to; the create type when absent), `available()` (whether the Workbench is offered now; true when absent), `binGroups(viewer)` (the groups the bin
  * lists for a viewer `{ isGM, user, character }`, a subset of `groups`), `seed()` (the `system` a new draft starts from),
  * `redirect(seed)` (another create type whose Workbench takes the seed), `conditionArrays` (the row arrays a condition chip can
  * limit), `nameWords` (`{ partId: lang key }`, a suggested-name word this kind gives a part), `typeLabel` (the lang key of the
  * kind's name in another window's "Opened on the ... Workbench" line; the registered Item type's name when absent) and `words`
- * (`{ title, stageHint, startHint, startStarted, startNotItem, noTarget, drawing, nameFallback }`, lang keys that replace the
- * window's weapon words for this kind). `startFrom.library` may be null: a kind with no library draws no "Start from" button.
+ * (`{ title, stageHint, startHint, startStarted, startNotItem, noTarget, drawing, nameFallback, remove, removed, controls }`, lang keys that replace the
+ * window's weapon words for this kind; the last three read as neutral words when a kind gives other `words` but not these). `startFrom.library` may be null: a kind with no library draws no "Start from" button.
  */
 import { ROW_ARRAYS } from '../../utils/row-kinds/registry.mjs';
 import { WORKBENCH_GROUPS } from './registry.mjs';
 
 /** The words of the window a kind may replace with its own lang keys (`words`). */
-const WINDOW_WORD_KEYS = Object.freeze(['title', 'stageHint', 'startHint', 'startStarted', 'startNotItem', 'noTarget', 'drawing', 'nameFallback']);
+const WINDOW_WORD_KEYS = Object.freeze(['title', 'stageHint', 'startHint', 'startStarted', 'startNotItem', 'noTarget', 'drawing', 'nameFallback', 'remove', 'removed', 'controls']);
+
+/** The documents a kind drafts: an Item (the default) or an Actor (the mob's kind, keyed `Actor:<type>`, 10.62 D3). Each has its own window class. */
+const DOCUMENT_NAMES = Object.freeze(['Item', 'Actor']);
 
 /** @type {Map<string, object>} */
 const KINDS = new Map();
@@ -59,6 +63,7 @@ export function registerWorkbenchKind(def) {
     const bad = !def.words || typeof def.words !== 'object' ? '' : Object.entries(def.words).find(([key, value]) => !WINDOW_WORD_KEYS.includes(key) || typeof value !== 'string' || !value);
     if (!def.words || typeof def.words !== 'object' || bad) throw new Error(name(`has "words" that is not { ${WINDOW_WORD_KEYS.join(', ')} } lang keys${bad ? ` (at "${bad[0]}")` : ''}`));
   }
+  if (def.documentName !== undefined && !DOCUMENT_NAMES.includes(def.documentName)) throw new Error(name(`has a "documentName" that is not ${DOCUMENT_NAMES.map((word) => `"${word}"`).join(' or ')}`));
   if (def.lines !== undefined && typeof def.lines !== 'function') throw new Error(name('has "lines" that is not a function'));
   if (typeof def.startFrom?.accepts !== 'function') throw new Error(name('needs "startFrom.accepts", a function'));
   const kind = Object.freeze({ ...def, groups: Object.freeze([...def.groups]), ...(def.conditionArrays ? { conditionArrays: Object.freeze([...def.conditionArrays]) } : {}) });

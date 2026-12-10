@@ -17,12 +17,13 @@ import { hasSystemField } from './util.mjs';
 import { toStringList } from '../../utils/first-scalar.mjs';
 import { conditionRefName } from '../../utils/item-describer/shared.mjs';
 import { PERCENT_STAT_MODES, percentStatMode } from '../../utils/character/stat-percent.mjs';
-import { toRowArray, GRANT_VALUE_SOURCES } from '../../models/items/grant-validation.mjs';
+import { toRowArray, GRANT_VALUE_SOURCES, GRANT_PERCENT_BASES } from '../../models/items/grant-validation.mjs';
 import { checkTypeOptions } from '../../data/rules/check-types.mjs';
 import { sizeOptions } from '../../data/sizes.mjs';
 import { heritageOptions } from '../../data/rules/heritages.mjs';
 import { buildTagPills } from '../base/tag-editor.mjs';
 import { buildQueryView } from './context-query.mjs';
+import { gearSetsView, grantConditionView } from './context-gear-sets.mjs';
 import { tagPickerOptions } from './row-host.mjs';
 import { kindGrantRows } from './context-identity-rows.mjs';
 import { AURA_BLOCK_TYPES, AURA_SWITCH_KEY, auraConfigOf } from '../../utils/area/aura-config.mjs';
@@ -228,12 +229,16 @@ export function buildCommonContext(context, item, catalogs) {
 
   // Buff / debuff stat effects are `grants[kind: stat]` rows: the table edits them in place by their index in `grants`.
   // Percent is always live on buffs and debuffs, so only an owned item of another type, in fixed mode, shows the Locked column.
+  context.gearSets = gearSetsView(item);
   context.statGrantRows = statGrantRows(sys.grants, {
-    showLocked: !isEffectItem(item) && Boolean(item.actor) && percentStatMode() === PERCENT_STAT_MODES.FIXED
+    showLocked: !isEffectItem(item) && Boolean(item.actor) && percentStatMode() === PERCENT_STAT_MODES.FIXED,
+    gearSets: context.gearSets
   });
   context.statGrantShowLocked = context.statGrantRows.some((r) => r.showLocked);
   // The Minimum column (7.1g): a buff's or debuff's stat row can stop the score falling below a floor
   context.statGrantShowMinimum = isEffectItem(item);
+  // Columns of the stat table, for the full-width condition row under each stat row
+  context.statGrantColumns = 8 + (context.statGrantShowMinimum ? 1 : 0) + (context.statGrantShowLocked ? 1 : 0);
   context.statGrantIsPenalty =item.type === 'debuff';
 
   // Pill editors
@@ -389,10 +394,11 @@ export function buildRankBreakViews(context, thresholds) {
  * The buff / debuff stat table rows: each `grants[kind: stat]` row with its index into `grants` (the inputs are named by
  * that index) and a precomputed stat select.
  * @param {Array|object} grants
- * @param {{ showLocked?: boolean }} [opts] `showLocked`: the table has a Locked column (an owned item in fixed mode)
+ * @param {{ showLocked?: boolean, gearSets?: object|null }} [opts] `showLocked`: the table has a Locked column (an owned item in fixed mode);
+ *   `gearSets`: `gearSetsView(item)`, which adds each row's `condition` view (Tier and Condition controls)
  * @returns {Array<{ idx: number, stat: string, label: string, value: number, percent: number, beforePercent: boolean, locked: (number|string), showLocked: boolean, options: Array<{ value: string, label: string, selected: boolean }> }>}
  */
-export function statGrantRows(grants, { showLocked = false } = {}) {
+export function statGrantRows(grants, { showLocked = false, gearSets = null } = {}) {
   return toRowArray(grants).flatMap((row, idx) => {
     if (row?.kind !== 'stat') return [];
     const stat = String(row.stat ?? '').toLowerCase();
@@ -403,6 +409,8 @@ export function statGrantRows(grants, { showLocked = false } = {}) {
       // An empty Minimum is no minimum (not 0)
       floor: row.floor === null || row.floor === undefined || row.floor === '' ? '' : Number(row.floor),
       showLocked,
+      condition: grantConditionView(gearSets, row, `system.grants.${idx}`),
+      percentFromOptions: pickOptions(GRANT_PERCENT_BASES.map((id) => ({ id, label: loc(`COG.StatGrant.PercentFrom.${id || 'row'}`) })), row.percentFrom),
       valueFromOptions: pickOptions(GRANT_VALUE_SOURCES.map((id) => ({ id, label: loc(`COG.StatGrant.ValueFrom.${id || 'row'}`) })), row.valueFrom),
       options: Object.entries(ABILITIES).map(([value, label]) => ({ value, label: `${value.toUpperCase()} (${label})`, selected: value === stat }))
     }];

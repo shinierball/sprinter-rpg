@@ -60,7 +60,30 @@ function lockPicker(row, inputId) {
   });
 }
 
-function attackCard(draft, row, index, { debuffs, evadeBase, rootId }) {
+/** The tag picker of an attack card: the tags the attack itself carries (its weapon class, for one), which the attack bench draws from. */
+function tagsPicker(row, inputId) {
+  const entries = tagCatalog().map((t) => ({ value: t.id, label: t.label }));
+  return buildPickList({
+    label: tr(`${WORDS}.TagsLabel`),
+    icon: 'fa-tags',
+    hint: tr(`${WORDS}.TagsHint`),
+    emptyText: tr(`${WORDS}.TagsEmpty`),
+    choose: tr(`${WORDS}.TagsChoose`),
+    placeholder: tr(`${WORDS}.TagsPlaceholder`),
+    inputId,
+    lists: [{ list: 'attackTags', stored: row.tags, entries, groupLabel: tr(`${WORDS}.TagsGroup`), customLabel: tr(`${WORDS}.TagsButton`) }]
+  });
+}
+
+/**
+ * The context of an attack card: its controls' option lists (each with `selected`), the dice as compiled against Table 51, the
+ * rider, tag and lock pick lists, the save and the "reads as" line.
+ * @param {import('../../../data/mob-creator/draft.mjs').MobDraft} draft
+ * @param {object} row a row of `draft.spec.attacks`
+ * @param {number} index its place in `draft.spec.attacks`
+ * @param {{ debuffs: object[], evadeBase: number, rootId: string }} options the debuffs a rider can name, the mob's Evade base (the hit Difficulty's placeholder), the window's id
+ */
+export function attackCard(draft, row, index, { debuffs, evadeBase, rootId }) {
   const dice = draft.attackDice(index);
   const shapes = listAreaShapes();
   const shape = shapes.find((s) => s.id === row.area.shape);
@@ -94,6 +117,7 @@ function attackCard(draft, row, index, { debuffs, evadeBase, rootId }) {
     showLength: Boolean(shape) && shape.size === 'length',
     area: row.area,
     ignoreDR: row.ignoreDR,
+    tags: tagsPicker(row, `${rootId}-attack-${index}-tags-custom`),
     lock: lockPicker(row, `${rootId}-attack-${index}-lock-custom`),
     riders: withInputId(buildOnHitDebuffPicker(row.onHit, debuffs), `${rootId}-attack-${index}-rider-custom`),
     contest: {

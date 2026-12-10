@@ -1,0 +1,34 @@
+<div class="cog-sm-list-container">
+  {{#if groups.length}}
+    <table class="cog-sm-table">
+      <tbody>
+        {{#each groups as |group|}}
+          <tr class="cog-sm-group">
+            <th colspan="3">
+              {{#if group.badge}}{{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=group.badge}}{{/if}}
+              <span class="cog-sm-name">{{group.mobName}}</span>
+            </th>
+          </tr>
+          {{#each group.attacks as |attack|}}
+            <tr class="cog-sm-row" data-row-id="{{attack.id}}">
+              <td>
+                <div class="cog-sm-name-cell">
+                  <img src="{{attack.img}}" class="cog-sm-icon" />
+                  <span class="cog-sm-name">{{attack.name}}</span>
+                </div>
+              </td>
+              <td>{{#if attack.dice}}<span class="cog-text-muted">{{attack.dice}}</span>{{/if}}</td>
+              <td>
+                <button type="button" data-action="pickAttack" data-row-id="{{attack.id}}">
+                  <i class="fa-solid fa-hand-fist"></i> {{localize 'COG.Workbench.MobAttacks.Pick'}}
+                </button>
+              </td>
+            </tr>
+          {{/each}}
+        {{/each}}
+      </tbody>
+    </table>
+  {{else}}
+    <p class="cog-text-muted">{{localize 'COG.Workbench.MobAttacks.Empty'}}</p>
+  {{/if}}
+</div>

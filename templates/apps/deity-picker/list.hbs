@@ -14,13 +14,13 @@
               </div>
             </td>
             <td>
-              {{#if deity.isKnown}}
+              {{#if (and deity.isKnown (not ../pickMode))}}
                 <span class="cog-badge cog-sm-on-sheet-badge">{{localize 'COG.Deity.Picker.Known'}}</span>
               {{/if}}
             </td>
             <td class="cog-deity-picker-actions">
-              <button type="button" data-action="pickDeity" data-deity-id="{{deity.id}}" {{#if deity.isKnown}}disabled{{/if}}>
-                <i class="fa-solid fa-user-plus"></i> {{localize 'COG.Deity.Picker.Pick'}}
+              <button type="button" data-action="pickDeity" data-deity-id="{{deity.id}}" {{#if (and deity.isKnown (not ../pickMode))}}disabled{{/if}}>
+                <i class="fa-solid fa-user-plus"></i> {{#if ../pickMode}}{{localize 'COG.Workbench.Deity.PickStart'}}{{else}}{{localize 'COG.Deity.Picker.Pick'}}{{/if}}
               </button>
             </td>
           </tr>

@@ -25,6 +25,7 @@ import { guidePet } from '../documents/actor/pet-checks.mjs';
 import { minionState } from '../documents/actor/minion-orders.mjs';
 import { commandMinion } from '../documents/actor/minion-command.mjs';
 import { COGCombatMetricsApp } from './combat-metrics.mjs';
+import { COGCombatSimulatorApp } from './combat-simulator/combat-simulator-app.mjs';
 import { COGCombatArchiveApp } from './combat-archive.mjs';
 import { COGSessionManagerApp } from './session-manager/manager-app.mjs';
 import { confirmRuleBreak } from '../utils/rule-break.mjs';
@@ -159,6 +160,7 @@ export class COGCombatTracker extends BaseCombatTracker {
       resetRoundActions: COGCombatTracker.#onResetRoundActions,
       openAwards: COGCombatTracker.#onOpenAwards,
       openArchive: COGCombatTracker.#onOpenArchive,
+      openCombatSimulator: COGCombatTracker.#onOpenCombatSimulator,
       openSessionManager: COGCombatTracker.#onOpenSessionManager,
       targetCombatant: COGCombatTracker.#onTargetCombatant,
       toggleActionPip: COGCombatTracker.#onToggleActionPip,
@@ -390,6 +392,7 @@ export class COGCombatTracker extends BaseCombatTracker {
       isGM: Boolean(globalThis.game?.user?.isGM)
     });
     context.pvpRounds = pvpToggleView(combat, context.isGM);
+    context.combatSimulator = context.isGM;
     const power = context.isGM ? adversaryPowerView(combat) : null;
     if (power) context.adversaryPower = power;
   }
@@ -729,6 +732,12 @@ export class COGCombatTracker extends BaseCombatTracker {
 
   static #onOpenAwards() {
     new COGCombatMetricsApp().render({ force: true });
+  }
+
+  /** The header control opens the Combat Simulator on the viewed Combat (GM only). */
+  static #onOpenCombatSimulator() {
+    if (!globalThis.game?.user?.isGM) return null;
+    return COGCombatSimulatorApp.open({ combat: this.viewed ?? null });
   }
 
   static #onOpenArchive() {

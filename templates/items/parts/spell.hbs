@@ -6,10 +6,7 @@
 {{/if}}
 
 <div class="cog-field-row" style="margin-bottom: 8px; flex-wrap: wrap;">
-  <div class="cog-field-group small">
-    <span class="cog-field-label">{{localize "COG.Spell.Sheet.ManaCost"}}</span>
-    <input class="cog-field-input cog-text-info" type="number" name="system.manaCost" value="{{system.manaCost}}" style="font-weight: bold;" />
-  </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/ability/mana-cost.hbs"}}
   <div class="cog-field-group small">
     <span class="cog-field-label">{{localize "COG.Spell.Sheet.Range"}}</span>
     <input class="cog-field-input" type="text" name="system.range" value="{{system.range}}" placeholder="{{localize "COG.Spell.Sheet.RangePlaceholder"}}" />
@@ -38,21 +35,8 @@
 </div>
 
 <div class="cog-field-row" style="margin-bottom: 8px; flex-wrap: wrap;">
-  <div class="cog-field-group small">
-    <span class="cog-field-label">{{localize "COG.Spell.Sheet.CheckType"}}</span>
-    <select class="cog-field-input" name="system.checkType">
-      {{#each checkTypeOptions as |ct|}}
-        <option value="{{ct.value}}" {{#if ct.selected}}selected{{/if}}>{{ct.label}}</option>
-      {{/each}}
-    </select>
-    <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.Spell.Sheet.CheckTypeHint"}}</p>
-  </div>
-  <div class="cog-field-group small">
-    <span class="cog-field-label">{{localize "COG.Spell.Sheet.Stat"}}</span>
-    <select name="system.stat" class="cog-field-input">
-      {{#each statOptions as |st|}}<option value="{{st.value}}" {{#if st.selected}}selected{{/if}}>{{st.label}}</option>{{/each}}
-    </select>
-  </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/ability/check-type.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/ability/stat-select.hbs" label=(localize "COG.Spell.Sheet.Stat")}}
   {{> "systems/sprinter-rpg/templates/items/parts/base-damage.hbs"}}
   <div class="cog-field-group small" style="text-align: center; max-width: 90px;">
     <span class="cog-field-label">{{localize "COG.Spell.Sheet.ArmorPierce"}}</span>

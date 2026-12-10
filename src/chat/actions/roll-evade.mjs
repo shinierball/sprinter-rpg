@@ -11,13 +11,14 @@ import { confirmRuleBreak } from '../../utils/rule-break.mjs';
 import { gateActionBlock, actionBlockApplies } from '../../documents/actor/action-block.mjs';
 import { mobTargetDifficulty, isForcedAttacker } from '../../documents/actor/attack-targets.mjs';
 import { mobAttackText } from '../../utils/combat/declared-attacks.mjs';
-import { attackerIdOf, mobAdvantageOf, targetResultsOf } from '../../utils/combat/card-flags.mjs';
-import { recordEvade, evadeCoveredFor } from '../../documents/combat-declarations.mjs';
+import { findCatchOf } from '../../utils/combat/catcher.mjs';
+import { attackerIdOf, mobAdvantageOf, targetResultsOf, cardCombatIdOf } from '../../utils/combat/card-flags.mjs';
+import { recordEvade, evadeCoveredFor, combatOfDeclaration } from '../../documents/combat-declarations.mjs';
 import { COG_ACTION_TYPES } from '../../documents/combat/action-ledger.mjs';
 import { isOutOfRangeOnMessage, rangeText } from '../../utils/attack/attack-range.mjs';
 import { recordAttackTotal } from '../../utils/roll/check-assists.mjs';
 import { splashAdvantageFor, splashText } from '../../documents/actor/splash-advantage.mjs';
-import { parseMessageContent } from '../chat-relay.mjs';
+import { parseMessageContent, isAuthoredByGmOrOwnerOf } from '../chat-relay.mjs';
 
 const crawlerOf = (token) => (token?.actor?.type === 'crawler' ? token.actor : null);
 
@@ -117,6 +118,22 @@ export async function rollSheetEvade(actor) {
 }
 
 /**
+ * Whether `crawler` caught this attack's hit (a trusted catch card) without being one of the attack's own targets: such a
+ * crawler cannot Evade the hit it took over.
+ */
+function catcherOwnsNoEvade(crawler, attackMessageId, attackCard) {
+  // A declared attack's declaration is the authority: a card of a click that lost the race names no catch.
+  const declaration = combatOfDeclaration(attackMessageId, cardCombatIdOf(attackCard))?.getDeclaredAttack?.(attackMessageId);
+  const caught = findCatchOf(game.messages, {
+    attackMessageId, toUuid: crawler.uuid, declaration, isTrusted: (message) => isAuthoredByGmOrOwnerOf(message, crawler)
+  });
+  if (!caught) return false;
+  if (declaration) return !declaration.targets.some(t => t.originalUuid === crawler.uuid);
+  const rows = targetResultsOf(attackCard);
+  return !(Array.isArray(rows) && rows.some(r => r?.actorId === crawler.id));
+}
+
+/**
  * @param {Event} event
  * @param {HTMLElement} button
  * @param {ChatMessage} message
@@ -171,6 +188,15 @@ export async function handleRollEvade(event, button, message) {
       const verdict = await confirmRuleBreak({
         title: mobAttackText('COG.MobAttack.RuleBreakTitle'),
         message: mobAttackText('COG.MobAttack.EvadeTwice', { name: crawler.name })
+      });
+      if (!verdict.confirmed) return;
+      ruleBreak = true;
+    }
+    // The catcher cannot Evade the hit it caught (core p. 187).
+    if (attackMessageId && catcherOwnsNoEvade(crawler, attackMessageId, attackCard)) {
+      const verdict = await confirmRuleBreak({
+        title: mobAttackText('COG.MobAttack.RuleBreakTitle'),
+        message: mobAttackText('COG.MobAttack.CatcherNoEvade', { name: crawler.name })
       });
       if (!verdict.confirmed) return;
       ruleBreak = true;

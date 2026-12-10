@@ -2,7 +2,7 @@
 import { buildPickList, identifierEntries } from '../../../sheets/item/context-pick-list.mjs';
 import { tagPickerOptions } from '../../../sheets/item/row-host.mjs';
 import { isDerivedActorTag } from '../../../utils/tag/actor-tag-permissions.mjs';
-import { bossTierRegistry } from '../../../data/mob-creation-rules.mjs';
+import { bossTierEntries } from '../../../data/mob-creation-rules.mjs';
 import { sizeOptions } from '../../../data/sizes.mjs';
 import { NATURE_LIST, TAG_LIST } from './pick-lists.mjs';
 import { creatureTypeSelectOptions } from '../../../data/mob-creator/draft.mjs';
@@ -10,9 +10,6 @@ import { tr } from '../words.mjs';
 
 const TAGS = 'COG.MobCreator.Identity.Tags';
 const NATURE = 'COG.MobCreator.Identity.Nature';
-
-/** The registered boss tiers: `[id, definition]`. */
-const tierEntries = () => Object.entries(bossTierRegistry()).filter(([, def]) => def?.boss !== false);
 
 /** The tag pick list: chips of the stored tags, and an Add select grouped by namespace (the tags a tier or the type derive are left out). */
 function tagPicker(draft, rootId) {
@@ -46,7 +43,7 @@ export const IDENTITY_STAGE = Object.freeze({
   /** @param {import('../../../data/mob-creator/draft.mjs').MobDraft} draft */
   context(draft, { rootId, debuffs = [] }) {
     const { spec } = draft;
-    const tiers = tierEntries();
+    const tiers = bossTierEntries();
     return {
       rootId,
       spec,

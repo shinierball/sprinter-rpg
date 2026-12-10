@@ -89,7 +89,7 @@ export function marksInForce(ref, now = currentCombat()) {
 /** Does an update (`changes`, as `updateToken` / `updateScene` hand it) touch a document's marks: the flag itself (set or removed), or a position a `moved` mark is judged by? */
 export function changesMarks(changes) {
   if (!changes || typeof changes !== 'object') return false;
-  if (readFlag(changes, SITUATION_MARKS_FLAG) !== undefined || readFlag(changes, `-=${SITUATION_MARKS_FLAG}`) !== undefined) return true;
+  if (readFlag(changes, SITUATION_MARKS_FLAG) !== undefined) return true;
   return ['x', 'y', 'elevation'].some((k) => k in changes);
 }
 

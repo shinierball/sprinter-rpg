@@ -241,6 +241,33 @@
   font-weight: normal;
 }
 
+/* A section the advanced builder replaced: read-only, with the badge and Clear above it. */
+.cog-section-lock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cog-section-lock .cog-section-badge {
+  margin-left: 0;
+}
+
+.cog-section-locked > :not(.cog-section-lock) {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.cog-overlay-extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px dashed var(--cog-panel-border);
+  border-radius: 4px;
+}
+
 /* Forms & Inputs */
 .cog-form-grid {
   display: grid;

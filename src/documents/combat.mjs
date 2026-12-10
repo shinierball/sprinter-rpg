@@ -16,6 +16,7 @@
  */
 
 import { combatDeclarationsMixin } from './combat-declarations.mjs';
+import { catcherLastCall, catcherLastCallNeeded } from './combat/catcher-last-call.mjs';
 import { confirmRuleBreak } from '../utils/rule-break.mjs';
 import { DECLARATION_STATUS } from '../utils/combat/declared-attacks.mjs';
 import { combatText } from '../utils/combat/combat-round-text.mjs';
@@ -367,6 +368,25 @@ export class COGCombat extends BaseCombat {
    */
   async recordInterruptAction(combatantOrId, interrupt = {}, opts) {
     return recordInterruptAction(this, combatantOrId, interrupt, opts);
+  }
+
+  /**
+   * The GM's last call before the open declarations resolve. Every hit still
+   * catchable is listed with the Catchers its attack card offered; the GM picks one per hit, or nobody. Nothing catchable: no dialog.
+   * @param {{ ids?: string[]|null, round?: number|null }} [opts] the declarations a resolve of the same options would take
+   * @returns {Promise<{ answered: boolean, catches: object[] }>} `answered: false` is "Not yet" or a closed window
+   */
+  async catcherLastCall(opts = {}) {
+    return catcherLastCall(this, opts);
+  }
+
+  /**
+   * Whether `catcherLastCall` with the same options has a hit to ask about (no dialog otherwise).
+   * @param {{ ids?: string[]|null, round?: number|null }} [opts]
+   * @returns {boolean}
+   */
+  catcherLastCallNeeded(opts = {}) {
+    return catcherLastCallNeeded(this, opts);
   }
 
   /**

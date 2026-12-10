@@ -6,6 +6,7 @@
  */
 import { tagQueryField } from './tag-fields.mjs';
 import { DEFAULT_DISARM_CHECKS } from '../../data/rules/obstacle-rules.mjs';
+import { TRAP_DEFAULT_DIE_FACES } from '../../data/rules/trap-rules.mjs';
 import { SKILL_ROLE_TAGS } from '../../utils/tag/tag-mechanics.mjs';
 import { TRAP_TAGS } from '../../data/tag-vocabulary.mjs';
 
@@ -51,6 +52,10 @@ export function trapSchemaFields(fields) {
       name: new fields.StringField({ initial: '' }),
       intMod: new fields.NumberField({ nullable: true, initial: null })
     }),
+    // Feet of Splash around the trap's Region: those in it take half damage (pp. 83-84; Trap Engineer Rank 15, p. 201)
+    splash: whole(fields, { min: 0 }),
+    // Set to spring for one creature, picked when it is placed (Trap Engineer Rank 10, p. 201; Improvised Explosive Device Rank 15, p. 193)
+    targeted: new fields.BooleanField({ initial: false }),
     // What the GM gives a check against an obvious trap (p. 269 gives no number)
     obviousBonus: whole(fields),
     // The Perception penalties the GM sets for this spot (p. 196), each a whole number the GM types, normally 0 or below
@@ -72,6 +77,8 @@ export function trapSchemaFields(fields) {
     effects: new fields.SchemaField({
       // '' reads as one d6 per Floor number (p. 269); '0' is no damage line
       dice: new fields.StringField({ initial: '' }),
+      // The die of that default: a d6 (p. 269), a d10 for Improvised Explosive Device Rank 10 (p. 193)
+      dieFaces: new fields.NumberField({ integer: true, min: 2, initial: TRAP_DEFAULT_DIE_FACES }),
       damageType: new fields.StringField({ initial: '' }),
       onSuccess: debuffIds(fields),
       onFail: debuffIds(fields),

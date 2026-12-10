@@ -14,8 +14,11 @@ const heldLoot = (draft) => draft.spec.items
   .filter(({ item }) => item.type === 'loot' || (item.type === 'gear' && !item.system?.isWeapon))
   .map(({ item, index }) => ({ index, name: item.name, img: item.img, badge: sourceBadge(item), quantity: item.system?.quantity ?? 1 }));
 
-/** The typed trophies, each with its loot type select precomputed. */
-const trophies = (draft) => draft.spec.loot.map((row, index) => ({
+/**
+ * The typed trophies (the trophy cards), each with its loot type select precomputed.
+ * @param {import('../../../data/mob-creator/draft.mjs').MobDraft} draft
+ */
+export const trophies = (draft) => draft.spec.loot.map((row, index) => ({
   index,
   name: row.name,
   quantity: row.quantity,

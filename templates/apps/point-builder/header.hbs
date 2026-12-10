@@ -5,6 +5,7 @@
       <span>{{#if (eq builderType 'race')}}RACE{{else}}CLASS{{/if}} CREATOR STUDIO</span>
     </div>
     <div class="cog-header-subtitle">{{localize "COG.Content.PointBuildSubtitle"}}</div>
+    {{#if modes}}{{> "systems/sprinter-rpg/templates/apps/workbench/mode-switch.hbs"}}{{/if}}
   </div>
   
   <div class="cog-header-preset-row">

@@ -77,7 +77,7 @@ export function baseDamageText(base, ownStat = '') {
  * @param {*} value
  * @returns {boolean}
  */
-export function isPlainDice(value) {
+function isPlainDice(value) {
   return typeof value === 'string' && PLAIN_DICE.test(value.trim());
 }
 

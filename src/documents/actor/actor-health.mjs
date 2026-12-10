@@ -9,7 +9,6 @@ import { applyRowKind } from '../../utils/row-kinds.mjs';
 import { vehicleDrFor } from '../../utils/vehicle/vehicle-combat.mjs';
 import { buildRollContext, readSituationOptions, resolveRowAdvantage } from '../../utils/roll/roll-context.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
-import { durationRounds } from '../../utils/time/durations.mjs';
 import { getCOGStatModifier } from './actor-constants.mjs';
 import { getCurrentFloor } from './actor-environment.mjs';
 import { statCheckDifficulty } from '../../data/rules/difficulty-rules.mjs';
@@ -20,7 +19,7 @@ import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { findActorToken } from '../../utils/combat/interrupts.mjs';
 import { combatantActor } from '../combat/combatants.mjs';
 import { emitsLight, igniteLight, extinguish as extinguishLight } from './light-source.mjs';
-import { auraRank, computeAuraTempBars } from './aura-effects.mjs';
+import { auraRank, auraRoundsOf, computeAuraTempBars } from './aura-effects.mjs';
 import { clearAllyAuraEffects } from './aura-relay.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { withOneNoGmWarning } from '../../utils/gm-relay.mjs';
@@ -209,7 +208,6 @@ export async function grantTempBars(actor, { count, hpPerSlot, source = '', sour
  */
 export async function activateAura(actor, spellItem, options = {}) {
   if (!spellItem) return { active: false, error: 'No item provided' };
-  const sys = spellItem.system || {};
   const areaConfig = auraConfigOf(spellItem);
   const resolvedBreaks = resolveReachedRankBreaks(spellItem, auraRank(actor, spellItem));
   const radius = auraRadius(actor, spellItem);
@@ -226,7 +224,7 @@ export async function activateAura(actor, spellItem, options = {}) {
   const tokenId = token ? (token.document?.id ?? token.id ?? '') : '';
 
   // Active, duration, and a fresh aura state
-  const rounds = (durationRounds(sys.durationConfig) || 2) + (resolvedBreaks.durationBonus || 0);
+  const rounds = auraRoundsOf(spellItem, resolvedBreaks);
   // Gear auras last while the item is worn or switched on: no round countdown, so no duration to write (3.17-6)
   await spellItem.update({
     'system.active': true,

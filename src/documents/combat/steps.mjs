@@ -166,9 +166,16 @@ export async function nextStep(combat) {
     return;
   }
   const next = cur + 1;
+  // The GM's last call comes before Step 3; "Not yet" keeps the combat at Step 2.
+  let lastCallDone = false;
+  if (next === COMBAT_STEPS.MOB_RESOLUTION && typeof combat.catcherLastCall === 'function') {
+    const call = await combat.catcherLastCall();
+    if (!call.answered) return;
+    lastCallDone = true;
+  }
   await combat.setCombatStep(next);
   if (next === COMBAT_STEPS.MOB_RESOLUTION && typeof combat.resolveDeclaredAttacks === 'function') {
-    await combat.resolveDeclaredAttacks();
+    await combat.resolveDeclaredAttacks(lastCallDone ? { lastCallDone } : {});
   }
   if (next === COMBAT_STEPS.CLEAN_UP) {
     await combat.stepFiveCleanUp();

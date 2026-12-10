@@ -7,12 +7,14 @@ import { SKILL_GROUP_TAGS, SKILL_ROLE_TAGS } from '../tag/tag-mechanics.mjs';
 
 /** The roles a Skill is set up as. */
 export const SKILL_ROLES = Object.freeze(['weapon', 'attack', 'check', 'passive', 'technique']);
-/** The check types a `check` role keeps when the draft already has one. */
-const CHECK_ROLE_TYPES = new Set(['skill', 'statOnly', 'opposed', 'tool']);
+/** The check types a `check` role offers (the Workbench's Check select) and keeps when the draft already has one. */
+export const SKILL_CHECK_TYPES = Object.freeze(['skill', 'statOnly', 'opposed', 'tool']);
+const CHECK_ROLE_TYPES = new Set(SKILL_CHECK_TYPES);
 const DEFAULT_CHECK_TYPE = 'skill';
 
 const tagsOf = (system) => (Array.isArray(system?.tags) ? system.tags : []);
-const rollsAttack = (system) => system?.isAttack === true || system?.checkType === 'attack';
+/** @returns {boolean} the Skill or spell makes an attack roll */
+export const rollsAttack = (system) => system?.isAttack === true || system?.checkType === 'attack';
 
 /** @returns {boolean} a technique adds an effect to another attack */
 export function isTechniqueSystem(system) {
@@ -27,6 +29,19 @@ export function isWeaponSkillSystem(system) {
 /** @returns {boolean} an attack Skill rolls an attack and is not a technique */
 export function isAttackSkillSystem(system) {
   return !isTechniqueSystem(system) && rollsAttack(system);
+}
+
+/**
+ * The role a Skill's fields say it is, read in one order: a technique first (it may also roll an attack with the weapon tag), then a
+ * weapon Skill, an attack Skill, a passive Skill, and any other check.
+ * @param {object} [system] a Skill's `system`
+ * @returns {'technique'|'weapon'|'attack'|'passive'|'check'}
+ */
+export function skillRoleOf(system) {
+  if (isTechniqueSystem(system)) return 'technique';
+  if (isWeaponSkillSystem(system)) return 'weapon';
+  if (isAttackSkillSystem(system)) return 'attack';
+  return system?.checkType === 'passive' ? 'passive' : 'check';
 }
 
 /**

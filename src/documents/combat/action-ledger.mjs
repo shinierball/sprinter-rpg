@@ -96,7 +96,7 @@ async function recordRoundEntry(combat, round, combatantId, actions) {
  * @param {{ actor: Actor|null, isMob: boolean, isBoss: boolean, isStepZero: boolean, alliesCount: number }} p
  * @returns {number}
  */
-function defaultActionMax({ actor, isMob, isBoss, isStepZero, alliesCount }) {
+export function defaultActionMax({ actor, isMob, isBoss, isStepZero, alliesCount }) {
   if (isStepZero) return isMob ? 0 : 1;
   if (isBoss) return bossActionBudget(alliesCount);
   if (isDedicatedMount(actor)) return MOUNT_ACTIONS_PER_ROUND;

@@ -1098,3 +1098,44 @@
   font-weight: bold;
   text-transform: uppercase;
 }
+
+/* Gear Sets window: the new-set row and the table of sets */
+.cog-gear-sets-new {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0;
+}
+
+.cog-gear-sets-new [data-new-label] {
+  flex: 1;
+}
+
+.cog-gear-sets-new [data-new-size] {
+  width: 64px;
+}
+
+.cog-gear-sets-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cog-gear-sets-table th,
+.cog-gear-sets-table td {
+  padding: 3px 6px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--cog-divider);
+}
+
+.cog-gear-sets-table td > span {
+  display: block;
+}
+
+.cog-gear-sets-table [data-field="size"] {
+  width: 56px;
+}
+
+.cog-gear-sets-missing {
+  color: var(--cog-accent);
+}

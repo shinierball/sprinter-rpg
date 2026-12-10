@@ -2,6 +2,8 @@
 import { registerCoreKind, percentToFraction, appraisal, pricedAs } from './registry.mjs';
 import { momentShare } from '../value/condition-worth.mjs';
 import { signed, typeSuffix } from './summary-text.mjs';
+import { splitRoleTag } from '../../data/tag-vocabulary.mjs';
+import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { resistanceBonus, immunityBonus, reflectBonus, diceBonusLevel, tierLevel, ANTI_PIERCING_LEVEL } from '../../data/rules/value-rules.mjs';
 
 /** A resistance, immunity or vulnerability row's damage type rarity: a row naming no type covers them all, priced as the common ones. */
@@ -167,8 +169,16 @@ function conditionTags(condition) {
   return list.filter(t => typeof t === 'string' && t.trim()).map(t => t.trim());
 }
 
+/** The tags of a condition that describe the effect or its source: every positive tag but the wearer's (`self.*`, e.g. a set tier). */
+const effectTags = (condition) => conditionTags(condition).filter((t) => splitRoleTag(t)?.role !== 'self');
+
+/** Whether an immunity row's condition names something but no effect (only the wearer's tags): it stops every effect while it holds. */
+export const immunityStopsEveryEffect = (condition) => conditionTags(condition).length > 0 && effectTags(condition).length === 0;
+
 // Immunity to an effect rather than a damage type (a Debuff, a contested Skill or Spell). The row's `condition` is judged
-// against the incoming effect's tags, not a roll's. An empty condition is immune to nothing, never to everything.
+// against the defense context: its plain tags are the incoming effect, `self.*` tags (a gear set tier) are the wearer's,
+// `attacker.*` tags are the source when known. An empty condition is immune to nothing, never to everything; one that names
+// only the wearer is immune to every effect while it holds.
 registerCoreKind('defenseModifiers', {
   id: 'effectImmunity',
   label: 'COG.Rows.Kind.Defense.effectImmunity.Label',
@@ -184,8 +194,9 @@ registerCoreKind('defenseModifiers', {
   },
   appraise(row, ctx) { return conditionTags(row.condition).length ? { bonusLevel: ctx.prices.effectImmunity, category: 'other' } : null; },
   summarize(row) {
-    const tags = conditionTags(row.condition);
-    return tags.length ? `Immune to effects: ${tags.join(', ')}` : 'Immune to nothing (no condition)';
+    if (!conditionTags(row.condition).length) return 'Immune to nothing (no condition)';
+    const tags = effectTags(row.condition);
+    return tags.length ? `Immune to effects: ${tags.map((tag) => getTagDefinition(tag)?.label || tag).join(', ')}` : 'Immune to every effect';
   }
 });
 
@@ -251,7 +262,8 @@ const diceOf = (row) => (typeof row?.dice === 'string' ? row.dice.trim() : '');
 
 // Damage Reflection (an External Buff the player triggers: one hit that costs the holder at least N Health Bar slots
 // costs the attacker 1 slot). The engine only reports which rows a hit satisfies; the player decides on the offer card.
-// `dice` is a chance die (the reflection happens on a 1); `oncePer` a limit the click asks a Rule Break to pass.
+// The row's condition is judged against the hit's defense context: plain tags are the hit, `self.*` tags (a gear set tier) the
+// holder's, `attacker.*` the attacker's. `dice` is a chance die (the reflection happens on a 1); `oncePer` a limit the click asks a Rule Break to pass.
 registerCoreKind('defenseModifiers', {
   id: 'reflect',
   label: 'COG.Rows.Kind.Defense.reflect.Label',
@@ -271,7 +283,16 @@ registerCoreKind('defenseModifiers', {
       });
     }
   },
-  appraise(row) { return { bonusLevel: reflectBonus(Math.max(1, Math.floor(Number(row.value) || 1))), category: 'other' }; },
+  // Each slot the attacker loses is one more reflection, a chance die of 1 in X is a share of 1 / X, a limit takes the retaliation's share.
+  // A chance written as anything but one die is unpriced (null).
+  appraise(row) {
+    const level = reflectBonus(Math.max(1, Math.floor(Number(row.value) || 1)));
+    const slots = Math.max(1, Math.floor(Number(row.flat) || DEFAULT_REFLECT_SLOTS));
+    const chance = diceOf(row);
+    const faces = chance ? Number(/^1d(\d+)$/i.exec(chance)?.[1]) : 1;
+    if (!(faces >= 1)) return null;
+    return pricedAs(level * slots * (LIMIT_SHARE[oncePerOf(row)] ?? 1) / faces, 'other');
+  },
   summarize(row) {
     const min = Math.max(1, Math.floor(Number(row.value) || 1));
     const slots = Math.max(1, Math.floor(Number(row.flat) || DEFAULT_REFLECT_SLOTS));

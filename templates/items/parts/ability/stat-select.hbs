@@ -1,0 +1,7 @@
+{{!-- The Stat select, the schema input system.stat, shared by the spell and Skill sheets and their Workbench strips. Context: statOptions. Parameter: label, the text above the select (the spell's reads "Stat it casts with", the Skill's "Stat it rolls with"). --}}
+<div class="cog-field-group small">
+  <span class="cog-field-label">{{label}}</span>
+  <select name="system.stat" class="cog-field-input">
+    {{#each statOptions as |st|}}<option value="{{st.value}}" {{#if st.selected}}selected{{/if}}>{{st.label}}</option>{{/each}}
+  </select>
+</div>

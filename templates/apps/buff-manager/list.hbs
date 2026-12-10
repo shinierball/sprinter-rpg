@@ -38,7 +38,7 @@
             </span>
           {{else}}
             <button type="button" data-action="applyCondition" class="btn-apply-condition cog-btn {{#if cond.isBuff}}cog-bg-success-fill{{else}}cog-bg-accent-fill{{/if}} cog-text-on-fill" data-id="{{cond.id}}" data-type="{{cond.type}}" style="font-size: 11px; padding: 4px 10px; border: 1px solid var(--cog-ink); border-radius: 3px; font-weight: bold; cursor: pointer;">
-              <i class="fa-solid fa-plus"></i> Apply
+              <i class="fa-solid fa-plus"></i> {{#if ../pickMode}}{{localize 'COG.ItemManager.PickAdd'}}{{else}}Apply{{/if}}
             </button>
           {{/if}}
         {{/if}}

@@ -10,6 +10,7 @@ import { getItemAllTags } from '../active-tags.mjs';
 import { ENGINE_SITUATIONS } from '../../data/tag-vocabulary.mjs';
 import { isWeaponGear } from './actor-constants.mjs';
 import { damageCardDataAttrs, ignoreEvadeButtonHtml } from '../../utils/damage/damage-parts.mjs';
+import { damagePartRoll, damagePartResult } from '../../utils/damage/damage-part-total.mjs';
 import { critDiceParts, cardShownParts, critDiceTotal, critDiceNoteHtml, critSubButtonHtml } from '../../utils/damage/crit-dice.mjs';
 import { resolveRollParts, targetRowsDataAttr, perTargetBoxHtml } from '../../utils/damage/per-target-damage.mjs';
 import { forcedMoveCardHtml } from './forced-move-card.mjs';
@@ -110,11 +111,6 @@ function applyResultMultiplier(parts, effectData) {
   if (mult === null || mult === undefined || !parts[0]?.dice || parts[0].resultMultiplier !== undefined) return;
   parts[0].resultMultiplier = mult;
   parts[0].source = `${parts[0].source} (${effectData.name} R${effectData.rank})`;
-}
-
-/** Whether a damage part carries a base result multiplier (its rolled dice total is multiplied). */
-function hasResultMultiplier(part) {
-  return part.resultMultiplier !== undefined && part.resultMultiplier !== null;
 }
 
 /** Marks the parts a technique added (from index `from`) as its standby parts, judged per target by its condition row. */
@@ -454,6 +450,87 @@ export function applyTechniquesToDamageParts(actor, parts, options = {}, chosenE
 }
 
 /**
+ * The Damage Effect choices of a damage roll, read from the settled attack choices: the chosen effect (`'none'` when
+ * there is none), whether any is active, every primed technique (the caller's plus the choices'), and the chosen variant.
+ * @param {object} actor
+ * @param {object} choices the attack choices (`emptyChoices()` for none)
+ * @param {object} options the roll's options (`options.techniques` joins the choices')
+ * @param {string} [chosenSkill] the weapon Skill the attack used, '' for none
+ * @returns {{ chosenEffect: string, effectActive: boolean, extraTechs: object[], effectVariant: string, currentOptions: object }}
+ *   `currentOptions` is `options` with the choices applied, as `getAttackDamageParts` reads it
+ */
+function damageChoiceOptions(actor, choices, options, chosenSkill = '') {
+  const chosenEffect = choices.effects[0] ?? 'none';
+  const effectActive = choices.effects.length > 0;
+  const fromChoices = choicesToDamageOptions(choices, actor);
+  const extraTechs = [...(Array.isArray(options.techniques) ? options.techniques : []), ...fromChoices.techniques];
+  const effectVariant = fromChoices.effectVariant || '';
+  const currentOptions = { ...options, damageEffect: chosenEffect, techniques: extraTechs, ...(effectVariant ? { effectVariant } : {}), ...(chosenSkill ? { weaponSkill: chosenSkill } : {}) };
+  return { chosenEffect, effectActive, extraTechs, effectVariant, currentOptions };
+}
+
+/**
+ * The damage parts of an attack once its choices are settled, and the modifier engine's reading of them: the Damage
+ * Effect (a variant may replace the damage), the item's parts, a Called Play's flat bonus, a Critical Hit's extra base
+ * dice (p. 79), the damage modifiers split by target, the rank breaks' total-damage multipliers and the finishing
+ * techniques' per-target rows. Reads the actor and the context only: the live roller rolls the parts, the combat
+ * simulator rolls them on its own RNG with `emptyChoices()` and a context built with no targets.
+ * @param {object} actor
+ * @param {Item} attackItem
+ * @param {object} p
+ * @param {object} p.rollContext the damage RollContext, after the choices' situations and tags
+ * @param {object} p.choices the attack choices (`emptyChoices()` for none)
+ * @param {object} [p.options] the roll's options (`techniques`, `sourceMessageId`)
+ * @param {string} [p.chosenSkill] the weapon Skill the attack used
+ * @param {object|null} [p.matchingSkill] its Skill item; resolved from `chosenSkill` when omitted
+ * @returns {{ parts: object[], dmod: object, primaryType: string, replacesDamage: boolean, critMultiplier: number, variantEffect: object|null }}
+ */
+export function prepareAttackDamage(actor, attackItem, { rollContext, choices, options = {}, chosenSkill = '', matchingSkill } = {}) {
+  const skill = matchingSkill !== undefined ? matchingSkill : resolveWeaponSkills(actor, attackItem, null, { chosen: chosenSkill }).matchingSkill;
+  const { chosenEffect, effectActive, extraTechs, effectVariant, currentOptions } = damageChoiceOptions(actor, choices, options, chosenSkill);
+  const techniqueRows = [];
+  // A variant that replaces the damage (a Stun that replaces the damage) rolls no damage parts at all (D10): the card
+  // only offers the variant's Inflict buttons.
+  const variantEffect = effectActive && effectVariant
+    ? resolveDamageEffect(actor, chosenEffect, attackItem, { effectVariant })
+    : null;
+  const replacesDamage = Boolean(variantEffect?.replacesDamage) && techniqueConditionMet(variantEffect, rollContext.tags);
+  const parts = replacesDamage ? [] : actor.getAttackDamageParts(attackItem, { ...currentOptions, rollContext, withTargetRows: true, techniqueRows });
+  // A Called Play assist stored on the check card this damage answers adds flat damage of the main type (E7.9).
+  if (!replacesDamage) parts.push(...sourceDamageBonusParts(options.sourceMessageId, parts[0]?.type || 'Physical'));
+  // A Critical Hit rolls the base dice again (p. 79): the extra dice are parts of their own, counted only by a crit apply.
+  const critMultiplier = attackCrit(attackItem, skill).multiplier;
+  parts.push(...critDiceParts(parts, critMultiplier));
+  const primaryType = parts[0]?.type || 'Physical';
+  const dmod = collectDamageModifiers(actor, rollContext, { primaryType, split: true });
+  // Total-damage multipliers of rank breaks: a skill attack's own, or a weapon's matched skill and the weapon's own
+  // (judged at that skill's Rank), each a source of its own.
+  if (attackItem?.type === 'skill') {
+    applyRankBreakDamageMultiplier(dmod, attackItem, actingRank(attackItem));
+  } else if (skill) {
+    const weaponRank = actingRank(skill);
+    applyRankBreakDamageMultiplier(dmod, skill, weaponRank);
+    applyRankBreakDamageMultiplier(dmod, attackItem, weaponRank);
+  } else {
+    // A mob's attack (or an unskilled weapon) has no skill to borrow a Rank from: its own Rank.
+    applyRankBreakDamageMultiplier(dmod, attackItem, actingRank(attackItem));
+  }
+  // Techniques in play (the chosen effect and the primed ones) that multiply total damage by the target's health
+  // (finishing techniques): per-target rows, judged for each target at apply.
+  const healthEffects = [];
+  const healthRefs = replacesDamage ? [] : [...extraTechs
+    .filter(t => isTechniqueApplicable(actor, t, attackItem, { chosen: chosenSkill }))
+    .map(t => ({ ref: t.item || t.identifier, rank: t.rank }))];
+  if (effectActive) healthRefs.push({ ref: chosenEffect, rank: undefined });
+  for (const { ref, rank } of healthRefs) {
+    const eff = resolveDamageEffect(actor, ref, null, rank !== undefined ? { effectRank: rank } : {});
+    if (eff && techniqueConditionMet(eff, rollContext.tags)) healthEffects.push(eff);
+  }
+  dmod.targetRows.push(...techniqueHealthRows(healthEffects), ...techniqueRows);
+  return { parts, dmod, primaryType, replacesDamage, critMultiplier, variantEffect };
+}
+
+/**
  * Roll Attack Damage (weapon, attack, or skill), producing an interactive Sprinter RPG damage card.
  * Evaluates conditional damage modifiers and multipliers via collectDamageModifiers.
  *
@@ -509,11 +586,7 @@ export async function rollAttackDamage(actor, attackItem, options = {}) {
 
   // A damage click past a failed check (its Rule Break was confirmed at the button) is stamped on the card like any other
   if (options.checkRuleBreak === true) ruleBreak = true;
-  const chosenEffect = choices.effects[0] ?? 'none';
-  const effectActive = choices.effects.length > 0;
-  const extraTechs = [...(Array.isArray(options.techniques) ? options.techniques : []), ...choicesToDamageOptions(choices, actor).techniques];
-  const effectVariant = choicesToDamageOptions(choices, actor).effectVariant || '';
-  const currentOptions = { ...options, damageEffect: chosenEffect, techniques: extraTechs, ...(effectVariant ? { effectVariant } : {}), ...(chosenSkill ? { weaponSkill: chosenSkill } : {}) };
+  const { chosenEffect, effectActive, extraTechs, effectVariant } = damageChoiceOptions(actor, choices, options, chosenSkill);
 
   let rollContext = baseContext;
   if (!fromCard) {
@@ -530,89 +603,20 @@ export async function rollAttackDamage(actor, attackItem, options = {}) {
   const ammunitionRider = ammunitionRiderOf(amazingMessage, actor);
   if (ammunitionRider) rollContext = { ...rollContext, extraSources: [...(rollContext.extraSources ?? []), ammunitionRider] };
 
-  const techniqueRows = [];
-  // A variant that replaces the damage (a Stun that replaces the damage) rolls no damage parts at all (D10): the card
-  // only offers the variant's Inflict buttons.
-  const variantEffect = effectActive && effectVariant
-    ? resolveDamageEffect(actor, chosenEffect, attackItem, { effectVariant })
-    : null;
-  const replacesDamage = Boolean(variantEffect?.replacesDamage) && techniqueConditionMet(variantEffect, rollContext.tags);
-  const parts = replacesDamage ? [] : actor.getAttackDamageParts(attackItem, { ...currentOptions, rollContext, withTargetRows: true, techniqueRows });
-  // A Called Play assist stored on the check card this damage answers adds flat damage of the main type (E7.9).
-  if (!replacesDamage) parts.push(...sourceDamageBonusParts(options.sourceMessageId, parts[0]?.type || 'Physical'));
-  // A Critical Hit rolls the base dice again (p. 79): the extra dice are parts of their own, counted only by a crit apply.
-  const critMultiplier = attackCrit(attackItem, matchingSkill).multiplier;
-  parts.push(...critDiceParts(parts, critMultiplier));
+  const { parts, dmod, replacesDamage, critMultiplier, variantEffect } = prepareAttackDamage(actor, attackItem, {
+    rollContext, choices, options, chosenSkill, matchingSkill
+  });
   const rolledParts = [];
   const typedDamage = {};
 
   const effectMult = options.effectMultiplier || 1;
 
-  const primaryType = parts[0]?.type || 'Physical';
-  const dmod = collectDamageModifiers(actor, rollContext, { primaryType, split: true });
-  // Total-damage multipliers of rank breaks: a skill attack's own, or a weapon's matched skill and the weapon's own
-  // (judged at that skill's Rank), each a source of its own.
-  if (attackItem?.type === 'skill') {
-    applyRankBreakDamageMultiplier(dmod, attackItem, actingRank(attackItem));
-  } else if (matchingSkill) {
-    const weaponRank = actingRank(matchingSkill);
-    applyRankBreakDamageMultiplier(dmod, matchingSkill, weaponRank);
-    applyRankBreakDamageMultiplier(dmod, attackItem, weaponRank);
-  } else {
-    // A mob's attack (or an unskilled weapon) has no skill to borrow a Rank from: its own Rank.
-    applyRankBreakDamageMultiplier(dmod, attackItem, actingRank(attackItem));
-  }
-  // Techniques in play (the chosen effect and the primed ones) that multiply total damage by the target's health
-  // (finishing techniques): per-target rows, judged for each target at apply.
-  const healthEffects = [];
-  const healthRefs = replacesDamage ? [] : [...extraTechs
-    .filter(t => isTechniqueApplicable(actor, t, attackItem, { chosen: chosenSkill }))
-    .map(t => ({ ref: t.item || t.identifier, rank: t.rank }))];
-  if (effectActive) healthRefs.push({ ref: chosenEffect, rank: undefined });
-  for (const { ref, rank } of healthRefs) {
-    const eff = resolveDamageEffect(actor, ref, null, rank !== undefined ? { effectRank: rank } : {});
-    if (eff && techniqueConditionMet(eff, rollContext.tags)) healthEffects.push(eff);
-  }
-  dmod.targetRows.push(...techniqueHealthRows(healthEffects), ...techniqueRows);
-
   for (const part of parts) {
-    const formulaParts = [];
-    if (part.dice) formulaParts.push(part.dice);
-    if (part.stat && part.statMod) {
-      formulaParts.push(part.statMod >= 0 ? `+ ${part.statMod}` : `- ${Math.abs(part.statMod)}`);
-    }
-    if (part.value) {
-      if (!part.dice && !part.stat) {
-        formulaParts.push(String(part.value));
-      } else {
-        formulaParts.push(part.value >= 0 ? `+ ${part.value}` : `- ${Math.abs(part.value)}`);
-      }
-    }
-
-    const formula = formulaParts.join(' ').trim() || '0';
-    let baseRollTotal;
-    if (!part.dice) {
-      baseRollTotal = (Number(part.value) || 0) + (part.stat ? Number(part.statMod) || 0 : 0);
-    } else if (hasResultMultiplier(part)) {
-      // The base dice RESULT is multiplied (Powerful Strike, p. 182); the part's stat and value are added after.
-      const roll = await new Roll(part.dice).evaluate();
-      baseRollTotal = roll.total * part.resultMultiplier + (part.stat ? Number(part.statMod) || 0 : 0) + (Number(part.value) || 0);
-    } else {
-      const roll = await new Roll(formula).evaluate();
-      baseRollTotal = roll.total;
-    }
-
+    // The base dice RESULT is multiplied (Powerful Strike, p. 182); the part's stat and value are added after.
+    const formula = damagePartRoll(part);
+    const rolled = formula ? (await new Roll(formula).evaluate()).total : 0;
     // Apply modifier engine multiplier and effectMultiplier
-    const mult = multiplierFor(dmod.multipliers, part.type) * effectMult;
-    const finalPartDamage = Math.max(0, Math.floor(baseRollTotal * mult));
-
-    rolledParts.push({
-      ...part,
-      formula: hasResultMultiplier(part) ? `(${part.dice}) x ${part.resultMultiplier}${formula.slice(part.dice.length)}` : formula,
-      baseTotal: baseRollTotal,
-      finalDamage: finalPartDamage,
-      multiplier: mult
-    });
+    rolledParts.push(damagePartResult(part, rolled, multiplierFor(dmod.multipliers, part.type) * effectMult));
   }
 
   // The card shows the roll subject's amounts; the other targets' rows are worked out per target.

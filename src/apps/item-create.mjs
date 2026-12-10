@@ -14,6 +14,7 @@ import { localiseKey as t } from '../utils/lang-text.mjs';
 import { COGRaceClassApplier } from '../data/race-class-applier.mjs';
 import { RACE_CLASS_KINDS } from '../data/race-class-grants.mjs';
 import { appliedRecordOf } from '../utils/character/race-class-flags.mjs';
+import { userCanCreateItems } from '../documents/item/item-create-permission.mjs';
 import { confirmSponsorAdd } from '../documents/actor/sponsor-limits.mjs';
 import { withRuleBreak } from '../utils/rule-break.mjs';
 
@@ -25,15 +26,11 @@ const findingText = (found) => globalThis.game?.i18n?.format?.(found.messageKey,
 const itemClass = () => CONFIG.Item?.documentClass ?? globalThis.foundry?.documents?.Item ?? globalThis.Item;
 
 /**
- * Whether the current user may create world Items: the test Foundry applies to its own Create button
- * (`Item.canUserCreate`), else the `ITEM_CREATE` permission.
+ * Whether the current user may create world Items (`userCanCreateItems`).
  * @returns {boolean}
  */
 export function canCreateItems() {
-  const user = globalThis.game?.user;
-  const ItemClass = itemClass();
-  if (typeof ItemClass?.canUserCreate === 'function') return Boolean(ItemClass.canUserCreate(user));
-  return Boolean(user?.isGM || user?.can?.('ITEM_CREATE'));
+  return userCanCreateItems(globalThis.game?.user);
 }
 
 /**

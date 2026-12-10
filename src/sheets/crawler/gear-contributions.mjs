@@ -28,7 +28,7 @@ function givesSources(actor, item) {
 
 /** @type {Record<string, (actor: object, item: object) => boolean>} one detector per default kind */
 const DETECTORS = Object.freeze({
-  stats: (_actor, item) => Object.values(collectGearBonuses([item], 'live').stats).some(s => s.flat || s.pct),
+  stats: (_actor, item) => Object.values(collectGearBonuses([item], 'live').stats).some(s => s.flat || s.pct || s.late),
   armor: (_actor, item) => collectGearBonuses([item]).dr !== 0,
   sources: givesSources,
   tags: () => false,

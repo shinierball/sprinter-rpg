@@ -1,0 +1,7 @@
+{{!-- A studio section the advanced builder replaced (the spec's `system` overlay): the badge and the Clear that gives it back. `section` is the section id; `sectionLocks` is built by the studio's context. The section's other children are made inert after render. --}}
+{{#if (lookup @root.sectionLocks section)}}
+  <div class="cog-section-lock">
+    <span class="cog-section-badge">{{localize "COG.PointBuilder.Overlay.SetInAdvanced"}}</span>
+    <button type="button" class="cog-btn" data-action="clearOverlay" data-keys="{{lookup (lookup @root.sectionLocks section) 'keys'}}" data-tooltip-text="{{localize 'COG.PointBuilder.Overlay.ClearHint'}}">{{localize "COG.PointBuilder.Overlay.Clear"}}</button>
+  </div>
+{{/if}}

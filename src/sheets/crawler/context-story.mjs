@@ -15,6 +15,7 @@ import { petLimitFor, tamingReadout } from '../../documents/actor/pet-checks.mjs
 import { TOP_TEN_PLACES, topTenBounty, topTenOf, topTenStairwellPayout } from '../../data/rules/top-ten.mjs';
 import { benefactorText, benefactorView } from '../../documents/actor/sponsor-box.mjs';
 import { effectiveFloor } from '../../utils/character/race-class-floor.mjs';
+import { longRestHours } from '../../data/rules/rest-rules.mjs';
 import { notorietyOf } from '../../utils/character/notoriety.mjs';
 
 const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
@@ -173,7 +174,7 @@ export function prepareStory(context, actor) {
     stashCount,
     stashMax,
     stashPct: Math.min(100, Math.round((stashCount / stashMax) * 100)),
-    restHours: Math.max(1, 8 - (Number(sys.effectiveRestHoursReduction) || 0)),
+    restHours: longRestHours(sys.effectiveRestHoursReduction, sys.effectiveRestFloorHours),
     restHoursReduction: Number(sys.effectiveRestHoursReduction) || 0,
     wellRestedBonus: Number(sys.effectiveWellRestedBonus) || 1,
     trainingBonusHours: Number(sys.effectiveTrainingBonusHours) || 1,

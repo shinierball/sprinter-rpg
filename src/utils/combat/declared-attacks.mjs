@@ -38,6 +38,8 @@ export const TARGET_STATUS = Object.freeze({
   EVADED: 'evaded',
   EVADED_HALF: 'evaded-half',
   HIT: 'hit',
+  /** The ally pressed "Take the hit" (no Evade): a Catcher may take it now (10.72). */
+  TOOK_HIT: 'took-hit',
   MISSED: 'missed',
   /** Step 3 ran and the target took the hit with no recorded Evade (nothing is left to wait for). */
   RESOLVED: 'resolved'
@@ -88,7 +90,29 @@ export const MOB_ATTACK_TEXT = Object.freeze({
   'COG.MobAttack.GmOnly': 'Sprinter RPG | Only the GM resolves declared attacks.',
   'COG.MobAttack.NoDeclaration': 'Sprinter RPG | This attack is not declared in the active combat.',
   'COG.MobAttack.ResolvedCount': 'Sprinter RPG | Resolved {count} declared attack(s).',
-  'COG.MobAttack.TauntName': 'Taunt'
+  'COG.MobAttack.TauntName': 'Taunt',
+  'COG.MobAttack.TakeHitButton': '{name}: Take the hit (no Evade)',
+  'COG.MobAttack.TookHitBadge': '{name}: TAKES THE HIT',
+  'COG.MobAttack.CatchNowButton': '{name}: Catch now (Rule Break)',
+  'COG.MobAttack.CatchEarlyHint': '{ally} has not Evaded or taken the hit yet.',
+  'COG.MobAttack.CatchAnywayButton': '{name}: Catch anyway (Rule Break)',
+  'COG.MobAttack.CatchClosed': '(no longer catchable)',
+  'COG.MobAttack.CatchEarly': '{name} has not Evaded or taken the hit. Catch it now as a Rule Break? {name} makes no Evade against it.',
+  'COG.MobAttack.CatchNoEvadeTitle': 'Catch before the Evade?',
+  'COG.MobAttack.CatchNoEvade': '{name} has not Evaded this attack yet. Catch it now? {name} makes no Evade against it.',
+  'COG.MobAttack.CatcherNoEvade': '{name} caught this hit and cannot Evade it. Evade anyway as a Rule Break?',
+  'COG.MobAttack.ApplyToCaught': '{names}: this hit was caught by {catcher}. Apply to them anyway as a Rule Break?',
+  'COG.MobAttack.CaughtLine': 'Caught by {catcher}: takes nothing',
+  'COG.MobAttack.LastCallTitle': 'Last call: Catcher',
+  'COG.MobAttack.LastCallIntro': 'These hits resolve now. A Catcher may still take one.',
+  'COG.MobAttack.LastCallRow': "{attacker}'s {item} on {ally} ({standing})",
+  'COG.MobAttack.LastCallFailed': 'Evade failed',
+  'COG.MobAttack.LastCallTookHit': 'takes the hit',
+  'COG.MobAttack.LastCallNoEvade': 'no Evade',
+  'COG.MobAttack.LastCallNobody': 'Nobody',
+  'COG.MobAttack.LastCallResolve': 'Resolve',
+  'COG.MobAttack.LastCallNotYet': 'Not yet',
+  'COG.MobAttack.LastCallRuleBreak': '{name} (Rule Break: {reason})'
 });
 
 /** Localized text with a built-in English fallback (the test harness has no i18n). */
@@ -130,7 +154,8 @@ function sanitizeTarget(key, raw) {
     via,
     interrupterUuid: via ? strOrNull(raw.interrupterUuid) : null,
     ruleBreak: raw.ruleBreak === true,
-    evade: sanitizeEvade(raw.evade)
+    evade: sanitizeEvade(raw.evade),
+    tookHit: raw.tookHit === true
   };
 }
 
@@ -261,7 +286,7 @@ export function findDeclarationTarget(declaration, { uuid = null, actorId = null
 export function targetStatus(target, declaration = null) {
   const evade = target?.evade;
   if (!evade) {
-    if (declaration?.status !== DECLARATION_STATUS.RESOLVED) return TARGET_STATUS.PENDING;
+    if (declaration?.status !== DECLARATION_STATUS.RESOLVED) return target?.tookHit === true ? TARGET_STATUS.TOOK_HIT : TARGET_STATUS.PENDING;
     const row = declaration.resolution?.results?.find(r => r.uuid === target?.uuid);
     if (row?.skipped === SKIP_REASONS.MISSED) return TARGET_STATUS.MISSED;
     return row?.skipped === SKIP_REASONS.EVADED ? TARGET_STATUS.EVADED : TARGET_STATUS.RESOLVED;

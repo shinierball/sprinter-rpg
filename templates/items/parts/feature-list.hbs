@@ -1,6 +1,6 @@
 {{!--
   Read-only list of what a race or class grants (describeGrantedFeatures, precomputed in the sheet context).
-  Parameters: features = [{ text, kind, badge, ruleText }], title (optional heading).
+  Parameters: features = [{ text, kind, badge, ruleText, stateBadge }], title (optional heading).
   No inputs, so nothing here is harvested by the form. Descriptive lines carry their rules text as a tooltip.
 --}}
 {{#if features.length}}
@@ -11,6 +11,7 @@
       <li class="cog-feature-line"{{#if feature.ruleText}} data-tooltip-text="{{feature.ruleText}}"{{/if}}>
         <span class="cog-badge cog-feature-badge cog-feature-badge-{{feature.kind}}">[{{feature.badge}}]</span>
         <span class="cog-feature-text">{{feature.text}}</span>
+        {{#if feature.stateBadge}}<span class="cog-badge cog-feature-state">[{{feature.stateBadge}}]</span>{{/if}}
       </li>
     {{/each}}
   </ul>

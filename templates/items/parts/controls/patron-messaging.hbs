@@ -1,0 +1,8 @@
+{{!-- The patron's advice channel select, the schema input system.messaging, shared by the patron sheet and its Workbench strip. Context: patronMessagingOptions, patronMessagingHint. --}}
+<div class="cog-field-group small">
+  <span class="cog-field-label">{{localize "COG.Patron.Sheet.Messaging"}}</span>
+  <select class="cog-field-input" name="system.messaging">
+    {{#each patronMessagingOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+  </select>
+  <span class="cog-text-muted">{{patronMessagingHint}}</span>
+</div>

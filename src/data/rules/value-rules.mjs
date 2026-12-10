@@ -53,10 +53,10 @@ export const HOT_ROUNDS_UNIT = 10;
 const RESISTANCE_LEVEL = Object.freeze({ common: 5, uncommon: 3 });
 const IMMUNITY_LEVEL = Object.freeze({ common: 9, uncommon: 6 });
 
-/** Table 46's Damage Reflection ratios (the first number is the slots lost in one blow) and their bonus levels. */
-const REFLECT_LEVELS = Object.freeze([{ ratio: 3, level: 8 }, { ratio: 5, level: 4 }, { ratio: 8, level: 2 }]);
-/** Below the lowest listed ratio a reflection is worth this much (the Table 46 rows stop at 3:1). */
-const REFLECT_BELOW_TABLE_LEVEL = 10;
+/** Table 46's Damage Reflection ratios (the first number is the slots lost in one blow) and their bonus levels; the table lists 8:1, 5:1 and 3:1, and 2:1 and 1:1 continue its doubling (Question 5101 b). */
+const REFLECT_LEVELS = Object.freeze([
+  { ratio: 1, level: 32 }, { ratio: 2, level: 16 }, { ratio: 3, level: 8 }, { ratio: 5, level: 4 }, { ratio: 8, level: 2 }
+]);
 
 /** Table 46's healing potions: the Health Bars healed and the bonus level; four or fewer is level 1, nine or more level 10. */
 const HEAL_LEVELS = Object.freeze([{ bars: 4, level: 1 }, { bars: 5, level: 2 }, { bars: 6, level: 4 }, { bars: 7, level: 6 }, { bars: 8, level: 8 }]);
@@ -89,7 +89,9 @@ export const PROPOSED_PRICE_DEFAULTS = Object.freeze({
   tempHp: 1,
   healAdd: 1,
   pushPer5ft: 1,
-  lastingAreaShare: 1,
+  lastingShare: 2,
+  reusableShare: 1.5,
+  lastingAreaShare: 2,
   momentHit: 2,
   momentAmazing: 1,
   momentCrit: 0.5,
@@ -133,7 +135,7 @@ export const PROPOSED_PRICE_GROUPS = Object.freeze({
   conditionShare: 'moments', rankGatedShare: 'moments',
   buildPointLevel: 'weapons', baselineDiceLevel: 'weapons', damageStat: 'weapons', twoHanded: 'weapons',
   twoHandedOneHand: 'weapons', reach: 'weapons',
-  lastingAreaShare: 'areas'
+  lastingShare: 'areas', reusableShare: 'areas', lastingAreaShare: 'areas'
 });
 
 /** One typed or stored price read as a number: finite, at least 0 (`blueprintShare` at most 1); null when it is not one. */
@@ -238,7 +240,6 @@ export function healBarsBonus(bars) {
 export function reflectBonus(slots) {
   const n = Number(slots);
   if (!(n > 0)) return 0;
-  if (n < REFLECT_LEVELS[0].ratio) return REFLECT_BELOW_TABLE_LEVEL;
   let best = REFLECT_LEVELS[0];
   for (const row of REFLECT_LEVELS) if (Math.abs(row.ratio - n) < Math.abs(best.ratio - n)) best = row;
   return best.level;

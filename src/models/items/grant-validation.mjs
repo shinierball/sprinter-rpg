@@ -1,4 +1,5 @@
 import { EFFECT_ITEM_TYPES } from '../../utils/document-types.mjs';
+import { isNonEmptyTagQuery, matchesTagQuery } from '../../utils/tag/tag-query.mjs';
 
 /** Grant kinds. Roll, damage, DR and defense modifiers live in the `*Modifiers[]` fields, not here. */
 /** What a row's `pick` asks for when the item is received (12.43d): a Skill (grant rows) or a race (reaction rows). */
@@ -14,6 +15,33 @@ export const GRANT_RANK_SOURCES = Object.freeze(['', 'floor']);
 
 /** Where a fixed stat row's value comes from: '' its own `value`; 'floor' the current Floor Number. */
 export const GRANT_VALUE_SOURCES = Object.freeze(['', 'floor']);
+
+/** Where a stat row's percent is taken from: '' the unenhanced score plus `beforePercent` flats; 'flats' that score plus every flat stat bonus in force. */
+export const GRANT_PERCENT_BASES = Object.freeze(['', 'flats']);
+
+/**
+ * Whether a grant row holds for a wearer: its `condition` (a tag query on the wearer's own `self.*` tags, empty = always)
+ * matches `tags`. True when no wearer's tags are known (`tags` null or undefined: an item preview, a detector that asks what
+ * a piece gives at all).
+ * @param {object} row a grant row
+ * @param {Iterable<string>|null|undefined} tags the wearer's tags (`actor.system.selfTags`)
+ * @returns {boolean}
+ */
+export function grantInForce(row, tags) {
+  if (tags === null || tags === undefined) return true;
+  if (!isNonEmptyTagQuery(row?.condition)) return true;
+  return matchesTagQuery(tags, row.condition);
+}
+
+/** Whether a row carries a condition (non-empty). */
+export function rowIsConditioned(row) {
+  return isNonEmptyTagQuery(row?.condition);
+}
+
+/** Whether a stat row's `percentFrom` takes its percent after the flat bonuses (`'flats'`). */
+export function percentAfterFlats(percentFrom) {
+  return percentFrom === 'flats';
+}
 
 /** A skill_use row's `stat` that rolls with no Stat Mod at all (`''` is the Skill's own Stat). */
 export const GRANT_NO_STAT = 'none';
@@ -80,6 +108,10 @@ export function grantRowErrors(grant) {
   if (grant.valueFrom !== undefined && grant.valueFrom !== null) {
     if (!GRANT_VALUE_SOURCES.includes(grant.valueFrom)) errors.push(`valueFrom "${grant.valueFrom}" is not one of ${GRANT_VALUE_SOURCES.map((v) => `"${v}"`).join(', ')}`);
     else if (grant.valueFrom !== '' && (kind !== 'stat' || (grant.mode !== undefined && grant.mode !== '' && grant.mode !== 'fixed'))) errors.push('valueFrom is only valid on a fixed stat row');
+  }
+  if (grant.percentFrom !== undefined && grant.percentFrom !== null) {
+    if (!GRANT_PERCENT_BASES.includes(grant.percentFrom)) errors.push(`percentFrom "${grant.percentFrom}" is not one of ${GRANT_PERCENT_BASES.map((v) => `"${v}"`).join(', ')}`);
+    else if (grant.percentFrom !== '' && (kind !== 'stat' || (grant.mode !== undefined && grant.mode !== '' && grant.mode !== 'fixed'))) errors.push('percentFrom is only valid on a fixed stat row');
   }
   if (grant.giveIfMissing === true && kind !== 'rank_raise') errors.push('giveIfMissing is only valid on a rank_raise row');
   // A row that waits for its pick names no Skill yet (12.43d)

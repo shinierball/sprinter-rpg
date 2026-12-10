@@ -20,7 +20,7 @@ import { runKeyed } from '../../utils/keyed-queue.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { spendConsumableUnit } from './used-items.mjs';
 import { groupLinksCrawler, pastBookText } from './space-group.mjs';
-import { confirmRoomFor, confirmStudioFor, stampTableRuleBreaks } from './space-room.mjs';
+import { confirmInstantRestFor, confirmRoomFor, confirmStudioFor, stampTableRuleBreaks } from './space-room.mjs';
 import { canWriteSpace, crawlerDoc, crawlerRef, resolveSpace, spaceLinksCrawler, spaceMembers, userOwnsActor } from './personal-space-links.mjs';
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -144,7 +144,7 @@ async function confirmFloorFor(def, options) {
 }
 
 /** The refusal reasons that mean "a rule would break and the requester did not confirm it". */
-const UNCONFIRMED = new Set(['gold', 'pastBook', 'noRoom', 'noStudio', 'floor']);
+const UNCONFIRMED = new Set(['gold', 'pastBook', 'noRoom', 'noStudio', 'noInstantRest', 'floor']);
 
 /**
  * Run a relayed purchase on the GM's client. The payload carries ids and `ruleBreak` = "the requester confirmed a Rule Break".
@@ -193,7 +193,9 @@ async function applyPurchaseOnGM(payload, requester) {
     if (!room.ok) return refuse(room.reason);
     const studio = await confirmStudioFor(space, [item], ask);
     if (!studio.ok) return refuse(studio.reason);
-    ruleBreak = floorGate.ruleBreak || room.ruleBreak || studio.ruleBreak;
+    const instant = await confirmInstantRestFor([item], ask);
+    if (!instant.ok) return refuse(instant.reason);
+    ruleBreak = floorGate.ruleBreak || room.ruleBreak || studio.ruleBreak || instant.ruleBreak;
     price = def.cost;
     label = def.name;
     data.upgradeId = def.id;
@@ -289,7 +291,9 @@ async function purchaseViaGM(space, payer, request, options) {
     if (!room.ok) return none(room.reason);
     const studio = await confirmStudioFor(space, [item], asked);
     if (!studio.ok) return none(studio.reason);
-    ruleBreak ||= room.ruleBreak || studio.ruleBreak;
+    const instant = await confirmInstantRestFor([item], asked);
+    if (!instant.ok) return none(instant.reason);
+    ruleBreak ||= room.ruleBreak || studio.ruleBreak || instant.ruleBreak;
     Object.assign(payload, { upgradeId: def.id });
     price = def.cost;
     label = def.name;
@@ -443,9 +447,11 @@ async function buySpaceUpgradeNow(space, upgradeId, payer, options = {}) {
   if (!room.ok) return { ok: false, ruleBreak: false, paid: 0, reason: room.reason };
   const studio = await confirmStudioFor(space, [data], options);
   if (!studio.ok) return { ok: false, ruleBreak: false, paid: 0, reason: studio.reason };
+  const instant = await confirmInstantRestFor([data], options);
+  if (!instant.ok) return { ok: false, ruleBreak: false, paid: 0, reason: instant.reason };
   const pay = await payForSpace(space, payer, def.cost, def.name, options);
   if (!pay.ok) return pay;
-  const ruleBreak = floorGate.ruleBreak || room.ruleBreak || studio.ruleBreak || pay.ruleBreak;
+  const ruleBreak = floorGate.ruleBreak || room.ruleBreak || studio.ruleBreak || instant.ruleBreak || pay.ruleBreak;
   await applyPurchase(space, { kind: KINDS.upgrade, upgradeId: def.id, ruleBreak });
   return { ok: true, ruleBreak, paid: pay.paid };
 }

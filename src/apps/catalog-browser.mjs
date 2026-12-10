@@ -41,6 +41,18 @@ export async function createBlankDocument(app, data, { onActor = true } = {}) {
 }
 
 /**
+ * The first key of the "list this set first" sort every library in pick mode shares (the Workbench's "Start from one like it"):
+ * 0 for a row stamped with the set `listFirstSet` names, 1 for any other (and for every row when no set is asked). The achievement
+ * manager, which is not built on the mixin, sorts with it too.
+ * @param {string} listFirstSet the set id, or ''
+ * @param {object} row a unified catalog row (`sourceBadge.set`)
+ * @returns {0|1}
+ */
+export function listFirstRank(listFirstSet, row) {
+  return listFirstSet && row?.sourceBadge?.set === listFirstSet ? 0 : 1;
+}
+
+/**
  * Applied as `class X extends CatalogBrowserMixin(COGToolApp)`; the subclass fills `static CATALOG`:
  * `{ kind, fields?, collection, list?, search?: { input, clear, parts } }`.
  * `kind` is a key of CATALOG_KINDS; `fields` the pack index fields; `collection` the `resolveFullItemData` pack name;
@@ -71,7 +83,7 @@ export function CatalogBrowserMixin(Base) {
 
     /** 0 for a row of the `listFirstSet` set, 1 for any other: the first key of a browser's sort. */
     listFirstRank(row) {
-      return this.listFirstSet && row?.sourceBadge?.set === this.listFirstSet ? 0 : 1;
+      return listFirstRank(this.listFirstSet, row);
     }
 
     /** The merged rows of the kind, each passed through `decorateRow`. Built on every call, so a row never goes stale. */
@@ -114,11 +126,12 @@ export function CatalogBrowserMixin(Base) {
      * is shown (the caller says what it did); the window stays open for the next pick.
      * @param {object} row
      * @param {{ mutate?: (payload: object) => object, message?: string, noActorMessage?: string, collection?: string,
-     *   category?: string, notify?: boolean, render?: boolean }} [options]
+     *   category?: string, notify?: boolean, render?: boolean, land?: (payload: object) => Promise<object|null> }} [options]
+     *   `land`: creates the document instead of a plain embed (it returns the created item, or null when declined)
      *   `collection`/`category`: override the pack name and uuid-fallback category (a debuff is found in `debuffs`, packed in `buffs`)
      * @returns {Promise<object|null>} the created document
      */
-    async addRowToActor(row, { mutate = (payload) => payload, message, noActorMessage = 'No actor bound to add this to.', collection, category, notify = true, render = true } = {}) {
+    async addRowToActor(row, { mutate = (payload) => payload, message, noActorMessage = 'No actor bound to add this to.', collection, category, notify = true, render = true, land } = {}) {
       if (!this.actor && !this.onPick) {
         globalThis.ui?.notifications?.warn?.(noActorMessage);
         return null;
@@ -130,7 +143,7 @@ export function CatalogBrowserMixin(Base) {
         if (render && typeof this.render === 'function') this.render();
         return payload;
       }
-      const created = (await this.actor.createEmbeddedDocuments('Item', [payload]))?.[0] ?? null;
+      const created = land ? await land(payload) : (await this.actor.createEmbeddedDocuments('Item', [payload]))?.[0] ?? null;
       if (created && notify && message) globalThis.ui?.notifications?.info?.(message);
       if (render && typeof this.render === 'function') this.render();
       return created;

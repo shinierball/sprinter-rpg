@@ -1,10 +1,11 @@
 import { isBuffSuppressed } from '../utils/effects/dispel.mjs';
 import { debuffInForce } from '../utils/effects/debuff-force.mjs';
-import { isGearSuppressed, isEffectPaused } from '../utils/effects/gear-suppression.mjs';
+import { isGearSuppressed, isEffectPaused, workingGear } from '../utils/effects/gear-suppression.mjs';
 import { raceInForce } from '../utils/character/overlay-state.mjs';
 import { bossTierFromTags } from '../data/mob-creation-rules.mjs';
 import { MOB_BOSS_TAG, MARK_TAGS } from '../data/tag-vocabulary.mjs';
 import { topTenOf, topTenPlace } from '../data/rules/top-ten.mjs';
+import { equippedSetTags } from '../utils/gear/gear-sets.mjs';
 import { firstScalar } from '../utils/first-scalar.mjs';
 import { computeDerivedTags } from '../data/derived-tags.mjs';
 import { isWorshipBond, worshipDerivedTags } from '../utils/deity/worship-state.mjs';
@@ -102,6 +103,9 @@ export function collectActorTags(actor, { identityOnly = false } = {}) {
 
   // Marks (a skull, a gold skull, a boss star, a Top Ten place) are derived from the stored trophies and place
   for (const t of derivedMarkTags(actor)) tags.add(t);
+
+  // Gear sets: `set.<id>.pieces_<n>` for each count of worn pieces that share a set tag
+  for (const t of equippedSetTags(workingGear(actor, actor.items, 'tags'))) tags.add(t);
 
   // Archetype tags if available on actor
   if (typeof actor.getArchetypeTags === 'function') {

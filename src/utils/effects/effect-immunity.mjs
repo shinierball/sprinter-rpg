@@ -1,6 +1,7 @@
 /**
  * Immunity to an effect: the defender's `effectImmunity` defence rows judged against an incoming effect's tags (a Debuff
- * about to land, a contested Skill or Spell). The row's `condition` here is the effect it blocks, not a roll's tags.
+ * about to land, a contested Skill or Spell). The row's plain condition tags are the effect it blocks, not a roll's tags;
+ * `self.*` tags (a gear set tier) are the wearer's and `attacker.*` tags the source's, all in one defense context.
  */
 import { buildRollContext } from '../roll/roll-context.mjs';
 import { evaluateRows } from '../roll/damage-modifiers.mjs';

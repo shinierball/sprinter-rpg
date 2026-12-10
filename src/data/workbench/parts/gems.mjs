@@ -19,7 +19,7 @@ import { addFixedStatRow, amountIn, findFixedStatRows, removeRowAt, rowsWhere } 
 /** What a new gem starts with; the part's blanks edit it. */
 const GEM_START = Object.freeze({ stat: 'str', value: 1, flat: 1 });
 
-/** The shape of every gem part but its own writes, finds, blanks and mark. */
+/** The shape of every gem part but its own writes, finds, blanks and mark (`createTypes`: the stat, Skill and guard gems also go on gear). */
 const gem = (id, labelKey, hintKey, rest) => ({
   id,
   group: 'sockets',
@@ -31,13 +31,16 @@ const gem = (id, labelKey, hintKey, rest) => ({
   ...rest
 });
 
+/** A gem the gear Workbench offers too (the ward gem stays a weapon's: on gear the wards own resistance rows). */
+const gearGem = (...args) => ({ ...gem(...args), createTypes: ['weapon', 'gear'] });
+
 /** The identifier a Skill gem starts with: the draft's first listed Skill, else the first of the world's Skills in name order, else none. */
 function startingSkill(system, ctx) {
   const listed = skillRefSlug(toStringList(system?.associatedSkills)[0]);
   return listed || String(ctx?.skills?.[0]?.value ?? '');
 }
 
-registerWorkbenchPart(gem('stat-gem', 'COG.Workbench.Part.StatGem.Label', 'COG.Workbench.Part.StatGem.Hint', {
+registerWorkbenchPart(gearGem('stat-gem', 'COG.Workbench.Part.StatGem.Label', 'COG.Workbench.Part.StatGem.Hint', {
   mark: { kind: 'gem', colour: 'jewel' },
   blanks: ['stat', 'amount'],
   ...amountIn('value'),
@@ -48,7 +51,7 @@ registerWorkbenchPart(gem('stat-gem', 'COG.Workbench.Part.StatGem.Label', 'COG.W
 
 const skillAmount = amountIn('value');
 
-registerWorkbenchPart(gem('skill-gem', 'COG.Workbench.Part.SkillGem.Label', 'COG.Workbench.Part.SkillGem.Hint', {
+registerWorkbenchPart(gearGem('skill-gem', 'COG.Workbench.Part.SkillGem.Label', 'COG.Workbench.Part.SkillGem.Hint', {
   mark: { kind: 'gem', colour: 'gold' },
   blanks: ['skill', 'amount'],
   // The Skill blank is the row's `identifier`.
@@ -62,7 +65,7 @@ registerWorkbenchPart(gem('skill-gem', 'COG.Workbench.Part.SkillGem.Label', 'COG
   remove: removeRowAt
 }));
 
-registerWorkbenchPart(gem('guard-gem', 'COG.Workbench.Part.GuardGem.Label', 'COG.Workbench.Part.GuardGem.Hint', {
+registerWorkbenchPart(gearGem('guard-gem', 'COG.Workbench.Part.GuardGem.Label', 'COG.Workbench.Part.GuardGem.Hint', {
   mark: { kind: 'gem', colour: 'neutral' },
   blanks: ['amount'],
   ...amountIn('flat'),

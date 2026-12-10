@@ -4,15 +4,25 @@
  * affects), never to `area`, so a weapon with an aura still swings as a single-target attack and one with both an attack shape
  * and an aura is both. Drawn as a ring around the weapon, in the colour of its periodic damage. What the aura does to those
  * inside it is written by dropping an element or a debuff on its sentence (`aura-drop.mjs`). Removing the part switches the aura
- * off and clears what the part and its drops wrote.
+ * off and clears what the part and its drops wrote. The same part serves a spell and a Skill: they keep the same block, and only
+ * whom a new aura affects starts differently (`AURA_START_FILTER`).
  */
 import { AURA_SWITCH_KEY, auraConfigOf, isAuraSwitchedOn } from '../../../utils/area/aura-config.mjs';
 import { registerWorkbenchPart } from '../registry.mjs';
 import { auraDropAt } from '../aura-drop.mjs';
 import { colourKey } from './elements.mjs';
 
+/**
+ * Whom a new aura affects, by the type being made: a weapon's or other gear's aura burns whoever stands near the wielder, while
+ * the shipped aura spells and Skills are mostly for allies. A type not listed starts at enemies. The Affects blank changes it.
+ */
+const AURA_START_FILTER = Object.freeze({ weapon: 'enemies', gear: 'enemies', spell: 'allies', skill: 'allies' });
+
+/** The filter a new aura starts with on a draft of this create type. */
+const startFilterFor = (createType) => AURA_START_FILTER[createType] ?? 'enemies';
+
 /** The radius a new aura starts with, in feet; the part's blank edits it. */
-const AURA_START_RADIUS_FEET = 10;
+export const AURA_START_RADIUS_FEET = 10;
 
 /** The path of the aura's radius: where the part is found, so it is linked to the radius sentence the describer writes. */
 const AURA_RADIUS_PATH = 'system.aura.radius';
@@ -30,7 +40,7 @@ const asGear = (system) => ({ type: 'gear', system });
 registerWorkbenchPart({
   id: 'aura',
   group: 'fields',
-  createTypes: ['weapon'],
+  createTypes: ['weapon', 'gear', 'spell', 'skill'],
   labelKey: 'COG.Workbench.Part.Aura.Label',
   hintKey: 'COG.Workbench.Part.Aura.Hint',
   slot: 'ring',
@@ -40,11 +50,11 @@ registerWorkbenchPart({
   // Every aura line takes an element, a debuff or a gem dropped on it (`aura-drop.mjs`).
   dropZone: AURA_LINES,
   drop: auraDropAt('aura'),
-  // A weapon's aura burns whoever stands near the wielder, so the filter starts at enemies (the schema's default is allies).
-  add: () => ({
+  // The filter starts by type (`AURA_START_FILTER`): the schema's default is allies, a weapon's aura starts at enemies.
+  add: (_system, ctx) => ({
     [`system.aura.${AURA_SWITCH_KEY}`]: true,
     'system.aura.radius': AURA_START_RADIUS_FEET,
-    'system.aura.targetFilter': 'enemies'
+    'system.aura.targetFilter': startFilterFor(ctx?.createType)
   }),
   // An aura however it arrived (the switch on the sheet, a copied weapon), ringed in its periodic damage's colour.
   find: (system) => {
@@ -64,6 +74,7 @@ registerWorkbenchPart({
     'system.aura.inflictedDebuffs': [],
     // The attack bonus and resistances an element or gem dropped on the aura wrote (10.57h C2).
     'system.aura.attackBonus': 0,
-    'system.aura.grantedResistances': []
+    'system.aura.grantedResistances': [],
+    'system.aura.grantedBuffs': []
   })
 });

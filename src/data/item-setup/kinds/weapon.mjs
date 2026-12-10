@@ -31,20 +31,6 @@ export function skillRows(identifiers, resolver) {
 }
 
 /**
- * The weapon type tags the first listed Skill carries: what the type chips start as. A Skill this world lacks gives none.
- * @param {string[]} identifiers the Skills in order
- * @param {{ find?: Function, list?: Function }} resolver
- * @param {{ get: Function }} [tags]
- * @returns {string[]}
- */
-export function typesFromFirstSkill(identifiers, resolver, tags = DEFAULT_TAG_LOOKUP) {
-  const [first] = listedSkillEntries({ associatedSkills: identifiers }, resolver);
-  const own = Array.isArray(first?.definition?.system?.tags) ? first.definition.system.tags : [];
-  const isType = (id) => weaponTypeTags([id], tags).length > 0 || TYPE_NAMESPACES.some((ns) => id.startsWith(`${ns}.`));
-  return own.filter((id) => typeof id === 'string' && isType(id));
-}
-
-/**
  * The type chips to offer: every `weapon.*` and `weaponGroup.*` tag, plus the no-hands class tags that stand in as a type.
  * @param {Array<{ id: string, label: string, namespace: string, description?: string }>} catalog `tagCatalog()`
  * @param {{ get: Function }} [tags]

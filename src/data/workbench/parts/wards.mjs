@@ -16,6 +16,9 @@ import { appendRow, removeRowAt } from './stat-rows.mjs';
 /** The three kinds of a ward row, in the order the `ward` blank lists them. */
 export const WARD_KINDS = Object.freeze(['resistance', 'immunity', 'vulnerability']);
 
+/** The kinds that offer the wards: a buff, a debuff and a piece of gear. */
+const WARD_CREATE_TYPES = ['buff', 'debuff', 'gear'];
+
 /** The kind a new ward starts as, by the create type: a debuff's is a weakness, everything else's a resistance. */
 const startKind = (ctx) => (ctx?.createType === 'debuff' ? 'vulnerability' : 'resistance');
 
@@ -38,7 +41,7 @@ const wardBlank = {
 /** The shape shared by every ward part. */
 const ward = (rest) => ({
   group: 'defense',
-  createTypes: ['buff', 'debuff'],
+  createTypes: WARD_CREATE_TYPES,
   slot: 'strike',
   blanks: ['ward'],
   takesConditions: true,
@@ -73,6 +76,8 @@ function wardPart(type) {
     labelData: { type },
     hintKey: 'COG.Workbench.Part.Ward.Hint',
     mark: { kind: 'ward', colour: colourKey(type) },
+    // Dropped on an aura line, it is a resistance the aura grants (`auraDropAt`).
+    offers: { resistance: type },
     // A built-in type has its own word ("Fireproof"); another type's reads its own name before "proof".
     ...(builtIn ? {} : { nameWordText: `${type}proof` }),
     add: (system, ctx) => appendRow(system, 'defenseModifiers', { kind: startKind(ctx), damageType: type }),
@@ -82,7 +87,7 @@ function wardPart(type) {
 
 registerWorkbenchFamily({
   id: 'wards',
-  createTypes: ['buff', 'debuff'],
+  createTypes: WARD_CREATE_TYPES,
   parts: (ctx) => (ctx?.damageTypes ?? COG_DAMAGE_TYPES).map(wardPart)
 });
 

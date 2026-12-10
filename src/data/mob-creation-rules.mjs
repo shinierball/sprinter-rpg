@@ -47,6 +47,15 @@ export function bossTierRegistry() {
 }
 
 /**
+ * The registered boss tiers in the registry's order: `[id, definition]` (an entry declaring `boss: false` is left out).
+ * The Mob Creator's tier select and the Workbench's boss tier list both read it.
+ * @returns {Array<[string, object]>}
+ */
+export function bossTierEntries() {
+  return Object.entries(bossTierRegistry()).filter(([, def]) => def?.boss !== false);
+}
+
+/**
  * Does the registry hold this tier id as a boss tier? Unregistered ids (e.g. a stray `mob.tier.elite`) and
  * entries declaring `boss: false` are not boss tiers.
  * @param {string} tierId

@@ -3,7 +3,7 @@
  * The signed pairs a buff or a debuff carries (10.60 section 6.1, Question 4030 (a): both signs are listed on both benches, so a
  * buff with a cost and a debuff with a boost are found, drawn and editable): a stat, DR, Evade, attack and check pair and the
  * three limb pairs. Each pair is one stored shape with two parts, a boost (a number of zero or more) and a penalty (below zero),
- * each finding only its own sign. Their rows are the ones the setup page writes (`firstEffectRows`). The amount blank is a
+ * each finding only its own sign. Their rows are the ones the item sheet's editors write. The amount blank is a
  * magnitude: it writes the part's own sign, so a row never jumps to the other part while it is edited.
  */
 import { registerWorkbenchPart } from '../registry.mjs';
@@ -18,14 +18,14 @@ const LIMBS = Object.freeze(['arms', 'legs', 'hands']);
 /**
  * Register the two parts of one pair.
  * @param {object} pair `ids` / `langs` as `[boost, penalty]` (the lang key part under `COG.Workbench.Part` and `NameWord`), `marks`
- *   as `[boost, penalty]`, `find(system, sign)` and `add(system, value)` over the stored shape
+ *   as `[boost, penalty]`, `createTypes` as `[boost, penalty]` lists (both buff and debuff by default), `find(system, sign)` and `add(system, value)` over the stored shape
  */
-function registerPair({ ids, langs, group, slot, blanks, marks, find, add, takesConditions = false }) {
+function registerPair({ ids, langs, group, slot, blanks, marks, find, add, takesConditions = false, createTypes = [['buff', 'debuff'], ['buff', 'debuff']] }) {
   [SIGNS.boost, SIGNS.penalty].forEach((sign, at) => {
     registerWorkbenchPart({
       id: ids[at],
       group,
-      createTypes: ['buff', 'debuff'],
+      createTypes: createTypes[at],
       labelKey: `COG.Workbench.Part.${langs[at]}.Label`,
       hintKey: `COG.Workbench.Part.${langs[at]}.Hint`,
       slot,
@@ -63,6 +63,8 @@ registerPair({
 
 registerPair({
   ids: ['evade-boost', 'evade-penalty'], langs: ['EvadeBoost', 'EvadePenalty'], group: 'defense', slot: 'socket', blanks: ['amount'],
+  // Gear gets the boost only: a negative Evade row on gear is a drawback, shown as a row sentence with no part.
+  createTypes: [['buff', 'debuff', 'gear'], ['buff', 'debuff']],
   marks: [{ kind: 'feather', colour: 'neutral' }, { kind: 'feather', colour: 'neutral' }],
   ...rowsOf('defenseModifiers', 'evade')
 });

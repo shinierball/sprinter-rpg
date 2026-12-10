@@ -8,6 +8,7 @@ import { messageAuthorId } from '../../chat/chat-relay.mjs';
 import { makeCardText } from '../../chat/popularity-checklist-card.mjs';
 import { combatRefFor } from '../../utils/roll/check-assists.mjs';
 import { owedEvadeAdvantage, combatEvadeInjuries } from '../../utils/attack/evade-link.mjs';
+import { catchOfAllyHit } from '../../chat/catch-of-ally.mjs';
 import { applyCondition } from './actor-conditions.mjs';
 import { isDead } from './dying.mjs';
 import { readChoiceOptions } from '../../utils/attack/attack-options.mjs';
@@ -114,6 +115,8 @@ export function evadeInjuryLines(combat, { messages = globalThis.game?.messages 
   for (const entry of combatEvadeInjuries(messages, { combatId: combat?.id, isTrusted: isTrustedEvade })) {
     const actor = resolveActorByUuid(entry.evaderUuid);
     if (!actor || actor.type === 'mob') continue;
+    // A hit the ally's Catcher caught is not the ally's, so its Evade Injury does not count (the Evade's Action stays spent).
+    if (catchOfAllyHit(entry.attackMessageId, entry.evaderUuid, { messages, declaration: combat?.getDeclaredAttack?.(entry.attackMessageId) ?? null })) continue;
     lines.push({
       id: entry.key,
       actorUuid: actor.uuid,

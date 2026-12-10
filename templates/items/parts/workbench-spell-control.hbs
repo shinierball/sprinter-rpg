@@ -1,0 +1,9 @@
+{{!--
+  The spell Workbench's strip: the sheet's own Check type, Stat and Mana cost inputs (system.checkType, system.stat, system.manaCost)
+  over the draft. Context: checkTypeOptions, statOptions, system.
+--}}
+<div class="cog-field-row cog-wb-spell" data-wb-spell>
+  {{> "systems/sprinter-rpg/templates/items/parts/ability/check-type.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/ability/stat-select.hbs" label=(localize "COG.Spell.Sheet.Stat")}}
+  {{> "systems/sprinter-rpg/templates/items/parts/ability/mana-cost.hbs"}}
+</div>

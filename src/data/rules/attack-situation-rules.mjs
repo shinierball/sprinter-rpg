@@ -13,6 +13,10 @@ export const DETECTED = Object.freeze({ yes: 'yes', no: 'no', unknown: 'unknown'
 export const MELEE_REACH_FEET = 5;
 export const REACH_WEAPON_FEET = 10;
 
+/** A creature's default Move and Step in feet (Table 3, p. 64): one Move Action covers 20 ft, a Step 10 ft. */
+export const DEFAULT_MOVE_FEET = 20;
+export const DEFAULT_STEP_FEET = 10;
+
 /** The descriptive tag a weapon carries when it has Reach (the other, `weaponGroup.reach`, makes it match the Skills of the Reach group). */
 export const WEAPON_PROP_REACH = 'weaponProp.reach';
 export const WEAPON_GROUP_REACH = 'weaponGroup.reach';

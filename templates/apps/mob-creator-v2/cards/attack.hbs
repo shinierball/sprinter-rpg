@@ -1,0 +1,164 @@
+{{!-- One attack card of the Mob Creator (context: `attackCard`). Used by the Attacks stage and the mob Workbench. --}}
+  <article class="cog-mobv2-card" data-attack-card data-index="{{index}}">
+    <header class="cog-mobv2-card-head">
+      <span class="cog-badge">#{{number}}</span>
+      <input type="text" id="{{@root.rootId}}-attack-{{index}}-name" class="cog-mobv2-card-name" data-change-action="setAttackField" data-path="name" value="{{name}}" placeholder="{{localize 'COG.MobCreator.Attacks.NamePlaceholder'}}" />
+      <button type="button" class="cog-btn" data-action="moveAttack" data-step="-1" {{#unless canMoveUp}}disabled{{/unless}} title="{{localize 'COG.MobCreator.Attacks.MoveUp'}}"><i class="fa-solid fa-arrow-up"></i></button>
+      <button type="button" class="cog-btn" data-action="moveAttack" data-step="1" {{#unless canMoveDown}}disabled{{/unless}} title="{{localize 'COG.MobCreator.Attacks.MoveDown'}}"><i class="fa-solid fa-arrow-down"></i></button>
+      <button type="button" class="cog-btn" data-action="removeAttack" title="{{localize 'COG.MobCreator.Attacks.Remove'}}"><i class="fa-solid fa-trash"></i></button>
+    </header>
+
+    <div class="cog-mobv2-grid">
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-tohit">{{localize 'COG.MobCreator.Attacks.ToHitStat'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-tohit" data-change-action="setAttackField" data-path="toHitStat">
+          {{#each toHitStatOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-count">{{localize 'COG.MobCreator.Attacks.DiceCount'}}{{#if dice.custom}} <span class="cog-badge cog-mobv2-custom">{{localize 'COG.MobCreator.Custom'}}</span>{{/if}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-count" data-change-action="setAttackField" data-path="dice" data-type="int">
+          {{#each countOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+        <p class="cog-rule-hint">{{dice.hint}}</p>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-die">{{localize 'COG.MobCreator.Attacks.DieSize'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-die" data-change-action="setAttackField" data-path="die">
+          {{#each dieOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-dmgstat">{{localize 'COG.MobCreator.Attacks.DamageStat'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-dmgstat" data-change-action="setAttackField" data-path="damageStat">
+          {{#each damageStatOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-dmgtype">{{localize 'COG.MobCreator.Attacks.DamageType'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-dmgtype" data-change-action="setAttackField" data-path="damageType">
+          {{#each damageTypeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-hit">{{localize 'COG.MobCreator.Attacks.HitDifficulty'}}</label>
+        <input type="number" min="0" id="{{@root.rootId}}-attack-{{index}}-hit" data-change-action="setAttackField" data-path="hitDifficulty" data-type="int" value="{{hitDifficulty}}" placeholder="{{hitPlaceholder}}" />
+        <p class="cog-rule-hint">{{localize 'COG.MobCreator.Attacks.HitHint'}}</p>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-range">{{localize 'COG.MobCreator.Attacks.Range'}}</label>
+        <input type="number" min="0" id="{{@root.rootId}}-attack-{{index}}-range" data-change-action="setAttackField" data-path="rangeFeet" data-type="int" value="{{rangeFeet}}" />
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-cdv">{{localize 'COG.MobCreator.Attacks.Cooldown'}}</label>
+        <input type="number" min="0" id="{{@root.rootId}}-attack-{{index}}-cdv" data-change-action="setAttackField" data-path="cooldown.value" data-type="int" value="{{cooldownValue}}" />
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-cdu">{{localize 'COG.MobCreator.Attacks.CooldownUnit'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-cdu" data-change-action="setAttackField" data-path="cooldown.unit">
+          {{#each cooldownUnits}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-shape">{{localize 'COG.MobCreator.Attacks.AreaShape'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-shape" data-change-action="setAttackField" data-path="area.shape">
+          {{#each shapeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      {{#if showRadius}}
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-radius">{{localize 'COG.MobCreator.Attacks.Radius'}}</label>
+        <input type="number" min="0" id="{{@root.rootId}}-attack-{{index}}-radius" data-change-action="setAttackField" data-path="area.radius" data-type="int" value="{{area.radius}}" />
+      </div>
+      {{/if}}
+      {{#if showLength}}
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-length">{{localize 'COG.MobCreator.Attacks.Length'}}</label>
+        <input type="number" min="0" id="{{@root.rootId}}-attack-{{index}}-length" data-change-action="setAttackField" data-path="area.lineLength" data-type="int" value="{{area.lineLength}}" />
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-width">{{localize 'COG.MobCreator.Attacks.Width'}}</label>
+        <input type="number" min="0" id="{{@root.rootId}}-attack-{{index}}-width" data-change-action="setAttackField" data-path="area.lineWidth" data-type="int" value="{{area.lineWidth}}" />
+      </div>
+      {{/if}}
+      {{#if hasShape}}
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-splash">{{localize 'COG.MobCreator.Attacks.Splash'}}</label>
+        <input type="number" min="0" id="{{@root.rootId}}-attack-{{index}}-splash" data-change-action="setAttackField" data-path="area.splash" data-type="int" value="{{area.splash}}" />
+      </div>
+      {{/if}}
+    </div>
+
+    <label class="cog-checkbox-label"><input type="checkbox" data-change-action="setAttackField" data-path="ignoreDR" {{#if ignoreDR}}checked{{/if}} /> <span>{{localize 'COG.MobCreator.Attacks.ArmorPiercing'}}</span></label>
+
+    {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=riders.picker}}
+    {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=tags}}
+    {{#if lock}}{{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=lock}}{{/if}}
+    <div class="cog-mobv2-grid">
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-degree">{{localize 'COG.OnHitRiders.Degree'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-degree" data-change-action="setAttackField" data-path="onHit.evadeFail.degree">
+          {{#each riders.degreeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-minslots">{{localize 'COG.OnHitRiders.MinSlots'}}</label>
+        <input type="number" min="1" id="{{@root.rootId}}-attack-{{index}}-minslots" data-change-action="setAttackField" data-path="onHit.slotLoss.minSlotsLost" data-type="int" value="{{riders.minSlotsLost}}" />
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-modehit">{{localize 'COG.OnHitRiders.ModeHit'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-modehit" data-change-action="setAttackField" data-path="onHit.debuffMode">
+          {{#each riders.hitModeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-modeevade">{{localize 'COG.OnHitRiders.ModeEvade'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-modeevade" data-change-action="setAttackField" data-path="onHit.evadeFail.mode">
+          {{#each riders.evadeModeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-modeslot">{{localize 'COG.OnHitRiders.ModeSlot'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-modeslot" data-change-action="setAttackField" data-path="onHit.slotLoss.mode">
+          {{#each riders.slotModeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-modelethal">{{localize 'COG.OnHitRiders.ModeLethal'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-modelethal" data-change-action="setAttackField" data-path="onHit.lethal.mode">
+          {{#each riders.lethalModeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+    </div>
+
+    <div class="cog-mobv2-grid">
+      <div class="cog-form-group">
+        <label class="cog-checkbox-label"><input type="checkbox" data-change-action="setAttackField" data-path="contest.hasContest" {{#if contest.has}}checked{{/if}} /> <span>{{localize 'COG.MobCreator.Attacks.Save'}}</span></label>
+        <p class="cog-rule-hint">{{localize 'COG.MobCreator.Attacks.SaveHint'}}</p>
+      </div>
+      {{#if contest.has}}
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-savestat">{{localize 'COG.MobCreator.Attacks.SaveStat'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-savestat" data-change-action="setAttackField" data-path="contest.targetStat">
+          {{#each contest.statOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-savedc">{{localize 'COG.MobCreator.Attacks.SaveDC'}}</label>
+        <input type="number" min="0" id="{{@root.rootId}}-attack-{{index}}-savedc" data-change-action="setAttackField" data-path="contest.customDC" data-type="int" value="{{contest.customDC}}" />
+      </div>
+      <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-savedebuff">{{localize 'COG.MobCreator.Attacks.SaveDebuff'}}</label>
+        <select id="{{@root.rootId}}-attack-{{index}}-savedebuff" data-change-action="setAttackField" data-path="contest.onFailDebuff">
+          {{#each contest.debuffOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      {{/if}}
+    </div>
+
+    {{#if readsAs}}<p class="cog-rule-hint" data-reads-as><b>{{localize 'COG.MobCreator.Attacks.ReadsAs'}}</b> {{readsAs}}</p>{{/if}}
+    <details class="cog-mobv2-notes">
+      <summary>{{localize 'COG.MobCreator.Attacks.Notes'}}</summary>
+      <textarea id="{{@root.rootId}}-attack-{{index}}-effects" rows="2" data-change-action="setAttackField" data-path="effects" placeholder="{{localize 'COG.MobCreator.Attacks.NotesPlaceholder'}}">{{effects}}</textarea>
+    </details>
+  </article>

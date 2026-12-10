@@ -6,6 +6,7 @@
  */
 import { identifierOptions, pickedBadge } from '../../utils/ui/identifier-options.mjs';
 import { grantDisplayName } from '../../models/actors/actor-derivation.mjs';
+import { grantConditionView } from './context-gear-sets.mjs';
 import { toRowArray, GEAR_BONUS_KINDS, GEAR_GRANT_KINDS, isGearBonusGrant } from '../../models/items/grant-validation.mjs';
 
 // The two rules live with the grant validation (the Workbench's data layer reads them too); the gear sheet's modules import them from here.
@@ -45,7 +46,8 @@ export function addGearGrant(stored, ref, { value = 1, replaceIndex = null } = {
  * Sheet rows for the gear "Skill & Spell bonuses" table, with their index into `system.grants` and a precomputed
  * identifier select (catalog entries of the row's kind; a non-catalog identifier is kept as its own option).
  * @param {Array|object} grants
- * @param {{skills?: object[], spells?: object[]}} [lists] the entries to offer (default: the registry catalogs)
+ * @param {{skills?: object[], spells?: object[], gearSets?: object|null}} [lists] the entries to offer (default: the registry catalogs);
+ *   `gearSets` is `gearSetsView(item)`, which gives each row its `condition` view (Tier and Condition controls)
  * @returns {Array<{idx: number, kind: string, isSpell: boolean, identifier: string, name: string, label: string, value: number, rank: number, enchantment: string, options: Array<{value: string, label: string, selected: boolean}>}>}
  */
 export function gearGrantRows(grants, lists = {}) {
@@ -61,7 +63,8 @@ export function gearGrantRows(grants, lists = {}) {
       // The ledger id of the enchantment that wrote the row (3.15): the table shows an [ENCHANTMENT] badge for it
       enchantment: typeof row.enchantment === 'string' ? row.enchantment : '',
       options,
-      sourceBadge: pickedBadge(options)
+      sourceBadge: pickedBadge(options),
+      condition: grantConditionView(lists.gearSets, row, `system.grants.${idx}`)
     }];
   });
 }
@@ -75,6 +78,7 @@ function raiseGrantRow(row, idx, lists) {
     idx, kind: 'rank_raise', isRaise: true, isSpell: false, identifier, name, label: typeof row.label === 'string' ? row.label : '',
     floor: Number(row.floor) || 0, value: Number(row.value) || 0, rank: 1,
     enchantment: typeof row.enchantment === 'string' ? row.enchantment : '',
-    options, sourceBadge: pickedBadge(options)
+    options, sourceBadge: pickedBadge(options),
+    condition: grantConditionView(lists.gearSets, row, `system.grants.${idx}`)
   };
 }

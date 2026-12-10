@@ -1,7 +1,7 @@
 /**
  * Context for the loot box editors (7.3d, spec D5): the Box part of a `box` loot item and the Reward Boxes editor of an
  * achievement. Pure view-model builders; the rows are precomputed here so the templates only print them. The prize rows
- * are shown to the GM only; a player sees the tier and "Sealed".
+ * are shown to the GM only (and to the author of a draft); a player sees the tier and "Sealed".
  */
 import { lootBoxKindOptions } from '../../data/loot-box-kinds.mjs';
 import { lootBoxTierDef, lootBoxTierOptions, resolveLootBoxTier } from '../../data/loot-box-tiers.mjs';
@@ -142,6 +142,8 @@ export function buildLootBoxContext(context, boxOrHost) {
   const tier = resolveLootBoxTier(box.tier);
   const def = lootBoxTierDef(tier);
   const gm = isGM();
+  // The GM fills a stored box; whoever drafts a new one fills their draft.
+  const fills = gm || host.drafted;
   const tables = Array.isArray(context.availableBoxTables) ? context.availableBoxTables : [];
   const tagOptions = Array.isArray(context.techniqueTagOptions) ? context.techniqueTagOptions : [];
   const contents = toArray(box.contents);
@@ -151,13 +153,13 @@ export function buildLootBoxContext(context, boxOrHost) {
     tierIcon: def.icon || '',
     tierOptions: lootBoxTierOptions(tier),
     kindOptions: lootBoxKindOptions(box.kind, loc('COG.RewardBoxes.KindNone', 'None')),
-    showRows: gm,
-    sealed: !gm,
+    showRows: fills,
+    sealed: !fills,
     keepSealed: box.whenEmpty === 'keep',
     // A stack of copies shares its rows: Pre-roll and Choose now give every unit the same prizes
     stackHint: gm && host.quantity > 1 && contents.some((r) => r?.kind === 'magicItem' || r?.kind === 'choice'),
     count: contents.length,
-    rows: gm ? contents.map((row, index) => rowView(row, index, { boxTier: tier, tables, tagOptions })) : [],
+    rows: fills ? contents.map((row, index) => rowView(row, index, { boxTier: tier, tables, tagOptions })) : [],
     tablePicker: pickOptions(tableChoices(tables), '', { blankLabel: loc('COG.LootBoxSheet.AddTable', 'Add a roll table...') }),
     hasTables: tables.length > 0
   };

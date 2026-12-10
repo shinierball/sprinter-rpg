@@ -3,6 +3,7 @@
  * conditions and the session record. `COGActor#rollSpell` strings them together; each takes the caster first.
  */
 import { offersSpellAttack } from '../../utils/attack/spell-cast-link.mjs';
+import { castsAuraOnly } from '../../utils/area/aura-only.mjs';
 import { applySpellConditions, spellSkipsCaster } from './spell-card-parts.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
@@ -34,6 +35,7 @@ import { castRankOf } from '../../utils/skill/rank-source.mjs';
 import { areaSystemAt } from '../../utils/area/area-geometry.mjs';
 import { castOptionsOffered, castOptionOf, askCastOption, confirmCastOptionRank } from '../../utils/skill/cast-options.mjs';
 import { conditionLabel } from './condition-data.mjs';
+import { hotRoundsOf } from '../../utils/time/hot-rounds.mjs';
 
 /**
  * Casting an active aura dismisses it, and recasting a lit self light puts it out without spending Mana (3.16c).
@@ -76,7 +78,7 @@ async function putOutLight(actor, spell) {
  * @param {Item} spell
  * @returns {boolean}
  */
-function isGrantedSpellOf(spell) {
+export function isGrantedSpellOf(spell) {
   return Boolean(spell.isGranted && spell.grantSources?.length);
 }
 
@@ -85,11 +87,12 @@ function isGrantedSpellOf(spell) {
  * @param {Actor} actor
  * @param {Item} spell
  * @param {object} opts
- * @returns {Promise<{ isAura: boolean, isSelfLight: boolean, isGrantedSpell: boolean, shapeGate: object, zeroZoneGate: object, actionBlockGate: object, cooldownGate: object, castRange: object }|null>}
+ * @returns {Promise<{ isAura: boolean, auraOnly: boolean, isSelfLight: boolean, isGrantedSpell: boolean, shapeGate: object, zeroZoneGate: object, actionBlockGate: object, cooldownGate: object, castRange: object }|null>}
  *   null when the caster declined a gate
  */
 export async function gateSpellCast(actor, spell, opts) {
   const isAura = isAuraItem(spell);
+  const auraOnly = castsAuraOnly(spell);
   const isSelfLight = !isAura && isSelfLightSpell(spell);
 
   // A spell granted by gear is an inherent spell: it costs no Mana and its grant's cooldown limits it (3.12c, Q-F)
@@ -120,13 +123,13 @@ export async function gateSpellCast(actor, spell, opts) {
 
   // Range (3.48-8): a spell does not take hold of a target beyond its range unless the caster confirms a Rule Break.
   // An attack spell's range is judged at its attack roll, an aura is self. Cancelled before Mana or the cooldown is spent.
-  const castRange = (!isAura && !offersSpellAttack(spell))
+  const castRange = (!auraOnly && !offersSpellAttack(spell))
     ? await gateAttackRange(actor, spell, attackTargetEntries(actor, opts), { options: opts })
     : { proceed: true, ruleBreak: false, outOfRange: [], flags: {} };
   if (!castRange.proceed) return null;
 
   await spendActivationUses(actor, [spell]);
-  return { isAura, isSelfLight, isGrantedSpell, shapeGate, zeroZoneGate, actionBlockGate, cooldownGate, castRange };
+  return { isAura, auraOnly, isSelfLight, isGrantedSpell, shapeGate, zeroZoneGate, actionBlockGate, cooldownGate, castRange };
 }
 
 /**
@@ -177,14 +180,16 @@ export async function resolveCastOption(actor, spell, opts) {
 }
 
 /**
- * The Mana the cast costs and the caster has: free casts, the favored penalty and the `manaCostModifiers` rows.
+ * The Mana the cast costs and the caster has: free casts, the favored penalty and the `manaCostModifiers` rows. Sync
+ * and pure over its arguments; `resolveSpellCost` asks for the ticked situations first, the combat simulator passes none.
  * @param {Actor} actor
  * @param {Item} spell
  * @param {object} opts
  * @param {{ isGrantedSpell: boolean }} gates
- * @returns {Promise<{ isFreeCast: boolean, baseManaCost: number, favoredPenalty: number, isFavored: boolean, manaMods: object, manaCost: number, currentMana: number }>}
+ * @param {{ situations?: string[] }} [extra] the ticked `situation.*` tags the cost rows may read
+ * @returns {{ isFreeCast: boolean, baseManaCost: number, favoredPenalty: number, isFavored: boolean, manaMods: object, manaCost: number, currentMana: number }}
  */
-export async function resolveSpellCost(actor, spell, opts, { isGrantedSpell }) {
+export function spellCostPlan(actor, spell, opts, { isGrantedSpell }, { situations = [] } = {}) {
   const sys = spell.system || {};
   const spellTags = spell.allTags || getItemAllTags(spell);
   const isFreeCast = isFreeSpellCast(spell, opts, { isGrantedSpell });
@@ -215,8 +220,7 @@ export async function resolveSpellCost(actor, spell, opts, { isGrantedSpell }) {
   let manaMods = { cost: baseManaCost + favoredPenalty, breakdown: [] };
   if (!isFreeCast && opts.manaCost === undefined) {
     const costContext = buildRollContext({ actor, phase: 'manaCost', item: spell, other: null });
-    const costSituations = await resolveManaCostSituations(actor, costContext, opts);
-    manaMods = computeManaCost(actor, baseManaCost + favoredPenalty, extendContext(costContext, { situations: costSituations }));
+    manaMods = computeManaCost(actor, baseManaCost + favoredPenalty, extendContext(costContext, { situations }));
   }
   const effectiveCost = isFreeCast ? 0 : (opts.manaCost !== undefined ? Number(opts.manaCost) : manaMods.cost);
   const manaCost = effectiveCost;
@@ -225,6 +229,23 @@ export async function resolveSpellCost(actor, spell, opts, { isGrantedSpell }) {
     : (Number(actor.system?.attributes?.mana?.max) || 0);
   const currentMana = Number.isFinite(rawMana) ? rawMana : 0;
   return { isFreeCast, baseManaCost, favoredPenalty, isFavored, manaMods, manaCost, currentMana };
+}
+
+/**
+ * The Mana the cast costs and the caster has (`spellCostPlan`), after asking which cost situations are ticked.
+ * @param {Actor} actor
+ * @param {Item} spell
+ * @param {object} opts
+ * @param {{ isGrantedSpell: boolean }} gates
+ * @returns {Promise<ReturnType<typeof spellCostPlan>>}
+ */
+export async function resolveSpellCost(actor, spell, opts, { isGrantedSpell }) {
+  let situations = [];
+  if (!isFreeSpellCast(spell, opts, { isGrantedSpell }) && opts.manaCost === undefined) {
+    const costContext = buildRollContext({ actor, phase: 'manaCost', item: spell, other: null });
+    situations = await resolveManaCostSituations(actor, costContext, opts);
+  }
+  return spellCostPlan(actor, spell, opts, { isGrantedSpell }, { situations });
 }
 
 /**
@@ -320,7 +341,7 @@ export async function applySpellHealing(actor, spell, opts, updates) {
   const barsToHeal = rolled.readable && !rolled.full ? rolled.bars + healBonusSlots(actor, spell, { singleTarget }) : 0;
 
   const isHoT = Boolean(sys.healing?.isHoT) && rolled.readable && !rolled.full;
-  const hotRounds = Number(sys.healing?.hotRounds) || 3;
+  const hotRounds = hotRoundsOf(sys.healing);
 
   const currentHp = Number(actor.system?.attributes?.hp?.value ?? actor.system?.attributes?.hp?.max ?? 0);
   const maxHp = Number(actor.system?.attributes?.hp?.max) || (10 * hpPerBar);
@@ -408,10 +429,10 @@ export async function applySpellCastEffects(actor, spell, { isAura, isSelfLight 
  * @param {Actor} actor
  * @param {Item} spell
  * @param {object} opts
- * @param {{ isAura: boolean, castRange: object }} gates
+ * @param {{ auraOnly: boolean, castRange: object }} gates
  * @returns {Promise<{ offersAttack: boolean, conditionTags: string[], isBurstOrArea: boolean, conditionRounds: *, appliedConditionTargets: object[], pendingConditions: object[], conditionTargetUuids: string[], contestTargets: object[] }>} `contestTargets`: the in-range targets of a non-attack spell with a contest
  */
-export async function applySpellCastConditions(actor, spell, opts, { isAura, castRange }) {
+export async function applySpellCastConditions(actor, spell, opts, { auraOnly, castRange }) {
   const sys = spell.system || {};
   const spellTags = spell.allTags || getItemAllTags(spell);
   // An attack spell's cast card offers the attack roll; its conditions come with the hit (3.47).
@@ -427,7 +448,7 @@ export async function applySpellCastConditions(actor, spell, opts, { isAura, cas
   }
 
   const isBurstOrArea = Boolean(
-    (areaSystemAt(spell, castRankOf(spell, opts)).area?.hasArea && !isAura) ||
+    (areaSystemAt(spell, castRankOf(spell, opts)).area?.hasArea && !auraOnly) ||
     (sys.delivery === 'burst') ||
     (isAreaTagSet(spellTags) && (Number(sys.area?.radius) > 0 || Number(sys.area?.lineLength) > 0)) ||
     opts.isBurst
@@ -444,7 +465,7 @@ export async function applySpellCastConditions(actor, spell, opts, { isAura, cas
   }));
   // The cast card's contest block splits its defenders: a mob never rolls the save.
   const contestTargets = !offersAttack && sys.contest?.hasContest ? inRangeTargets() : [];
-  if (!isAura && !offersAttack && conditionTags.length > 0 && opts.applyConditions !== false && opts.applyDebuffs !== false) {
+  if (!auraOnly && !offersAttack && conditionTags.length > 0 && opts.applyConditions !== false && opts.applyDebuffs !== false) {
     const targets = inRangeTargets();
     conditionTargetUuids = targets.filter(t => !spellSkipsCaster(actor, spell, t.actor ?? t, isBurstOrArea)).map(t => (t.actor ?? t)?.uuid).filter(Boolean);
     appliedConditionTargets.push(...await applySpellConditions(actor, spell, targets, { conditionTags, isBurstOrArea, conditionRounds, pending: pendingConditions }));

@@ -57,6 +57,9 @@ function refList(raw) {
   return [...new Set(toStringList(raw).map(debuffIdentifier).filter(Boolean))];
 }
 
+/** The name a trophy with no name is created under (the bench's sentence reads the same). */
+export const UNNAMED_LOOT = 'Loot';
+
 const onHitMode = (raw) => (ON_HIT_MODES.includes(raw) ? raw : 'all');
 
 /**
@@ -354,7 +357,7 @@ export function buildLootItem(lootSpec = {}) {
   }
 
   const itemData = {
-    name: String(lootSpec.name || 'Loot').trim(),
+    name: String(lootSpec.name || UNNAMED_LOOT).trim(),
     type: 'loot',
     img: lootSpec.img || 'icons/svg/chest.svg',
     system: {

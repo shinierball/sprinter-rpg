@@ -1,0 +1,35 @@
+{{!-- The mob Workbench's controls strip (10.62 section 5): Level, Floor, Size, creature type and Fill, then the library buttons. Data: `mobStrip` (glue `context`). No control has a `name`: each is a data-action / data-change-action of the window's kind (Principle 5). --}}
+{{#with mobStrip}}
+<div class="cog-wb-mob-strip">
+  <label class="cog-wb-mob-field">{{localize "COG.MobCreator.Identity.Level"}}
+    <input type="number" min="1" class="cog-field-input" data-change-action="kindAction" data-kind-action="setMobField" data-path="level" data-type="int" value="{{level}}">
+  </label>
+  <label class="cog-wb-mob-field">{{localize "COG.MobCreator.Identity.DesignFloor"}}
+    <input type="number" min="1" max="18" class="cog-field-input" data-change-action="kindAction" data-kind-action="setMobField" data-path="designFloor" data-type="int" value="{{floor}}">
+  </label>
+  <label class="cog-wb-mob-field">{{localize "COG.MobCreator.Identity.Size"}}
+    <select class="cog-field-input" data-change-action="kindAction" data-kind-action="setMobField" data-path="size">
+      {{#each sizeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </label>
+  <label class="cog-wb-mob-field">{{localize "COG.MobCreator.Identity.CreatureType"}}
+    <select class="cog-field-input" data-change-action="kindAction" data-kind-action="setCreatureType">
+      {{#each creatureTypeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </label>
+  {{#if typedCreatureType}}
+  <label class="cog-wb-mob-field">{{localize "COG.MobCreator.CreatureType.OtherLabel"}}
+    <input type="text" class="cog-field-input" data-change-action="kindAction" data-kind-action="setMobField" data-path="creatureType" value="{{creatureType}}">
+  </label>
+  {{/if}}
+  <span class="cog-wb-mob-field">
+    <select class="cog-field-input" data-change-action="kindAction" data-kind-action="setFillFocus" aria-label="{{localize 'COG.MobCreator.Stats.FillFocus'}}">
+      {{#each focusOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    <button type="button" class="cog-btn" data-action="kindAction" data-kind-action="fillBudget"><i class="fa-solid fa-scale-balanced"></i> {{localize "COG.MobCreator.Stats.Fill"}}</button>
+  </span>
+</div>
+<div class="cog-wb-mob-libraries" role="group" aria-label="{{localize 'COG.Workbench.Mob.Libraries'}}">
+  {{#each libraries}}<button type="button" class="cog-btn" data-action="kindAction" data-kind-action="openLibrary" data-library="{{id}}"><i class="fa-solid fa-plus"></i> {{label}}</button>{{/each}}
+</div>
+{{/with}}

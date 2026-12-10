@@ -3281,9 +3281,10 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "self",
-      "aura": {
-        "hasAura": true,
+      "delivery": "burst",
+      "area": {
+        "hasArea": true,
+        "shape": "burst",
         "radius": 5,
         "targetFilter": "enemies"
       }

@@ -17,10 +17,10 @@ import './effect-facets.mjs';
 import { lootBoxTierDef } from '../../data/loot-box-tiers.mjs';
 import { JUNK_SALE_GOLD } from '../../data/rules/merchant-rules.mjs';
 import { SECONDS_PER_HOUR } from '../time/day-clock.mjs';
-import { TIME_UNITS } from '../time/timing.mjs';
+import { TIME_UNITS, amountRounds } from '../time/timing.mjs';
 import { statName } from '../item-describer/feature-describer.mjs';
 import { signed } from '../item-describer/shared.mjs';
-import { isJunkItem, CRAFT_TAGS, SPACE_TAGS } from '../tag/tag-mechanics.mjs';
+import { isJunkItem, itemUsage, CRAFT_TAGS, SPACE_TAGS } from '../tag/tag-mechanics.mjs';
 import {
   ENCHANT_ITEM_OUTCOME, COAT_WEAPON_OUTCOME, outcomeHealBars, outcomeRounds, outcomeRestoreRounds, RESTORE_TYPES, outcomeRankBonus, outcomeLearnRank, outcomeStatValue,
   outcomeRestore, outcomeRecharge, RECHARGE_OUTCOME, outcomeCoatBonus, outcomeEnchantments
@@ -51,14 +51,17 @@ export const effect = (source, label, bonusLevel, category, mode = null) => ({ s
 const unpricedEntry = (source, label) => ({ source, label, unpriced: true });
 
 /**
- * How an item's used-up effects are used: an effect behind a cooldown or a recharge is not used up, so it lasts (Table 46
- * prices the Restore and Recovery Buffs "with cooldown"); otherwise it is used once a unit, once a charge when the item holds
- * charges and none come back.
+ * How an item's effects are used (`itemUsage`, tag-mechanics.mjs). An effect behind a cooldown or a recharge is not used up, so
+ * it lasts (Table 46 prices the Restore and Recovery Buffs "with cooldown"); a reusable item (no charges, no cooldown, no
+ * consumable tag) is used without limit, so it lasts too. Each of these is used by an action: `activated` marks it. Otherwise
+ * the effect is used once a unit, once a charge when the item holds charges and none come back.
  */
-function useModeOf(sys) {
+function useModeOf(data) {
+  const sys = data?.system;
   const cooldown = sys?.cooldown;
   const hasCooldown = Number(cooldown?.value) > 0 && Boolean(text(cooldown?.unit));
-  if (hasCooldown || Boolean(text(sys?.charges?.recharge?.unit))) return { use: 'lasting', uses: 1 };
+  const usage = itemUsage(data);
+  if (hasCooldown || Boolean(text(sys?.charges?.recharge?.unit)) || usage === 'reusable') return { use: 'lasting', uses: 1, activated: true };
   const max = Math.floor(Number(sys?.charges?.max));
   return { use: 'single', uses: max > 0 ? max : 1 };
 }
@@ -164,10 +167,16 @@ registerValueFacet({
 
 // --- modifier rows ----------------------------------------------------------------------------------------------------
 
+/** A row's compact line from its kind's `summarize`, or '' when the kind has none or it throws. */
+function summaryOf(def, row) {
+  if (typeof def?.summarize !== 'function') return '';
+  try { return text(def.summarize(row)); } catch { return ''; }
+}
+
 /** One row's entries: its kind's `appraise` hook, or unpriced when the kind has none or the hook throws or declines. */
 export function appraiseRow(arrayKey, row, source, ctx, share = 1) {
   const { id, def, error } = rowKindOf(arrayKey, row);
-  const label = text(row?.label) || id;
+  const label = text(row?.label) || summaryOf(def, row) || id;
   if (error || typeof def?.appraise !== 'function') return [unpricedEntry(source, label)];
   let result;
   try {
@@ -241,6 +250,15 @@ registerValueFacet({
 // --- outcomes (what using the item does) ------------------------------------------------------------------------------
 
 const HEAL_TYPES = new Set(['heal', 'heal_bars']);
+const PERMANENT_DURATION = 'permanent';
+
+/** How long a `buff` outcome's buff runs: the outcome's own duration when it names a type, else the buff's; `rounds` is 0 when that time has no length. */
+function buffOutcomeDuration(outcome, ctx) {
+  const own = text(outcome?.duration?.type) ? outcome.duration : null;
+  const config = own ?? ctx.conditionOf('buffs', text(outcome?.buffIdentifier))?.system?.durationConfig;
+  const type = text(config?.type);
+  return { permanent: type === PERMANENT_DURATION, rounds: amountRounds(type, config?.value) ?? 0 };
+}
 const HOT_TYPES = new Set(['heal_over_time', 'hot']);
 
 function mendLevel(out, prices) {
@@ -301,7 +319,7 @@ registerValueFacet({
   appraise(data, ctx) {
     if (!isItem(data)) return null;
     const sys = data.system ?? {};
-    const mode = useModeOf(sys);
+    const mode = useModeOf(data);
     const lasting = { use: 'lasting', uses: 1 };
     const outcomes = list(sys.outcomes);
     const out = [];
@@ -340,9 +358,15 @@ registerValueFacet({
         const worth = debuffWorth(o.debuffIdentifier, ctx);
         out.push(worth ? effect(source, worth.label, worth.level, 'other', mode) : unpricedEntry(source, label));
       } else if (type === 'buff') {
-        const buff = buffParts(o.buffIdentifier, ctx);
+        // A permanent buff is a lasting change (as a permanent Stat is); another is used up for the time it runs
+        const duration = buffOutcomeDuration(o, ctx);
+        const buff = buffParts(o.buffIdentifier, ctx, { rounds: duration.permanent ? null : duration.rounds });
         if (!buff) out.push(unpricedEntry(source, label));
-        else buff.parts.forEach(({ label: partLabel, bonusLevel, category }) => out.push(effect(source, `${buff.label}: ${partLabel}`, bonusLevel, category, mode)));
+        else {
+          const buffMode = duration.permanent ? lasting : mode;
+          buff.parts.forEach(({ label: partLabel, bonusLevel, category }) => out.push(effect(source, `${buff.label}: ${partLabel}`, bonusLevel, category, buffMode)));
+          buff.unpriced.forEach(({ label: entryLabel }) => out.push(unpricedEntry(source, `${buff.label}: ${entryLabel}`)));
+        }
       } else if (type === 'spell') {
         const rank = Math.max(1, Math.floor(Number(o.spellRank)) || 1);
         out.push(effect(source, label, rank, passiveOrActive(ctx.spellCheckType(text(o.spellIdentifier))), mode));

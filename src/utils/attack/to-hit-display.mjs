@@ -11,6 +11,7 @@ import { buildRollContext, extendContext } from '../roll/roll-context.mjs';
 import { collectToHitModifiers } from '../roll/damage-modifiers.mjs';
 import { isOneHandedPenalty as hasOneHandedPenalty, isNaturalWeapon } from '../gear/wielding.mjs';
 import { baseDamageStat } from '../damage/base-damage.mjs';
+import { splitToHitRows } from './per-target-to-hit.mjs';
 import { weaponSystemFor } from '../skill/weapon-skill-options.mjs';
 
 /**
@@ -44,35 +45,49 @@ function formatToHit(baseDie, total, diceParts) {
  * @param {number} [params.rank=0] the rank the roll adds
  * @param {boolean} [params.isOneHandedPenalty=false]
  * @param {string[]} [params.tags] extra advantage tags (weapon category, type, slot)
- * @returns {{ statMod: number, isUntrained: boolean, baseDie: string, advMode: string, rowBonus: number,
- *   diceParts: string[], breakdown: string[], total: number, formula: string, rowContext: object|null }}
+ * @param {string[]} [params.check] the context's check tags (a spell attack adds `spell`)
+ * @param {boolean} [params.split=false] read the rows through `splitToHitRows`: rows that depend on the target (`subject.*`)
+ *   stay out of `total` and come back in `targetRows` (the combat simulator adds the matching ones per target)
+ * @returns {{ statMod: number, isUntrained: boolean, baseDie: string, advMode: string, advNet: number, rowBonus: number,
+ *   diceParts: string[], breakdown: string[], total: number, formula: string, rowContext: object|null, targetRows: object[] }}
+ *   `advNet` is the net count of Advantage reasons (more Advantage than Disadvantage: positive), of which `advMode` is the sign.
  *   `total` is the flat number the roll adds (rank unless untrained, stat mod, row bonuses); `diceParts` the row dice
  */
-export function attackToHitDisplay(actor, { item, skill = null, stat, rank = 0, isOneHandedPenalty = false, tags = [] } = {}) {
+export function attackToHitDisplay(actor, { item, skill = null, stat, rank = 0, isOneHandedPenalty = false, tags = [], split = false, check = ['skill', 'attack'] } = {}) {
   const statKey = String(stat || '').toLowerCase().trim();
   const statMod = Number(actor?.system?.abilities?.[statKey]?.mod) || 0;
   const rankNum = Number(rank) || 0;
   const isUntrained = actor?.type === 'mob' ? false : (rankNum <= 0);
-  const contextFor = () => buildRollContext({ actor, phase: 'toHit', item, skill, check: ['skill', 'attack'], stat: statKey, other: null });
+  const contextFor = () => buildRollContext({ actor, phase: 'toHit', item, skill, check, stat: statKey, other: null });
 
   let baseDie = '1d20';
   let advMode = 'normal';
+  let advNet = 0;
   if (typeof actor?.getRollAdvantageState === 'function') {
     const advState = actor.getRollAdvantageState({
       rollType: 'attack', stat: statKey, item, isUntrained, isOneHandedPenalty, rollContext: contextFor(), tags
     });
     baseDie = advState?.formula || (isUntrained ? '2d20kl' : '1d20');
     advMode = advState?.mode || 'normal';
+    advNet = Number(advState?.net) || 0;
   } else if (isUntrained || isOneHandedPenalty) {
     baseDie = '2d20kl';
     advMode = 'disadvantage';
+    advNet = -(isUntrained ? 1 : 0) - (isOneHandedPenalty ? 1 : 0);
   }
 
   let rows = { flatBonus: 0, diceParts: [], breakdown: [] };
+  let targetRows = [];
   let rowContext = null;
   if (actor) {
     rowContext = extendContext(contextFor(), { disadvantaged: advMode === 'disadvantage' });
-    rows = collectToHitModifiers(actor, rowContext);
+    if (split) {
+      const parts = splitToHitRows(actor, rowContext);
+      rows = parts.frozen;
+      targetRows = parts.targetRows;
+    } else {
+      rows = collectToHitModifiers(actor, rowContext);
+    }
   }
 
   const total = (isUntrained ? statMod : rankNum + statMod) + rows.flatBonus;
@@ -81,12 +96,14 @@ export function attackToHitDisplay(actor, { item, skill = null, stat, rank = 0, 
     isUntrained,
     baseDie,
     advMode,
+    advNet,
     rowBonus: rows.flatBonus,
     diceParts: rows.diceParts,
     breakdown: rows.breakdown,
     total,
     formula: formatToHit(baseDie, total, rows.diceParts),
-    rowContext
+    rowContext,
+    targetRows
   };
 }
 

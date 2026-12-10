@@ -13,7 +13,7 @@ import { cleanRankLimits } from '../../utils/skill/advancement-routes.mjs';
 import { cleanParamValue } from '../../utils/character/point-build-params.mjs';
 import { descriptionToPlainText } from '../../utils/ui/plain-paragraphs.mjs';
 import { isFormRace } from '../../utils/character/transform-rules.mjs';
-import { drBonusOfBenefit, blankPointBuySpec } from './point-buy-payload.mjs';
+import { drBonusOfBenefit, blankPointBuySpec, isPlainObject } from './point-buy-payload.mjs';
 
 export function setStatBonus(spec, stat, value) {
   const key = String(stat).toLowerCase();
@@ -217,6 +217,14 @@ export function resetPointBuySpec(spec) {
   spec.customDetriments = [];
   spec.statPools = [];
   spec.rankBonuses = [];
+  delete spec.system; // a blank build has no overlay from the advanced builder
+}
+
+/** Give sections back to the studio: drop the named keys from the spec's `system` overlay (the overlay itself goes when none is left). */
+export function clearOverlayKeys(spec, keys) {
+  if (!isPlainObject(spec.system)) return;
+  for (const key of keys) delete spec.system[key];
+  if (!Object.keys(spec.system).length) delete spec.system;
 }
 
 /** The stat pool and rank bonus spec rows a list of grant rows holds (rank bonuses start at the default cost). */
@@ -255,17 +263,23 @@ const requirementRowsOf = (rows) => (Array.isArray(rows) ? rows.filter(r => r &&
 
 export function importPointBuyJSON(spec, jsonStr) {
   const data = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+  // The builder's own export with an overlay carries the whole build in its own keys plus `overlay`; its compiled `system`
+  // (the overlay merged in) is not read back into rows, or an Advanced edit would turn into point-buy rows.
+  const hasOverlay = isPlainObject(data.overlay);
+  const compiled = hasOverlay ? undefined : data.system;
+  delete spec.system;
+  if (hasOverlay) spec.system = structuredClone(data.overlay);
   if (data.name) spec.name = data.name;
   // The builder's own export carries the typed text as `description`; `system.description` is that text plus the
   // generated bullet list, so it is only the source for a plain item's JSON.
   if (typeof data.description === 'string' && data.system) spec.description = data.description;
-  else if (data.system?.description || data.description) spec.description = descriptionToPlainText(data.system?.description || data.description);
-  if (data.system?.prerequisites || data.prerequisites) spec.prerequisites = data.system?.prerequisites || data.prerequisites;
-  const importedRequirements = data.requirements ?? data.system?.requirements;
+  else if (compiled?.description || data.description) spec.description = descriptionToPlainText(compiled?.description || data.description);
+  if (compiled?.prerequisites || data.prerequisites) spec.prerequisites = compiled?.prerequisites || data.prerequisites;
+  const importedRequirements = data.requirements ?? compiled?.requirements;
   if (Array.isArray(importedRequirements)) spec.requirements = requirementRowsOf(importedRequirements);
   if (spec.builderType === 'race' && (data.form === true || isFormRace(data))) spec.form = true;
   // Rows first (the item's own form), then the builder's own export keys.
-  const importedGrants = Array.isArray(data.system?.grants) ? data.system.grants : (Array.isArray(data.grants) ? data.grants : []);
+  const importedGrants = Array.isArray(compiled?.grants) ? compiled.grants : (Array.isArray(data.grants) ? data.grants : []);
   const fixedRows = (kind) => importedGrants.filter(g => g?.kind === kind && g.mode !== 'choice' && g.mode !== 'pool');
   const grantStats = { str: 0, dex: 0, con: 0, int: 0, cha: 0 };
   for (const g of fixedRows('stat')) if (Object.hasOwn(grantStats, g.stat)) grantStats[g.stat] += Number(g.value) || 0;
@@ -298,15 +312,15 @@ export function importPointBuyJSON(spec, jsonStr) {
   }));
   // Effects: the export's `buffs` / `debuffs` keys, else a plain item's `system.grantedEffects` (a typed entry reads as
   // a picked one, since it carries a `system`).
-  const importedEffects = (type) => (Array.isArray(data.system?.grantedEffects) ? data.system.grantedEffects : [])
+  const importedEffects = (type) => (Array.isArray(compiled?.grantedEffects) ? compiled.grantedEffects : [])
     .filter(e => e?.type === type)
     .map(e => ({ name: e.name, identifier: e.system?.identifier, img: e.img, system: e.system }));
   const effectRows = blankPointBuySpec(spec.builderType, {
     buffs: Array.isArray(data.buffs) ? data.buffs : importedEffects('buff'),
     debuffs: Array.isArray(data.debuffs) ? data.debuffs : importedEffects('debuff')
   });
-  if (Array.isArray(data.buffs) || data.system?.grantedEffects) spec.buffs = effectRows.buffs;
-  if (Array.isArray(data.debuffs) || data.system?.grantedEffects) spec.debuffs = effectRows.debuffs;
+  if (Array.isArray(data.buffs) || compiled?.grantedEffects) spec.buffs = effectRows.buffs;
+  if (Array.isArray(data.debuffs) || compiled?.grantedEffects) spec.debuffs = effectRows.debuffs;
   // The builder's own export keys come back whole; a plain item's pool and rank bonus grant rows become the same rows.
   const rowsOf = (key) => (Array.isArray(data[key]) ? data[key].filter(r => r && typeof r === 'object').map(r => structuredClone(r)) : null);
   for (const key of ['customBenefits', 'customDetriments']) {
@@ -325,8 +339,8 @@ export function importPointBuyJSON(spec, jsonStr) {
     spec.selectedDetriments = [...(data.selectedDetriments || data.detriments)];
   }
 
-  if (data.system?.drBonus !== undefined || data.drBonus !== undefined) {
-    setDRBonus(spec, data.system?.drBonus ?? data.drBonus);
+  if (compiled?.drBonus !== undefined || data.drBonus !== undefined) {
+    setDRBonus(spec, compiled?.drBonus ?? data.drBonus);
   } else {
     spec.drBonus = spec.selectedBenefits.reduce((max, b) => Math.max(max, drBonusOfBenefit(b)), 0);
   }
@@ -350,6 +364,9 @@ export function loadPointBuyPreset(spec, presetId) {
   spec.customDetriments = [];
   spec.statPools = Array.isArray(preset.statPools) ? preset.statPools.map(p => structuredClone(p)) : [];
   spec.rankBonuses = Array.isArray(preset.rankBonuses) ? preset.rankBonuses.map(r => structuredClone(r)) : [];
+  // The overlay belongs to the build the preset replaces: the preset's own `system`, else none.
+  if (isPlainObject(preset.system)) spec.system = structuredClone(preset.system);
+  else delete spec.system;
   // Heritage and size ride along as the preset states them; the builder reads them as the spec does.
   if (preset.heritage) spec.heritage = sanitizeHeritageId(preset.heritage);
   if (preset.size !== undefined && preset.size !== null) spec.size = String(preset.size);

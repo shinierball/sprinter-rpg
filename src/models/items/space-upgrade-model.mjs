@@ -1,6 +1,7 @@
 import { BaseItemDataModel } from './base-item-model.mjs';
 import { tagQueryField } from '../fields/tag-fields.mjs';
 import { storefrontField } from '../fields/merchant-fields.mjs';
+import { MAX_REST_FLOOR_DROP } from '../../data/rules/rest-rules.mjs';
 import { craftModifiersField, rollModifiersField } from '../fields/modifier-fields.mjs';
 
 /**
@@ -23,6 +24,8 @@ export class SpaceUpgradeDataModel extends BaseItemDataModel {
         defenseBonus: new fields.NumberField({ integer: true, initial: 0 }),
         stashCapacityBonus: new fields.NumberField({ integer: true, initial: 0 }),
         restRecoveryBonus: new fields.NumberField({ integer: true, initial: 0 }),
+        // Hours this upgrade lowers a long rest's 2-hour minimum by (2 = an instant rest); the space takes the largest
+        restFloorDrop: new fields.NumberField({ integer: true, min: 0, max: MAX_REST_FLOOR_DROP, initial: 0 }),
         mercenaryCapacityBonus: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
         petCapacityBonus: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
         mountCapacityBonus: new fields.NumberField({ integer: true, min: 0, initial: 0 }),

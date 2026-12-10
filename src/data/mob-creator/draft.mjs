@@ -48,6 +48,10 @@ const RULE_BREAK_STAGE = 'stats';
 /** The highest Floor of Table 51. */
 const MAX_FLOOR = 18;
 
+/** The Move and Step a new mob starts with, in feet. */
+export const MOB_START_MOVE = 20;
+export const MOB_START_STEP = 10;
+
 /** The stat base of a regular mob and of a boss (Table 50). */
 const MOB_STAT_BASE = 1;
 const BOSS_STAT_BASE = 5;
@@ -109,7 +113,7 @@ const FIELDS = Object.freeze({
  * A blank attack row. `dice` stays null until the GM sets a count: the builder then takes Table 51's recommendation for the
  * mob's level and tier, less one for an area and one for a rider, so the count follows them.
  */
-const defaultAttack = (name = '') => ({
+export const newAttackRow = (name = '') => ({
   name,
   toHitStat: 'dex',
   dice: null,
@@ -131,11 +135,18 @@ const defaultAttack = (name = '') => ({
   },
   contest: { hasContest: false, targetStat: 'dex', customDC: 0, onFailDebuff: '' },
   usableWhile: { all: [], any: [], none: [] },
+  tags: [],
   effects: ''
 });
 
 /** A tag id from typed text: trimmed, lower case, words joined with underscores. */
 const tagIdOf = (raw) => String(raw ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean).join('_');
+
+/** A tag id as the registry spells it (`weaponClass.natural` has a capital), else as typed (`tagIdOf`). */
+const registeredTagId = (raw) => {
+  const typed = tagIdOf(raw);
+  return tagCatalog().find((t) => t.id.toLowerCase() === typed)?.id ?? typed;
+};
 
 /** One of `allowed`, else `fallback`. */
 const oneOf = (allowed, fallback) => (raw) => (allowed.includes(String(raw)) ? String(raw) : fallback);
@@ -181,8 +192,9 @@ export const ATTACK_RIDER_LISTS = Object.freeze({
   lethalDebuffs: 'onHit.lethal.debuffs'
 });
 
-/** The tag lists of an attack row's form lock (`usableWhile`) a tag can be added to, by the key the pick list uses. */
+/** The tag lists of an attack row a tag can be added to, by the key the pick list uses: its own tags (weapon class and the like) and its form lock (`usableWhile`). */
 export const ATTACK_LOCK_LISTS = Object.freeze({
+  attackTags: 'tags',
   usableWhileAll: 'usableWhile.all',
   usableWhileAny: 'usableWhile.any',
   usableWhileNone: 'usableWhile.none'
@@ -197,7 +209,7 @@ export const QUICK_TRAIT_TYPES = Object.freeze(['damageMultiplier', 'resistance'
 const QUICK_TRAIT_NAMES = Object.freeze({ damageMultiplier: 'Damage Multiplier', resistance: 'Resistance', immunity: 'Immunity', [REACTION_TRAIT]: 'Reaction' });
 
 /** A blank quick trait row. */
-const defaultTrait = (type) => (type === REACTION_TRAIT
+export const newTraitRow = (type) => (type === REACTION_TRAIT
   ? { name: QUICK_TRAIT_NAMES[type], type, tags: [], reactions: [{ kind: 'attitude', option: 'reluctant', value: 0, label: '', notoriety: 0, condition: { all: [], any: [], none: [] } }] }
   : { name: QUICK_TRAIT_NAMES[type], type, damageType: 'Physical', multiplier: 2, tags: [] });
 
@@ -315,11 +327,18 @@ export function creatureTypeNameOptions(stored) {
   return options;
 }
 
+/** The trophy a new mob starts with (a typed row the sheet's loot list shows). */
 const defaultLoot = () => ({ name: 'Monster Remains', quantity: 1, notes: 'Crafting material or trophy' });
+
+/** A blank typed trophy: what the Loot stage's Add trophy button adds. */
+export const newLootRow = () => ({ name: '', quantity: 1, lootType: 'crafting', value: 0, description: '' });
 
 const isBossTier = (tier) => Boolean(tier && tier !== 'none');
 const statBase = (tier) => (isBossTier(tier) ? BOSS_STAT_BASE : MOB_STAT_BASE);
 const signed = (n) => (n >= 0 ? `+${n}` : `${n}`);
+
+/** The name a new draft carries until one is typed. */
+export const DEFAULT_MOB_NAME = 'New Mob';
 
 export class MobDraft {
   /**
@@ -329,7 +348,7 @@ export class MobDraft {
     const tier = isBossTier(options.bossTier) ? String(options.bossTier) : 'none';
     const base = statBase(tier);
     this.spec = {
-      name: options.name || 'New Mob',
+      name: options.name || DEFAULT_MOB_NAME,
       level: Math.max(1, asInt(options.level) ?? 1),
       designFloor: Math.min(MAX_FLOOR, Math.max(1, asInt(options.designFloor) ?? 1)),
       bossTier: tier,
@@ -345,13 +364,13 @@ export class MobDraft {
       evadeBase: optionalInt(0)(options.evadeBase),
       surpriseBase: optionalInt(0)(options.surpriseBase),
       dr: Math.max(0, asInt(options.dr) ?? 0),
-      move: Math.max(0, asInt(options.move) ?? 20),
-      step: Math.max(0, asInt(options.step) ?? 10),
+      move: Math.max(0, asInt(options.move) ?? MOB_START_MOVE),
+      step: Math.max(0, asInt(options.step) ?? MOB_START_STEP),
       mana: Math.max(0, asInt(options.mana) ?? 0),
       description: options.description ?? '',
       aiDescription: options.aiDescription ?? '',
       notes: options.notes ?? '',
-      attacks: listOf(options.attacks, [defaultAttack('Bite')]),
+      attacks: listOf(options.attacks, [newAttackRow('Bite')]),
       traits: listOf(options.traits),
       spells: listOf(options.spells),
       items: listOf(options.items),
@@ -488,7 +507,7 @@ export class MobDraft {
 
   /** Add a blank attack row; returns its index. */
   addAttack() {
-    this.spec.attacks.push(defaultAttack());
+    this.spec.attacks.push(newAttackRow());
     return this.spec.attacks.length - 1;
   }
 
@@ -535,10 +554,10 @@ export class MobDraft {
     return true;
   }
 
-  /** Add a tag id to one of an attack's form-lock lists (`ATTACK_LOCK_LISTS`), once. */
+  /** Add a tag id to one of an attack's tag lists (`ATTACK_LOCK_LISTS`), once. */
   addLockTag(index, list, raw) {
     const target = this.#riderList(index, list, ATTACK_LOCK_LISTS);
-    const id = tagIdOf(raw);
+    const id = registeredTagId(raw);
     if (!target || !id || target.includes(id)) return false;
     target.push(id);
     return true;
@@ -546,7 +565,7 @@ export class MobDraft {
 
   removeLockTag(index, list, raw) {
     const target = this.#riderList(index, list, ATTACK_LOCK_LISTS);
-    const at = target ? target.indexOf(tagIdOf(raw)) : -1;
+    const at = target ? target.indexOf(registeredTagId(raw)) : -1;
     if (at < 0) return false;
     target.splice(at, 1);
     return true;
@@ -599,7 +618,7 @@ export class MobDraft {
 
   /** Add a blank typed trophy. */
   addLoot() {
-    this.spec.loot.push({ name: '', quantity: 1, lootType: 'crafting', value: 0, description: '' });
+    this.spec.loot.push(newLootRow());
   }
 
   /** Remove a typed trophy. */
@@ -640,7 +659,7 @@ export class MobDraft {
   /** Add a quick trait row of a type; an unknown type is refused. Returns its index in `spec.traits`. */
   addTrait(type) {
     if (!QUICK_TRAIT_TYPES.includes(type)) return -1;
-    this.spec.traits.push(defaultTrait(type));
+    this.spec.traits.push(newTraitRow(type));
     return this.spec.traits.length - 1;
   }
 

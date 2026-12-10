@@ -29,6 +29,7 @@ import { itemDisplayName } from '../../utils/tag/display-name.mjs';
 import { raceInForce } from '../../utils/character/overlay-state.mjs';
 import { afflictionView } from './context-transformation.mjs';
 import { lightGateBadge } from '../item/context-debuff.mjs';
+import { isRuleBreak } from '../../utils/rule-break.mjs';
 import { debuffView } from '../../utils/effects/debuff-mask.mjs';
 import { maskRowView } from './debuff-mask-controls.mjs';
 import { activationView } from './activation-view.mjs';
@@ -147,13 +148,15 @@ export function prepareItemLists(context, actor) {
         item.transform = afflictionView(actor, item);
         item.sourceBadge = sourceBadge(item);
         item.lightGateBadge = lightGateBadge(item);
+        // A debuff that landed as a Rule Break shows the sheet's [RULE BREAK] badge (a stored mark: the stamp is known, not its author)
+        item.ruleBreakMark = isRuleBreak(item);
         // A debuff the GM hid shows a non-GM viewer only a stand-in: no severity, summary, duration, light or stage
         const user = globalThis.game?.user;
         item.mask = maskRowView(item, user);
         item.rowImg = item.img;
         if (item.mask.masked) {
           const view = debuffView(item, user);
-          Object.assign(item, { displayName: view.name, rowImg: view.img, transform: null, sourceBadge: null, lightGateBadge: null, severityClass: '', summaryTip: undefined, summaryLines: undefined, summary: undefined });
+          Object.assign(item, { displayName: view.name, rowImg: view.img, transform: null, sourceBadge: null, lightGateBadge: null, ruleBreakMark: false, severityClass: '', summaryTip: undefined, summaryLines: undefined, summary: undefined });
         }
         context.debuffs.push(item);
         break;

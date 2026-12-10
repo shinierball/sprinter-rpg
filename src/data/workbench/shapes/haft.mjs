@@ -103,5 +103,5 @@ for (const [id, dims] of [
   ['warhammer', WARHAMMER], ['club', CLUB], ['quarterstaff', QUARTERSTAFF], ['polearm', POLEARM], ['lance', LANCE],
   ['javelin', JAVELIN], ['herding_weapon', HERDING_WEAPON], ['herding_tools', HERDING_TOOLS], ['improvised', IMPROVISED]
 ]) {
-  registerWorkbenchShape({ id, labelKey: `COG.Workbench.Shape.${id}`, tags: [`weapon.${id}`], draw: (options = {}) => drawHaft(options, dims) });
+  registerWorkbenchShape({ id, labelKey: `COG.Workbench.Shape.${id}`, createTypes: ['weapon', 'attack'], tags: [`weapon.${id}`], draw: (options = {}) => drawHaft(options, dims) });
 }

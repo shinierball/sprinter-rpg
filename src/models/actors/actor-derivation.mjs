@@ -7,7 +7,7 @@
 import { ANIMAL_TAGS } from '../../data/tag-vocabulary.mjs';
 import { getItemAllTags } from '../../documents/active-tags.mjs';
 import { roundPercent } from '../../utils/character/stat-percent.mjs';
-import { gearSkillGrantBonus, rowWaitsForPick } from '../items/grant-validation.mjs';
+import { gearSkillGrantBonus, rowWaitsForPick, grantInForce, percentAfterFlats } from '../items/grant-validation.mjs';
 import { catalogEntries, findCatalogEntry } from '../../content/catalog-lookup.mjs';
 import { slugifyIdentifier } from '../../utils/identifier.mjs';
 import { normalizeTiming } from '../../utils/time/timing.mjs';
@@ -35,15 +35,25 @@ export const STAT_KEYS = ['str', 'int', 'con', 'dex', 'cha'];
  * @param {number} [buffFlat] buff plus debuff flat total
  * @param {number} [buffPct] buff plus debuff percent total
  * @param {number} [buffEarly] buff plus debuff total of the `beforePercent` flats
+ * @param {number} [buffLate] buff plus debuff total of the percents taken after the flats (`percentFrom: 'flats'`)
  * @returns {{gearBonus: number, buffBonus: number}}
  */
-export function statBonuses(unenhanced, gearStat, buffFlat = 0, buffPct = 0, buffEarly = 0) {
+export function statBonuses(unenhanced, gearStat, buffFlat = 0, buffPct = 0, buffEarly = 0, buffLate = 0) {
   const gearPct = gearStat?.pct || 0;
   const gearBase = unenhanced + (gearStat?.early || 0);
   const base = gearBase + buffEarly;
   const gearPctBonus = roundPercent(gearBase, gearPct);
   const totalPctBonus = roundPercent(base, gearPct + buffPct);
-  return { gearBonus: (gearStat?.flat || 0) + gearPctBonus, buffBonus: buffFlat + (totalPctBonus - gearPctBonus) };
+  // Percents taken after the flats (G12 b): one base, the unenhanced score and every flat in force (a locked gear percent
+  // is not a flat); the percents of such rows add and are floored once, so none counts another.
+  const gearLate = gearStat?.late || 0;
+  const lateBase = unenhanced + (gearStat?.plain ?? gearStat?.flat ?? 0) + buffFlat;
+  const gearLateBonus = roundPercent(lateBase, gearLate);
+  const totalLateBonus = roundPercent(lateBase, gearLate + buffLate);
+  return {
+    gearBonus: (gearStat?.flat || 0) + gearPctBonus + gearLateBonus,
+    buffBonus: buffFlat + (totalPctBonus - gearPctBonus) + (totalLateBonus - gearLateBonus)
+  };
 }
 
 const emptyStatMap = (make) => Object.fromEntries(STAT_KEYS.map(k => [k, make()]));
@@ -92,11 +102,14 @@ function addLimbs(sys, limbs) {
  * worked out live (every percent in `live` mode, a row with `locked: null` in `fixed` mode).
  * Resistances and immunities are typed `defenseModifiers` rows, summed separately by `collectStaticDefense`.
  * @param {object[]} equippedGear
+ * A row with `percentFrom: 'flats'` sums its percent into `late` (taken by `statBonuses` from the score plus every flat, never
+ * locked); `plain` is the flat sum without locked percent numbers (the base `late` is taken from).
  * @param {'fixed'|'live'} [mode] the `percentStatBonuses` setting
+ * @param {{ tags?: Iterable<string> }} [wearer] the wearer's own tags: a row whose `condition` they do not match is skipped
  */
-export function collectGearBonuses(equippedGear, mode = 'fixed') {
+export function collectGearBonuses(equippedGear, mode = 'fixed', { tags } = {}) {
   const out = {
-    stats: emptyStatMap(() => ({ flat: 0, pct: 0, early: 0 })),
+    stats: emptyStatMap(() => ({ flat: 0, pct: 0, early: 0, late: 0, plain: 0 })),
     dr: 0
   };
   const floor = statGrantFloor();
@@ -105,14 +118,16 @@ export function collectGearBonuses(equippedGear, mode = 'fixed') {
     if (!sys) continue;
     if (Array.isArray(sys.grants)) {
       for (const g of sys.grants) {
-        if (g?.kind !== 'stat' || (g.mode && g.mode !== 'fixed')) continue;
+        if (g?.kind !== 'stat' || (g.mode && g.mode !== 'fixed') || !grantInForce(g, tags)) continue;
         const slot = out.stats[String(g.stat ?? '').toLowerCase().trim()];
         if (!slot) continue;
         const value = statGrantValue(g, { floor });
         slot.flat += value;
+        slot.plain += value;
         if (g.beforePercent === true) slot.early += value;
         const percent = Number(g.percent) || 0;
         if (!percent) continue;
+        if (percentAfterFlats(g.percentFrom)) { slot.late += percent; continue; }
         const locked = g.locked === null || g.locked === undefined || g.locked === '' ? NaN : Number(g.locked);
         if (mode === 'fixed' && Number.isFinite(locked)) slot.flat += locked;
         else slot.pct += percent;
@@ -150,14 +165,15 @@ export function collectStaticDefense(sources, derivedContext) {
  * Buff and debuff percents are always live whatever the setting: they never lock. A `beforePercent` row's flat is
  * also summed into `early` (the base the percents are taken from).
  */
-function addStatGrants(sys, stats, pct, floored, early, floor) {
+function addStatGrants(sys, stats, pct, floored, early, late, floor, tags) {
   for (const g of (Array.isArray(sys?.grants) ? sys.grants : [])) {
-    if (g?.kind !== 'stat' || (g.mode && g.mode !== 'fixed')) continue;
+    if (g?.kind !== 'stat' || (g.mode && g.mode !== 'fixed') || !grantInForce(g, tags)) continue;
     const key = String(g.stat ?? '').toLowerCase().trim();
     if (!key || stats[key] === undefined) continue;
     const value = statGrantValue(g, { floor });
     stats[key] += value;
-    pct[key] += Number(g.percent) || 0;
+    if (percentAfterFlats(g.percentFrom)) late[key] += Number(g.percent) || 0;
+    else pct[key] += Number(g.percent) || 0;
     if (g.beforePercent === true) early[key] += value;
     // A negative row with a `floor` never takes the score below it (D5); the highest floor on a stat wins.
     const minimum = Number(g.floor);
@@ -186,12 +202,14 @@ export function mergeFloored(...maps) {
  * Active buff totals (`getActiveBuffs()` entries: `{ system, ...system }`): ability scores (`grants[kind: stat]` rows),
  * and limbs. Temp HP, resistance and immunity come from `defenseModifiers` rows (`collectStaticDefense`).
  * @param {object[]} activeBuffs
+ * @param {{ tags?: Iterable<string> }} [wearer] the holder's own tags (see {@link collectGearBonuses})
  */
-export function collectBuffBonuses(activeBuffs) {
+export function collectBuffBonuses(activeBuffs, { tags } = {}) {
   const out = {
     stats: emptyStatMap(() => 0),
     pct: emptyStatMap(() => 0),
     early: emptyStatMap(() => 0),
+    late: emptyStatMap(() => 0),
     limbs: { arms: 0, legs: 0, hands: 0 },
     floored: {}
   };
@@ -201,7 +219,7 @@ export function collectBuffBonuses(activeBuffs) {
     if (!buff) continue;
     const bSys = buff.system || buff;
     addLimbs(bSys, out.limbs);
-    addStatGrants(bSys, out.stats, out.pct, out.floored, out.early, floor);
+    addStatGrants(bSys, out.stats, out.pct, out.floored, out.early, out.late, floor, tags);
   }
   return out;
 }
@@ -245,13 +263,13 @@ export function resolvePersistentDebuffs(items, equippedGear) {
  * Embedded debuff items plus resolved equipped-gear persistent debuffs (limb modifiers and `grants[kind: stat]` rows).
  * @param {object[]} debuffItems - owned debuff items plus the output of {@link resolvePersistentDebuffs}
  */
-export function collectDebuffEffects(debuffItems) {
-  const out = { stats: emptyStatMap(() => 0), pct: emptyStatMap(() => 0), early: emptyStatMap(() => 0), limbs: { arms: 0, legs: 0, hands: 0 }, floored: {} };
+export function collectDebuffEffects(debuffItems, { tags } = {}) {
+  const out = { stats: emptyStatMap(() => 0), pct: emptyStatMap(() => 0), early: emptyStatMap(() => 0), late: emptyStatMap(() => 0), limbs: { arms: 0, legs: 0, hands: 0 }, floored: {} };
   const floor = statGrantFloor();
   for (const debuff of (debuffItems || [])) {
     const dSys = debuff.system || {};
     addLimbs(dSys, out.limbs);
-    addStatGrants(dSys, out.stats, out.pct, out.floored, out.early, floor);
+    addStatGrants(dSys, out.stats, out.pct, out.floored, out.early, out.late, floor, tags);
   }
   return out;
 }
@@ -262,7 +280,7 @@ const isTagBonus = (g) => g?.kind === 'rank_bonus';
  * rank_bonus grants: equipped gear, active buffs, embedded class and race items.
  * @returns {Array<{query?: object, tag?: string, value?: number, floor?: number, onlyIfOwned?: boolean}>}
  */
-export function collectTagBonusGrants({ equippedGear = [], activeBuffs = [], items = [] } = {}) {
+export function collectTagBonusGrants({ equippedGear = [], activeBuffs = [], items = [], tags } = {}) {
   const out = [];
   let anonymous = 0;
   // Each row remembers its source item so rows from one item can be reduced to the largest per skill.
@@ -270,7 +288,7 @@ export function collectTagBonusGrants({ equippedGear = [], activeBuffs = [], ite
     const list = item?.system?.grants;
     if (!Array.isArray(list)) return;
     const sourceKey = String(item.id ?? item.uuid ?? item._id ?? '') || `anonymous-${anonymous++}`;
-    for (const g of list) if (isTagBonus(g)) out.push({ ...g, sourceKey });
+    for (const g of list) if (isTagBonus(g) && grantInForce(g, tags)) out.push({ ...g, sourceKey });
   };
   for (const i of equippedGear) take(i);
   for (const b of activeBuffs) take(b);
@@ -283,13 +301,13 @@ export function collectTagBonusGrants({ equippedGear = [], activeBuffs = [], ite
  * A row whose Rank comes from its carrier (`floorFrom: 'rank'`) is marked `fromCarrier` when it also opts in (`giveIfMissing`) to give the skill to a holder who has none.
  * @returns {Array<{identifier?: string, tag?: string, query?: object, floor: number, value: number, fromCarrier?: boolean}>}
  */
-export function collectRankRaiseGrants({ sources = [], items = [] } = {}) {
+export function collectRankRaiseGrants({ sources = [], items = [], tags } = {}) {
   const out = [];
   const take = (item) => {
     const list = item?.system?.grants;
     if (!Array.isArray(list)) return;
     for (const g of list) {
-      if (g?.kind !== 'rank_raise' || (g.mode && g.mode !== 'fixed') || rowWaitsForPick(g)) continue;
+      if (g?.kind !== 'rank_raise' || (g.mode && g.mode !== 'fixed') || rowWaitsForPick(g) || !grantInForce(g, tags)) continue;
       // A row that names its Skill and opts in (`giveIfMissing`) gives the Skill at its own `floor` to a holder who has none (12.43d)
       if (g.floorFrom !== 'rank') { out.push(g.giveIfMissing === true && g.identifier ? { ...g, fromCarrier: true } : g); continue; }
       // Rank N is the stored Rank of the buff carrying the row; a carrier with no Rank (any other item, a buff nothing
@@ -307,13 +325,13 @@ export function collectRankRaiseGrants({ sources = [], items = [] } = {}) {
  * The rank_bonus and rank_raise rows that reach an actor's Skills and Spells: the gear whose Ranks count, the active
  * buffs, and the class and race in force. One definition for owned Skills (prepareDerivedItemRanks) and granted ones
  * (buildSkillStandIn).
- * @param {{ gear?: object[], activeBuffs?: object[], items?: object[] }} sources
+ * @param {{ gear?: object[], activeBuffs?: object[], items?: object[], tags?: Iterable<string> }} sources
  * @returns {{ tagGrants: object[], rankRaises: object[] }}
  */
-export function skillRankRows({ gear = [], activeBuffs = [], items = [] } = {}) {
+export function skillRankRows({ gear = [], activeBuffs = [], items = [], tags } = {}) {
   return {
-    tagGrants: collectTagBonusGrants({ equippedGear: gear, activeBuffs, items }),
-    rankRaises: collectRankRaiseGrants({ sources: [...gear, ...activeBuffs], items })
+    tagGrants: collectTagBonusGrants({ equippedGear: gear, activeBuffs, items, tags }),
+    rankRaises: collectRankRaiseGrants({ sources: [...gear, ...activeBuffs], items, tags })
   };
 }
 
@@ -375,15 +393,16 @@ export function gearGrantKey(kind, identifier) {
  * Gear skill and spell bonuses from equipped gear `grants` rows of kind `skill` / `spell`, keyed
  * {@link gearGrantKey}. A row's `value` adds to the owned skill or spell with that `system.identifier`; a spell row's
  * `rank` is the rank an unowned spell is granted at. Names are never matched.
+ * @param {{ tags?: Iterable<string> }} [wearer] the wearer's own tags: a row whose `condition` they do not match is skipped
  * @returns {Map<string, {kind: 'skill'|'spell', identifier: string, bonus: number, rank: number, cooldown: ({value: number, unit: string, scaleBy: object|null}|null), label: string, sources: string[], itemIds: string[], grantSources: {itemId: string, key: string, grantIndex: number, rank: number}[]}>}
  */
-export function collectGearSkillBonuses(equippedGear) {
+export function collectGearSkillBonuses(equippedGear, { tags } = {}) {
   const map = new Map();
   for (const item of (equippedGear || [])) {
     const grants = item?.system?.grants;
     if (!Array.isArray(grants)) continue;
     for (const [grantIndex, g] of grants.entries()) {
-      if ((g?.kind !== 'skill' && g?.kind !== 'spell') || g.mode === 'choice' || rowWaitsForPick(g)) continue;
+      if ((g?.kind !== 'skill' && g?.kind !== 'spell') || g.mode === 'choice' || rowWaitsForPick(g) || !grantInForce(g, tags)) continue;
       const identifier = String(g.identifier ?? '').trim();
       if (!identifier) continue;
       const key = gearGrantKey(g.kind, identifier);
@@ -393,8 +412,12 @@ export function collectGearSkillBonuses(equippedGear) {
       entry.bonus += bonus;
       entry.itemIds.push(item.id ?? item._id ?? '');
       if (g.kind === 'spell') {
-        entry.rank = Math.max(entry.rank, Number(g.rank) || 1);
-        if (!entry.cooldown && normalizeTiming(g.cooldown).unit) entry.cooldown = normalizeTiming(g.cooldown);
+        const rowRank = Number(g.rank) || 1;
+        const rowCooldown = normalizeTiming(g.cooldown);
+        // The shown spell is the highest-Rank row in force: its cooldown, or none when that row has none (7.5)
+        if (rowRank > entry.rank) entry.cooldown = rowCooldown.unit ? rowCooldown : null;
+        else if (rowRank === entry.rank && !entry.cooldown && rowCooldown.unit) entry.cooldown = rowCooldown;
+        entry.rank = Math.max(entry.rank, rowRank);
         entry.sources.push(bonus ? `${item.name} (+${bonus})` : item.name);
         // Where the use record lives: on this gear, under `grant.spell.<identifier>` (3.12c)
         entry.grantSources.push({ itemId: item.id ?? item._id ?? '', key: `grant.spell.${identifier}`, grantIndex, rank: Number(g.rank) || 1 });

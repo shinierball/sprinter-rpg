@@ -11,6 +11,7 @@ export const BONUS_NUMBERS = Object.freeze([
   ['defenseBonus', 'Defense', null],
   ['stashCapacityBonus', 'Stash Capacity', null],
   ['restRecoveryBonus', 'Rest Hours Saved', null],
+  ['restFloorDrop', 'Rest Minimum Lowered', 0],
   ['wellRestedBonus', 'Well Rested Bonus', null],
   ['mercenaryCapacityBonus', 'Mercenary Capacity', 0],
   ['mercenaryDiscountPct', 'Mercenary Discount %', 0, Object.freeze({ pct: true, name: 'Mercenary Discount' })],

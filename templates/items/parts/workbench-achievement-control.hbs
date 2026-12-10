@@ -1,0 +1,15 @@
+{{!--
+  The achievement Workbench's strip: the trophy's tier (the sheet's own input, system.tier over the draft) and "how it is earned" (a box
+  with no name; the window's kindAction writes the description). Context: achievementTierOptions, earnedBy ({ editable, text }).
+--}}
+<div class="cog-field-row cog-wb-achievement" data-wb-achievement>
+  {{> "systems/sprinter-rpg/templates/items/parts/achievement-tier.hbs"}}
+</div>
+{{#if earnedBy.editable}}
+<div class="cog-field-group cog-wb-earned-by" data-wb-earned-by>
+  <span class="cog-field-label">{{localize "COG.Workbench.Achievement.EarnedBy"}}</span>
+  <textarea class="cog-field-input" rows="2" data-change-action="kindAction" data-kind-action="setEarnedBy" placeholder="{{localize 'COG.Workbench.Achievement.EarnedByPlaceholder'}}">{{earnedBy.text}}</textarea>
+</div>
+{{else}}
+<span class="cog-text-secondary" data-wb-earned-by-note><i class="fa-solid fa-circle-info"></i> {{localize "COG.Workbench.Achievement.EarnedInAdvanced"}}</span>
+{{/if}}

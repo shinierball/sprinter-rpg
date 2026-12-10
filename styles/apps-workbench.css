@@ -63,6 +63,14 @@ button.cog-wb-sentence-text:hover, button.cog-wb-sentence-text:focus-visible { t
 details.cog-wb-group > summary.cog-wb-group-title { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .cog-wb-group-total { font-size: 11px; color: var(--cog-text-secondary); }
 .cog-wb-toggle-groups { align-self: flex-start; }
+/* The mob Workbench's strip: Level, Floor, Size, creature type and Fill in one wrapping row, then the library buttons */
+.cog-wb-mob-strip, .cog-wb-mob-libraries { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; }
+.cog-wb-mob-field { display: inline-flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--cog-text-secondary); }
+.cog-wb-mob-field .cog-field-input { width: 8em; }
+.cog-wb-mob-field input[type="number"] { width: 4.5em; }
+.cog-wb-controls > :is(.cog-wb-mob-strip, .cog-wb-mob-libraries) { flex: 1 1 100%; }
+.cog-wb-mob-libraries { margin-top: 4px; }
+
 /* The Workbench / Advanced switch, at the top of both windows */
 .cog-wb-mode { display: inline-flex; flex: none; border: 1px solid var(--cog-bench-line); border-radius: 12px; overflow: hidden; }
 .cog-wb-mode-btn { padding: 2px 10px; border: 0; background: none; color: var(--cog-text-secondary); cursor: pointer; }
@@ -127,6 +135,12 @@ details.cog-wb-group > summary.cog-wb-group-title { display: flex; align-items: 
 .cog-wb-controls > [data-weapon-hands],
 .cog-wb-controls > [data-weapon-type] { flex: 1 1 200px; width: auto; min-width: 0; }
 
+/* The patron's advice channel (5113): the row takes the strip's width under the two Skill lists (the generic `.small` group is a 75 px column), with the label, the select and the hint on one line, so the drawing below keeps its height; the Start button shares the row when there is room. */
+.cog-wb-controls > [data-wb-patron] { flex: 1 1 100%; width: auto; min-width: 0; }
+.cog-wb-patron > .cog-field-group.small { flex: 1 1 auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }
+.cog-wb-patron > .cog-field-group.small .cog-field-input { flex: 0 1 11em; width: auto; min-width: 0; }
+.cog-wb-patron > .cog-field-group.small .cog-text-muted { flex: 1 1 12em; min-width: 0; font-size: 11px; }
+
 .cog-wb-footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
 .cog-wb-footer-end { display: flex; gap: 8px; }
@@ -150,6 +164,8 @@ details.cog-wb-group > summary.cog-wb-group-title { display: flex; align-items: 
 .cog-wb-steel { fill: var(--cog-material-steel); stroke: var(--cog-material-steel-dark); stroke-width: 1.5; }
 .cog-wb-stonefill { fill: var(--cog-material-stone); stroke: var(--cog-bench-line); stroke-width: 1.5; }
 .cog-wb-wood { fill: var(--cog-material-wood); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
+.cog-wb-screen { fill: var(--cog-material-glass); stroke: var(--cog-material-steel-dark); stroke-width: 2; }
+.cog-wb-face { fill: var(--cog-bench-ink); stroke: none; }
 .cog-wb-linen { fill: var(--cog-material-linen); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
 .cog-wb-glass { fill: var(--cog-material-glass); fill-opacity: 0.55; stroke: var(--cog-material-glass-edge); stroke-width: 1.5; }
 .cog-wb-liquid { fill: var(--cog-material-liquid); stroke: none; }
@@ -230,6 +246,50 @@ details.cog-wb-group > summary.cog-wb-group-title { display: flex; align-items: 
 .cog-wb-quill { fill: none; stroke: var(--cog-bench-ink); stroke-width: 1.2; stroke-linecap: round; }
 .cog-wb-plate { fill: var(--cog-material-steel); stroke: var(--cog-material-steel-dark); stroke-width: 1.5; }
 .cog-wb-rivet { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 1; }
+.cog-wb-gift, .cog-wb-coin, .cog-wb-bell, .cog-wb-balloon, .cog-wb-sign { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 1.2; stroke-linejoin: round; }
+.cog-wb-gift-ribbon, .cog-wb-coin-rim, .cog-wb-sign-post, .cog-wb-balloon-string { fill: none; stroke: var(--cog-bench-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* The room's furniture: wood and iron for the body, the mark's colour for the one accent. */
+.cog-wb-furn { fill: var(--cog-material-wood); stroke: var(--cog-material-wrap); stroke-width: 1.2; stroke-linejoin: round; }
+.cog-wb-furn-iron { fill: var(--cog-material-steel); stroke: var(--cog-material-steel-dark); stroke-width: 1.2; stroke-linejoin: round; }
+.cog-wb-furn-canvas { fill: var(--cog-material-linen); stroke: var(--cog-material-wrap); stroke-width: 1.2; }
+.cog-wb-furn-accent { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 1; stroke-linejoin: round; }
+.cog-wb-furn-line { fill: none; stroke: var(--cog-material-wrap); stroke-width: 1.5; stroke-linecap: round; }
+.cog-wb-hourglass { fill: none; stroke: var(--cog-wb-mark); stroke-width: 2; stroke-linejoin: round; }
+.cog-wb-hourglass-sand { fill: var(--cog-wb-mark); fill-opacity: 0.7; }
+.cog-wb-pip { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 1; }
+/* The loot box's front, one material per built-in tier (a homebrew tier draws the neutral card). */
+.cog-wb-tier-bronze { fill: var(--cog-material-tier-bronze); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
+.cog-wb-tier-silver { fill: var(--cog-material-tier-silver); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
+.cog-wb-tier-gold { fill: var(--cog-material-tier-gold); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
+.cog-wb-tier-platinum { fill: var(--cog-material-tier-platinum); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
+.cog-wb-tier-legendary { fill: var(--cog-material-tier-legendary); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
+.cog-wb-tier-celestial { fill: var(--cog-material-tier-celestial); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
+
+/* The mob drawings (10.62j): the contestant spot of a boss, the Health Bar strip over a head and its folded last segment, the dashed shadow of a flyer, and the boss crown. */
+.cog-wb-spotboss { fill: var(--cog-material-stone); stroke: var(--cog-bench-gold); stroke-width: 5; }
+.cog-wb-barseg { fill: var(--cog-mark-heal); stroke: var(--cog-bench-ink); stroke-width: 1; }
+.cog-wb-barfold { fill: var(--cog-mark-heal); stroke: var(--cog-bench-ink); stroke-width: 1; stroke-linejoin: round; }
+.cog-wb-shadow { fill: none; stroke: var(--cog-bench-muted); stroke-width: 2; stroke-dasharray: 6 5; }
+.cog-wb-crown { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 1.2; stroke-linejoin: round; }
+.cog-wb-crown-band { fill: none; stroke: var(--cog-bench-ink); stroke-width: 1.2; stroke-linecap: round; }
+
+/* The gear drawings (10.58c): the cloth and wool materials, a lit draft's glow, and the marks of the gear parts. */
+.cog-wb-cloth { fill: var(--cog-material-cloth); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
+.cog-wb-wool { fill: var(--cog-material-wool); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
+.cog-wb-glow { fill: var(--cog-bench-gold); fill-opacity: 0.22; stroke: none; animation: cog-wb-twinkle 1.6s ease-in-out infinite alternate; }
+.cog-wb-stitch { fill: none; stroke: var(--cog-wb-mark); stroke-width: 2; stroke-linecap: round; }
+.cog-wb-lens { fill: var(--cog-wb-mark); fill-opacity: 0.5; stroke: var(--cog-bench-ink); stroke-width: 1.5; }
+.cog-wb-lens-pupil { fill: var(--cog-wb-mark); stroke: none; }
+.cog-wb-lens-glint, .cog-wb-mirror-shine, .cog-wb-button-shine { fill: none; stroke: var(--cog-bench-ink); stroke-width: 1.5; stroke-linecap: round; }
+.cog-wb-mirror { fill: var(--cog-wb-mark); fill-opacity: 0.55; stroke: var(--cog-bench-ink); stroke-width: 1.5; }
+.cog-wb-mirror-handle { fill: none; stroke: var(--cog-bench-ink); stroke-width: 3; stroke-linecap: round; }
+.cog-wb-swirl { fill: none; stroke: var(--cog-wb-mark); stroke-width: 2.5; stroke-linecap: round; }
+.cog-wb-button, .cog-wb-sticker { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 1.2; stroke-linejoin: round; }
+.cog-wb-button-base { fill: var(--cog-material-steel-dark); stroke: var(--cog-bench-ink); stroke-width: 1.2; }
+.cog-wb-sticker-peel { fill: var(--cog-bench-ink); fill-opacity: 0.7; stroke: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cog-wb-glow { animation: none; }
+}
 
 /* The conditions on a sentence: required ones plain, either-or ones marked, "except" ones struck through. */
 .cog-wb-sentence-note { margin: 2px 0 0; font-size: 12px; color: var(--cog-text-secondary); }
@@ -251,3 +311,9 @@ details.cog-wb-group > summary.cog-wb-group-title { display: flex; align-items: 
   .cog-wb-flame, .cog-wb-drip, .cog-wb-bubble, .cog-wb-impact, .cog-wb-ring, .cog-wb-rays, .cog-wb-wisp, .cog-wb-eye, .cog-wb-wave, .cog-wb-ember, .cog-wb-sparkle { animation: none; }
   .cog-wb-drip { opacity: 1; }
 }
+
+/* The spell drawings and marks (10.59f): the plaster's strip, the Rank star, the range dots and the save's shield. */
+.cog-wb-plaster { fill: var(--cog-material-plaster); stroke: var(--cog-material-wrap); stroke-width: 1.5; }
+.cog-wb-star { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 1.2; stroke-linejoin: round; }
+.cog-wb-dot { fill: var(--cog-wb-mark); stroke: var(--cog-bench-ink); stroke-width: 1; }
+.cog-wb-shield { fill: var(--cog-wb-mark); fill-opacity: 0.6; stroke: var(--cog-bench-ink); stroke-width: 1.5; stroke-linejoin: round; }

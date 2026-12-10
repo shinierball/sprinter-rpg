@@ -40,4 +40,4 @@ function drawExplosive(options = {}) {
   };
 }
 
-registerWorkbenchShape({ id: 'explosive', labelKey: 'COG.Workbench.Shape.explosive', tags: ['weapon.explosive'], draw: drawExplosive });
+registerWorkbenchShape({ id: 'explosive', labelKey: 'COG.Workbench.Shape.explosive', createTypes: ['weapon', 'attack'], tags: ['weapon.explosive'], draw: drawExplosive });

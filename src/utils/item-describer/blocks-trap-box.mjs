@@ -1,8 +1,8 @@
 /**
  * Item summary blocks for the two loot types a table must not read freely: a trap's mechanics and a loot box's prizes
- * (10.60b, Questions 3965 (a), 4653, 4821 (b), 4822 (a)). Both apply only while `workbench-effects` is on (`ctx.flags.effects`)
- * and for a viewer who may read them: a trap to a GM or a crawler with any trap Skill (`viewer.trapReader`), a box's prizes to a GM
- * or the author drafting it (`viewer.isGM`, `viewer.drafting`). A surface with no viewer (chat cards, the PDF) prints nothing.
+ * (10.60b, Questions 3965 (a), 4653, 4821 (b), 4822 (a)). Each applies only to a viewer who may read it: a trap to a GM or a crawler
+ * with any trap Skill (`viewer.trapReader`), a box's prizes to a GM or the author drafting it (`viewer.isGM`, `viewer.drafting`).
+ * A surface with no viewer (chat cards, the PDF) prints nothing.
  * Strings live under `COG.ItemSummary.TrapBox` in lang/en.json; the defaults below are identical (a test checks it).
  */
 import { itemLine, t, conditionName, defineItemSummaryTemplates, str, num, integer, humanizeId } from './shared.mjs';
@@ -39,6 +39,8 @@ defineItemSummaryTemplates({
   [`${K}TrapAlarm`]: 'Raises an alarm',
   [`${K}TrapArea`]: 'Hits everyone in its area',
   [`${K}TrapRearms`]: 'Rearms',
+  [`${K}TrapSplash`]: '+{feet} ft Splash: half damage',
+  [`${K}TrapTargeted`]: 'Springs only for one creature, picked when it is placed',
   [`${K}BoxGold`]: 'Gold: {formula}',
   [`${K}BoxItem`]: 'Item: {name}',
   [`${K}BoxItemMany`]: 'Item: {name} x{quantity}',
@@ -90,7 +92,7 @@ function trapAvoidLine(avoid) {
 const lootTrap = {
   id: 'loot-trap',
   group: 'effect',
-  applies: (item, ctx) => isLoot(item) && str(sysOf(item).lootType) === TRAP_LOOT_TYPE && ctx?.flags?.effects === true && ctx?.viewer?.trapReader === true,
+  applies: (item, ctx) => isLoot(item) && str(sysOf(item).lootType) === TRAP_LOOT_TYPE && ctx?.viewer?.trapReader === true,
   describe(item, ctx) {
     const trap = sysOf(item).trap && typeof sysOf(item).trap === 'object' ? sysOf(item).trap : {};
     const fx = trap.effects && typeof trap.effects === 'object' ? trap.effects : {};
@@ -121,6 +123,9 @@ const lootTrap = {
     if (fx.alarm === true) lines.push(itemLine('mod', t(`${K}TrapAlarm`), 'system.trap.effects.alarm'));
     if (trap.area === 'region') lines.push(itemLine('area', t(`${K}TrapArea`), 'system.trap.area'));
     if (trap.rearm === 'rearms') lines.push(itemLine('timing', t(`${K}TrapRearms`), 'system.trap.rearm'));
+    const splash = whole(trap.splash);
+    if (splash > 0) lines.push(itemLine('area', t(`${K}TrapSplash`, { feet: splash }), 'system.trap.splash'));
+    if (trap.targeted === true) lines.push(itemLine('mod', t(`${K}TrapTargeted`), 'system.trap.targeted'));
     return lines;
   }
 };
@@ -155,8 +160,7 @@ function prizeText(row) {
 const lootBoxContents = {
   id: 'loot-box-contents',
   group: 'reward',
-  applies: (item, ctx) => isLoot(item) && isLootBoxType(sysOf(item).lootType) && ctx?.flags?.effects === true
-    && (ctx?.viewer?.isGM === true || ctx?.viewer?.drafting === true),
+  applies: (item, ctx) => isLoot(item) && isLootBoxType(sysOf(item).lootType) && (ctx?.viewer?.isGM === true || ctx?.viewer?.drafting === true),
   describe(item) {
     const box = sanitizeLootBox(sysOf(item).box);
     const lines = [itemLine('reward', lootBoxName(box.tier, box.kind), 'system.box.tier')];

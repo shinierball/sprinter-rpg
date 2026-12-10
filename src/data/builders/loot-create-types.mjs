@@ -5,8 +5,8 @@
  * (`loot-scratch-ticket`). They are window and payload words only: what Create stores is a `loot` item with its `lootType`.
  * Derived from `LOOT_TYPE_CHOICES`, so no list of loot types is written twice. Pure.
  */
-import { LOOT_TYPE_CHOICES, SCRATCH_LOOT_TYPE } from '../../models/items/loot-model.mjs';
-import { POTION_LOOT_TYPE } from '../tag-vocabulary.mjs';
+import { LOOT_TYPE_CHOICES, SCRATCH_LOOT_TYPE, LOOT_BOX_LOOT_TYPE } from '../../models/items/loot-model.mjs';
+import { POTION_LOOT_TYPE, TRAP_LOOT_TYPE } from '../tag-vocabulary.mjs';
 
 /** The loot type the document type `loot` itself stands for (the sheet's first choice). */
 const CONSUMABLE_LOOT_TYPE = LOOT_TYPE_CHOICES[0].value;
@@ -25,6 +25,12 @@ const LOOT_TYPE_BY_CREATE_TYPE = new Map(LOOT_TYPE_CHOICES.map((choice) => [crea
 
 /** The lottery ticket's create type: always random, so it takes no "random pick" part. */
 export const SCRATCH_TICKET_CREATE_TYPE = createTypeOfChoice(SCRATCH_LOOT_TYPE);
+
+/** The box's create type: the box parts are offered on it alone. */
+export const BOX_CREATE_TYPE = createTypeOfChoice(LOOT_BOX_LOOT_TYPE);
+
+/** The trap's create type: the trap parts are offered on it alone. */
+export const TRAP_CREATE_TYPE = createTypeOfChoice(TRAP_LOOT_TYPE);
 
 /**
  * The create types whose use runs `outcomes`: the consumable, the potion, the scroll, the wand and the scratch ticket

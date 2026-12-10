@@ -135,7 +135,7 @@ function helperIsTrained(helper, identifier, groups, skillName) {
   if (groups.size) {
     // Gear that has stopped responding grants no Skill to help with
     const working = workingGear(helper, items, 'grantedAbilities');
-    for (const entry of collectGearSkillBonuses(rankGrantSources(helper, working)).values()) if (entry.kind === 'skill') ids.add(entry.identifier);
+    for (const entry of collectGearSkillBonuses(rankGrantSources(helper, working), { tags: helper?.system?.selfTags }).values()) if (entry.kind === 'skill') ids.add(entry.identifier);
   }
   for (const id of ids) {
     const stand = skillStandIn(helper, id);

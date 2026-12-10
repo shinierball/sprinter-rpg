@@ -22,6 +22,7 @@ import { BONUS_NUMBERS, STOREFRONT_NUMBERS } from './space-upgrade-fields.mjs';
 import { tableTierParts, tableTierText, queryText } from './blocks-crafting.mjs';
 import { deityName, skillOrSpellName } from '../deity/deity-names.mjs';
 import { patronProfileOf } from '../patron/patron-profile.mjs';
+import { PATRON_ACCESS_TAGS } from '../../data/tag-vocabulary.mjs';
 import { healCadenceOf, manaCadenceOf } from '../effects/heal-cadence.mjs';
 import { activationOf } from '../effects/activation-window.mjs';
 import { activationWindowPhrase } from '../effects/activation-text.mjs';
@@ -154,7 +155,8 @@ defineItemSummaryTemplates({
   [`${K}PatronLinked`]: 'Linked to {name}',
   [`${K}PatronLinkBroken`]: 'Linked actor: link broken',
   [`${K}PatronAvailability`]: 'Available: {text}',
-  [`${K}PatronVenues`]: 'Venues: {text}'
+  [`${K}PatronVenues`]: 'Venues: {text}',
+  [`${K}PatronAccess`]: 'Gets a Bard into: {name}'
 });
 
 const sysOf = (item) => (item?.system && typeof item.system === 'object' ? item.system : {});
@@ -652,14 +654,20 @@ const deityFields = {
     }
 
     const tierEffects = Array.isArray(sys.tierEffects) ? sys.tierEffects : [];
+    // One line per gift at its own index (tier order, then list order), so a bench chip sits under its own line.
     for (const tier of DEITY_TIERS) {
-      const names = tierEffects.filter((e) => num(e?.tier) === tier).map((e) => str(e?.name)).filter(Boolean);
-      if (names.length) lines.push(itemLine('buff', t(`${K}DeityTier${tier}`, { names: names.join(', ') }), 'system.tierEffects'));
+      tierEffects.forEach((entry, index) => {
+        const name = str(entry?.name);
+        if (name && num(entry?.tier) === tier) lines.push(itemLine('buff', t(`${K}DeityTier${tier}`, { names: name }), `system.tierEffects.${index}`));
+      });
     }
     if (sys.patronage === true) lines.push(itemLine('mod', t(`${K}DeityPatron`), 'system.patronage'));
     return lines;
   }
 };
+
+/** The prefix the access tags' labels carry ("Access: Champions' Club"); the access line prints the label without it. */
+const ACCESS_LABEL_PREFIX = 'Access: ';
 
 /** A patron's structured fields, one line each. Identifiers print as the installed name, or as themselves when nothing has them. */
 const patronFields = {
@@ -678,6 +686,13 @@ const patronFields = {
       const actor = globalThis.fromUuidSync?.(profile.actorUuid) ?? null;
       lines.push(itemLine('mod', actor?.name ? t(`${K}PatronLinked`, { name: actor.name }) : t(`${K}PatronLinkBroken`), 'system.actorUuid'));
     }
+    // One line per access tag the patron carries, at that tag's own index, so a bench chip sits under its own line.
+    (Array.isArray(sys.tags) ? sys.tags : []).forEach((tag, index) => {
+      if (!PATRON_ACCESS_TAGS.includes(tag)) return;
+      const label = getTagDefinition(tag)?.label || tag;
+      const name = label.startsWith(ACCESS_LABEL_PREFIX) ? label.slice(ACCESS_LABEL_PREFIX.length) : label;
+      lines.push(itemLine('mod', t(`${K}PatronAccess`, { name }), `system.tags.${index}`));
+    });
     const availability = str(sys.availability);
     if (availability) lines.push(itemLine('timing', t(`${K}PatronAvailability`, { text: availability }), 'system.availability'));
     const venues = str(sys.venues);

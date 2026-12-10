@@ -111,7 +111,7 @@ function sanitizeIdentifier(raw) {
 function syncedFlags(target, id, sourceUuid, compendiumItem) {
   // The copy's own flags are written back with the link on top; `core` keeps its other keys.
   const core = { ...(target.flags?.core || {}), sourceId: target.flags?.core?.sourceId || sourceUuid };
-  // Foundry's `-=key` deletes a stale `sourcery` marker; the rest of the flag is left to the merge
+  // A `ForcedDeletion` removes a stale `sourcery` marker; the rest of the flag is left to the merge
   const sourcery = syncedSourcery(target, compendiumItem);
   const link = { ...syncedLinkPatch(target, id, sourceUuid), ...(sourcery ? { sourcery } : {}) };
   return { ...withFlags({ flags: target.flags }, link).flags, core };

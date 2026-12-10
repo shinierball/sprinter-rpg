@@ -70,6 +70,11 @@
                 <a class="cog-text-accent" data-action="deleteRow" data-row-table="grant" data-index="{{row.idx}}" data-tooltip="{{localize "COG.GearSheet.Grants.Delete"}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></a>
               </td>
             </tr>
+            {{#if row.condition}}
+            <tr class="cog-grant-condition-row">
+              <td colspan="5">{{> "systems/sprinter-rpg/templates/items/parts/grant-condition.hbs" condition=row.condition tagOptions=@root.techniqueTagOptions}}</td>
+            </tr>
+            {{/if}}
           {{/each}}
         </tbody>
       </table>

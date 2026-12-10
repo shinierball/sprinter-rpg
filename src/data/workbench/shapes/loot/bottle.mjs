@@ -5,9 +5,9 @@
  * design's table: the flask is a circle centred (320, 200) of radius 110, the liquid its lower two thirds.
  *
  * What a draft changes (`options`, from the loot kinds' `drawOptions`): `random` puts a pair of dice on the label, `charges` a row
- * of dots under it (the count, at most `MAX_DOTS`) and `potion` a skull sticker (the Potion Sickness reminder).
+ * of dots under it (the count, at most nine) and `potion` a skull sticker (the Potion Sickness reminder).
  */
-import { round1 } from '../../geometry.mjs';
+import { dicePair, dotRow } from './props.mjs';
 
 const FLASK = Object.freeze({ cx: 320, cy: 200, r: 110 });
 /** The liquid's surface: the chord of the flask 30 above its centre (the lower two thirds of the flask's height lie below it). */
@@ -18,30 +18,10 @@ const NECK = Object.freeze({ x: 295, y: 50, w: 50, h: 45 });
 const LIP = Object.freeze([[290, 50], [350, 50]]);
 const CORK = Object.freeze({ x: 295, y: 20, w: 50, h: 30 });
 const LABEL = Object.freeze({ cx: 320, cy: 230, w: 80, h: 30 });
-/** The most dots a label draws for a wand's or a potion's charges. */
-const MAX_DOTS = 9;
-const DOT_GAP = 10;
-const DIE = 16;
 const SKULL = Object.freeze({ cx: 385, cy: 262, r: 13 });
 
 /** The liquid: a chord at the surface and the flask's lower arc. */
 const LIQUID = `M${SURFACE[0].join(',')} L${SURFACE[1].join(',')} A${FLASK.r},${FLASK.r} 0 1,1 ${SURFACE[0].join(',')}Z`;
-
-/** The dice of a random pick: two small gold squares, pips in each. */
-function dice() {
-  const y = LABEL.cy - DIE / 2;
-  return [LABEL.cx - DIE - 3, LABEL.cx + 3].flatMap((x) => [
-    { el: 'rect', cls: 'goldfill', x, y, width: DIE, height: DIE, rx: 3 },
-    { el: 'circle', cls: 'wood', cx: x + DIE / 2, cy: y + DIE / 2, r: 2 }
-  ]);
-}
-
-/** One dot per charge (at most nine), in a row centred under the label. */
-function chargeDots(count) {
-  const n = Math.min(MAX_DOTS, Math.max(0, Math.trunc(Number(count)) || 0));
-  const x0 = LABEL.cx - ((n - 1) * DOT_GAP) / 2;
-  return Array.from({ length: n }, (_, i) => ({ el: 'circle', cls: 'goldfill', cx: round1(x0 + i * DOT_GAP), cy: LABEL.cy + LABEL.h / 2 + 12, r: 3.5 }));
-}
 
 /** The skull sticker of a potion. */
 function skull() {
@@ -67,7 +47,7 @@ export const BOTTLE = Object.freeze({
       ],
       strike: LIQUID,
       strikeCls: 'liquid',
-      over: [...(options.random ? dice() : []), ...(options.charges > 0 ? chargeDots(options.charges) : []), ...(options.potion ? skull() : [])],
+      over: [...(options.random ? dicePair(LABEL.cx, LABEL.cy) : []), ...(options.charges > 0 ? dotRow(options.charges, LABEL.cx, LABEL.cy + LABEL.h / 2 + 12) : []), ...(options.potion ? skull() : [])],
       edge: SURFACE.map((point) => [...point]),
       drip: LIP.map((point) => [...point]),
       socket: [LABEL.cx, LABEL.cy],

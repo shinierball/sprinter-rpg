@@ -7,6 +7,7 @@
 import { findCatalogEntry, catalogEntries } from './catalog-lookup.mjs';
 import { conditionTagId } from '../utils/identifier.mjs';
 import { catalogKindOfItemType } from './registry/catalogs.mjs';
+import { gearSetDefinition } from '../data/rules/gear-sets.mjs';
 
 /** The item types that have identity tags (no patron, sponsor, attack or space upgrade); the catalog of each is the one rule's. */
 const IDENTITY_TYPES = Object.freeze(['skill', 'spell', 'class', 'race', 'buff', 'debuff', 'gear', 'loot', 'deity', 'achievement']);
@@ -25,6 +26,7 @@ export function resolveIdentityName(type, ref) {
     const id = `condition.${ref}`;
     return catalogEntries('debuffs').find(d => conditionTagId(d?.system?.identifier) === id)?.name ?? null;
   }
+  if (type === 'gearSet') return gearSetDefinition(ref)?.label ?? null;
   const kind = Object.hasOwn(IDENTITY_CATALOG_KINDS, type) ? IDENTITY_CATALOG_KINDS[type] : null;
   return kind ? findCatalogEntry(kind, ref)?.name ?? null : null;
 }

@@ -13,6 +13,7 @@ import { favoredLabels, spellRole, spellRoleLabel, isAuraItem } from '../../util
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { cooldownLabel, hasCooldown } from '../../utils/time/cooldowns.mjs';
 import { spellCardDuration } from '../../utils/time/durations.mjs';
+import { castsAuraOnly } from '../../utils/area/aura-only.mjs';
 
 /** The Base Damage line of a spell card ('' for a spell with no base dice). */
 function baseDamageLineHtml(sys) {
@@ -39,8 +40,9 @@ export async function rollSpellCard(spellItem, options = {}) {
   const manaCost = isFreeCast ? 0 : (sys.manaCost ?? 0);
   const summaryHtml = await cardSummary(spellItem, CARD_PROFILES.cast);
   const isAura = isAuraItem(spellItem);
-  const rangeDisplay = castRangeText(sys, resolveReachedRankBreaks(spellItem, Math.max(Number(sys.modifiedRank) || 0, Number(sys.rank) || 0, 1)), isAura);
-  const targetDisplay = castTargetText(sys, { isAura });
+  const auraOnly = castsAuraOnly(spellItem);
+  const rangeDisplay = castRangeText(sys, resolveReachedRankBreaks(spellItem, Math.max(Number(sys.modifiedRank) || 0, Number(sys.rank) || 0, 1)), auraOnly);
+  const targetDisplay = castTargetText(sys, { isAura, auraAndArea: isAura && !auraOnly });
   const favored = favoredLabels(getItemAllTags(spellItem));
 
   const manaDisplay = isFreeCast

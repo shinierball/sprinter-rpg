@@ -1,0 +1,6 @@
+  <div class="cog-field-group">
+    <span class="cog-field-label">{{localize "COG.GearSheet.Basics.Slot"}}</span>
+    <select name="system.slot" class="cog-field-input">
+      {{#each gearSlotOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+    </select>
+  </div>

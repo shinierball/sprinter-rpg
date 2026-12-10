@@ -41,6 +41,13 @@
       </div>
     </div>
 
+    {{#if overlayOutside.length}}
+      <div class="cog-overlay-outside">
+        <div class="cog-items-title"><i class="fa-solid fa-sliders"></i> {{localize "COG.PointBuilder.Overlay.Outside"}}</div>
+        <div>{{#each overlayOutside}}<code>{{this}}</code> {{/each}}</div>
+      </div>
+    {{/if}}
+
     <!-- Itemized Receipt Card -->
     <div class="cog-receipt-items-card">
       <div class="cog-items-title"><i class="fa-solid fa-receipt"></i> Itemized Point Contributions</div>

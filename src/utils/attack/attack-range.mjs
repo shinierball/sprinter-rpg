@@ -38,7 +38,7 @@ export function attackerTokenOf(attacker, explicit) {
 }
 
 /** An item's reached rank-break range bonus (spells and skills carry them), 0 when it has none. */
-function itemRangeBonus(item) {
+export function itemRangeBonus(item) {
   if (!isRankedItem(item)) return 0;
   const rank = Math.max(actingRank(item), 1);
   try {

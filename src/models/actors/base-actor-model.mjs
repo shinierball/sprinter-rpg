@@ -25,6 +25,7 @@ import { transformationOfItem, formSkillInForce } from '../../utils/character/ov
 import { highRankActive } from '../../utils/skill/rank-limits.mjs';
 import { overlayContext, applyOverlayToAttributes } from './transform-overlay.mjs';
 import { scaledDr } from '../../utils/damage/dr-scale.mjs';
+import { DEFAULT_MOVE_FEET, DEFAULT_STEP_FEET } from '../../data/rules/attack-situation-rules.mjs';
 import { derivedSlotLayout } from '../../utils/damage/slot-math.mjs';
 import { isRankedItem } from '../../utils/document-types.mjs';
 
@@ -206,8 +207,8 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
         total: new fields.NumberField({ integer: true, initial: 0 })
       }),
       speed: new fields.SchemaField({
-        move: new fields.NumberField({ integer: true, initial: 20 }),
-        step: new fields.NumberField({ integer: true, initial: 10 }),
+        move: new fields.NumberField({ integer: true, initial: DEFAULT_MOVE_FEET }),
+        step: new fields.NumberField({ integer: true, initial: DEFAULT_STEP_FEET }),
         climb: new fields.NumberField({ integer: true, initial: 0 }),
         swim: new fields.NumberField({ integer: true, initial: 0 }),
         fly: new fields.NumberField({ integer: true, initial: 0 }),
@@ -263,6 +264,9 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
     this.allTags = Array.from(this.tagSet);
     // Derived rows (static defense, Health Bar stat) judge `self.*` only: no action, no other party
     const derivedContext = buildRollContext({ actor: actor || { system: this, type: this.actor?.type }, phase: 'derived' });
+    // The wearer's own `self.*` tags, for the grant rows that hold only while they match (derived, never stored)
+    this.selfTags = derivedContext.tags;
+    const wearer = { tags: this.selfTags };
 
     // 0c. A transformation overlay swaps the original race's written size and speed for the form's (derived, in memory)
     const overlayCtx = overlayContext(actor, Array.from(actor?.items ?? []));
@@ -286,11 +290,11 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
     const armorGear = workingGear(actor, equippedGear, 'armor');
     const rankGear = workingGear(actor, equippedGear, 'ranks');
     const debuffGear = workingGear(actor, equippedGear, 'persistentDebuffs');
-    const gear = { stats: collectGearBonuses(statGear, percentMode).stats, dr: collectGearBonuses(armorGear, percentMode).dr };
+    const gear = { stats: collectGearBonuses(statGear, percentMode, wearer).stats, dr: collectGearBonuses(armorGear, percentMode, wearer).dr };
 
     // 3. Resolve active external buffs (up to 3)
     const activeBuffs = actor?.getActiveBuffs ? actor.getActiveBuffs() : [];
-    const buffs = collectBuffBonuses(activeBuffs);
+    const buffs = collectBuffBonuses(activeBuffs, wearer);
 
     // Typed defenseModifiers rows: equipped gear, and every other source (buffs, debuffs, skills, race, class)
     // The Skills held only through a grant, before any reader of the sources (the static rows below)
@@ -302,8 +306,8 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
     const gearDefense = collectStaticDefense(modifierSources.filter(s => s.type === 'gear'), derivedContext);
     // What the offline gear would have given, for the sheet's readouts
     const offline = this.gearOffline.active ? {
-      stats: collectGearBonuses(offlineGear(actor, equippedGear, 'stats'), percentMode).stats,
-      armor: collectGearBonuses(offlineGear(actor, equippedGear, 'armor'), percentMode).dr,
+      stats: collectGearBonuses(offlineGear(actor, equippedGear, 'stats'), percentMode, wearer).stats,
+      armor: collectGearBonuses(offlineGear(actor, equippedGear, 'armor'), percentMode, wearer).dr,
       defense: collectStaticDefense(offlineGear(actor, equippedGear, 'sources'), derivedContext)
     } : null;
     const otherDefense = collectStaticDefense(modifierSources.filter(s => s.type !== 'gear'), derivedContext);
@@ -315,11 +319,12 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
     const debuffs = collectDebuffEffects([
       ...items.filter(i => i.type === 'debuff' && debuffInForce(i, { paused: this.gearOffline.active })), // paused by its switch, or in a zone unless part of a changed body
       ...resolvePersistentDebuffs(items, debuffGear)
-    ]);
+    ], wearer);
     const flooredStats = mergeFloored(buffs.floored, debuffs.floored);
     const buffStatBonuses = Object.fromEntries(Object.keys(buffs.stats).map(k => [k, buffs.stats[k] + debuffs.stats[k]]));
     const buffStatPct = Object.fromEntries(Object.keys(buffs.pct).map(k => [k, buffs.pct[k] + debuffs.pct[k]]));
     const buffStatEarly = Object.fromEntries(Object.keys(buffs.early).map(k => [k, buffs.early[k] + debuffs.early[k]]));
+    const buffStatLate = Object.fromEntries(Object.keys(buffs.late).map(k => [k, buffs.late[k] + debuffs.late[k]]));
     const gearStatBonuses = gear.stats;
     const gearDR = gear.dr + gearDefense.dr;
     const gearEvade = gearDefense.evade;
@@ -346,13 +351,15 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
         // Race/class stat cap: shown beside the score, and flagged when the base score is above it.
         ability.statCap = statCaps[key] ?? null;
         ability.overCap = ability.statCap !== null && unenhanced > ability.statCap;
-        const { gearBonus, buffBonus } = statBonuses(unenhanced, gearStatBonuses[key], buffStatBonuses[key], buffStatPct[key], buffStatEarly[key]);
+        const { gearBonus, buffBonus } = statBonuses(unenhanced, gearStatBonuses[key], buffStatBonuses[key], buffStatPct[key], buffStatEarly[key], buffStatLate[key]);
         ability.gearBonus = gearBonus;
         // Offline readout: what the worn gear that stopped responding would have added (0 outside a zone)
         ability.offlineGearBonus = offline
           ? statBonuses(unenhanced, offline.stats[key], 0, 0).gearBonus
           : 0;
         ability.buffBonus = buffBonus;
+        // Every flat in force on this stat: what a percent taken after the flats is worked out from (derived, never stored)
+        ability.flatBonuses = (gearStatBonuses[key]?.plain ?? gearStatBonuses[key]?.flat ?? 0) + (buffStatBonuses[key] || 0);
         // Overlay: the form's stat minus what the original race wrote, on top of the stored base
         ability.transformBonus = transformBonus;
         ability.value = unenhanced + ability.gearBonus + ability.buffBonus;
@@ -452,10 +459,10 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
 
       if (this.attributes.speed) {
         if (this.attributes.speed.move === undefined || this.attributes.speed.move === null || this.attributes.speed.move === '') {
-          this.attributes.speed.move = 20;
+          this.attributes.speed.move = DEFAULT_MOVE_FEET;
         }
         if (this.attributes.speed.step === undefined || this.attributes.speed.step === null || this.attributes.speed.step === '') {
-          this.attributes.speed.step = 10;
+          this.attributes.speed.step = DEFAULT_STEP_FEET;
         }
       }
 
@@ -517,11 +524,11 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
   prepareDerivedItemRanks({ items = [], equippedGear = [], rankGear = equippedGear, activeBuffs = [] } = {}) {
     // The form race's fixed skill and spell rows read like gear rows (a skill the engine created for it carries its rank already)
     const formGear = this.overlayCtx?.skillGear ? [this.overlayCtx.skillGear] : [];
-    const gearSkillBonuses = collectGearSkillBonuses([...rankGear, ...formGear, ...activeBuffs]);
+    const gearSkillBonuses = collectGearSkillBonuses([...rankGear, ...formGear, ...activeBuffs], { tags: this.selfTags });
     if (formGear.length) {
       // A skill the engine created for the form carries the form's rank already, so only the form's row is left out of
       // its entry: equipped gear and buffs still add their bonus
-      const others = collectGearSkillBonuses([...rankGear, ...activeBuffs]);
+      const others = collectGearSkillBonuses([...rankGear, ...activeBuffs], { tags: this.selfTags });
       for (const item of items) {
         if (!transformationOfItem(item) || !isRankedItem(item) || !formSkillInForce(items, item)) continue;
         const key = item.system?.identifier ? gearGrantKey(item.type, item.system.identifier) : '';
@@ -529,7 +536,7 @@ export class BaseActorDataModel extends (globalThis.foundry?.abstract?.TypeDataM
         if (others.has(key)) gearSkillBonuses.set(key, others.get(key)); else gearSkillBonuses.delete(key);
       }
     }
-    const { tagGrants, rankRaises } = skillRankRows({ gear: rankGear, activeBuffs, items });
+    const { tagGrants, rankRaises } = skillRankRows({ gear: rankGear, activeBuffs, items, tags: this.selfTags });
     const opts = { abilities: this.abilities, gearSkillBonuses, tagGrants, rankRaises, ranksFollowFloor: this.ranksFollowFloor === true };
     // A lock per form: an item whose `usableWhile` does not match the bearer's tags is unusable (reason 'shape')
     const shapeLock = (item) => shapeLocked(item, this.tagSet);

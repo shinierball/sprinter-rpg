@@ -82,11 +82,19 @@ export function abilitySummaries(draft) {
   }));
 }
 
-/** The row of an embedded item. */
-function itemRow(draft, item, index, summaries) {
+/**
+ * The row of an embedded item (the held-item card). `group` is the list it shows in (`data-group`).
+ * @param {import('../../../data/mob-creator/draft.mjs').MobDraft} draft
+ * @param {object} item creation data of the item, as `draft.spec.items` holds it
+ * @param {number} index its place in `draft.spec.items`
+ * @param {string[]} summaries `abilitySummaries(draft)`
+ * @param {string} [group]
+ */
+export function itemRow(draft, item, index, summaries, group = '') {
   const ranked = item.type === 'skill' || item.type === 'spell';
   const weapon = draft.broughtBy.get(item);
   return {
+    group,
     index,
     name: item.name,
     img: item.img,
@@ -99,15 +107,32 @@ function itemRow(draft, item, index, summaries) {
   };
 }
 
-const rowsOf = (draft, summaries, match) => draft.spec.items
+const rowsOf = (draft, summaries, groupId, match) => draft.spec.items
   .map((item, index) => ({ item, index }))
   .filter(({ item }) => match(item))
-  .map(({ item, index }) => itemRow(draft, item, index, summaries));
+  .map(({ item, index }) => itemRow(draft, item, index, summaries, groupId));
 
 /** One list of the stage: its title, its two buttons (Add opens the catalog, New the setup page) and its rows. */
 const group = (id, title, add, create, addAction, newAction, rows) => ({
   id, title: tr(`${WORDS}.${title}`), addLabel: tr(`${WORDS}.${add}`), create: tr(`${WORDS}.${create}`), addAction, newAction, rows
 });
+
+/**
+ * The context of a quick trait card: a damage trait's type (and multiplier), or a reaction's kind, option, value, label and condition.
+ * @param {object} row a row of `draft.spec.traits` (a type of `QUICK_TRAIT_TYPES`)
+ * @param {number} index its place in `draft.spec.traits`
+ * @param {string} rootId the window's id, which prefixes the control ids
+ */
+export function traitRow(row, index, rootId) {
+  if (row.type === REACTION_TRAIT) return { index, name: row.name, ...reactionCard(row, index, rootId) };
+  return {
+    index,
+    name: row.name,
+    isMultiplier: row.type === 'damageMultiplier',
+    multiplier: row.multiplier,
+    damageTypeOptions: damageTypeOptions(row.damageType)
+  };
+}
 
 export const ABILITIES_STAGE = Object.freeze({
   id: 'abilities',
@@ -121,19 +146,11 @@ export const ABILITIES_STAGE = Object.freeze({
       rootId,
       guidance: tr(`${WORDS}.Guidance`, { rank: draft.skillStartRank }),
       groups: [
-        group('abilities', 'Abilities', 'AddAbility', 'NewAbility', 'addAbility', 'newAbility', rowsOf(draft, summaries, (i) => ABILITY_TYPES.includes(i.type))),
-        group('spells', 'Spells', 'AddSpell', 'NewSpell', 'addSpell', 'newSpell', rowsOf(draft, summaries, (i) => i.type === 'spell')),
-        group('skills', 'Skills', 'AddSkill', 'NewSkill', 'addSkill', 'newSkill', rowsOf(draft, summaries, (i) => i.type === 'skill'))
+        group('abilities', 'Abilities', 'AddAbility', 'NewAbility', 'addAbility', 'newAbility', rowsOf(draft, summaries, 'abilities', (i) => ABILITY_TYPES.includes(i.type))),
+        group('spells', 'Spells', 'AddSpell', 'NewSpell', 'addSpell', 'newSpell', rowsOf(draft, summaries, 'spells', (i) => i.type === 'spell')),
+        group('skills', 'Skills', 'AddSkill', 'NewSkill', 'addSkill', 'newSkill', rowsOf(draft, summaries, 'skills', (i) => i.type === 'skill'))
       ],
-      traits: draft.quickTraits().map(({ row, index }) => (row.type === REACTION_TRAIT
-        ? { index, name: row.name, ...reactionCard(row, index, rootId) }
-        : {
-            index,
-            name: row.name,
-            isMultiplier: row.type === 'damageMultiplier',
-            multiplier: row.multiplier,
-            damageTypeOptions: damageTypeOptions(row.damageType)
-          })),
+      traits: draft.quickTraits().map(({ row, index }) => traitRow(row, index, rootId)),
       quickButtons: QUICK_TRAIT_TYPES.map((type) => ({ type, label: tr(`${WORDS}.${QUICK_ADD_KEYS[type]}`) })),
       mana: mana && { value: draft.spec.mana, note: mana.short ? tr(`${WORDS}.ManaShort`, { cost: mana.cost, mana: mana.mana }) : '' }
     };

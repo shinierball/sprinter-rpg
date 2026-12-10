@@ -10,6 +10,7 @@
 import { SYSTEM_PATH } from '../../../constants.mjs';
 import { conditionTagId, slugifyIdentifier } from '../../../utils/identifier.mjs';
 import { registerWorkbenchControls } from '../kinds.mjs';
+import { durationTextHooks } from './duration-text.mjs';
 
 /** The finding the readout answers. */
 const NO_CONDITION = 'debuff.no-condition';
@@ -26,6 +27,7 @@ function conditionOf(host, suggestion) {
 }
 
 registerWorkbenchControls('debuff', {
+  ...durationTextHooks(),
   partials: [`${SYSTEM_PATH}/templates/items/parts/workbench-debuff-control.hbs`],
   /** The sheet's context already holds `severityOptions` and `durationEditor`; the readout and the notes are added. */
   context(context, host) {

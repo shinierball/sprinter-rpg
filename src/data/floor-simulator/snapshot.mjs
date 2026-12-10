@@ -14,6 +14,7 @@ import { asTriggersOf, hasAsTrigger } from '../../utils/roll/amazing-success.mjs
 import { getRankCeiling } from '../../utils/skill/rank-cap.mjs';
 import { percentStatMode } from '../../utils/character/stat-percent.mjs';
 import { collectGearBonuses, statBonuses, collectBuffBonuses, collectDebuffEffects, resolvePersistentDebuffs, resolveBaseScore, STAT_KEYS as DERIVED_STAT_KEYS } from '../../models/actors/actor-derivation.mjs';
+import { buildRollContext } from '../../utils/roll/roll-context.mjs';
 import { getStatCaps } from '../../utils/character/stat-caps.mjs';
 import { getCOGStatModifier } from '../../documents/actor/actor-constants.mjs';
 import { parseFloorNumber } from '../../utils/floor/floor-number.mjs';
@@ -109,7 +110,11 @@ export function snapshotForFloorSim(actor, { floorRun = null } = {}) {
 export function derivedStatsFromPayload(payload) {
   const items = Array.from(payload?.items ?? []);
   const equippedGear = items.filter(i => i?.type === 'gear' && i.system?.equipped);
-  const gear = collectGearBonuses(equippedGear, percentStatMode());
+  // The wearer's own `self.*` tags a grant row's condition reads, derived as the actor does at step 0b of prepare (§7.2).
+  // The payload's items stand in for the actor's collection (`get` by id, as a buff's body lookup needs).
+  const held = Object.assign([...items], { get: (id) => items.find((i) => (i._id ?? i.id) === id) });
+  const wearer = { tags: buildRollContext({ actor: { type: payload?.type, system: payload?.system ?? {}, items: held }, phase: 'derived' }).tags };
+  const gear = collectGearBonuses(equippedGear, percentStatMode(), wearer);
   const activeBuffs = items.filter(i => i?.type === 'buff' && i.system?.active);
   for (const g of equippedGear) {
     for (const key of Array.isArray(g.system?.persistentBuffs) ? g.system.persistentBuffs : []) {
@@ -117,8 +122,8 @@ export function derivedStatsFromPayload(payload) {
       if (found) activeBuffs.push(found);
     }
   }
-  const buffs = collectBuffBonuses(activeBuffs);
-  const debuffs = collectDebuffEffects([...items.filter(i => i?.type === 'debuff'), ...resolvePersistentDebuffs(items, equippedGear)]);
+  const buffs = collectBuffBonuses(activeBuffs, wearer);
+  const debuffs = collectDebuffEffects([...items.filter(i => i?.type === 'debuff'), ...resolvePersistentDebuffs(items, equippedGear)], wearer);
   const caps = getStatCaps({ items });
   const abilities = {};
   for (const key of DERIVED_STAT_KEYS) {
@@ -126,7 +131,8 @@ export function derivedStatsFromPayload(payload) {
     const buffFlat = (buffs.stats[key] || 0) + (debuffs.stats[key] || 0);
     const buffPct = (buffs.pct[key] || 0) + (debuffs.pct[key] || 0);
     const buffEarly = (buffs.early[key] || 0) + (debuffs.early[key] || 0);
-    const { gearBonus, buffBonus } = statBonuses(unenhanced, gear.stats[key], buffFlat, buffPct, buffEarly);
+    const buffLate = (buffs.late[key] || 0) + (debuffs.late[key] || 0);
+    const { gearBonus, buffBonus } = statBonuses(unenhanced, gear.stats[key], buffFlat, buffPct, buffEarly, buffLate);
     const value = unenhanced + gearBonus + buffBonus;
     abilities[key] = { unenhanced, value, mod: getCOGStatModifier(value), statCap: caps[key] ?? null, gearBonus, buffBonus };
   }

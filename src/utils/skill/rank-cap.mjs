@@ -5,6 +5,7 @@
  */
 import { getItemAllTags } from '../../documents/active-tags.mjs';
 import { getActiveModifierSources } from '../roll/damage-modifiers.mjs';
+import { grantInForce } from '../../models/items/grant-validation.mjs';
 import { isRaceClassLocked } from '../character/race-class-floor.mjs';
 import { SKILL_SOFT_CAP, PRE_RACE_CLASS_RANK_LIMIT } from './rank-limits.mjs';
 
@@ -45,11 +46,12 @@ export function getRankCap(actor, item) {
 
   const raw = item.allTags instanceof Set ? item.allTags : getItemAllTags(item);
   const tagSet = raw instanceof Set ? raw : new Set(raw || []);
+  const tags = actor.system?.selfTags;
   for (const source of getActiveModifierSources(actor)) {
     const grants = source?.system?.grants;
     if (!Array.isArray(grants)) continue;
     for (const g of grants) {
-      if (!capRowMatches(g, item, tagSet)) continue;
+      if (!capRowMatches(g, item, tagSet) || !grantInForce(g, tags)) continue;
       const value = finite(g.value);
       if (value !== null) cap = Math.max(cap, value);
     }

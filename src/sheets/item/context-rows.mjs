@@ -16,6 +16,7 @@ import { DEFAULT_DAMAGE_TYPES } from '../../utils/ui/field-options.mjs';
 import { rowWaitsForPick } from '../../models/items/grant-validation.mjs';
 import { ARRAY_UI, commonFieldNames, elementFieldsOf, fieldView, kindView, leftoverFields, rawFields } from './row-fields.mjs';
 import { modifierArrayKeys, queryBucketsAt, toArray } from './util.mjs';
+import { rowTierView } from './context-gear-sets.mjs';
 
 const ALL_BUCKETS = Object.freeze(['all', 'any', 'none']);
 
@@ -34,7 +35,7 @@ function rowBadges(arrayKey, row) {
 }
 
 /** One row's view. */
-function rowView(arrayKey, row, idx, count, item, damageTypes, preview = null, availableDebuffs = [], availableBuffs = []) {
+function rowView(arrayKey, row, idx, count, item, damageTypes, preview = null, availableDebuffs = [], availableBuffs = [], gearSets = null) {
   const rowPath = `system.${arrayKey}.${idx}`;
   const kind = kindView(arrayKey, row, rowPath);
   const resolved = rowKindOf(arrayKey, row);
@@ -63,6 +64,8 @@ function rowView(arrayKey, row, idx, count, item, damageTypes, preview = null, a
     reads: describeRow(arrayKey, row).join('; '),
     scale,
     preview: dry,
+    // The Tier select, or null when there is nothing to choose and in a host that is no item
+    tier: rowTierView(gearSets, row?.condition, rowPath),
     condition: buildQueryView(row?.condition, `${rowPath}.condition`, queryBucketsAt(item, `${rowPath}.condition`) ?? ALL_BUCKETS, { roles: rolesOfArray(arrayKey), defaultRole: DEFAULT_QUERY_ROLES[arrayKey] })
   };
 }
@@ -117,7 +120,7 @@ export function buildRowEditorContext(context, item, { preview = null } = {}) {
       titleKey: `${group}.Title`,
       addKey: `${group}.Add`,
       conditionHintKey: `${group}.ConditionHint`,
-      rows: rows.map((row, idx) => rowView(arrayKey, row ?? {}, idx, rows.length, item, damageTypes, previews, context.availableDebuffs, context.availableBuffs))
+      rows: rows.map((row, idx) => rowView(arrayKey, row ?? {}, idx, rows.length, item, damageTypes, previews, context.availableDebuffs, context.availableBuffs, context.gearSets))
     });
   }
   const { actor, target, ...previewHeader } = dry;

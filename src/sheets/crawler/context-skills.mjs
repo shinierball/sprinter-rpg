@@ -242,8 +242,8 @@ function grantedSpell(data, context) {
  */
 export function prepareSkillsAndSpells(context, actor) {
   const rankSources = rankGrantSources(actor, context.gear.filter(g => g.system?.equipped));
-  const gearBonuses = collectGearSkillBonuses(rankSources);
-  const rankRaises = collectRankRaiseGrants({ sources: rankSources });
+  const gearBonuses = collectGearSkillBonuses(rankSources, { tags: actor.system?.selfTags });
+  const rankRaises = collectRankRaiseGrants({ sources: rankSources, tags: actor.system?.selfTags });
   const ownedSkills = [...context.skills];
   const ownedSkillIds = new Set(ownedSkills.map(s => s.system?.identifier).filter(Boolean));
   for (const skill of ownedSkills) decorateOwnedSkill(skill, actor, context);
@@ -251,7 +251,7 @@ export function prepareSkillsAndSpells(context, actor) {
   // Gear-only abilities stay listed in a zone, marked offline when no working gear still grants them
   const working = new Set(workingGear(actor, context.gear, 'grantedAbilities').map(g => g.id ?? g._id));
   // A buff that grants an ability keeps it listed and online: only worn gear goes offline
-  const buffGrants = collectGearSkillBonuses(actor.getActiveBuffs?.() ?? []);
+  const buffGrants = collectGearSkillBonuses(actor.getActiveBuffs?.() ?? [], { tags: actor.system?.selfTags });
   const markOffline = (entry, data) => {
     entry.isOffline = !buffGrants.has(gearGrantKey(data.kind, data.identifier)) && !(data.itemIds ?? []).some(id => working.has(id));
     if (entry.isOffline) entry.offlineTip = offlineTip(actor);

@@ -6,13 +6,13 @@
  * Controls `{ partials, context(context, host, app), onDraftChange?(app, before), blankOptions? }`:
  * `partials` are Handlebars partial paths drawn in the controls row, `context` adds what they read to the window's context,
  * `onDraftChange` runs after each change to the draft (`before` is the draft's `system` before the change) and returns true
- * when it wrote to the draft (the write draws the window), and `blankOptions` is `{ listName: (context, app) => [{ value, label }] }`,
+ * when it wrote to the draft (the write draws the window), `beforeCreate?(app)` runs once before Create reads the draft (it may write to it), and `blankOptions` is `{ listName: (context, app) => [{ value, label }] }`,
  * the select lists this type adds to `blank-options.mjs`'s. `actions` is `{ name: (app, event, target) => void }`: the controls of this
  * type that carry `data-action="kindAction" data-kind-action="<name>"`; the window calls only its own kind's. `catalogs(context)`
  * returns the lists this type's parts read from `ctx` (laid over the window's base `{ createType, damageTypes, debuffs }`; the
  * builders are in `catalogs.mjs`). `cards` is `[{ prefix, partial, entries(context), remove(system, path) }]`: the sentences at
  * `<prefix><key>` (an array index or a keyed object's key; no further dot) are card rows. A click opens `partial` with
- * `entry`, the item of `entries(context)` whose `key` is `<key>`; the x calls `remove` (pure, returning the update).
+ * `entry`, the item of `entries(context)` whose `key` is `<key>`; the x calls `remove` (pure, returning the update). A card with `chips: true` lists the parts found in an entry as chips under its sentence (each with its own blanks and x) instead of inline blanks.
  * `sentenceAttributes(sentence, context)` returns `{ 'data-<name>': value }` printed on that sentence's line (a drop zone the sheet
  * already routes, such as `data-deity-drop`), or null for none; a name outside `data-*` or one the line prints itself is left out.
  */
@@ -50,6 +50,7 @@ export function registerWorkbenchControls(createType, def) {
   if (!Array.isArray(def?.partials) || def.partials.some((path) => typeof path !== 'string')) throw new Error(name('needs "partials", a list of partial paths'));
   if (typeof def.context !== 'function') throw new Error(name('needs a function "context"'));
   if (def.onDraftChange !== undefined && typeof def.onDraftChange !== 'function') throw new Error(name('has "onDraftChange" that is not a function'));
+  if (def.beforeCreate !== undefined && typeof def.beforeCreate !== 'function') throw new Error(name('has "beforeCreate" that is not a function'));
   if (def.sentenceAttributes !== undefined && typeof def.sentenceAttributes !== 'function') throw new Error(name('has "sentenceAttributes" that is not a function'));
   if (def.catalogs !== undefined && typeof def.catalogs !== 'function') throw new Error(name('has "catalogs" that is not a function'));
   const badCard = (def.cards ?? []).find((card) => typeof card?.prefix !== 'string' || !card.prefix.endsWith('.') || typeof card.partial !== 'string' || typeof card.entries !== 'function' || typeof card.remove !== 'function');

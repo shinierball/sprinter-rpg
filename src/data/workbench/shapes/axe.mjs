@@ -44,4 +44,4 @@ function drawAxe(options = {}) {
   };
 }
 
-registerWorkbenchShape({ id: 'axe', labelKey: 'COG.Workbench.Shape.axe', tags: ['weapon.axe'], draw: drawAxe });
+registerWorkbenchShape({ id: 'axe', labelKey: 'COG.Workbench.Shape.axe', createTypes: ['weapon', 'attack'], tags: ['weapon.axe'], draw: drawAxe });

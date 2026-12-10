@@ -11,6 +11,7 @@ import { resolveAreaGeometry } from '../../utils/area/area-geometry.mjs';
 import { rollLineLength } from '../../utils/area/area-line-roll.mjs';
 import { collectAreaBonus } from '../../utils/area/area-bonus.mjs';
 import { buildAreaShape, tokensInRegion } from '../../utils/area/region-shapes.mjs';
+import { areaFilterAllows } from './area-membership.mjs';
 import { auraRank } from '../../documents/actor/aura-effects.mjs';
 import { rejudgeSplashTargets } from '../../documents/actor/splash-advantage.mjs';
 import { createAreaRegions, tokenCenterOf } from '../../documents/actor/area-relay.mjs';
@@ -85,14 +86,19 @@ async function choosePlacement(geometry, scene, casterToken) {
 }
 
 /**
- * The user's targets become exactly the tokens inside the placed regions. `skipId` is a token left out (the caster's own
- * token, which sits at the apex of its own cone or line).
+ * The user's targets become the tokens inside the placed regions that the area's Affects `filter` names, judged against
+ * the caster's side. `skipId` is a token left out (the caster's own token, which sits at the apex of its own cone or
+ * line). The user may still target anyone else by hand.
  */
-function targetTokensInside(regions, scene, skipId = '') {
+function targetTokensInside(regions, scene, skipId = '', { filter, caster = null, casterToken = null } = {}) {
   if (scene !== globalThis.canvas?.scene) return;
   const inside = new Map();
   for (const region of regions) {
-    for (const doc of tokensInRegion(region)) if (doc.id !== skipId) inside.set(doc.id, doc);
+    for (const doc of tokensInRegion(region)) {
+      if (doc.id === skipId) continue;
+      if (caster && !areaFilterAllows(filter, { caster, casterToken, token: doc })) continue;
+      inside.set(doc.id, doc);
+    }
   }
   const placeables = [...inside.values()].map(doc => doc.object).filter(Boolean);
   const user = globalThis.game?.user;
@@ -144,7 +150,7 @@ export async function handlePlaceTemplate(event, button, message) {
   if (!created.length) return;
   // A caster-anchored area does not target its own caster unless it is meant for allies.
   const skipId = geometry.anchor === 'caster' && geometry.targetFilter !== 'allies' ? (casterToken?.document?.id ?? casterToken?.id ?? '') : '';
-  targetTokensInside(created, scene, skipId);
+  targetTokensInside(created, scene, skipId, { filter: geometry.targetFilter, caster: item.parent, casterToken: casterToken?.document ?? casterToken });
   // A mob never rolls Evade: its Difficulty is on the attack card, so a mob standing in the splash moves it there (10.21d3).
   await rejudgeSplashTargets(message, created).catch((err) => console.error('Sprinter RPG | Re-judging the attack card for the Splash failed:', err));
   globalThis.ui?.notifications?.info(`Sprinter RPG | Placed ${describeArea(geometry)}.`);

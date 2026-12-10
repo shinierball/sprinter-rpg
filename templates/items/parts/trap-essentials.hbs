@@ -1,0 +1,28 @@
+{{!--
+  The trap's essentials, the three inputs the Workbench's strip and the item sheet's Trap part share: the Difficulty to find it
+  (system.trap.dc), how a victim avoids it (system.trap.avoid.mode) and, for a Stat check, the Stat (system.trap.avoid.stat).
+  Parameter: part = "dc", "mode" or "stat" (one input each, so the sheet keeps each where it sits among its other fields).
+  Context: system, trap = buildTrapContext(...) (src/sheets/item/context-trap.mjs). Every name appears once per window.
+--}}
+{{#if (eq part "dc")}}
+  <div class="cog-field-group cog-trap-tight">
+    <span class="cog-field-label" data-tooltip-text="{{localize 'COG.TrapSheet.DcHint'}}">{{localize "COG.TrapSheet.Dc"}}</span>
+    <input class="cog-field-input" type="number" name="system.trap.dc" value="{{system.trap.dc}}" />
+  </div>
+{{else if (eq part "mode")}}
+  <div class="cog-field-group">
+    <span class="cog-field-label">{{localize "COG.TrapSheet.AvoidMode"}}</span>
+    <select class="cog-field-input" name="system.trap.avoid.mode">
+      {{#each trap.avoidModeOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+    </select>
+  </div>
+{{else if (eq part "stat")}}
+  {{#if trap.showAvoidStat}}
+    <div class="cog-field-group cog-trap-tight">
+      <span class="cog-field-label">{{localize "COG.TrapSheet.AvoidStat"}}</span>
+      <select class="cog-field-input" name="system.trap.avoid.stat">
+        {{#each trap.avoidStatOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+      </select>
+    </div>
+  {{/if}}
+{{/if}}

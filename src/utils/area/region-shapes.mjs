@@ -341,6 +341,49 @@ export function tokensInRegion(region, positions = null) {
 }
 
 /**
+ * Squared distance from a point to a segment, in the units of its arguments.
+ * @param {{ x: number, y: number }} point
+ * @param {number} ax
+ * @param {number} ay
+ * @param {number} bx
+ * @param {number} by
+ * @returns {number}
+ */
+function segmentDistanceSquared(point, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const along = dx || dy ? Math.max(0, Math.min(1, ((point.x - ax) * dx + (point.y - ay) * dy) / (dx * dx + dy * dy))) : 0;
+  return (point.x - (ax + along * dx)) ** 2 + (point.y - (ay + along * dy)) ** 2;
+}
+
+/**
+ * The tokens with an actor that stand outside a region but within `feet` of its edge (a Splash, core book pp. 83-84): the token's
+ * centre is at most that far from the nearest edge of the region's polygons, measured in the scene's own distance units. A token
+ * inside the region (Foundry's own test) is not near it; marker actors are left out. Nothing here knows what a trap is.
+ * @param {object} region a RegionDocument (its `polygons` are the shapes after holes and walls are applied)
+ * @param {number} feet
+ * @returns {object[]} TokenDocuments
+ */
+export function tokensNearRegion(region, feet) {
+  const scene = region?.parent;
+  const tokens = scene?.tokens;
+  const reach = Number(feet) * pixelsPerUnit(scene);
+  if (!tokens || !(reach > 0)) return [];
+  const polygons = Array.from(region.polygons ?? []);
+  return Array.from(tokens.contents ?? tokens).filter((token) => {
+    if (!token.actor || isMarkerActor(token) || tokenInsideRegion(token, region)) return false;
+    const centre = token.getCenterPoint?.() ?? { x: token.x, y: token.y };
+    return polygons.some(({ points = [] }) => {
+      for (let i = 0; i + 1 < points.length; i += 2) {
+        const next = (i + 2) % points.length;
+        if (segmentDistanceSquared(centre, points[i], points[i + 1], points[next], points[next + 1]) <= reach * reach) return true;
+      }
+      return false;
+    });
+  });
+}
+
+/**
  * Whether a token is inside a region by Foundry's own test (the token's centre; walls clip the region).
  * @param {object} tokenDoc a TokenDocument
  * @param {object} region a RegionDocument
