@@ -1,6 +1,6 @@
 /** Gear-only context: list display strings, outcome table and disclosure flags. */
 import { buildOutcomesContext, executionModeOptions } from './context-outcomes.mjs';
-import { gearGrantRows } from './gear-grants.mjs';
+import { gearGrantRows, gearGrantHeaders } from './gear-grants.mjs';
 import { pendingPicks } from '../../utils/gear/row-pick.mjs';
 import { buildAsTriggerContext } from './context-as-triggers.mjs';
 import { buildOnHitContext } from './context-on-hit.mjs';
@@ -60,6 +60,10 @@ export function buildGearContext(context, item) {
   context.cleanseDebuffsString = listString(sys.healing?.cleanseDebuffs);
 
   context.gearGrantRows = gearGrantRows(sys.grants, { skills: context.availableSkills, spells: context.availableSpells, gearSets: context.gearSets });
+  const grantHeaders = gearGrantHeaders(context.gearGrantRows);
+  context.gearGrantValueHeader = globalThis.game?.i18n?.localize?.(grantHeaders.valueHeader) ?? grantHeaders.valueHeader;
+  context.gearGrantRankHeader = globalThis.game?.i18n?.localize?.(grantHeaders.rankHeader) ?? grantHeaders.rankHeader;
+  context.gearGrantRankHeaderTip = globalThis.game?.i18n?.localize?.(grantHeaders.rankHeaderTip) ?? grantHeaders.rankHeaderTip;
   // Rows waiting for the pick made when the item is received (12.43d): a Choose button each
   context.pendingPicks = pendingPicks(item).map((p) => ({ arrayKey: p.arrayKey, index: p.index, isSkill: p.kind === 'skill', label: p.label }));
   context.hasPendingPicks = context.pendingPicks.length > 0;

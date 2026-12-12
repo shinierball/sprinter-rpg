@@ -9,11 +9,11 @@ import { buildPayload } from '../../data/builders/item-payload.mjs';
 import { firstScalar } from '../first-scalar.mjs';
 import { paragraphsHtml, stripControls } from '../../sourcery/text.mjs';
 import {
-  DRAFT_TYPES, DRAFT_FIELDS, MODIFIER_ARRAYS, LIST_REFERENCES, SCALAR_REFERENCES, fieldChoices, fieldSpec
+  ALL_DRAFT_TYPES, DRAFT_TYPES, DRAFT_FIELDS, MODIFIER_ARRAYS, LIST_REFERENCES, SCALAR_REFERENCES, fieldChoices, fieldSpec
 } from './draft-fields.mjs';
 import { setPath } from '../set-path.mjs';
 import { isPlainObject, newCheck, readScalar, resolveInto, systemPath } from './check-reading.mjs';
-import { cleanGrants, cleanModifierRows, cleanOutcomes, cleanStringList } from './check-rows.mjs';
+import { cleanGrants, cleanModifierRows, cleanOutcomes, cleanRewardBoxes, cleanStringList } from './check-rows.mjs';
 
 /** Longest item name a draft keeps. */
 const DRAFT_NAME_MAX = 100;
@@ -37,6 +37,7 @@ function cleanArray(check, type, path, raw) {
   if (MODIFIER_ARRAYS.includes(path)) return cleanModifierRows(check, type, path, raw);
   if (path === 'grants') return cleanGrants(check, type, raw);
   if (path === 'outcomes') return cleanOutcomes(check, raw);
+  if (path === 'rewardBoxes') return cleanRewardBoxes(check, raw);
   return cleanStringList(check, type, path, raw, { references: LIST_REFERENCES[path] ?? null });
 }
 
@@ -95,11 +96,11 @@ function pinNamedPrice(type, system) {
  *   matchedByName: Array<{ path: string, kind: string, ref: string, identifier: string, name: string }> }}
  *   `unresolved[].row` is what was held out of the spec: the row, the list entry or the value.
  */
-export function checkDraft(draft, { resolve, expectedType } = {}) {
+export function checkDraft(draft, { resolve, expectedType, allowExtended = false } = {}) {
   const check = newCheck(resolve);
   const result = { ok: false, type: '', spec: null, payload: null };
   try {
-    run(check, draft, result, expectedType);
+    run(check, draft, result, expectedType, allowExtended);
   } catch (err) {
     result.ok = false;
     result.payload = null;
@@ -109,14 +110,15 @@ export function checkDraft(draft, { resolve, expectedType } = {}) {
   return { ...result, warnings, findings, unresolved, dropped, unexpressed, matchedByName };
 }
 
-function run(check, draft, result, expectedType) {
+function run(check, draft, result, expectedType, allowExtended) {
   if (!isPlainObject(draft)) return check.warn('draft', 'is not an object', 'type');
+  const allowedTypes = allowExtended ? ALL_DRAFT_TYPES : DRAFT_TYPES;
   const type = firstScalar(draft.type);
-  if (typeof type !== 'string' || !DRAFT_TYPES.includes(type.trim())) {
-    return check.warn('type', `${JSON.stringify(draft.type)} is not one of: ${DRAFT_TYPES.join(', ')}`, 'type');
+  if (typeof type !== 'string' || !allowedTypes.includes(type.trim())) {
+    return check.warn('type', `${JSON.stringify(draft.type)} is not one of: ${allowedTypes.join(', ')}`, 'type');
   }
   result.type = type.trim();
-  if (DRAFT_TYPES.includes(expectedType) && expectedType !== result.type) {
+  if (allowedTypes.includes(expectedType) && expectedType !== result.type) {
     check.warn('type', `The prompt asked for a ${expectedType} item; the reply is a ${result.type}. It was checked as a ${result.type}.`, 'type');
   }
   for (const key of Object.keys(draft)) if (!DRAFT_KEYS.includes(key)) check.drop(key, 'a draft may not set this');

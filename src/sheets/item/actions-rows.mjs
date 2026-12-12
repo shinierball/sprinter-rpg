@@ -13,6 +13,8 @@ import { COGSkillManager } from '../../apps/skill-manager.mjs';
 import { ROW_ARRAYS } from '../../utils/row-kinds.mjs';
 import { startRequirementRow } from './context-requirements.mjs';
 import { hasSystemField, rowIndex, swapWithNeighbour, toArray } from './util.mjs';
+import { PICK_ARRAYS } from '../../utils/gear/row-pick.mjs';
+import { nextPickLine } from './row-pick-editor.mjs';
 import { addGearGrant } from './gear-grants.mjs';
 import { startGrantRow } from './grant-row-fields.mjs';
 import { setQueryBuckets } from './actions-tags.mjs';
@@ -47,6 +49,11 @@ export const ROW_TABLES = {
     field: 'grants',
     blank: (item, target) => startGrantRow(target?.dataset?.kindKey, { draft: item?.holdsDraft === true })
   },
+  /** A gear Rank floor (12.45): it starts as a Skill chosen when the item is received, so it names no Skill yet. */
+  gearRaiseGrant: {
+    field: 'grants',
+    blank: () => ({ kind: 'rank_raise', floor: 1, value: 0, pick: { kind: 'skill' } })
+  },
   /** A race or class `startingItems` entry (a fixed gear entry with no identifier yet: it shows the incomplete chip). */
   startingItem: {
     field: 'startingItems',
@@ -75,6 +82,15 @@ function tableOf(target, item) {
     };
   }
   throw new Error(`Item sheet: unknown row table "${key}"`);
+}
+
+/** The rows of the array a pick control names, with its row index; null when the array carries no pick or the row is missing. */
+function pickRows(item, target) {
+  const arrayKey = target?.dataset?.array;
+  const index = rowIndex(target);
+  if (!Object.hasOwn(PICK_ARRAYS, arrayKey)) return null;
+  const list = readRows(item, { field: arrayKey });
+  return index >= 0 && index < list.length ? { arrayKey, index, list } : null;
 }
 
 const readRows = (item, table) => (table.normalize ?? toArray)(item.system?.[table.field]).map((row) => ({ ...row }));
@@ -108,6 +124,32 @@ export const ROW_ACTIONS = {
       // The schema refused the new row (a grant with no target): tell the author why instead of doing nothing.
       ui.notifications?.warn(game.i18n.format('COG.Rows.Grant.AddRejected', { reason: error?.message ?? String(error) }));
     }
+  },
+
+  /** Add a line to the table of a row's pick (`data-array` grants | reactions, `data-index` the row, 12.45). */
+  async addPickLine(event, target) {
+    if (!this.isEditable) return;
+    const rows = pickRows(this.item, target);
+    if (!rows) return;
+    const { arrayKey, index } = rows;
+    const pick = rows.list[index].pick ?? {};
+    rows.list[index] = { ...rows.list[index], pick: { ...pick, table: [...toArray(pick.table).map((line) => ({ ...line })), nextPickLine(pick.table)] } };
+    await this.item.update({ [`system.${arrayKey}`]: rows.list });
+  },
+
+  /** Remove one line (`data-line`) from the table of a row's pick. */
+  async deletePickLine(event, target) {
+    if (!this.isEditable) return;
+    const rows = pickRows(this.item, target);
+    const line = Number(target?.dataset?.line);
+    if (!rows || !Number.isInteger(line)) return;
+    const { arrayKey, index } = rows;
+    const pick = rows.list[index].pick ?? {};
+    const table = toArray(pick.table).map((entry) => ({ ...entry }));
+    if (line < 0 || line >= table.length) return;
+    table.splice(line, 1);
+    rows.list[index] = { ...rows.list[index], pick: { ...pick, table } };
+    await this.item.update({ [`system.${arrayKey}`]: rows.list });
   },
 
   async deleteRow(event, target) {

@@ -231,6 +231,12 @@ export const COGDamage = {
    * @param {{ formula: string, total: number, type: string }|null} [params.spellBase=null] the spell damage card's Rank 1 base
    *   (`parseSpellBase`): a `spellBaseCap` row of the target cuts a matching hit to its
    *   total after the multiplier, the Evade and the Floor bonuses and before DR; a matching hit with no base is not cut
+   * @param {boolean} [params.final=false] the figure is the HP the GM said was lost, whatever the target wears (10.76, Question 5175 d). Skipped: DR of every kind
+   *   (Anti-Piercing gear, an interrupt's, a row's), the target's reductions, Vulnerability and Immunity, "+N damage taken" rows, the spell
+   *   base cap and the Health Bar factor (Double Con Mod, `healthBarAdd`). Kept: Temp HP and general temporary bars absorbing first (an
+   *   element-limited or `passTag` pool still takes only what its element or tag lets through), whole Health Bars (rounded down, the excess
+   *   ignored, with a `topSlotAdd` row's enlarged top slot still counted), the open and spent `hit` windows, Dying and death, the undo
+   *   record, combat metrics or the ledger entry, and the chat cards
    * @param {number} [params.extraDr=0] "+N DR against the triggering attack" from the target's interrupt to this one attack
    *   (`findInterceptionFor`); added to the DR, ignored by Armor-Piercing
    * @param {string} [params.extraDrLabel=''] the interrupt's name, for the breakdown line
@@ -240,6 +246,7 @@ export const COGDamage = {
    * @param {boolean} [params.intercepting=false] the target caught this hit (Catcher): its defence context carries `situation.intercepting`
    * @param {boolean} [params.noTriggers=false] this application earns no reflect or retaliate offer (the damage a retaliation
    *   itself deals, so offers never chain)
+   * @param {boolean} [params.interactive=true] `false`: the kill's Popularity and event triggers ask no Rule Break prompt (the bridge's calls)
    * @param {string|null} [params.applicationId=null] application id for damage undo (generated when absent)
    * @param {string|null} [params.messageId=null] chat message the application came from (informational)
    * @param {((hit: { typeBreakdown: object, typedDamage: object }) => Promise<string[]>)|null} [params.resolveLethal=null] the hit's kill-rider refs, asked only when this hit puts a
@@ -248,7 +255,7 @@ export const COGDamage = {
    * @returns {Promise<object>} `slotsLost` is the regular bars removed plus the temporary slots emptied by this application;
    *   `reflections` the target's `reflect` rows that number reaches (D4, Q164)
    */
-  async applyDamageToTarget({ targetActor, rawDamage, attackerActor = null, attackName = 'Attack', attackType = 'Melee', ignoreDR = false, multiplier = 1, combat = null, damageType = '', typedDamage = null, parts = null, rollContext = null, isCrit = false, targetRows = null, clickTargets = null, evade = null, amazing = null, spellBase = null, extraDr = 0, extraDrLabel = '', slotLoss = 0, intercepting = false, noTriggers = false, applicationId = null, messageId = null, resolveLethal = null }) {
+  async applyDamageToTarget({ targetActor, rawDamage, attackerActor = null, attackName = 'Attack', attackType = 'Melee', ignoreDR = false, final = false, multiplier = 1, combat = null, damageType = '', typedDamage = null, parts = null, rollContext = null, isCrit = false, targetRows = null, clickTargets = null, evade = null, amazing = null, spellBase = null, extraDr = 0, extraDrLabel = '', slotLoss = 0, intercepting = false, noTriggers = false, interactive = true, applicationId = null, messageId = null, resolveLethal = null }) {
     if (!targetActor) return { error: 'No target actor' };
 
     // A `hit` window the previous hit spent closes before this hit reads the target's rows
@@ -266,10 +273,10 @@ export const COGDamage = {
     if (await openAutoWindows(targetActor, { event: 'hit', tags: contexts.attackTags })) contexts = contextsOf();
     const { card, retargeted, stageA, attackTags, defenseContext } = contexts;
     const { damageBuckets } = damageBucketsFor({ parts: stageA.parts, slotMode: factors.slotMode, typedDamage, damageType, rawDamage });
-    const types = typeEntriesFor(targetActor, { damageBuckets, factors, defenseContext });
-    const capLine = factors.slotMode ? null : applySpellBaseCap(targetActor, types.entries, defenseContext, spellBase);
+    const types = typeEntriesFor(targetActor, { damageBuckets, factors, defenseContext, final });
+    const capLine = factors.slotMode || final ? null : applySpellBaseCap(targetActor, types.entries, defenseContext, spellBase);
     const takenLine = factors.slotMode ? null : addDamageTaken(types.entries, types.damageTaken);
-    const { dr, antiPiercingDr, interruptDr } = totalDrFor(targetActor, { ignoreDR, slotMode: factors.slotMode, extraDr, conditionalDr: types.conditionalDr, conditionalDrFactor: types.conditionalDrFactor });
+    const { dr, antiPiercingDr, interruptDr } = totalDrFor(targetActor, { ignoreDR, slotMode: factors.slotMode, extraDr, conditionalDr: types.conditionalDr, conditionalDrFactor: types.conditionalDrFactor, final });
     const { typeBreakdown, totalAdjustedRaw, rawTotal } = spendDr(types.entries, dr);
 
     const isImmune = types.anyImmune && totalAdjustedRaw === 0;
@@ -285,7 +292,7 @@ export const COGDamage = {
     const deferred = pools.isLethal && zeroHealthOutcome(targetActor) === ZERO_HEALTH.DYING;
     const lethalNow = pools.isLethal && !deferred;
     const per = perTargetRecord({
-      stageA, card, retargeted, factors, isCrit, typeBreakdown, dr, ignoreDR, antiPiercingDr, interruptDr, extraDrLabel, evade, amazing,
+      stageA, card, retargeted, factors, isCrit, typeBreakdown, dr, ignoreDR: ignoreDR || final, antiPiercingDr, interruptDr, extraDrLabel, evade, amazing,
       floorImmune: types.floorImmune, amazingImmune: types.amazingImmune, damageBuckets, healthBar: types.healthBar
     });
     if (capLine) per.lines.push(capLine);
@@ -323,8 +330,10 @@ export const COGDamage = {
     if (!deferred) {
       await recordUndo(targetActor, record({ killTrophy, lethal: lethalNow, dyingTicked: Boolean(dying), killContext: killContextFor(lethalNow, targetActor, attackerActor, attackTags) }));
     }
-    await awardKillPopularity(targetActor, attackerActor, { isLethal: lethalNow, appId, attackTags, combat });
-    await fireKillTriggers(targetActor, attackerActor, { isLethal: lethalNow, appId, attackTags, combat });
+    // The kill's Popularity and event triggers can ask the GM a Rule Break; a caller with no one to answer passes `interactive: false`
+    const killOptions = interactive ? {} : { interactive: false };
+    await awardKillPopularity(targetActor, attackerActor, { isLethal: lethalNow, appId, attackTags, combat, options: killOptions });
+    await fireKillTriggers(targetActor, attackerActor, { isLethal: lethalNow, appId, attackTags, combat, options: killOptions });
     await onLethalDamage(targetActor, { isLethal: pools.isLethal, appId });
     // A form row set to a share of Health tells the GM when this hit reaches it
     await postHealthCue(targetActor, { before: before.hp, after: after.hp, appId });

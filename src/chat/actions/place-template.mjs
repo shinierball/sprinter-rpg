@@ -1,7 +1,7 @@
 /**
  * "Place Area of Effect" chat button on a spell or skill card.
  *
- * The area comes from the item the button names (`data-item-uuid`), never from the button's size attributes: shape,
+ * The area comes from the item the button names (`data-item-uuid`; else the item data it carries, `data-area-item`, for a consumable deleted with its last unit), never from the button's size attributes: shape,
  * size and rank-break bonuses are resolved by `resolveAreaGeometry`. A burst is dropped at the caster. A cone or line
  * starts at the caster and is aimed with the pointer. A blast, wall or rectangle is moved and rotated into place.
  * The user then targets the tokens inside the placed area.
@@ -15,6 +15,7 @@ import { areaFilterAllows } from './area-membership.mjs';
 import { auraRank } from '../../documents/actor/aura-effects.mjs';
 import { rejudgeSplashTargets } from '../../documents/actor/splash-advantage.mjs';
 import { createAreaRegions, tokenCenterOf } from '../../documents/actor/area-relay.mjs';
+import { itemFromAreaSnapshot } from '../../documents/item/area-snapshot.mjs';
 import { postAreaPlacedCard } from '../area-placed-card.mjs';
 
 const toDegrees = (rad) => ((rad * 180) / Math.PI + 360) % 360;
@@ -125,7 +126,9 @@ export async function handlePlaceTemplate(event, button, message) {
   const scene = globalThis.canvas?.scene;
   if (!scene) return;
   const itemUuid = button.dataset?.itemUuid;
-  const item = itemUuid ? globalThis.fromUuidSync?.(itemUuid) : null;
+  // The item is gone when its last unit was used: a card made since 12.47 carries the item's data, an older one has only the lookup
+  const item = (itemUuid ? globalThis.fromUuidSync?.(itemUuid) : null)
+    ?? itemFromAreaSnapshot(button.dataset?.areaItem, button.dataset?.actorUuid ? globalThis.fromUuidSync?.(button.dataset.actorUuid) : null);
   // A line-length formula is rolled once, here: the preview, the regions (and the GM's copy) and the card all read the one result.
   const lengthRoll = item ? await rollLineLength(item) : null;
   const rolledLength = lengthRoll?.feet;

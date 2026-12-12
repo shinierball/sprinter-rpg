@@ -7,13 +7,22 @@
 import { GEAR_SLOTS } from '../gear/gear-slots.mjs';
 import { STAT_KEYS } from '../../models/actors/actor-derivation.mjs';
 import { DEBUFF_SEVERITIES } from '../../models/items/debuff-model.mjs';
-import { configuredDamageTypes } from '../ui/field-options.mjs';
+import { configuredDamageTypes, deliveryModes, TARGET_FILTERS } from '../ui/field-options.mjs';
 import { RESTORE_RESOURCES, OUTCOME_TARGET_TYPES, OUTCOME_EXECUTION_MODES } from '../loot/outcome-defaults.mjs';
 import { timeUnitsFor } from '../time/timing.mjs';
 import { tagCatalog } from '../tag/tag-list.mjs';
+import { CHECK_TYPES } from '../../data/rules/check-types.mjs';
+import { COG_ACHIEVEMENT_TIERS } from '../../data/rules/achievement-tiers.mjs';
+import { lootBoxTierRegistry } from '../../data/loot-box-tiers.mjs';
 
 /** The item types a first-release draft may name (decision 1054). `weapon` is `buildPayload`'s pseudo-type for weapon gear. */
 export const DRAFT_TYPES = Object.freeze(['gear', 'weapon', 'loot', 'buff', 'debuff']);
+
+/** Extended draft types supported for programmatic/session-listener synthesis (10.76). */
+export const EXTENDED_DRAFT_TYPES = Object.freeze(['skill', 'spell', 'achievement']);
+
+/** All draft types (core + extended). */
+export const ALL_DRAFT_TYPES = Object.freeze([...DRAFT_TYPES, ...EXTENDED_DRAFT_TYPES]);
 
 /** The words a chatbot reads for each draft type. */
 export const DRAFT_TYPE_LABELS = Object.freeze({
@@ -21,7 +30,10 @@ export const DRAFT_TYPE_LABELS = Object.freeze({
   weapon: 'Weapon: a gear item wielded in the hands',
   loot: 'Loot: a consumable, a spell scroll or a wand',
   buff: 'Buff: a beneficial effect',
-  debuff: 'Debuff: a harmful effect'
+  debuff: 'Debuff: a harmful effect',
+  skill: 'Skill: a crawler ability or technique with a Rank and Stat',
+  spell: 'Spell: a magical casting with Mana cost, delivery, damage or healing',
+  achievement: 'Achievement: a Dungeon AI trophy with tier, quote and optional reward boxes'
 });
 
 /** The DataModel a draft type is read against: a weapon is a gear item. */
@@ -52,7 +64,38 @@ export const DRAFT_FIELDS = deepFreeze({
   // `debuffTimers` is not drafted: its rows hold a tag query beside a time, a shape no draft row has (grants and modifier rows only)
   buff: { scalars: ['healingPerRound', 'manaPerRound', 'healingCadence.every', 'healingCadence.fastAtStat', 'manaCadence.every', 'repeat.mode', 'durationConfig.type', 'durationConfig.value'], arrays: EFFECT_ARRAYS },
   debuff: { scalars: ['severity', 'damagePerRound', 'damageType', 'repeat.mode', 'repeat.into', 'durationConfig.type', 'durationConfig.value'], arrays: [...EFFECT_ARRAYS, 'alsoApplies'] },
-  loot: { scalars: ['lootType', 'quantity', 'value', 'executionMode', 'charges.value', 'charges.max', 'spellIdentifier'], arrays: ['outcomes'] }
+  loot: { scalars: ['lootType', 'quantity', 'value', 'executionMode', 'charges.value', 'charges.max', 'spellIdentifier'], arrays: ['outcomes'] },
+  skill: {
+    scalars: [
+      'rank', 'rankCeiling', 'stat', 'checkType', 'checkNote', 'isAttack', 'hasDamage', 'isTechnique',
+      'range', 'rangeFeet', 'baseDamage.dice', 'baseDamage.stat', 'baseDamage.damageType',
+      'cooldown.value', 'cooldown.unit', 'notes', 'limitations', 'upgrades'
+    ],
+    arrays: [...MODIFIER_ARRAYS, 'requires']
+  },
+  spell: {
+    scalars: [
+      'rank', 'rankCeiling', 'stat', 'manaCost', 'range', 'rangeFeet', 'duration', 'checkType', 'delivery',
+      'ignoreDR', 'aiFavor', 'baseDamage.dice', 'baseDamage.stat', 'baseDamage.damageType',
+      'cooldown.value', 'cooldown.unit', 'healing.hasHealing', 'healing.barsFormula', 'healing.targetFilter',
+      'healing.isHoT', 'healing.hotRounds', 'quote', 'notes', 'limitations',
+      'upgrades.rank5', 'upgrades.rank10', 'upgrades.rank15', 'upgrades.rank20'
+    ],
+    arrays: [...MODIFIER_ARRAYS, 'onHit.debuffs']
+  },
+  achievement: {
+    scalars: ['tier', 'quote', 'reward', 'rewardContents', 'category', 'floor', 'session', 'favor', 'xp'],
+    arrays: ['rewardBoxes']
+  }
+});
+
+/** Reward box row fields for achievement drafts (`system.rewardBoxes[]`). */
+export const REWARD_BOX_DRAFT_FIELDS = Object.freeze({
+  tier: Object.freeze({ type: 'string' }),
+  kind: Object.freeze({ type: 'string' }),
+  quantity: Object.freeze({ type: 'number', integer: true, min: 1 }),
+  name: Object.freeze({ type: 'string' }),
+  whenEmpty: Object.freeze({ type: 'string' })
 });
 
 /** The fixed grant rows a draft may write: the row's `kind` and the fields it carries (every row also takes `label`). */
@@ -120,6 +163,17 @@ export const VOCAB_SOURCES = Object.freeze({
   tags: () => tagCatalog().filter((tag) => WEAPON_TAG_NAMESPACES.includes(tag.namespace)).map((tag) => tag.id)
 });
 
+/** Open-vocabulary sources for extended draft types (`skill`, `spell`, `achievement`). */
+const EXTENDED_VOCAB_SOURCES = Object.freeze({
+  stat: statKeys,
+  checkType: () => Object.keys(globalThis.CONFIG?.COG?.checkTypes ?? CHECK_TYPES),
+  delivery: () => deliveryModes().map((d) => d.id),
+  'cooldown.unit': () => timeUnitsFor('cooldown').map((unit) => unit.id),
+  'healing.targetFilter': () => TARGET_FILTERS.map((f) => f.id),
+  tier: () => Object.keys(globalThis.CONFIG?.COG?.achievementTiers ?? COG_ACHIEVEMENT_TIERS),
+  'rewardBoxes.tier': () => Object.keys(lootBoxTierRegistry())
+});
+
 /**
  * The type of the DataModel field at `path` under `system` (`gear` reads the gear model). Arrays are walked through
  * their element, so `damageModifiers.value` is the row field. `null` when the model or the path does not exist.
@@ -166,6 +220,6 @@ function describeField(field) {
 export function fieldChoices(type, path) {
   const spec = fieldSpec(type, path);
   if (spec?.choices) return spec.choices;
-  const source = VOCAB_SOURCES[path];
+  const source = VOCAB_SOURCES[path] ?? (EXTENDED_DRAFT_TYPES.includes(type) ? EXTENDED_VOCAB_SOURCES[path] : null);
   return source ? source() : null;
 }

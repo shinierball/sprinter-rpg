@@ -1,0 +1,8 @@
+{{!-- The options of a gear Rank floor row (12.45): give the Skill when the wearer lacks it, and the pick it waits for. Parameter: row = one of gearGrantRows. --}}
+<div class="cog-field-row" style="align-items: center; gap: 8px; flex-wrap: wrap;">
+  <label class="cog-field-group small">
+    <input type="checkbox" name="system.grants.{{row.idx}}.giveIfMissing" {{#if row.giveIfMissing}}checked{{/if}} />
+    <span class="cog-field-label">{{localize "COG.GearSheet.Grants.GiveIfMissing"}}</span>
+  </label>
+</div>
+{{> "systems/sprinter-rpg/templates/items/parts/row-pick.hbs" pick=row.pick}}

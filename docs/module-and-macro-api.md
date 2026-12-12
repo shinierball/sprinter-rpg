@@ -231,13 +231,26 @@ else ui.notifications?.warn('Crawler Creator application is not available.');
 | `window.cog.migrations` | The namespace of the world migration helpers. |
 | `window.cog.migrations.run` | Runs world migrations from the console: `window.cog.migrations.run({ dryRun: true })` previews them and writes nothing. |
 
-**Helpers on `game.cog`** for macros:
+**Helpers on `game.cog`** for macros (entries marked *(experimental)* may change signature before promotion):
 
 | Entry | What it is |
 |---|---|
 | `game.cog.activation` | The namespace of buff activation. |
 | `game.cog.activation.end` | Ends a buff's activation. |
 | `game.cog.activation.use` | Activates a buff on an actor. |
+| `game.cog.actors` | *(experimental)* The namespace for reading party roster snapshots and applying structured sheet updates. |
+| `game.cog.actors.applyUpdates` | *(experimental)* `applyUpdates(actorRef, ops, { ruleBreak, interactive })` applies ordered updates (`embedCatalogItem`, `createEmbeddedItem`, `updateItem`, `adjustResources`, `awardAchievement`) to an actor (GM only). Each `applied` entry carries the `index` of its op in the list sent, so a caller can resend only the ops not applied after a Rule Break; an op that threw after a first write is listed with `partial: true` and the fields that landed. In `adjustResources`, an `hp` loss goes through the damage engine (`applyDamage` with `final: true`) and an `hp` gain through the healing engine; 0 Health is not an error. The spoken figure is final: no DR (not even Anti-Piercing armor's), no "+N damage taken" row, no Health Bar factor and no resistance, immunity or vulnerability changes it. Temp HP and general temporary bars absorb first (an element-limited or `passTag` pool takes typed damage only, so it passes a spoken, Physical loss by), and only whole Health Bars are removed (rounded down: 6 damage at 4 HP a bar costs 4, the excess is ignored; a `topSlotAdd` row's enlarged top slot still counts). The target's `hit` windows still open and are spent (a one-use auto ward is used up) while a window's DR is skipped (Question 5182). The kill side (the killer's Popularity and kill event triggers) is non-interactive: a Rule Break it would ask is skipped, as `interactive: false` does elsewhere. A spoken loss has the engine's side effects: chat cards (Health cues, Dying and death), hit windows, the Dying countdown, the undo record, combat metrics (or a `damage_taken` ledger entry out of combat), and a mob at 0 dies with no kill credit. The entry carries `hp: { before, after, requested, lost, tempLost, healed }`. `gold`, `mana` and `xp` that would go below 0 return `needsRuleBreak`; with `ruleBreak: true` 0 is stored and the entry carries `ruleBreak: true` and `stored` (path to stored value). |
+| `game.cog.actors.snapshotRoster` | *(experimental)* `snapshotRoster({ sessionId, trackedOnly, includeCatalog })` returns a JSON-serializable party, combat, Floor and catalog snapshot. |
+| `game.cog.awardAchievement` | *(experimental)* `awardAchievement(actorRef, data, opts)` creates an achievement trophy, applies favor/XP, and grants reward boxes on a crawler (GM only). |
+| `game.cog.builder` | *(experimental)* The namespace for describing item vocabulary, validating drafts, building payloads and creating items from specs. |
+| `game.cog.builder.buildPayload` | *(experimental)* `buildPayload(type, spec, opts)` normalizes an authoring spec into a Foundry document creation payload. |
+| `game.cog.builder.createItem` | *(experimental)* `createItem(type, spec, { actor, actorId, actorUuid, openSheet, interactive, authorship, options })` builds and creates an item (world or embedded on an actor), stamping authorship and optionally suppressing the sheet window. |
+| `game.cog.builder.describeVocabulary` | *(experimental)* `describeVocabulary(opts)` returns the live item types (including `skill`, `spell`, `achievement`), fields, row kinds, tags and catalogs. |
+| `game.cog.builder.validateDraft` | *(experimental)* `validateDraft(draft, opts)` or `validateDraft(type, draft, opts)` validates an untrusted item draft against the live DataModels and catalogs. |
+| `game.cog.combat` | *(experimental)* The namespace for reading active combat summaries/metrics and recording combat damage. |
+| `game.cog.combat.getActiveSummary` | *(experimental)* Returns a JSON-serializable summary of the active combat encounter, or `null`. |
+| `game.cog.combat.getMetrics` | *(experimental)* `getMetrics(combatId)` returns a plain copy of the combat's recorded damage and kill metrics. |
+| `game.cog.combat.recordDamage` | *(experimental)* `recordDamage(params)` records one hit (GM only). With a resolvable target it also takes `actualDamage` as the final figure (as `adjustResources` does) and loses that HP through the damage engine with the attacker passed, so the engine writes the combat metrics (or, out of combat, the ledger entries) once; the answer carries `hp` (the receipt `adjustResources` gives). `applyHp: false` only logs the hit, for one whose HP is already on the sheet. With no resolvable target nothing is lost and the hit is logged for the attacker in a combat only (out of combat the answer is `logged: false`). `lethal` decides the kill only on the log-only paths; when HP is applied the engine decides and the answer carries `lethalSaid` and `killed` (Question 5181). If the HP landed and a later stage threw, the answer is `{ logged: true, partial: true, error, actualDamage, hp }` (what landed, not the figure requested), so a caller does not resend it. A call whose idempotency key is already running waits for that call instead of running again. |
 | `game.cog.combatSim` | The Combat Simulator's namespace: `open`, `simulate`, `snapshot` and `pickChallenge`. Each is GM only; a player's call rejects (`snapshot` throws) with a localized sentence. See [the Combat Simulator guide](combat-simulator.md). |
 | `game.cog.combatSim.open` | `open({ combat })` opens the Combat Simulator window on `combat`, else on the active Combat (`game.combat`); with no Combat the window starts from the controlled tokens. |
 | `game.cog.combatSim.pickChallenge` | `pickChallenge({ partySize, band, query, kinds, actors, runs, seed, preset })` resolves to `{ counts, report }`: Table 49's mob group for `band` (`weak`, `moderate`, `strong` or `overwhelming`) drawn from the mob pool, `counts` being `{ [mob uuid]: number }`. `query` filters the pool (`creatureTypes`, `tagsAll`, `tagsAny`, `folders`, `bosses`; `floor` defaults to the current Floor) and `kinds` names mob uuids to use. Without `actors` the group is Table 49's plain count and `report` is `null`. With `actors` (the party: crawler actors or their uuids) the group is Tuned against that party until its measured band is `band` (or the closest found), `report` is that group's report as `simulate` returns it, and `partySize` defaults to the crawlers among `actors`. |
@@ -274,12 +287,19 @@ else ui.notifications?.warn('Crawler Creator application is not available.');
 | `game.cog.openMobCreator` | Opens the Mob Creator. |
 | `game.cog.openWeaponBuilder` | Opens the advanced item builder on the weapon kind. |
 | `game.cog.saveCrawlerPdf` | Fills the character sheet PDF for a crawler and downloads it. |
+| `game.cog.session` | *(experimental)* The namespace for reading and recording session ledger state. |
+| `game.cog.session.create` | *(experimental)* `create(opts)` starts a new active session and sets it active (GM only). |
+| `game.cog.session.getActive` | *(experimental)* `getActive({ createIfMissing })` returns a summary of the active session, or `null`. |
+| `game.cog.session.getRoster` | *(experimental)* `getRoster(sessionId)` returns summaries of the tracked crawlers in the session. |
+| `game.cog.session.getSummary` | *(experimental)* `getSummary(sessionId)` returns the session summary, crawler accumulators and recent ledger entries. |
+| `game.cog.session.list` | *(experimental)* Returns summaries of all recorded sessions. |
+| `game.cog.session.recordEvents` | *(experimental)* `recordEvents(events, sessionId)` records a batch of session ledger events (GM only). |
 | `game.cog.setCurrentFloor` | Sets the current Floor. |
 | `game.cog.unpauseGame` | Unpauses the game. |
 
 ### Being tested
 
-A change that is merged but waiting for a live check sits behind a world setting named "Being tested (…)" (listed in Configure Settings only on a development tree; a packaged release exposes it from the console only). Until a GM turns it on, the calls it covers do nothing. The registries accept entries either way. A setting is deleted once its feature passes its live check. One is waiting in 8.7.0, off: `class-companions` (a class that gives a pet or a mount offers it to create from the class card).
+A change that is merged but waiting for a live check sits behind a world setting named "Being tested (…)" (listed in Configure Settings only on a development tree; a packaged release exposes it from the console only). Until a GM turns it on, the calls it covers do nothing. The registries accept entries either way. A setting is deleted once its feature passes its live check. None is waiting in 8.8.0.
 
 Two examples:
 

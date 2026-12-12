@@ -335,12 +335,13 @@ export async function cureDebuffs(actor, filter = 'all', options = {}) {
  * A bearer of `no-healing` is asked a Rule Break first; a refusal heals nothing and returns `blocked: true`. A heal
  * that restores a whole slot ends the bearer's `until_healed` debuffs.
  * @param {number} [bars=1]
- * @param {object} [options] Rule Break options (`interactive: false` for an automatic heal)
+ * @param {object} [options] Rule Break options (`interactive: false` for an automatic heal). `flatHp`: heal exactly this many HP instead
+ *   of `bars` (a heal said in HP, not in bars; no float round-trip through a bar count). `healingChecked`: the `no-healing` gate was already asked.
  * @returns {Promise<object>}
  */
 export async function applyHealingBars(actor, bars = 1, options = {}) {
   const hpPerBar = getHpPerBar(actor);
-  const healAmt = bars * hpPerBar;
+  const healAmt = Number.isFinite(options?.flatHp) ? options.flatHp : bars * hpPerBar;
   const currentHp = Number(actor.system?.attributes?.hp?.value ?? actor.system?.attributes?.hp?.max ?? 0);
   const maxHp = Number(actor.system?.attributes?.hp?.max) || (10 * hpPerBar);
   const gate = await confirmHealing(actor, options);

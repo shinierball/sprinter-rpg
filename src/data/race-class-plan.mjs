@@ -234,7 +234,7 @@ function kindItemData(kind, { def, grantDef, bonuses, resolved, ruleBreak }) {
  * @param {'race'|'class'} kind
  * @param {object} def the race or class definition
  * @param {{ choices?: object, statPools?: object, startingItems?: false|{accept?: number[], choices?: object} }} [selections]
- * @param {{ ids?: (item?: object) => string, lookup?: Function, worldFloor?: number, confirmed?: string[], startingItems?: boolean, companions?: boolean, strict?: boolean }} [ctx]
+ * @param {{ ids?: (item?: object) => string, lookup?: Function, worldFloor?: number, confirmed?: string[], startingItems?: boolean, strict?: boolean }} [ctx]
  * @returns {object} the KindPlan
  */
 export function planRaceClassKind(view, kind, def, selections = {}, ctx = {}) {
@@ -368,7 +368,7 @@ export function planRaceClassKind(view, kind, def, selections = {}, ctx = {}) {
   if (ctx.startingItems && sel.startingItems !== false && startingEntriesOf({ def: grantDef }).length) {
     const source = { type: kind, def: grantDef };
     const answer = sel.startingItems && typeof sel.startingItems === 'object' ? sel.startingItems : null;
-    const startPlan = planStartingItemsSync(source, { choices: answer?.choices, companions: ctx.companions === true }, lookup);
+    const startPlan = planStartingItemsSync(source, { choices: answer?.choices }, lookup);
     const records = startingRecordsOf(view);
     const previous = startPlan.sourceKey ? records[startPlan.sourceKey] : undefined;
     const againKey = raceClassBreakKey(kind, 'startingItemsAgain');

@@ -10,9 +10,8 @@
  * notes `ruleBreak: true`.
  *
  * Entries reference their item by `uuid` or `identifier` (never by name). `mode: 'choice'` entries are
- * answered from a tag `query` over the TagIndex. Companion entries (`actor:pet`, `actor:mount`) are reported as
- * skipped; with the `class-companions` live flag on they are offered instead (listed in `companions`, recorded, and a
- * card lets the player create the pet or mount). Entries that reference crafting tables wait for 3.15 S3.
+ * answered from a tag `query` over the TagIndex. Companion entries (`actor:pet`, `actor:mount`) are offered (listed in
+ * `companions`, recorded, and a card lets the player create the pet or mount). Entries that reference crafting tables wait for 3.15 S3.
  * A box template given to a crawler becomes a held box (an entry of `system.lootBoxes`), never an item.
  */
 import { landItems } from '../utils/content-source.mjs';
@@ -25,7 +24,6 @@ import { stampCompendiumLink } from './compendium-sync.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { readFlag, writeFlag } from '../utils/flags.mjs';
 import { companionKind, isCompanionEntry } from './class-companions.mjs';
-import { liveFlag } from '../utils/live-flags.mjs';
 import { withStartingItemOf } from '../utils/character/race-class-flags.mjs';
 import { isBoxTemplate } from '../documents/actor/gm-only-items.mjs';
 import { addLootBoxes, canHoldLootBoxes, startingBoxEntry } from '../documents/actor/loot-box-entries.mjs';
@@ -48,11 +46,19 @@ export function startingRecordsUpdate(records) {
 }
 
 
-/** The stable key a race or class is recorded under (`race:<id>`), from its uuid, identifier or id. */
+/**
+ * The stable key a race or class is recorded under (`race:<id>`), from its uuid, identifier or id. The key is a flag key, which
+ * Foundry nests at every dot, so a uuid's dots are escaped (`%2E`, and `%` as `%25`); `decodeSourceRef` undoes it.
+ */
 export function startingSourceKey(source) {
   const def = source?.def ?? {};
   const id = def.uuid || def.system?.identifier || def._id || def.id || '';
-  return source?.type && id ? `${source.type}:${id}` : '';
+  return source?.type && id ? `${source.type}:${String(id).replaceAll('%', '%25').replaceAll('.', '%2E')}` : '';
+}
+
+/** The reference a source key's id part was made from (the inverse of the escaping in `startingSourceKey`). */
+export function decodeSourceRef(ref) {
+  return String(ref).replaceAll('%2E', '.').replaceAll('%25', '%');
 }
 
 /** The source's `startingItems` entries (a defensive copy; non-objects dropped). */
@@ -87,8 +93,8 @@ function itemDataFor(doc, entry, sourceKey) {
  * Resolve a source's entries into creatable items (no document is created). Sync: `lookup(ref, itemType)` returns the
  * document a reference resolves to, or null (the planner passes a prefetched one; see `prefetchGrantDocuments`).
  * @param {{type: 'race'|'class', def: object}} source
- * @param {{ choices?: object, companions?: boolean }} options `choices`: `{ [entryIndex]: uuid | identifier }` answers for
- *   choice entries; `companions`: list a companion entry in `companions` instead of `skipped`
+ * @param {{ choices?: object }} options `choices`: `{ [entryIndex]: uuid | identifier }` answers for
+ *   choice entries
  * @param {(ref: object, itemType?: string) => object|null} lookup
  * @returns {{ sourceKey: string, items: Array<{index: number, entry: object, label: string, data: object}>,
  *   pending: Array<{index: number, entry: object, label: string, candidates: object[]}>,
@@ -104,8 +110,7 @@ export function planStartingItemsSync(source, options, lookup) {
   const entries = startingEntriesOf(source);
   for (const [index, entry] of entries.entries()) {
     if (isCompanionEntry(entry)) {
-      if (options.companions === true) companions.push({ index, entry, label: entry.label || String(entry.identifier ?? '') || 'Companion', kind: companionKind(entry) });
-      else skipped.push({ index, entry, reason: 'companion' });
+      companions.push({ index, entry, label: entry.label || String(entry.identifier ?? '') || 'Companion', kind: companionKind(entry) });
       continue;
     }
     let ref = entry;
@@ -188,8 +193,6 @@ async function promptStartingItems(source, plan) {
       ${choiceSelectHtml(picks[i])}
     </label>`);
   }
-  const content = `<div class="cog-dialog-choices" style="padding:6px;font-family:'Oswald',sans-serif;">
-    <p><strong>${name}</strong> gives these starting items. Untick any you do not want.</p>${rows.join('')}</div>`;
   for (const c of plan.companions ?? []) {
     rows.push(`
     <label class="cog-starting-item" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
@@ -197,6 +200,8 @@ async function promptStartingItems(source, plan) {
       <span>${escapeAttr(c.label)} (you choose the animal next)</span>
     </label>`);
   }
+  const content = `<div class="cog-dialog-choices" style="padding:6px;font-family:'Oswald',sans-serif;">
+    <p><strong>${name}</strong> gives these starting items. Untick any you do not want.</p>${rows.join('')}</div>`;
   const indexes = [...plan.items.map(i => i.index), ...plan.pending.map(p => p.index), ...(plan.companions ?? []).map(c => c.index)];
   // Skip's null callback comes back as the string 'skip'; only the Give Items object is an answer.
   return dialogAnswer(await foundry.applications.api.DialogV2.wait({
@@ -235,7 +240,7 @@ async function promptStartingItems(source, plan) {
  * @param {{type: 'race'|'class', def: object}} source
  * @param {object} [options]
  * @returns {Promise<{ granted: object[], skipped: object[], ruleBreak: boolean, companions: Array<{index: number, label: string, kind: string}>,
- *   sourceKey?: string, declined?: boolean }>} `companions` lists the offered companion entries (flag `class-companions` on)
+ *   sourceKey?: string, declined?: boolean }>} `companions` lists the offered companion entries
  */
 export async function grantStartingItems(actor, source, options = {}) {
   const result = { granted: [], skipped: [], ruleBreak: false, companions: [] };
@@ -260,8 +265,7 @@ export async function grantStartingItems(actor, source, options = {}) {
     ruleBreak = true;
   }
 
-  const companions = liveFlag('class-companions');
-  let plan = await planStartingItems(source, { choices: answer?.choices, companions });
+  let plan = await planStartingItems(source, { choices: answer?.choices });
   result.skipped = plan.skipped;
   let accepted = answer?.accept ? new Set(answer.accept) : null;
   if (!answer && interactive && (plan.items.length || plan.pending.length || plan.companions.length)) {
@@ -269,7 +273,7 @@ export async function grantStartingItems(actor, source, options = {}) {
     if (!reply) return { ...result, declined: true };
     accepted = new Set(reply.accepted);
     if (plan.pending.length) {
-      plan = await planStartingItems(source, { choices: reply.choices, companions });
+      plan = await planStartingItems(source, { choices: reply.choices });
       result.skipped = plan.skipped;
     }
   }

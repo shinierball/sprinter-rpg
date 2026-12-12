@@ -151,9 +151,12 @@ export function damageBucketsFor({ parts, slotMode, typedDamage, damageType, raw
  * @param {Record<string, number>} params.damageBuckets
  * @param {object} params.factors `hitFactors` output
  * @param {object} params.defenseContext
+ * @param {boolean} [params.final=false] the figure is the HP the GM said was lost (10.76, Question 5175 d): the target's own reductions,
+ *   Vulnerability, Immunity, "+N damage taken" rows, conditional DR and the Health Bar factor are not read, so each entry starts and ends
+ *   at the damage said (the click's own factors, a caller's input, still apply)
  * @returns {{ entries: object[], conditionalDr: number, conditionalDrFactor: number, anyImmune: boolean, anyResistant: boolean, floorImmune: boolean, amazingImmune: boolean }}
  */
-export function typeEntriesFor(targetActor, { damageBuckets, factors, defenseContext }) {
+export function typeEntriesFor(targetActor, { damageBuckets, factors, defenseContext, final = false }) {
   const { mult, evadeMult, evadeDouble, evadeFloorBonus, amazingFloor } = factors;
   let anyImmune = false;
   let anyResistant = false;
@@ -166,7 +169,9 @@ export function typeEntriesFor(targetActor, { damageBuckets, factors, defenseCon
     const scaled = Math.max(0, Math.floor((Number(rawAmt) || 0) * mult * evadeMult));
     const initialAmt = scaled * evadeDouble;
     const entry = { dt, initialAmt, isImmune: false, isResistant: false, vulnerable: false, suppressDr: false, sources: [], percent: 0, flat: 0, rounding: 'up', legacyHalf: false };
-    if (typeof targetActor.getDamageReduction === 'function') {
+    if (final) {
+      // the figure is final: the target's reductions are not read
+    } else if (typeof targetActor.getDamageReduction === 'function') {
       const red = targetActor.getDamageReduction(dt, defenseContext);
       entry.vulnerable = Boolean(red.vulnerable);
       entry.suppressDr = Boolean(red.suppressDr);
@@ -261,9 +266,11 @@ export function addDamageTaken(entries, damageTaken) {
  * @param {number} [params.conditionalDrFactor] the product of the `drScale` rows this hit's conditions matched (1 = none)
  * @param {number} [params.antiPiercingDr] the target's Anti-Piercing gear DR when the caller already read it (the combat
  *   simulator reads it once); it replaces the scan of the target's items
+ * @param {boolean} [params.final=false] the figure is final (10.76, Question 5175 d): no DR of any kind, not even Anti-Piercing gear
  * @returns {{ dr: number, antiPiercingDr: number, interruptDr: number }}
  */
-export function totalDrFor(targetActor, { ignoreDR, slotMode, extraDr, conditionalDr, conditionalDrFactor = 1, antiPiercingDr: knownAntiPiercingDr }) {
+export function totalDrFor(targetActor, { ignoreDR, slotMode, extraDr, conditionalDr, conditionalDrFactor = 1, antiPiercingDr: knownAntiPiercingDr, final = false }) {
+  if (final) return { dr: 0, antiPiercingDr: 0, interruptDr: 0 };
   // `drScale` rows multiply the DR in force: the holder's own factor (derived) and the ones this hit's conditions matched.
   // The interrupt's DR (and DR bought for one hit) is added after the multiplier.
   const drAttrs = targetActor.system?.attributes?.dr;

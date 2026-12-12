@@ -70,16 +70,17 @@ export async function creditKill(targetActor, attackerActor, { isLethal, appId, 
 /**
  * The killer's kill popularity (popularityTriggers rows on a kill: the per-target popularity context; the victim is the
  * subject). Runs after the undo record is stored: a client that cannot write the killer asks the GM, who checks that
- * record (3.56e). Never throws.
+ * record (3.56e). Never throws. `options.interactive: false` skips the Rule Break prompt (a bridge call has no one to answer it).
  */
-export async function awardKillPopularity(targetActor, attackerActor, { isLethal, appId, attackTags, combat }) {
+export async function awardKillPopularity(targetActor, attackerActor, { isLethal, appId, attackTags, combat, options = {} }) {
   if (!(isLethal && attackerActor && attackerActor.uuid !== targetActor.uuid && typeof attackerActor.awardPopularity === 'function')) return;
   try {
     const context = buildKillContext({ attacker: attackerActor, victim: targetActor, attackTags });
     await attackerActor.awardPopularity('kill', {
       context,
       combatId: combat?.started ? combat.id : '',
-      application: { victimUuid: targetActor.uuid ?? '', applicationId: appId }
+      application: { victimUuid: targetActor.uuid ?? '', applicationId: appId },
+      options
     });
     await promptInfidelsLevel(targetActor, attackerActor);
   } catch (err) {
@@ -89,16 +90,17 @@ export async function awardKillPopularity(targetActor, attackerActor, { isLethal
 
 /**
  * The killer's kill event triggers (`eventTriggers` rows of event `kill`: a heal, gold), straight after the kill Popularity and on
- * the same context. Never throws.
+ * the same context. Never throws. `options.interactive: false` skips the Rule Break prompts.
  */
-export async function fireKillTriggers(targetActor, attackerActor, { isLethal, appId, attackTags, combat }) {
+export async function fireKillTriggers(targetActor, attackerActor, { isLethal, appId, attackTags, combat, options = {} }) {
   if (!(isLethal && attackerActor && attackerActor.uuid !== targetActor.uuid)) return;
   try {
     const context = buildKillContext({ attacker: attackerActor, victim: targetActor, attackTags });
     await fireEventTriggers(attackerActor, 'kill', {
       context,
       combatId: combat?.started ? combat.id : '',
-      application: { victimUuid: targetActor.uuid ?? '', applicationId: appId }
+      application: { victimUuid: targetActor.uuid ?? '', applicationId: appId },
+      options
     });
   } catch (err) {
     console.error('Sprinter RPG | Error firing kill triggers:', err);

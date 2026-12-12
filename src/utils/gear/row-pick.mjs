@@ -5,7 +5,7 @@
 import { rowWaitsForPick } from '../../models/items/grant-validation.mjs';
 
 /** The row arrays that can carry a pick, by the kind each asks for. */
-const PICK_ARRAYS = Object.freeze({ grants: 'skill', reactions: 'race' });
+export const PICK_ARRAYS = Object.freeze({ grants: 'skill', reactions: 'race' });
 
 /** The rows of one array of an item (an empty list when it has none). */
 export const rowsOf = (item, arrayKey) => (Array.isArray(item?.system?.[arrayKey]) ? item.system[arrayKey] : []);

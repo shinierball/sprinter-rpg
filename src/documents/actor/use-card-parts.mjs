@@ -15,7 +15,8 @@ import { evaluateRows } from '../../utils/roll/damage-modifiers.mjs';
 import { buildRollContext } from '../../utils/roll/roll-context.mjs';
 import { ENGINE_SITUATIONS } from '../../data/tag-vocabulary.mjs';
 import { kindOf, getRowKind, applyRowKind } from '../../utils/row-kinds.mjs';
-import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { escapeAttr, jsonAttr } from '../../utils/escape-attr.mjs';
+import { areaItemSnapshot } from '../item/area-snapshot.mjs';
 import { findConditionEntry } from '../../content/catalog-lookup.mjs';
 import { durationConfigText } from '../../utils/time/durations.mjs';
 import { buffCardText } from '../../utils/card/buff-card-text.mjs';
@@ -177,12 +178,15 @@ export function areaTemplateButtonHtml(actor, item, { rank, idKind, wrapperStyle
   const lineLength = geo?.length || 0;
   const lineWidth = geo?.width || 0;
   const itemId = item.id || item._id || '';
+  // A Used item may be deleted with its last unit: its card carries the data the placement needs (12.47)
+  const snapshot = idKind === 'item' ? areaItemSnapshot(item) : null;
+  const snapshotAttr = snapshot ? ` data-area-item='${jsonAttr(snapshot)}'` : '';
   const idAttrsHtml = idKind === 'skill'
     ? `data-skill-id="${escapeAttr(itemId)}" data-item-id="${escapeAttr(itemId)}"`
     : idKind === 'item' ? `data-item-id="${escapeAttr(itemId)}"` : `data-spell-id="${escapeAttr(itemId)}"`;
   return `
         <div style="${escapeAttr(wrapperStyle)}">
-          <button type="button" class="cog-btn place-aoe-template-btn cog-bg-warning-fill cog-text-on-fill" data-action="crawlerPlaceTemplate" data-item-uuid="${escapeAttr(item.uuid || '')}" ${idAttrsHtml} data-actor-uuid="${escapeAttr(actor.uuid)}" data-radius="${escapeAttr(effectiveRadius)}" data-shape="${escapeAttr(areaShape)}" data-line-length="${escapeAttr(lineLength)}" data-line-width="${escapeAttr(lineWidth)}" style="width: 100%; border: 1px solid var(--cog-warning-fill); border-radius: 4px; padding: 6px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-primary, sans-serif); font-size: 12px;">
+          <button type="button" class="cog-btn place-aoe-template-btn cog-bg-warning-fill cog-text-on-fill" data-action="crawlerPlaceTemplate" data-item-uuid="${escapeAttr(item.uuid || '')}" ${idAttrsHtml} data-actor-uuid="${escapeAttr(actor.uuid)}"${snapshotAttr} data-radius="${escapeAttr(effectiveRadius)}" data-shape="${escapeAttr(areaShape)}" data-line-length="${escapeAttr(lineLength)}" data-line-width="${escapeAttr(lineWidth)}" style="width: 100%; border: 1px solid var(--cog-warning-fill); border-radius: 4px; padding: 6px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-primary, sans-serif); font-size: 12px;">
             <i class="fa-solid fa-bullseye"></i> Place Area of Effect (${escapeAttr(sizeLabel)}ft ${escapeAttr(areaShape)})
           </button>
         </div>

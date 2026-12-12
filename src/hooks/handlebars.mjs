@@ -172,6 +172,8 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/aura.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/area.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/picks.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/gear/raise-row-options.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/row-pick.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/ability.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/persistent-effects.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gear/healing.hbs`,

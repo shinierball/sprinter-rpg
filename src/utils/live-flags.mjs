@@ -14,9 +14,7 @@
 import { SYSTEM_ID } from '../constants.mjs';
 
 /** @type {readonly { id: string, row: string, sentence: string, since: string, reload?: boolean }[]} */
-export const LIVE_FLAGS = Object.freeze([
-  { id: 'class-companions', row: '12.25', sentence: 'A class that grants a pet or a mount offers it for the player to create, bond and record.', since: '2026-12-04' }
-]);
+export const LIVE_FLAGS = Object.freeze([]);
 
 /** The world setting key of a flag. Only this module spells it; the test helper reads it back from a registration. */
 const liveFlagKey = (id) => `liveFlag-${id}`;

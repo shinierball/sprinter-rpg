@@ -1,5 +1,17 @@
 # Changelog
 
+## 8.8.0
+
+Worlds from 8.0.0 or later open on this release with their data as it was: this release converts nothing, so the GM's first load has no upgrade to run.
+
+What plays differently after the upgrade: **class companions** are on for everyone (8.7.0 shipped them switched off). Applying a class or race that grants a pet or a mount lists it in the starting-items dialog ("Friendly Pet (you choose the animal next)"); Give Items posts a card whose **Create** opens the Create Pet window for that companion, and the new pet or mount is owned by the player, bonded and listed on the crawler, with a "Created: <name>" message to its owners and the GM. A second Create for the same entry asks "Create it anyway as a Rule Break?". A player without the right to create actors gets the companion through the GM; with no GM connected, Create says so and the card stays usable. The companion is built from the system's own template, not an older world copy of it. The Plus One example set now offers its pet and mount without a setting.
+
+- **Place Area after the last one is used.** A consumable's Use card carries its area, so **Place Area** still places it after the item's last unit was used and the item is gone. A card from before this release still needs its item.
+- **Rank floors on the gear sheet.** The gear sheet's Skills and spells table has **Add a Rank floor**: a row that holds a Skill at a minimum Rank while the gear is worn, with **Give if missing** and a pick, so the Skill can be chosen when the item is received. A reaction row can also wait for a pick (a race or a Skill, chosen or rolled on a table with lines you add and remove). The table's headers read **Rank Floor** and **Step** when every row is a Rank floor.
+- **Armor-Piercing on any gear.** The gear sheet shows **Armor-Piercing** for gear that is not a weapon (a weapon keeps its own in the Damage block).
+- **For macro and module authors (experimental).** New entries on `game.cog`, marked *(experimental)* in the [module and macro API guide](docs/module-and-macro-api.md) and free to change before they are promoted: `game.cog.actors` (`snapshotRoster`, `applyUpdates`), `game.cog.builder` (`describeVocabulary`, `validateDraft`, `buildPayload`, `createItem`), `game.cog.awardAchievement`, `game.cog.combat` (`getActiveSummary`, `getMetrics`, `recordDamage`) and `game.cog.session` (`create`, `getActive`, `getRoster`, `getSummary`, `list`, `recordEvents`). They serve a companion app that is not part of this release; nothing in the system calls them, and ordinary play is unchanged.
+- **Being tested.** Nothing ships switched off in this release.
+
 ## 8.7.0
 
 Worlds from 8.0.0 or later open on this release with their data as it was: this release converts nothing, so the GM's first load has no upgrade to run.

@@ -7,6 +7,8 @@
 import { identifierOptions, pickedBadge } from '../../utils/ui/identifier-options.mjs';
 import { grantDisplayName } from '../../models/actors/actor-derivation.mjs';
 import { grantConditionView } from './context-gear-sets.mjs';
+import { rowPickView } from './row-pick-editor.mjs';
+import { loc } from './row-field-views.mjs';
 import { toRowArray, GEAR_BONUS_KINDS, GEAR_GRANT_KINDS, isGearBonusGrant } from '../../models/items/grant-validation.mjs';
 
 // The two rules live with the grant validation (the Workbench's data layer reads them too); the gear sheet's modules import them from here.
@@ -73,12 +75,35 @@ export function gearGrantRows(grants, lists = {}) {
 function raiseGrantRow(row, idx, lists) {
   const identifier = typeof row.identifier === 'string' ? row.identifier : '';
   const name = identifier ? grantDisplayName(row, 'skill') : String(row.tag || row.query || '');
-  const options = identifier ? identifierOptions(lists.skills ?? 'skill', identifier, { fallbackLabel: name }) : [];
+  const hasQuery = ['all', 'any', 'none'].some((bucket) => Array.isArray(row.query?.[bucket]) && row.query[bucket].length > 0);
+  // A row that names a tag or a query shows it read-only; any other lists the Skills, with a blank for "chosen when received" (12.45)
+  const options = identifier || !(row.tag || hasQuery)
+    ? identifierOptions(lists.skills ?? 'skill', identifier, { fallbackLabel: name, blankLabel: loc('COG.GearSheet.Grants.ChosenOnReceipt') })
+    : [];
   return {
     idx, kind: 'rank_raise', isRaise: true, isSpell: false, identifier, name, label: typeof row.label === 'string' ? row.label : '',
-    floor: Number(row.floor) || 0, value: Number(row.value) || 0, rank: 1,
+    floor: Number(row.floor) || 0, value: Number(row.value) || 0, rank: 1, giveIfMissing: row.giveIfMissing === true,
+    pick: rowPickView('grants', row, idx),
     enchantment: typeof row.enchantment === 'string' ? row.enchantment : '',
     options, sourceBadge: pickedBadge(options),
     condition: grantConditionView(lists.gearSets, row, `system.grants.${idx}`)
   };
+}
+
+/**
+ * 12.46 (Question 5068 a): the value and rank column headers of the grant table. The table has one header row, so it reads
+ * "Rank Floor" / "Step" only when every row is a Rank floor row; a table that mixes kinds names both meanings of the column.
+ * @param {Array<{isRaise?: boolean}>} rows `gearGrantRows` output
+ * @returns {{valueHeader: string, rankHeader: string, rankHeaderTip: string}} localisation keys
+ */
+export function gearGrantHeaders(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const raises = list.filter((r) => r?.isRaise).length;
+  if (raises > 0 && raises === list.length) {
+    return { valueHeader: 'COG.GearSheet.Grants.RaiseFloor', rankHeader: 'COG.GearSheet.Grants.RaiseStep', rankHeaderTip: 'COG.GearSheet.Grants.RaiseStepTip' };
+  }
+  if (raises > 0) {
+    return { valueHeader: 'COG.GearSheet.Grants.RankBonusOrFloor', rankHeader: 'COG.GearSheet.Grants.GrantRankOrStep', rankHeaderTip: 'COG.GearSheet.Grants.GrantRankOrStepTip' };
+  }
+  return { valueHeader: 'COG.GearSheet.Grants.RankBonus', rankHeader: 'COG.GearSheet.Grants.GrantRank', rankHeaderTip: 'COG.GearSheet.Grants.GrantRankTip' };
 }

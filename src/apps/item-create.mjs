@@ -72,10 +72,10 @@ async function confirmCreateAnyway(broken) {
  * the sheet, a notification for what is only a warning.
  * @param {string} type item type, or the `weapon` pseudo-type (gear with `isWeapon`)
  * @param {object} [spec] a partial payload (`{ name, img, system, folder, ... }`)
- * @param {{ actor?: object|null, options?: object }} [config] `actor` embeds the item on it (a race or class is applied, replacing the current one); `options` go to Foundry's create call; `apply` are extra options for the applier (a race or class on an actor)
+ * @param {{ actor?: object|null, options?: object, apply?: object, openSheet?: boolean, interactive?: boolean }} [config] `actor` embeds the item on it (a race or class is applied, replacing the current one); `options` go to Foundry's create call; `apply` are extra options for the applier (a race or class on an actor); `openSheet` renders the new sheet when true; `interactive` prompts on broken findings when true
  * @returns {Promise<object|null>} the new item, or null when "Create anyway?" was declined
  */
-export async function createFromSpec(type, spec = {}, { actor = null, options = {}, apply = {} } = {}) {
+export async function createFromSpec(type, spec = {}, { actor = null, options = {}, apply = {}, openSheet = true, interactive = true } = {}) {
   if (!actor && !ensureCanCreateItems()) return null;
   const warnings = [];
   const payload = buildPayload(type, spec, { delegate: false, warnings, check: { resolve: worldSkillResolver() } });
@@ -83,11 +83,11 @@ export async function createFromSpec(type, spec = {}, { actor = null, options = 
   for (const other of warnings.filter((w) => w.code !== 'check')) console.warn(`Sprinter RPG | ${other.path}: ${other.message}`);
 
   const broken = findings.filter((found) => found.severity === 'broken');
-  if (broken.length && !(await confirmCreateAnyway(broken))) return null;
+  if (interactive && broken.length && !(await confirmCreateAnyway(broken))) return null;
 
   // A race or class on an actor goes through the applier (stat changes, grants, applied record, gates), as a drop does.
   if (actor && RACE_CLASS_KINDS[type]) {
-    const applied = await COGRaceClassApplier.applyKind(actor, type, payload, { interactive: true, ...apply, createOptions: options });
+    const applied = await COGRaceClassApplier.applyKind(actor, type, payload, { interactive, ...apply, createOptions: options });
     if (!applied) return null;
     const itemId = appliedRecordOf(actor, type)?.itemId;
     return (itemId && actor.items?.get(itemId)) || actor.items?.find((i) => i.type === type) || null;
@@ -96,7 +96,7 @@ export async function createFromSpec(type, spec = {}, { actor = null, options = 
   // A fourth Sponsor, or one before the Fourth Floor, is a Rule Break; the stamp goes on the creation data
   let data = payload;
   if (actor && type === 'sponsor') {
-    const added = await confirmSponsorAdd(actor, { name: payload.name });
+    const added = await confirmSponsorAdd(actor, { name: payload.name, options: { interactive } });
     if (!added.ok) return null;
     if (added.ruleBreak) data = withRuleBreak(payload, added.reason);
   }
@@ -105,7 +105,7 @@ export async function createFromSpec(type, spec = {}, { actor = null, options = 
   const created = actor
     ? (await actor.createEmbeddedDocuments('Item', [data], options))?.[0]
     : await ItemClass.create(payload, options);
-  if (created && typeof created.sheet?.render === 'function') created.sheet.render({ force: true });
+  if (openSheet && created && typeof created.sheet?.render === 'function') created.sheet.render({ force: true });
 
   const warned = findings.filter((found) => found.severity === 'warning');
   if (created && warned.length) globalThis.ui?.notifications?.warn(warned.map(findingText).join(' '));

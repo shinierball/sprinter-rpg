@@ -10,9 +10,9 @@ import { itemIdentifier } from '../identifier.mjs';
 import { GEAR_SLOTS } from '../gear/gear-slots.mjs';
 import { OUTCOME_TYPES } from '../loot/outcome-defaults.mjs';
 import {
-  DRAFT_TYPES, DRAFT_TYPE_LABELS, DRAFT_FIELDS, MODIFIER_ARRAYS, GRANT_DRAFT_FIELDS, OUTCOME_DRAFT_FIELDS, OUTCOME_COMMON_FIELDS,
-  CATALOG_KINDS, LIST_REFERENCES, SCALAR_REFERENCES, GRANT_REFERENCES, OUTCOME_REFERENCES,
-  VOCAB_SOURCES, WEAPON_TAG_NAMESPACES, fieldSpec, fieldChoices
+  ALL_DRAFT_TYPES, DRAFT_TYPES, EXTENDED_DRAFT_TYPES, DRAFT_TYPE_LABELS, DRAFT_FIELDS, MODIFIER_ARRAYS, GRANT_DRAFT_FIELDS,
+  OUTCOME_DRAFT_FIELDS, OUTCOME_COMMON_FIELDS, REWARD_BOX_DRAFT_FIELDS, CATALOG_KINDS, LIST_REFERENCES, SCALAR_REFERENCES,
+  GRANT_REFERENCES, OUTCOME_REFERENCES, VOCAB_SOURCES, WEAPON_TAG_NAMESPACES, fieldSpec, fieldChoices
 } from './draft-fields.mjs';
 import { tagCatalog } from '../tag/tag-list.mjs';
 import { NATURAL_TAG_PREFIX, WIELDING_TAG_PREFIX } from '../../data/tag-vocabulary.mjs';
@@ -71,8 +71,9 @@ const sameList = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]
  *   shared lists and catalogs its fields use, and the tag list only when it has a condition-bearing row array. No type, or
  *   one outside `DRAFT_TYPES`, describes every type.
  */
-export function describeVocabulary({ localize = (key) => key, catalogLimit = PROMPT_CATALOG_LIMIT, type } = {}) {
-  const ids = DRAFT_TYPES.includes(type) ? [type] : [...DRAFT_TYPES];
+export function describeVocabulary({ localize = (key) => key, catalogLimit = PROMPT_CATALOG_LIMIT, type, includeExtended = false } = {}) {
+  const pool = includeExtended || EXTENDED_DRAFT_TYPES.includes(type) ? ALL_DRAFT_TYPES : DRAFT_TYPES;
+  const ids = pool.includes(type) ? [type] : [...pool];
   const types = ids.map(typeEntry);
   const held = new Set(ids.flatMap((id) => DRAFT_FIELDS[id].arrays));
   const rowArrays = MODIFIER_ARRAYS.filter((array) => held.has(array));
@@ -120,6 +121,14 @@ export function describeVocabulary({ localize = (key) => key, catalogLimit = PRO
     tags: rowArrays.length ? tagCatalog().filter((tag) => !tag.id.startsWith(NATURAL_TAG_PREFIX) && !tag.id.startsWith(WIELDING_TAG_PREFIX)) : [],
     roles: Object.fromEntries(rowArrays.map((array) => [array, [...ROW_ARRAYS[array].roles]])),
     catalogs,
-    omitted
+    omitted,
+    ...(held.has('rewardBoxes')
+      ? {
+          rewardBoxes: Object.entries(REWARD_BOX_DRAFT_FIELDS).map(([name, spec]) => ({
+            name,
+            ...fieldEntry(spec, name === 'tier' ? fieldChoices('achievement', 'rewardBoxes.tier') : null)
+          }))
+        }
+      : {})
   };
 }

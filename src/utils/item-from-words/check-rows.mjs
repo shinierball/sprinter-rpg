@@ -8,8 +8,8 @@ import { ROW_ARRAYS, getRowKind, kindOf, rowKindErrors } from '../row-kinds.mjs'
 import { firstScalar, toStringList } from '../first-scalar.mjs';
 import { stripControls } from '../../sourcery/text.mjs';
 import {
-  GRANT_DRAFT_FIELDS, GRANT_REFERENCES, OUTCOME_COMMON_FIELDS, OUTCOME_DRAFT_FIELDS, OUTCOME_REFERENCES, VOCAB_SOURCES,
-  fieldChoices, fieldSpec
+  GRANT_DRAFT_FIELDS, GRANT_REFERENCES, OUTCOME_COMMON_FIELDS, OUTCOME_DRAFT_FIELDS, OUTCOME_REFERENCES,
+  REWARD_BOX_DRAFT_FIELDS, VOCAB_SOURCES, fieldChoices, fieldSpec
 } from './draft-fields.mjs';
 import { MISSPELT_CONDITION_KEYS, checkCondition } from './check-conditions.mjs';
 import { holdRow, isPlainObject, readScalar, readText, resolveInto, systemPath } from './check-reading.mjs';
@@ -190,6 +190,38 @@ export function cleanStringList(check, type, path, raw, { references = null } = 
       return check.drop(at, `"${entry}" is not a weapon, weaponClass or weaponGroup tag`);
     }
     if (!out.includes(value)) out.push(value);
+  });
+  return out;
+}
+
+/** Achievement reward box rows (`system.rewardBoxes[]`). Unknown tiers or non-object rows are dropped with a warning. */
+export function cleanRewardBoxes(check, raw) {
+  const rows = rowsOf(check, 'rewardBoxes', raw);
+  const tierChoices = fieldChoices('achievement', 'rewardBoxes.tier') ?? [];
+  const out = [];
+  (rows ?? []).forEach((row, i) => {
+    const at = `rewardBoxes[${i}]`;
+    if (!isPlainObject(row)) return check.drop(systemPath(at), 'the row is not an object');
+    for (const key of Object.keys(row)) {
+      if (!(key in REWARD_BOX_DRAFT_FIELDS)) check.drop(systemPath(`${at}.${key}`), `a rewardBox does not take "${key}"`);
+    }
+    const rawTier = typeof row.tier === 'string' ? row.tier.trim().toLowerCase() : row.tier;
+    const tierRead = readScalar(check, systemPath(`${at}.tier`), rawTier ?? '', REWARD_BOX_DRAFT_FIELDS.tier, tierChoices);
+    if (!tierRead.ok) {
+      check.drop(systemPath(at), 'rewardBox needs a valid loot box tier');
+      return;
+    }
+    const clean = { tier: tierRead.value, quantity: 1 };
+    if (row.quantity !== undefined) {
+      const qtyRead = readScalar(check, systemPath(`${at}.quantity`), row.quantity, REWARD_BOX_DRAFT_FIELDS.quantity, null);
+      if (qtyRead.ok) clean.quantity = qtyRead.value;
+    }
+    for (const key of ['kind', 'name', 'whenEmpty']) {
+      if (row[key] === undefined) continue;
+      const read = readScalar(check, systemPath(`${at}.${key}`), row[key], REWARD_BOX_DRAFT_FIELDS[key], null);
+      if (read.ok) clean[key] = read.value;
+    }
+    out.push(clean);
   });
   return out;
 }

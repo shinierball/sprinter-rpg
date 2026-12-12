@@ -1,0 +1,29 @@
+{{!--
+  The pick a grant or reaction row waits for until its item is received (12.45). Parameter: pick = `rowPickView` (row-pick-editor.mjs).
+  The kind, roll and line inputs are 1-to-1 `system.<array>.<n>.pick.*` fields; Add and Remove are actions with no name.
+--}}
+{{#if pick}}
+<div class="cog-field-row cog-row-pick" data-row-pick="{{pick.arrayKey}}" style="align-items: flex-end; gap: 6px; flex-wrap: wrap;">
+  <div class="cog-field-group small">
+    <span class="cog-field-label" data-tooltip="{{localize 'COG.Rows.Pick.KindHint'}}">{{localize "COG.Rows.Pick.Kind"}}</span>
+    <select class="cog-field-input" name="{{pick.kindName}}">
+      {{#each pick.kindOptions as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{localize o.label}}</option>{{/each}}
+    </select>
+  </div>
+  {{#if pick.active}}
+    <div class="cog-field-group small">
+      <span class="cog-field-label" data-tooltip="{{localize 'COG.Rows.Pick.RollHint'}}">{{localize "COG.Rows.Pick.Roll"}}</span>
+      <input class="cog-field-input" type="text" name="{{pick.rollName}}" value="{{pick.roll}}" placeholder="1d6" />
+    </div>
+    {{#each pick.lines as |line|}}
+      <div class="cog-field-group small cog-pick-line" data-pick-line="{{line.index}}" style="display: flex; align-items: flex-end; gap: 4px;">
+        <span><span class="cog-field-label">{{localize "COG.Rows.Pick.Min"}}</span><input class="cog-field-input" type="number" step="1" style="width: 56px;" name="{{line.minName}}" value="{{line.min}}" /></span>
+        <span><span class="cog-field-label">{{localize "COG.Rows.Pick.Max"}}</span><input class="cog-field-input" type="number" step="1" style="width: 56px;" name="{{line.maxName}}" value="{{line.max}}" /></span>
+        <span><span class="cog-field-label" data-tooltip="{{localize 'COG.Rows.Pick.ValueHint'}}">{{localize "COG.Rows.Pick.Value"}}</span><input class="cog-field-input" type="text" name="{{line.valueName}}" value="{{line.value}}" /></span>
+        <a class="cog-modifier-delete" data-action="deletePickLine" data-array="{{../pick.arrayKey}}" data-index="{{../pick.index}}" data-line="{{line.index}}" data-tooltip="{{localize 'COG.Rows.Pick.Delete'}}"><i class="fa-solid fa-trash"></i></a>
+      </div>
+    {{/each}}
+    <a class="cog-text" data-action="addPickLine" data-array="{{pick.arrayKey}}" data-index="{{pick.index}}" data-tooltip="{{localize 'COG.Rows.Pick.Add'}}" style="cursor: pointer;"><i class="fa-solid fa-plus"></i> {{localize "COG.Rows.Pick.Lines"}}</a>
+  {{/if}}
+</div>
+{{/if}}

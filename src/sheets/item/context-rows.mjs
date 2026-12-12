@@ -17,6 +17,7 @@ import { rowWaitsForPick } from '../../models/items/grant-validation.mjs';
 import { ARRAY_UI, commonFieldNames, elementFieldsOf, fieldView, kindView, leftoverFields, rawFields } from './row-fields.mjs';
 import { modifierArrayKeys, queryBucketsAt, toArray } from './util.mjs';
 import { rowTierView } from './context-gear-sets.mjs';
+import { rowPickView } from './row-pick-editor.mjs';
 
 const ALL_BUCKETS = Object.freeze(['all', 'any', 'none']);
 
@@ -62,6 +63,7 @@ function rowView(arrayKey, row, idx, count, item, damageTypes, preview = null, a
     leftover: leftoverFields(arrayKey, row, item),
     badges: [...rowBadges(arrayKey, row), ...conditionBadges(arrayKey, row)],
     reads: describeRow(arrayKey, row).join('; '),
+    pick: sfs.pick ? rowPickView(arrayKey, row, idx) : null,
     scale,
     preview: dry,
     // The Tier select, or null when there is nothing to choose and in a host that is no item

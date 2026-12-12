@@ -16,6 +16,9 @@ import { toStringList } from '../../utils/first-scalar.mjs';
 import { ADVANCEMENT_ROUTE_DEFS, cleanRankLimits } from '../../utils/skill/advancement-routes.mjs';
 import { trimRequirementRow } from './context-requirements.mjs';
 import { GRANT_ROW_FIELDS, grantKeyOf } from './grant-row-fields.mjs';
+import { PICK_ARRAYS } from '../../utils/gear/row-pick.mjs';
+import { rowWaitsForPick } from '../../models/items/grant-validation.mjs';
+import { mergeRowPick } from './row-pick-editor.mjs';
 
 /** `system` paths holding string arrays that may be authored as comma-separated text. */
 const STRING_LIST_PATHS = [
@@ -146,7 +149,9 @@ function mergeIndexedRows(stored, submitted) {
     const merged = { ...prior, ...row };
     if (row.value !== undefined) merged.value = Number(row.value) || 0;
     if (row.rank !== undefined) merged.rank = Math.max(1, parseInt(row.rank, 10) || 1);
-    if (row.identifier !== undefined) merged.identifier = String(row.identifier ?? '').trim() || prior.identifier;
+    if (row.pick !== undefined) merged.pick = mergeRowPick(prior.pick, row.pick);
+    // A blank Skill keeps the stored one, except on a row that waits for its pick (12.45): it names none until chosen
+    if (row.identifier !== undefined) merged.identifier = String(row.identifier ?? '').trim() || (rowWaitsForPick(merged) ? '' : prior.identifier);
     if (row.cooldown !== undefined) merged.cooldown = cleanTiming(row.cooldown);
     // A stat row's Minimum (7.1g): blank means no minimum, anything else a whole number from 0 up
     if (row.floor !== undefined) {
@@ -334,6 +339,7 @@ export function processItemFormData(item, data, { isGM } = {}) {
   for (const path of objectRowArrayKeys(item)) {
     if (INDEXED_ROW_PATHS.includes(path) || sys[path] === undefined) continue;
     sys[path] = clearBlankScale(mergeRows(item.system?.[path], sys[path]));
+    if (Object.hasOwn(PICK_ARRAYS, path)) sys[path] = sys[path].map((row) => (row && typeof row === 'object' && row.pick && typeof row.pick === 'object' ? { ...row, pick: mergeRowPick(null, row.pick) } : row));
   }
   if (Array.isArray(sys.appliedBuffs)) sys.appliedBuffs = cleanAppliedBuffs(sys.appliedBuffs);
   // The Advancement box: a blank line is no limit (no row); a row naming a route the box does not show (a module's, gone) is kept.

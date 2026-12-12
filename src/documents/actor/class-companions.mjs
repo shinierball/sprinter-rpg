@@ -1,5 +1,5 @@
 /**
- * Class companions, the document half (live flag `class-companions`): a race or class whose starting items name a pet or a
+ * Class companions, the document half: a race or class whose starting items name a pet or a
  * mount (the Shepherd's Friendly pet, the Cavalier's Bonded mount; core pp. 150, 156, 228-229) offers it on a chat card; the
  * player then creates it, choosing the animal, and it is bonded to the crawler and recorded.
  *
@@ -21,7 +21,8 @@ import { actorSizeNumber } from '../../data/sizes.mjs';
 import { identityTag } from '../../data/tag-vocabulary.mjs';
 import { companionKind, companionRuleBreaks, companionSpec, isCompanionEntry, petSpecOfTemplate } from '../../data/class-companions.mjs';
 import { appliedRecordOf } from '../../utils/character/race-class-flags.mjs';
-import { startingEntriesOf, startingRecordsOf, writeStartingRecords } from '../../data/starting-items.mjs';
+import { decodeSourceRef, startingEntriesOf, startingRecordsOf, writeStartingRecords } from '../../data/starting-items.mjs';
+import { postCompanionCreated } from './class-companion-offer.mjs';
 import { bondCompanion } from './actor-companions.mjs';
 import { crawlerDoc, userOwnsActor } from './personal-space-links.mjs';
 
@@ -32,7 +33,7 @@ export const companionText = langText({
   'COG.PetCreator.Companion.Template': 'Attitude, origin and kind come from the class: {attitude}, {origin}.',
   'COG.PetCreator.Companion.MissingTemplate': 'The class\'s template pet was not found; this companion starts from the base pet.',
   'COG.PetCreator.Companion.Created': 'Created {name}.',
-  'COG.PetCreator.Companion.NotCreated': 'The companion could not be created.',
+    'COG.PetCreator.Companion.NotCreated': 'The companion could not be created.',
   'COG.PetCreator.Companion.NoEntry': 'This class no longer lists that companion.',
   'COG.PetCreator.Companion.RuleTitle': 'Rule Break',
   'COG.PetCreator.Companion.RuleAsk': 'This companion breaks a rule. Create it anyway as a Rule Break?',
@@ -56,7 +57,7 @@ function levels() {
 function entriesOfKindItem(crawler, sourceKey) {
   const at = sourceKey.indexOf(':');
   const kind = sourceKey.slice(0, at);
-  const ref = sourceKey.slice(at + 1);
+  const ref = decodeSourceRef(sourceKey.slice(at + 1));
   if (at < 1 || !ref || !KIND_TYPES.includes(kind)) return null;
   const item = crawler.items.get(appliedRecordOf(crawler, kind)?.itemId);
   if (!item) return null;
@@ -68,21 +69,27 @@ function entriesOfKindItem(crawler, sourceKey) {
   return startingEntriesOf({ def: { system: { startingItems: item.system?.startingItems } } });
 }
 
-/** World pets, then the Actor compendiums (system packs first), whose tags carry the entry's `id.pet.<identifier>`. */
+/**
+ * The pet carrying the entry's `id.pet.<identifier>` tag: the system's own packs first (Question 4522 a: a world copy is a
+ * stale import, so the pack's template wins), then world pets, then the other Actor compendiums.
+ */
 async function findTemplateByIdentifier(identifier) {
   const tag = identityTag('pet', identifier);
   if (!tag) return null;
   const has = (doc) => doc?.type === 'pet' && toStringList(doc.system?.tags).includes(tag);
-  const world = Array.from(globalThis.game?.actors ?? []).find(has);
-  if (world) return world;
-  const packs = Array.from(globalThis.game?.packs ?? []).filter((p) => p?.documentName === 'Actor');
-  packs.sort((a, b) => Number(b.metadata?.packageType === 'system') - Number(a.metadata?.packageType === 'system'));
-  for (const pack of packs) {
-    const docs = await pack.getDocuments?.({ type: 'pet' });
-    const hit = Array.from(docs ?? []).find(has);
-    if (hit) return hit;
-  }
-  return null;
+  const packs = Array.from(globalThis.game?.packs?.values?.() ?? []).filter((p) => p?.documentName === 'Actor');
+  const inPacks = async (list) => {
+    for (const pack of list) {
+      const docs = await pack.getDocuments?.({ type: 'pet' });
+      const hit = Array.from(docs ?? []).find(has);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const isSystem = (p) => p.metadata?.packageType === 'system';
+  return (await inPacks(packs.filter(isSystem)))
+    ?? Array.from(globalThis.game?.actors ?? []).find(has)
+    ?? (await inPacks(packs.filter((p) => !isSystem(p))));
 }
 
 /** The template pet an entry names: its `uuid` (a pet), else the pet carrying its identity tag. Null when there is none. */
@@ -166,6 +173,7 @@ async function makeCompanion(crawler, requester, { sourceKey, index, choices, ru
       companions: { ...(kept.companions ?? {}), [index]: { label: record?.label ?? seed.spec.name ?? '', actorUuid: pet.uuid, ...(broken ? { ruleBreak: true } : {}) } }
     }
   });
+  await postCompanionCreated(crawler, { label: record?.label ?? seed.spec.name ?? '', name: pet.name });
   return pet;
 }
 

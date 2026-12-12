@@ -1,5 +1,5 @@
 /**
- * "Create" on a class-companion card (live flag `class-companions`): opens the Create Pet modal in companion mode for the
+ * "Create" on a class-companion card: opens the Create Pet modal in companion mode for the
  * entry the card's flag names at the button's `data-index`. The crawler and the entry come from the card's flag, never from
  * the button. The card counts only when a GM or an owner of the crawler wrote it, and only a GM or an owner may press it.
  */

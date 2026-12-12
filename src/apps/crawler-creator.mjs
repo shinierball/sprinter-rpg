@@ -1060,7 +1060,7 @@ export class COGCrawlerCreatorApp extends COGToolApp {
   }
 
   /**
-   * The companion card of each Race or Class that offered a pet or a mount (live flag `class-companions`; the plan lists
+   * The companion card of each Race or Class that offered a pet or a mount (the plan lists
    * offers only with the flag on). A card that fails to post is a warning and never undoes the creation.
    * @param {Actor} actor
    * @param {{ raceClass?: object|null }} built the controller's build

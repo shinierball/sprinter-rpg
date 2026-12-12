@@ -157,6 +157,7 @@ import { isContainer, contentsOf } from '../utils/gear/containers.mjs';
 import { moveIntoContainer, takeOutOfContainer } from '../documents/item/container-moves.mjs';
 import { DEFAULT_LIGHT } from '../documents/actor/light-source.mjs';
 import { DEFAULT_GEAR_CONTRIBUTIONS } from '../utils/effects/gear-suppression.mjs';
+import { buildSessionListenerApi } from './session-listener-api.mjs';
 
 /** The options the public item windows document (`game.cog.openItemSetup` and the two builders); the windows' internal ones (a position, a placeholder, open groups) are dropped. */
 const CREATOR_OPTION_KEYS = Object.freeze(['kind', 'actor', 'seed', 'createOptions', 'onCreated']);
@@ -310,7 +311,8 @@ export function buildGameNamespace() {
       upgrades: contentRegistry.getSpaceUpgrades(),
       spaceTypeForRank,
       getSpaceUpgrade
-    }
+    },
+    ...buildSessionListenerApi()
   };
 }
 

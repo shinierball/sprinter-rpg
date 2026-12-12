@@ -14,6 +14,9 @@
           <span class="cog-text-warning" style="font-weight: bold;" title="{{localize "COG.GearSheet.Grants.InactiveTip"}}">{{localize "COG.GearSheet.Grants.Inactive"}}</span>
         {{/if}}
       </span>
+      <a class="cog-text-on-fill cog-dark cog-bg-header-fill" data-action="addRow" data-row-table="gearRaiseGrant" data-tooltip="{{localize "COG.GearSheet.Grants.AddRaiseTip"}}" style="font-size: 11px; cursor: pointer; padding: 3px 8px; border-radius: 3px; display: inline-flex; align-items: center; gap: 4px; font-weight: bold;">
+        <i class="fa-solid fa-turn-up"></i> {{localize "COG.GearSheet.Grants.AddRaise"}}
+      </a>
       <a class="cog-text-on-fill cog-dark cog-bg-header-fill" data-action="openSkillPicker" data-tooltip="{{localize "COG.Content.AddSkillFromCompendiumTooltip"}}" style="font-size: 11px; cursor: pointer; padding: 3px 8px; border-radius: 3px; display: inline-flex; align-items: center; gap: 4px; font-weight: bold;">
         <i class="fa-solid fa-book-bookmark"></i> {{localize "COG.Content.AddSkillFromCompendium"}}
       </a>
@@ -24,8 +27,8 @@
           <tr>
             <th style="width: 12%;">{{localize "COG.GearSheet.Grants.Kind"}}</th>
             <th style="width: 50%;">{{localize "COG.GearSheet.Grants.SkillSpell"}}</th>
-            <th style="width: 14%;">{{localize "COG.GearSheet.Grants.RankBonus"}}</th>
-            <th style="width: 14%;" title="{{localize "COG.GearSheet.Grants.GrantRankTip"}}">{{localize "COG.GearSheet.Grants.GrantRank"}}</th>
+            <th style="width: 14%;">{{gearGrantValueHeader}}</th>
+            <th style="width: 14%;" title="{{gearGrantRankHeaderTip}}">{{gearGrantRankHeader}}</th>
             <th style="width: 10%;"></th>
           </tr>
         </thead>
@@ -70,6 +73,9 @@
                 <a class="cog-text-accent" data-action="deleteRow" data-row-table="grant" data-index="{{row.idx}}" data-tooltip="{{localize "COG.GearSheet.Grants.Delete"}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></a>
               </td>
             </tr>
+            {{#if row.isRaise}}
+            <tr class="cog-grant-raise-row"><td colspan="5">{{> "systems/sprinter-rpg/templates/items/parts/gear/raise-row-options.hbs" row=row}}</td></tr>
+            {{/if}}
             {{#if row.condition}}
             <tr class="cog-grant-condition-row">
               <td colspan="5">{{> "systems/sprinter-rpg/templates/items/parts/grant-condition.hbs" condition=row.condition tagOptions=@root.techniqueTagOptions}}</td>
