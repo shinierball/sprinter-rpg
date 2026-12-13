@@ -14,18 +14,19 @@ import { gateUseInterrupt } from './cooldown-gate.mjs';
 import { actionBlockApplies, actionBlockLines } from './action-block.mjs';
 import { skillUseStandIns } from '../../utils/skill/skill-use.mjs';
 import { workingGear } from '../../utils/effects/gear-suppression.mjs';
+import { bodyReachFeet } from '../../utils/attack/creature-reach.mjs';
 
 const INTERRUPT_ITEM_TYPES = ['spell', 'skill', 'gear', 'attack'];
 
-/** Range of a built-in interrupt entry (no rank breaks). */
-function getRangeOf(interrupt) {
+/** Range of a built-in interrupt entry (no rank breaks); a range of 0 is touch, `touchFeet` long (the bearer's body reach). */
+function getRangeOf(interrupt, touchFeet = TOUCH_REACH_FEET) {
   // A built-in without an interrupt block (Evade, Intervene) has no distance limit.
   const unlimited = !interrupt || interrupt.unlimited === true;
   const base = Math.max(0, Number(interrupt?.range) || 0);
   return {
     feet: unlimited ? 0 : base,
     unlimited,
-    reach: unlimited ? null : (base === 0 ? TOUCH_REACH_FEET : base),
+    reach: unlimited ? null : (base === 0 ? touchFeet : base),
     from: INTERRUPT_RANGE_FROM.includes(interrupt?.rangeFrom) ? interrupt.rangeFrom : 'defender'
   };
 }
@@ -49,7 +50,7 @@ function describeInterrupt(tagSet, range, effects = null) {
 const POTION_TRIGGER_IDS = Object.freeze(['any', 'on_ally_attack']);
 
 /** The Interrupt list entry of a healing potion the actor holds. */
-function potionInterrupt(actor, item, { hasBudgetRemaining }) {
+function potionInterrupt(actor, item, { hasBudgetRemaining, touchFeet }) {
   const units = Number(item.system?.quantity);
   let canUse = true;
   let reasonCannotUse = null;
@@ -82,7 +83,7 @@ function potionInterrupt(actor, item, { hasBudgetRemaining }) {
     triggerLabel: 'Anytime',
     interceptMode: null,
     notVsArea: false,
-    range: { feet: 0, from: 'defender', unlimited: false, reach: TOUCH_REACH_FEET },
+    range: { feet: 0, from: 'defender', unlimited: false, reach: touchFeet },
     description: item.system?.notes || htmlSnippet(item.system?.description),
     canUse,
     reasonCannotUse
@@ -105,6 +106,7 @@ function potionInterrupt(actor, item, { hasBudgetRemaining }) {
  */
 export function getAvailableInterrupts(actor, options = {}) {
   const list = [];
+  const touchFeet = bodyReachFeet(actor);
   const currentMana = Number(actor.system?.attributes?.mana?.value ?? actor.system?.attributes?.mp?.value ?? 0);
 
   // Evaluate action budget if passed or fallback
@@ -156,7 +158,7 @@ export function getAvailableInterrupts(actor, options = {}) {
     if (manaCost > 0) costDesc += ` + ${manaCost} MP`;
 
     const itemTags = getTagsOf(item);
-    const interruptInfo = describeInterrupt(itemTags, getInterruptRange(item), getInterruptEffects(item));
+    const interruptInfo = describeInterrupt(itemTags, getInterruptRange(item, { touchFeet }), getInterruptEffects(item));
 
     // Affordability
     let canUse = true;
@@ -197,7 +199,7 @@ export function getAvailableInterrupts(actor, options = {}) {
   // 1b. A healing potion is an Interrupt (9.8 D5): taken by its holder when they are attacked, or poured into an attacked ally in touch reach.
   for (const item of allItems) {
     if (item?.type !== 'loot' || !isPotion(item) || !isHealingItem(item)) continue;
-    owned.push(potionInterrupt(actor, item, { hasBudgetRemaining }));
+    owned.push(potionInterrupt(actor, item, { hasBudgetRemaining, touchFeet }));
   }
 
   // 2. Built-in core interrupts (data in core-interrupts.mjs)
@@ -214,7 +216,7 @@ export function getAvailableInterrupts(actor, options = {}) {
       isFree: free,
       actionCost: free ? 0 : 1,
       costDesc: free ? 'Free (0 Actions)' : '1 Action',
-      ...describeInterrupt(new Set(core.tags), getRangeOf(core.interrupt)),
+      ...describeInterrupt(new Set(core.tags), getRangeOf(core.interrupt, touchFeet)),
       description: core.description,
       canUse: free || hasBudgetRemaining,
       reasonCannotUse: free ? null : budgetReason

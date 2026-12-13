@@ -16,6 +16,8 @@ import { skillByQuery } from './skill-by-query.mjs';
 import { movementLimits } from './action-block.mjs';
 import { canSwitchDebuff } from './debuff-switch.mjs';
 import { publicDebuffName } from '../../utils/effects/debuff-mask.mjs';
+import { STAND_UP_FEET } from '../../utils/combat/movement-budget.mjs';
+import { spendMoveFeet, SPENT_FEET_REASONS } from '../combat/spent-feet.mjs';
 
 /** The foe pick that stands for "nobody physically holds the bearer": the Difficulty is Unopposed. */
 const NOT_HELD = 'not-held';
@@ -147,6 +149,9 @@ async function stand(actor, debuff, options) {
     ruleBreak = verdict.ruleBreak;
   }
   await debuff.delete();
+  // Standing up spends 10 ft of this turn's Move (core p. 69); a Rule Break already confirmed above covers it
+  const spent = await spendMoveFeet(actor, SPENT_FEET_REASONS.stand, { feet: STAND_UP_FEET, confirmed: ruleBreak });
+  ruleBreak = ruleBreak || spent.ruleBreak;
   const message = await post(actor, `<strong>${escapeAttr(text('COG.DebuffEscape.Stood', { name: actor.name }))}</strong>`, ruleBreak ? { ruleBreak: true } : {});
   return { ended: true, ruleBreak, message };
 }

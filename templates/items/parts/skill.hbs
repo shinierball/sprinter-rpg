@@ -39,6 +39,7 @@
   <div class="cog-field-group small">
     <span class="cog-field-label">{{localize "COG.Skill.Sheet.Range"}}</span>
     <input class="cog-field-input" type="number" name="system.rangeFeet" value="{{system.rangeFeet}}" min="0" placeholder="0" />
+    {{#if touchHint}}<p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.Item.Sheet.TouchHint"}}</p>{{/if}}
   </div>
   <div class="cog-field-group">
     <span class="cog-field-label">{{localize "COG.Skill.Sheet.RankSource"}}</span>
@@ -304,7 +305,7 @@
 </div>
 <div class="cog-field-group" style="margin-bottom: 8px;">
   <span class="cog-field-label">{{localize "COG.Skill.Sheet.Description"}}</span>
-  {{editor descriptionHtml target="system.description" button=true editable=editable engine="prosemirror" collaborate=false}}
+  {{> "systems/sprinter-rpg/templates/items/parts/description-editor.hbs"}}
 </div>
 
 {{#if availableBuffs.length}}

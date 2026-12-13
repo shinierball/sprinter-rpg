@@ -11,6 +11,7 @@ import { normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
 import { buildBaseDamageContext } from './context-common.mjs';
 import { isWeaponFlagShown } from '../../utils/gear/wield-mode.mjs';
 import { gearSlotOptions } from '../../utils/gear/gear-slots.mjs';
+import { localiseKey } from '../../utils/lang-text.mjs';
 import { buildPickList, identifierEntries } from './context-pick-list.mjs';
 import { buildWeaponContext } from './context-weapon.mjs';
 import { buildRequirementRowsContext } from './context-requirements.mjs';
@@ -44,13 +45,21 @@ function buildPersistentEffectsPicker(sys, { availableBuffs = [], availableDebuf
   });
 }
 
+/**
+ * The Slot select's options (the sheet's and the gear Workbench's, which reads this context). The first is "None (carried)": plain Gear, no slot.
+ * @param {string} slot the item's `system.slot`
+ */
+function slotOptionsOf(slot) {
+  return gearSlotOptions(slot, { none: localiseKey('COG.PlainGear.SlotNone') });
+}
+
 export function buildGearContext(context, item) {
   const sys = context.system;
   // A broken or destroyed gear item held by an actor can be repaired from its sheet (3.15 G1)
   Object.assign(context, brokenStateOf(item));
   context.canRepair = Boolean(context.brokenState) && item?.parent?.documentName === 'Actor';
   context.persistentEffectsPicker = buildPersistentEffectsPicker(sys, context);
-  context.gearSlotOptions = gearSlotOptions(sys.slot);
+  context.gearSlotOptions = slotOptionsOf(sys.slot);
   // The Weapon box shows the stored flag; a flag never set (null) falls back to the hands slot, as isWeaponGear does.
   context.isWeaponChecked = isWeaponFlagShown(sys);
   // Rows that can use a cooldown (once-per-scene upgrades) get the editor outside the Activated Ability block.

@@ -1,5 +1,8 @@
 {
   "COG": {
+    "CastRange": {
+      "Touch": "Touch ({feet} feet)"
+    },
     "DebuffTimer": {
       "Ended": "{debuff} ({source})"
     },
@@ -539,7 +542,10 @@
     },
     "Workbench": {
       "Title": "Weapon Workbench",
-      "Drawing": "{name}, drawn from its type, hands, reach and damage",
+      "Description": {
+        "Label": "Description"
+      },
+      "Drawing":"{name}, drawn from its type, hands, reach and damage",
       "Mode": {
         "Label": "Window",
         "Workbench": "Workbench",
@@ -1160,6 +1166,7 @@
         "Element": { "Label": "{type}", "Hint": "Every hit also deals {type} damage." },
         "OwnDice": { "Label": "Heavier head", "Hint": "The weapon rolls its own dice instead of its Skill's." },
         "Reach": { "Label": "Reach", "Hint": "A long weapon: it reaches 5 ft farther than it would." },
+        "ChannelsTouch": { "Label": "Channels Touch", "Hint": "Your touch Spells and Skills reach as far as this weapon does." },
         "TwoHanded": { "Label": "Two-handed grip", "Hint": "The weapon takes both hands." },
         "Aura": { "Label": "Aura", "Hint": "A ring around whoever carries it. Drop an element or a debuff on its sentence to say what it does to those inside." },
         "Gem": { "Label": "Accuracy gem", "Hint": "A gem set in the weapon adds to the attack roll." },
@@ -1253,6 +1260,7 @@
         "Brimstone": "Brimstone",
         "OwnDice": "Heavy",
         "Reach": "Long",
+        "ChannelsTouch": "Conduit",
         "TwoHanded": "Two-Handed",
         "Gem": "Jewelled",
         "HealPerRound": "Regenerating",
@@ -1299,6 +1307,7 @@
         "Part": {
           "Damage": { "Label": "Its own damage", "Hint": "The damage this rolls by itself. Set the dice and the type beside its sentence." },
           "Range": { "Label": "Range", "Hint": "How far away it can be used, in feet. Set the distance beside its sentence." },
+          "Touch": { "Label": "Touch", "Hint": "Reaches an adjacent creature (5 ft); no cover, no Disadvantage for a nearby enemy." },
           "Save": { "Label": "Save or else", "Hint": "The target rolls a Stat check against it. Drop a debuff on its sentence for what a failed check leaves." },
           "IgnoreDr": { "Label": "Armour-piercing", "Hint": "The damage ignores the target's Damage Reduction." },
           "Cooldown": { "Label": "Cooldown", "Hint": "How long before it can be used again. Using it sooner asks for a Rule Break." },
@@ -1455,6 +1464,10 @@
           "Label": "Gear or Armor",
           "Hint": "Something worn or carried, with Damage Resistance and perks."
         },
+        "plain_gear": {
+          "Label": "Plain gear",
+          "Hint": "Something carried, never worn: a ladder, a coil of rope. It takes no slot."
+        },
         "spell": {
           "Label": "Spell",
           "Hint": "A spell a crawler can learn and cast."
@@ -1511,6 +1524,8 @@
       "Field": {
         "Name": "Name",
         "NamePlaceholder": "Leave blank for a default name",
+        "Description": "Description",
+        "DescriptionPlaceholder": "What it is, in a few lines. One line is one paragraph.",
         "None": "None"
       },
       "NoPermission": "You do not have permission to create Items.",
@@ -2019,7 +2034,19 @@
       "OverBudgetCause": "{name} has moved {feet} ft this round; {actions} Actions allow {budget} ft ({cause}; core p. 69). The GM decides.",
       "NoStep": "{debuffs}: cannot take the Step",
       "NoMove": "{debuffs}: cannot take Move Actions",
-      "Denied": "{band} \u00b7 {cause}"
+      "Denied": "{band} \u00b7 {cause}",
+      "Spent": "+{feet} ft: {reasons}",
+      "SpentReason": {
+        "stand": "stood up",
+        "pickUp": "picked up an item"
+      },
+      "PickUp": {
+        "Label": "Pick Up (10 ft)",
+        "HudButton": "Pick Up (10 ft)",
+        "Line": "{name} picks up an item ({feet} ft of Move)",
+        "NotEnoughTitle": "Not Enough Move",
+        "NotEnough": "Not enough Move left ({left} of {feet} ft). Go ahead anyway as a Rule Break?"
+      }
     },
     "VehicleCheck": {
       "Difficulty": "Difficulty {dc}",
@@ -2173,6 +2200,19 @@
       "CoatLabel": "Poison coat",
       "Button": "Coat with poison",
       "ButtonHint": "Coat this weapon with a poison potion you hold, or with none as a Rule Break"
+    },
+    "PlainGear": {
+      "Badge": "Gear",
+      "ReadyTip": "Ready: in hand or on the Hotlist (click to put it away)",
+      "CarriedTip": "Carried in the inventory (click to ready it; in a fight that is a Retrieve action)",
+      "EquippedTip": "Equipped to {slot} (click to unequip)",
+      "UnequippedTip": "Unequipped (click to equip to {slot})",
+      "SlotNone": "None (carried)",
+      "RetrieveLabel": "Retrieve {name}",
+      "WriteRecipeHint": "Write a recipe that makes this item into one of your recipe books.",
+      "WriteRecipeNoSource": "This recipe makes {item} from the copy you hold. Once it is gone, the GM sets the recipe's output to a world or compendium item.",
+      "PickOutput": "Pick an item",
+      "PickOutputTip": "Choose the item this blueprint makes from the item library (Gear first). You can still drop one here."
     },
     "SlotLimit": {
       "SlotFull": "The {slot} slot takes {limit}; it already holds {names}.",
@@ -2612,6 +2652,8 @@
       "TipNotPriced": "Not priced: {list}"
     },
     "PetCreator": {
+      "Description": "Description",
+      "DescriptionPlaceholder": "What it looks like and how it acts. Kept in the pet's Notes.",
       "Companion": {
         "For": "For {crawler}, from {source}.",
         "SizeHint": "{crawler} is size {size}. A mount is at least one size larger than its rider.",
@@ -3586,6 +3628,10 @@
       }
     },
     "Item": {
+      "DescriptionEmpty": "No description yet. Click the edit button to write one.",
+      "Sheet": {
+        "TouchHint": "Touch reaches as far as the creature itself (5 ft for most; more with a Reach perk or a weapon that channels touch); the range in feet is not used."
+      },
       "OutcomeDamageNoRoll": "Rolls no damage: enter dice as NdM",
       "OutcomeDamageStat": "Damage stat",
       "OutcomeCureFilter": "Which debuffs this cures: all, one debuff, or a damage type",
@@ -4799,6 +4845,7 @@
       "GearLoot": {
         "Prayer": "Reading it adds a god: {name}",
         "Slot": "{slot} slot (only while equipped)",
+        "Carried": "Carried, worn in no slot: Retrieve it or put it on the hotlist to use it in a fight",
         "WieldOne": "One-handed",
         "WieldTwo": "Two-handed",
         "WieldTwoOrOne": "Two-handed; can be used one-handed at Disadvantage",

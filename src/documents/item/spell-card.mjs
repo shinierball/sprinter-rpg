@@ -4,6 +4,7 @@ import { cardMessageOptions } from '../../utils/card/chat-mode.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 import { cardItemNameHtml } from '../../utils/card/item-name.mjs';
 import { castTargetText } from '../actor/spell-cast-card.mjs';
+import { itemTouchFeet } from '../../utils/attack/touch-reach.mjs';
 import { castRangeText } from '../../utils/attack/cast-range-text.mjs';
 import { damageSourcesPreviewHtml } from '../actor/use-card-parts.mjs';
 import { normalizeBaseDamage, baseDamageText } from '../../utils/damage/base-damage.mjs';
@@ -41,7 +42,7 @@ export async function rollSpellCard(spellItem, options = {}) {
   const summaryHtml = await cardSummary(spellItem, CARD_PROFILES.cast);
   const isAura = isAuraItem(spellItem);
   const auraOnly = castsAuraOnly(spellItem);
-  const rangeDisplay = castRangeText(sys, resolveReachedRankBreaks(spellItem, Math.max(Number(sys.modifiedRank) || 0, Number(sys.rank) || 0, 1)), auraOnly);
+  const rangeDisplay = castRangeText(sys, resolveReachedRankBreaks(spellItem, Math.max(Number(sys.modifiedRank) || 0, Number(sys.rank) || 0, 1)), auraOnly, itemTouchFeet(spellItem));
   const targetDisplay = castTargetText(sys, { isAura, auraAndArea: isAura && !auraOnly });
   const favored = favoredLabels(getItemAllTags(spellItem));
 

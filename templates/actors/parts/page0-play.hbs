@@ -12,7 +12,7 @@
       <button type="button" class="cog-p0-link" data-action="{{pageZero.identity.link.action}}"{{#if pageZero.identity.link.employerId}} data-employer-id="{{pageZero.identity.link.employerId}}"{{/if}}>{{pageZero.identity.link.label}}</button>
       {{/if}}
       {{#if pageZero.move}}
-      <div class="cog-p0-move">Move <b>{{pageZero.move.value}}</b> ft{{#if pageZero.move.now}} (now <b title="{{pageZero.move.nowTitle}}">{{pageZero.move.now}}</b>){{/if}} &middot; Step <b>{{pageZero.move.step}}</b> ft</div>
+      <div class="cog-p0-move">Move <b>{{pageZero.move.value}}</b> ft{{#if pageZero.move.now}} (now <b title="{{pageZero.move.nowTitle}}">{{pageZero.move.now}}</b>){{/if}} &middot; Step <b>{{pageZero.move.step}}</b> ft{{#if pageZero.move.spent}} &middot; spent <b>{{pageZero.move.spent}}</b> ft{{/if}}{{#if pageZero.move.pickUp}} <button type="button" class="cog-p0-act" data-action="pageZeroPickUp">{{pageZero.move.pickUpLabel}}</button>{{/if}}</div>
       {{/if}}
     </div>
     <button type="button" class="cog-p0-full" data-action="tab" data-group="primary" data-tab="{{#if pageZero.identity.fullTab}}{{pageZero.identity.fullTab}}{{else}}page1{{/if}}">Full sheet &rsaquo;</button>

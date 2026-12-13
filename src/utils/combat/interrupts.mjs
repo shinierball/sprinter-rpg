@@ -9,9 +9,10 @@ import { isMobSide } from './combat-sides.mjs';
 import { isCombatantOfActor, combatantActor } from '../../documents/combat/combatants.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../tag/tag-behaviour.mjs';
 import {
-  getTagsOf, isOfferedOnAttack, isOfferedOnCheck, isOfferedOnMove, MOVE_EVENTS, TOUCH_REACH_FEET, OFFER_ROLES, isAreaTagSet
+  getTagsOf, isOfferedOnAttack, isOfferedOnCheck, isOfferedOnMove, MOVE_EVENTS, OFFER_ROLES, isAreaTagSet
 } from '../tag/tag-mechanics.mjs';
 import { resolveActorByUuid } from '../actor-uuid.mjs';
+import { bodyReachFeet } from '../attack/creature-reach.mjs';
 import { attackHits, evaluateRollOutcome, isCriticalFailFace, isCriticalHitFace, COG_ROLL_OUTCOMES } from '../../documents/session/roll-outcomes.mjs';
 import { effectiveCheck, getAssistSpec, assistOfferMatches } from '../roll/check-assists.mjs';
 import { mobAttackText } from './declared-attacks.mjs';
@@ -267,7 +268,7 @@ export function collectCheckAssistOffers({ record, eff = null, combat = null } =
  * The offers a foe's move earns: every opposite-side combatant in the combat holding an interrupt with a
  * `move` trigger, offered `leave` when the mover was within its reach before and is not now (Attack of Opportunity)
  * and `enter` when it was not and is now (Zone of Control). Reach is the interrupt's own range (touch = one square;
- * an unlimited range counts as touch, since "leaving reach" needs a reach). Only the before and after positions
+ * an unlimited range counts as touch (the holder's body reach), since "leaving reach" needs a reach). Only the before and after positions
  * count, not the path. An interrupter with no Action left is still offered (`canUse: false`; the click asks for a Rule Break).
  * @param {{ moverToken: object, origin: {x:number,y:number}, destination?: {x:number,y:number}, combat: object|null }} p
  *   moverToken is a token document; `destination` is its top-left after the move (the placeable still holds the origin
@@ -293,13 +294,14 @@ export function collectMoveInterruptOffers({ moverToken, origin, destination = n
     if (!holder || isMobSide({ actor: holder, token: c.token }) === moverSide) continue;
     const holderTok = findActorToken(holder, { combatant: c });
     if (!holderTok) continue;
+    const holderTouch = bodyReachFeet(holder);
     const interrupts = typeof holder.getAvailableInterrupts === 'function' ? holder.getAvailableInterrupts() : [];
     const dBefore = tokenEdgeFeet(holderTok, before);
     const dAfter = tokenEdgeFeet(holderTok, after);
     if (dBefore === null || dAfter === null) continue;
     for (const int of interrupts) {
       if (!int?.item) continue;
-      const reach = int.range?.reach ?? TOUCH_REACH_FEET;
+      const reach = int.range?.reach ?? holderTouch;
       const wasIn = dBefore <= reach + 1e-6;
       const isIn = dAfter <= reach + 1e-6;
       const event = wasIn && !isIn ? MOVE_EVENTS.leave : (!wasIn && isIn ? MOVE_EVENTS.enter : null);

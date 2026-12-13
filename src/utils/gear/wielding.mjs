@@ -39,8 +39,8 @@ export function calculateItemHandsRequired(item) {
 
 /**
  * Whether the sheet offers this item as an improvised swing (core p. 178): equipped gear that is not a weapon and is carried,
- * not worn: in a held slot (unless it is worn on the hands, like gloves) or in an accessory or belt slot. Armour, tattoos,
- * patches, pet gear, unequipped gear and loot are left out. The attack path itself answers for any non-weapon gear.
+ * not worn: in a held slot (unless it is worn on the hands, like gloves), in an accessory or belt slot, or plain Gear with no
+ * slot (13.2). Armour, tattoos, patches, pet gear, unequipped gear and loot are left out. The attack path itself answers for any non-weapon gear.
  * @param {object} item
  * @returns {boolean}
  */
@@ -50,6 +50,8 @@ export function canSwingImprovised(item) {
   if (!sys.equipped || isWeaponGear(item)) return false;
   const slot = sys.slot;
   if (isHeldSlot(slot)) return !hasRuleFlag(item, RULE_FLAGS.worn);
+  // Plain Gear (no slot and not a weapon, 13.2; `isPlainGear`, which this leaf cannot import) is carried, never worn.
+  if (String(slot ?? '').trim() === '') return true;
   return isAccessorySlot(slot);
 }
 

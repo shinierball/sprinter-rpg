@@ -453,6 +453,21 @@ export const EXAMPLE_SET_META = Object.freeze([
     id: 'balance-check', symbol: 'BC', code: 'bc', label: 'Balance Check', release: '8.7.0',
     authorship: 'ai',
     premise: 'A stock party of four crawlers (a club, a dagger, a bow and a spell) and three plain mobs of rising level that the Combat Simulator\'s balance report fights them against, so Table 49\'s bands can be set beside what the dice say.'
+  }),
+  Object.freeze({
+    id: 'hands-on', symbol: 'HO', code: 'ho', label: 'Hands-On', release: '8.9.0',
+    authorship: 'ai',
+    premise: 'A handshake that shocks, a dab of make-up that heals and a microphone tap that hurts, all delivered by touch: five feet, no cover, no crowding enemy.'
+  }),
+  Object.freeze({
+    id: 'boom-operator', symbol: 'BO', code: 'bo', label: 'Boom Operator', release: '8.9.0',
+    authorship: 'ai',
+    premise: 'Three mobs whose reach is a tag (ten feet, fifteen feet, and a moth whose wings carry its touch spells fifteen), a touch spell, a pole that carries its wielder\'s touch out to its own length, and a race built with Long Reach.'
+  }),
+  Object.freeze({
+    id: 'stagehands-locker', symbol: 'LK', code: 'lk', label: 'Stagehand\'s Locker', release: '8.9.0',
+    authorship: 'ai',
+    premise: 'What the crew keeps backstage and never wears: a ten-foot ladder, sixty feet of rigging rope and a roll of gaffer tape, all carried and none worn, and a blueprint for the ladder in case the last one is still in the orchestra pit.'
   })
 ]);
 

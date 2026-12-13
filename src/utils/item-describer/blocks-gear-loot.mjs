@@ -10,10 +10,12 @@
  */
 import { rollsNoDamage, normalizeBaseDamage, baseDamageText as structuredDamageText } from '../damage/base-damage.mjs';
 import { itemLine, t, conditionName, documentName, humanizeId, defineItemSummaryTemplates, str, token, num, signed, healBarsText, tempBarsText } from './shared.mjs';
+import { isPlainGear } from '../gear/item-category.mjs';
 import { isWeaponGear, getWieldMode, isNaturalWeapon } from '../gear/wielding.mjs';
 import { hasWeaponTypeTag } from '../gear/wield-mode.mjs';
 import { attackDamageDisplay } from '../damage/damage-parts.mjs';
 import { resolveAttackToHit, attackToHitStat } from '../attack/to-hit-display.mjs';
+import { listedSkillEntries, worldSkillResolver, weaponSystemFor } from '../skill/weapon-skill-options.mjs';
 import { statName, applyRowLabels, choiceLabel } from './feature-describer.mjs';
 import { outcomeWeightTotal, outcomeChancePercent } from '../loot/outcome-weights.mjs';
 import { outcomeBuffRank, outcomeBuffDuration } from '../loot/outcome-buff.mjs';
@@ -43,6 +45,7 @@ const K = 'COG.ItemSummary.GearLoot.';
 defineItemSummaryTemplates({
   [`${K}Prayer`]: 'Reading it adds a god: {name}',
   [`${K}Slot`]: '{slot} slot (only while equipped)',
+  [`${K}Carried`]: 'Carried, worn in no slot: Retrieve it or put it on the hotlist to use it in a fight',
   [`${K}WieldOne`]: 'One-handed',
   [`${K}WieldTwo`]: 'Two-handed',
   [`${K}WieldTwoOrOne`]: 'Two-handed; can be used one-handed at Disadvantage',
@@ -143,7 +146,9 @@ const gearSlot = {
   applies: (item) => isGear(item),
   describe: (item) => {
     const slot = token(sysOf(item).slot);
-    return slot ? [itemLine('wield', t(`${K}Slot`, { slot: humanizeId(slot) }), 'system.slot')] : [];
+    if (slot) return [itemLine('wield', t(`${K}Slot`, { slot: humanizeId(slot) }), 'system.slot')];
+    // Plain Gear (13.2) has no slot: it says where it lives instead
+    return isPlainGear(item) ? [itemLine('wield', t(`${K}Carried`), 'system.slot')] : [];
   }
 };
 
@@ -232,7 +237,9 @@ const weaponToHit = {
     const rank = Math.max(0, Math.floor(num(sys.toHitRank)));
     // A bare natural attack (default DEX, Rank 0) has nothing to say about its own to-hit
     if (!rank && !hasWeaponTypeTag(sys) && !(isGear(item) && str(sys.toHitStat))) return [];
-    const stat = attackToHitStat(item, null, sys.baseDamage).toUpperCase();
+    // No owner to pick the Skill the roll uses: the first Skill the weapon lists stands in (13.3)
+    const listed = listedSkillEntries(weaponSystemFor(item), worldSkillResolver())[0]?.definition ?? null;
+    const stat = attackToHitStat(item, listed, sys.baseDamage).toUpperCase();
     const out = rank ? t(`${K}ToHitBase`, { stat, rank }) : t(`${K}ToHitBaseNoRank`, { stat });
     return [itemLine('attack', out, 'system.toHitStat')];
   }

@@ -1,8 +1,8 @@
 /**
  * Item categories: the groups the item picker filters by and the crawler inventory lists its items under. Gear splits
- * into weapons, armor, accessories, tattoos and patches (a tattoo and a patch are listed apart from the other
- * accessories; a belt is an accessory); loot into consumables, scrolls, wands, lottery tickets, blueprints and other
- * items. One classifier serves both. Pure: reads only the item's type and system fields.
+ * into weapons, armor, accessories, tattoos, patches and plain Gear (a tattoo and a patch are listed apart from the other
+ * accessories; a belt is an accessory; plain Gear has no slot, 13.2); loot into consumables, scrolls, wands, lottery
+ * tickets, blueprints and other items. One classifier serves both. Pure: reads only the item's type and system fields.
  */
 import { isWeaponGear } from './wield-mode.mjs';
 import { isAccessorySlot } from './gear-slots.mjs';
@@ -10,6 +10,9 @@ import { isScratchLootType, isBlueprintLootType, isRecipeBookType } from '../../
 
 /** Gear slots with a category of their own; any other slot that is not an accessory slot is armor. */
 const SLOT_CATEGORIES = Object.freeze({ tattoo: 'tattoos', patch: 'patches' });
+
+/** The category of plain Gear (13.2): not `gear`, which the item library uses for the whole type. */
+export const PLAIN_GEAR_CATEGORY = 'plain_gear';
 
 /** Loot types the picker's Potions / Consumables tab holds. */
 const CONSUMABLE_LOOT_TYPES = new Set(['consumable', 'potion']);
@@ -29,6 +32,8 @@ export const ITEM_CATEGORIES = Object.freeze([
   { id: 'accessories', type: 'gear', label: 'Accessories', icon: 'fa-solid fa-ring' },
   { id: 'tattoos', type: 'gear', label: 'Tattoos', icon: 'fa-solid fa-pen-nib' },
   { id: 'patches', type: 'gear', label: 'Patches', icon: 'fa-solid fa-note-sticky' },
+  // Plain Gear (13.2, Question 5271): carried, never worn.
+  { id: PLAIN_GEAR_CATEGORY, type: 'gear', label: 'Gear', icon: 'fa-solid fa-toolbox' },
   { id: 'consumables', type: 'loot', label: 'Potions / Consumables', icon: 'fa-solid fa-flask' },
   { id: 'scrolls', type: 'loot', label: 'Scrolls', icon: 'fa-solid fa-scroll' },
   { id: 'wands', type: 'loot', label: 'Wands', icon: 'fa-solid fa-wand-magic-sparkles' },
@@ -36,6 +41,18 @@ export const ITEM_CATEGORIES = Object.freeze([
   { id: 'blueprints', type: 'loot', label: 'Blueprints and Recipe Books', icon: 'fa-solid fa-compass-drafting' },
   { id: 'other', type: 'loot', label: 'Other Items', icon: 'fa-solid fa-box' }
 ].map(Object.freeze));
+
+/**
+ * Whether an item is plain Gear (13.2, Question 5271): a `gear` item with no slot (`system.slot` blank) that is not a
+ * weapon. It is carried, never worn: it counts toward no slot, needs no limb and is in no worn list. A weapon with no slot
+ * is a weapon (its flag wins).
+ * @param {{type?: string, system?: object}} item
+ * @returns {boolean}
+ */
+export function isPlainGear(item) {
+  if (item?.type !== 'gear' || isWeaponGear(item)) return false;
+  return String(item.system?.slot ?? '').trim() === '';
+}
 
 /**
  * The category an item falls in, or null for an item that is neither gear nor loot.
@@ -46,6 +63,7 @@ export function itemCategoryOf(item) {
   const sys = item?.system ?? {};
   if (item?.type === 'gear') {
     if (isWeaponGear(item)) return 'weapons';
+    if (isPlainGear(item)) return PLAIN_GEAR_CATEGORY;
     const slot = String(sys.slot || '').toLowerCase().trim();
     return SLOT_CATEGORIES[slot] ?? (isAccessorySlot(slot) ? 'accessories' : 'armor');
   }

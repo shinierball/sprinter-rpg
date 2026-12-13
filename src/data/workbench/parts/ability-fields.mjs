@@ -6,6 +6,7 @@
  */
 import { isAuraSwitchedOn } from '../../../utils/area/aura-config.mjs';
 import { isTechniqueSystem } from '../../../utils/skill/skill-role.mjs';
+import { TOUCH_DELIVERY } from '../../tag-vocabulary.mjs';
 import { registerWorkbenchPart } from '../registry.mjs';
 import { foundBaseDamage } from './elements.mjs';
 
@@ -56,7 +57,8 @@ registerWorkbenchPart({
   slot: 'tip',
   mark: { kind: 'dots', colour: 'neutral' },
   blanks: ['rangeFeet'],
-  add: () => ({ 'system.rangeFeet': RANGE_START_FEET }),
+  // A range and touch are two meanings of reach: a touch draft goes back to `target` (Question 5200 a).
+  add: (system) => ({ 'system.rangeFeet': RANGE_START_FEET, ...(system?.delivery === TOUCH_DELIVERY ? { 'system.delivery': 'target' } : {}) }),
   // An aura reaches around its caster, and the sheet shows the range as Self (`castRangeText`).
   addNote: (system) => (isAuraSwitchedOn({ system }) && system?.area?.hasArea !== true ? 'COG.Workbench.Ability.Note.AuraRange' : ''),
   find: (system) => (Number(system?.rangeFeet) > 0 ? [{ path: 'system.rangeFeet' }] : []),

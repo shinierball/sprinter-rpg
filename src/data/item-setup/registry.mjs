@@ -2,7 +2,8 @@
  * src/data/item-setup/registry.mjs
  * The item setup modal's kinds. Each kind registers itself from its own file under `kinds/` (as rule files call
  * `registerItemRule` and row kinds call `registerRowKind`), so a step that changes one kind's questions touches only that
- * kind's file. A kind is data: `{ id, icon, order, createType?, studio?, fields?, start?, toSpec? }`. Pure.
+ * kind's file. A kind is data: `{ id, icon, order, createType?, studio?, fields?, start?, toSpec?, picker?, seed? }` (`seed`: a
+ * partial item the kind starts from, under the caller's own). Pure.
  */
 
 /** Where a kind with no `order` sorts: after every numbered one. */
@@ -13,7 +14,7 @@ const KINDS = new Map();
 
 /**
  * Add or replace a kind. A def with no id or icon, or a studio kind that also has fields, is refused (a studio asks nothing).
- * @param {{ id: string, icon: string, order?: number, createType?: string, studio?: string, fields?: ReadonlyArray<object>, start?: Function, toSpec?: Function }} def
+ * @param {{ id: string, icon: string, order?: number, createType?: string, studio?: string, fields?: ReadonlyArray<object>, start?: Function, toSpec?: Function, picker?: boolean, seed?: object }} def
  * @throws {Error}
  */
 export function registerSetupKind(def) {

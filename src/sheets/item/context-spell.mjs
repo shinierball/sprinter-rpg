@@ -3,6 +3,7 @@ import { COG_TAGS } from '../../data/tag-catalog.mjs';
 import { RANK_BREAK_THRESHOLDS } from '../../data/tag-vocabulary.mjs';
 import { getCustomTags, getTagDefinition } from '../../data/tag-definitions.mjs';
 import { FAVORED_TAG_PREFIX } from '../../utils/tag/tag-mechanics.mjs';
+import { isTouchDelivery } from '../../utils/attack/touch-reach.mjs';
 import { hasOnHitDebuff } from '../../utils/attack/on-hit.mjs';
 import { buildOnHitContext } from './context-on-hit.mjs';
 import { buildAppliedBuffsContext } from './context-applied-buffs.mjs';
@@ -52,6 +53,7 @@ export function buildSpellContext(context, item) {
   context.statOptions = statOptions(sys.stat);
   buildHealingContext(context);
   context.deliveryOptions = pickOptions(deliveryModes(), sys.delivery);
+  context.touchHint = isTouchDelivery(item);
   context.hasArmorPiercingConfigured = Boolean(sys.ignoreDR);
   context.hasRankDamagePartsConfigured = sys.rankDamageParts?.length > 0;
   context.hasConditionTriggersConfigured = Boolean(

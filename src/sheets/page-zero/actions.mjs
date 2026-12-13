@@ -11,6 +11,7 @@ import { checkOfferText } from '../../utils/roll/check-offer-text.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { ZERO_HEALTH, zeroHealthOutcome } from '../../documents/actor/dying.mjs';
 import { roundStanding } from '../../documents/combat/combatant-standing.mjs';
+import { pickUp, pickUpOffered } from '../../documents/combat/spent-feet.mjs';
 import { guidePet } from '../../documents/actor/pet-checks.mjs';
 import { commandMinion } from '../../documents/actor/minion-command.mjs';
 import { incomingAttacksView } from '../../documents/combat/incoming-attacks.mjs';
@@ -50,6 +51,13 @@ export const pageZeroActions = {
     const standing = roundStanding(this.actor);
     if (!standing?.guidance?.canGuide) return;
     await guidePet(standing.combat, standing.combatant, { round: standing.round });
+    this.render({ parts: ['page0'] });
+  },
+
+  /** Pick an item up: 10 ft of this turn's Move (core p. 69), where page 0 offers it. */
+  async pageZeroPickUp() {
+    if (!this.isEditable || !pickUpOffered(this.actor)) return;
+    await pickUp(this.actor);
     this.render({ parts: ['page0'] });
   },
 

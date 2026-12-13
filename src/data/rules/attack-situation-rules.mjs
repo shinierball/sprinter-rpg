@@ -27,6 +27,15 @@ export const REACH_TAGS = Object.freeze([WEAPON_PROP_REACH, WEAPON_GROUP_REACH])
 /** What the Reach property adds to the reach a weapon already has: one 5 ft increment (Question 3023 d). */
 export const REACH_INCREMENT_FEET = 5;
 
+/** Winged Reach: the wings deliver touch Spells from up to 15 ft (core p. 136). */
+export const WINGED_REACH_FEET = 15;
+
+/** A creature's own reach of 10 ft, like a Reach weapon; the Race and Class Creators' Long Reach buys it. */
+export const CREATURE_REACH_TAG = 'perk.cog.reach';
+
+/** A weapon that carries its wielder's touch out to its own reach (Question 5251 c). */
+export const WEAPON_PROP_CHANNELS_TOUCH = 'weaponProp.channels_touch';
+
 /** Which side of an attack reads a token's mark of this tag (p. 85: the environment is on the target, high ground on the attacker). Unlisted: 'target'. */
 export const SITUATION_SIDES = Object.freeze({ [STOCK_SITUATIONS.higherGround]: 'attacker' });
 

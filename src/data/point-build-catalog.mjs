@@ -13,10 +13,14 @@
  * race and a converted rulebook race carry identical rows. Entries without `rows` are narration the GM adjudicates.
  * `ledgerPaid: true`: the point ledger already pays this (stat penalties, skill penalties, a Small size), so the picker
  * does not offer it as a second toggle (`pickerEntries`).
+ *
+ * One entry, `extreme_long_reach`, is a house rule and says so in its name.
  */
 
 import { TRADE_PERK_PERCENT } from './rules/merchant-rules.mjs';
 import { MELEE_ATTACK_ANY } from './rules/melee-attack.mjs';
+import { COG_BENEFIT_TIERS } from './rules/point-build-tiers.mjs';
+import { CREATURE_REACH_TAG } from './rules/attack-situation-rules.mjs';
 
 export const COG_POINT_BUILD_BENEFITS = [
   // ==========================================
@@ -661,6 +665,17 @@ export const COG_POINT_BUILD_BENEFITS = [
     cost: 4,
     category: 'Physical',
     description: 'You grow a working extra arm that can hold a shield, help wield a two-handed weapon, or use tools.'
+  },
+  {
+    id: 'extreme_long_reach',
+    name: 'Long Reach (House Rule)',
+    tier: 'extreme',
+    cost: COG_BENEFIT_TIERS.extreme.cost,
+    category: 'Combat',
+    description: 'House rule, not in the core benefit table: the creature itself reaches 10 ft, like a Reach weapon. Its natural attacks, touch Spells and Skills, touch interrupts and the space it threatens all reach that far, and a weapon it holds reaches 5 ft farther.',
+    rows: [
+      { path: 'system.tags', row: CREATURE_REACH_TAG }
+    ]
   },
 
   // ==========================================

@@ -20,6 +20,8 @@ import { attackToHitDisplay } from '../../../utils/attack/to-hit-display.mjs';
 import { isOneHandedPenalty, isNaturalWeapon } from '../../../utils/gear/wielding.mjs';
 import { toHitForTarget } from '../../../utils/attack/per-target-to-hit.mjs';
 import { itemRangeBonus } from '../../../utils/attack/attack-range.mjs';
+import { itemBaseReachFeet } from '../../../utils/attack/touch-reach.mjs';
+import { heldReachFeet } from '../../../utils/attack/creature-reach.mjs';
 import { collectNaturalRange } from '../../../utils/roll/natural-range.mjs';
 import { prepareAttackDamage } from '../../actor/combat-damage.mjs';
 import { prepareSpellDamage } from '../../actor/spell-damage-roll.mjs';
@@ -39,7 +41,6 @@ import { parseDiceSum } from '../../../utils/rng.mjs';
 import { isPotion, isHealingItem } from '../../../utils/tag/tag-mechanics.mjs';
 import { outcomeHealBars } from '../../../utils/loot/outcome-defaults.mjs';
 import { workingGear } from '../../../utils/effects/gear-suppression.mjs';
-import { REACH_TAGS, MELEE_REACH_FEET, REACH_WEAPON_FEET } from '../../../data/rules/attack-situation-rules.mjs';
 import { RANGED_ANY } from '../../../data/tag-vocabulary.mjs';
 import { hotRoundsOf } from '../../../utils/time/hot-rounds.mjs';
 import { companionOf, activeAurasOf, heldAuraSourcesOf, itemRankOf, auraOptionsOf, buffOptionsOf } from './sim-companions.mjs';
@@ -78,10 +79,10 @@ function ignoresDr(actor, item, skill) {
 /** The reach of an attack in feet, or null for a ranged weapon with no range set (the far band, listed `range-unset`). */
 function reachOf(item) {
   const tags = tagsOf(item);
-  const feet = Math.max(0, Math.floor(num(item.system?.rangeFeet))) + itemRangeBonus(item);
+  const feet = itemBaseReachFeet(item) + itemRangeBonus(item);
   if (feet > 0) return { reachFeet: feet, rangeUnset: false };
   if (hasAnyTag(tags, RANGED_ANY)) return { reachFeet: null, rangeUnset: true };
-  return { reachFeet: hasAnyTag(tags, REACH_TAGS) ? REACH_WEAPON_FEET : MELEE_REACH_FEET, rangeUnset: false };
+  return { reachFeet: heldReachFeet(item, item.actor ?? null), rangeUnset: false };
 }
 
 /** The cooldown of an item in rounds; any other unit is listed `cooldown-unit` (once per fight). */

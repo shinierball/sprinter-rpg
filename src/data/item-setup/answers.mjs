@@ -4,6 +4,8 @@
  * reads through `firstScalar` / `toStringList` and falls back safely. Pure.
  */
 import { firstScalar, proseText, toStringList } from '../../utils/first-scalar.mjs';
+import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { htmlSnippet } from '../../utils/ui/html-snippet.mjs';
 
 /** A trimmed string; anything unreadable is ''. */
 export const text = (raw) => String(firstScalar(raw, '') ?? '').trim();
@@ -53,3 +55,28 @@ export const nameSpec = (answers) => {
   const name = prose(answers?.name);
   return name ? { name } : {};
 };
+
+/** The description question a page may ask (13.4): a plain text area; its words are shared, not per kind. */
+export const DESCRIPTION_FIELD = Object.freeze({
+  id: 'description',
+  type: 'textarea',
+  labelKey: 'COG.ItemSetup.Field.Description',
+  placeholder: 'COG.ItemSetup.Field.DescriptionPlaceholder'
+});
+
+/**
+ * The typed description as the rich text `system.description` stores: each non-blank line a paragraph, typed markup characters kept as text.
+ * @param {object} answers
+ * @returns {{ description?: string }} the key to spread into `system`; empty for a blank answer
+ */
+export const descriptionSpec = (answers) => {
+  const lines = prose(answers?.description).split('\n').map((line) => line.trim()).filter(Boolean);
+  return lines.length ? { description: lines.map((line) => `<p>${escapeAttr(line)}</p>`).join('') } : {};
+};
+
+/**
+ * What a draft's stored description reads as in the page's text area: its words (`htmlSnippet`, the one tag stripper), the paragraphs run together.
+ * @param {unknown} stored a seed's `system.description`
+ * @returns {string}
+ */
+export const descriptionAnswer = (stored) => htmlSnippet(stored);

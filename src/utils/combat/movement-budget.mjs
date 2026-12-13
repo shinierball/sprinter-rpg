@@ -7,6 +7,12 @@
 /** Band ids, in the order a longer move passes through them. The ids also name the `COG.Movement.Band` keys. */
 export const MOVEMENT_BAND = Object.freeze({ steps: 'steps', one: 'one', many: 'many', over: 'over' });
 
+/** Standing up from Take Down costs 10 ft of Move, which may be the Step (core p. 69). */
+export const STAND_UP_FEET = 10;
+
+/** Picking an item up off the ground costs 10 ft of Move, which may be the Step (core p. 69). */
+export const PICK_UP_FEET = 10;
+
 const feetOf = (value) => {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : 0;
@@ -44,6 +50,16 @@ export function movementBandId(bands, feet) {
   if (band === MOVEMENT_BAND.over) return { id: MOVEMENT_BAND.over, moveActions: bands.length };
   if (band.moveActions === 0) return { id: MOVEMENT_BAND.steps, moveActions: 0 };
   return { id: band.moveActions === 1 ? MOVEMENT_BAND.one : MOVEMENT_BAND.many, moveActions: band.moveActions };
+}
+
+/**
+ * The feet of the round's budget still free: the budget less what the move has cost and what 0-distance actions (standing up,
+ * picking up) have spent. Never below 0; a value that is not a number reads as 0.
+ * @param {{ budget: number, moved: number, spent: number }} feet
+ * @returns {number}
+ */
+export function feetLeft({ budget, moved, spent }) {
+  return Math.max(0, feetOf(budget) - feetOf(moved) - feetOf(spent));
 }
 
 /**

@@ -34,15 +34,13 @@ function sourceBand(source, point) {
 }
 
 /**
- * @param {object} token a placed token
+ * @param {{ x: number, y: number, elevation?: number }} point an elevated point in scene pixels
  * @returns {'bright'|'dim'|'dark'|null} null when the scene cannot say
  */
-export function lightBandAt(token) {
+export function lightBandAtPoint(point) {
   try {
     const canvas = globalThis.canvas;
-    const centre = token?.center;
-    if (!canvas?.ready || !canvas.effects || !centre || canvas.scene?.tokenVision !== true) return null;
-    const point = { x: centre.x, y: centre.y, elevation: Number(token.document?.elevation) || 0 };
+    if (!canvas?.ready || !canvas.effects || !point || canvas.scene?.tokenVision !== true) return null;
     if (asList(canvas.effects.darknessSources).some((s) => s.active !== false && contains(s, point))) return LIGHT_BANDS.dark;
     const fromGlobal = globalLightBand(point, canvas);
     if (fromGlobal === LIGHT_BANDS.bright) return fromGlobal;
@@ -64,4 +62,14 @@ export function lightBandAt(token) {
   } catch {
     return null;
   }
+}
+
+/**
+ * @param {object} token a placed token
+ * @returns {'bright'|'dim'|'dark'|null} null when the scene cannot say
+ */
+export function lightBandAt(token) {
+  const centre = token?.center;
+  if (!centre) return null;
+  return lightBandAtPoint({ x: centre.x, y: centre.y, elevation: Number(token.document?.elevation) || 0 });
 }

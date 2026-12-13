@@ -4,17 +4,17 @@ A Foundry VTT system for crawler-style dungeon roleplaying games. It has crawler
 
 Requires Foundry VTT v14 or later, and the [socketlib](https://github.com/farling42/foundryvtt-socketlib) module (version 1.1.0 or later).
 
-**[Feature tour, with screenshots and how-tos](https://htmlpreview.github.io/?https://gist.githubusercontent.com/shinierball/803d63a47509be3db1365a809a2cc1da/raw/index.html)** ([gist](https://gist.github.com/shinierball/803d63a47509be3db1365a809a2cc1da)): every feature below, step by step with the UI's own labels, as of release 8.7.0.
+**[Feature tour, with screenshots and how-tos](https://htmlpreview.github.io/?https://gist.githubusercontent.com/shinierball/803d63a47509be3db1365a809a2cc1da/raw/index.html)** ([gist](https://gist.github.com/shinierball/803d63a47509be3db1365a809a2cc1da)): every feature below, step by step with the UI's own labels, as of release 8.9.0.
 
 ## Features
 
 - **Set up a world:** a settings page, content themes with a badge on each document saying who wrote it, an optional importer for the books you own, and automatic upgrades of worlds saved on 8.0.0 or later.
 - **Crawlers:** a Crawler Creator (point-buy or rolled stats, starting on a later Floor), a play page, skills and spells, equipment and gear slots, buffs, debuffs and conditions, companions and sponsors, achievements, boss stars and skulls, resting, and export to a fillable PDF sheet.
-- **At the table:** token overlays (action panel, hot bar, clocks, effects), skill and stat checks, AI Favor rerolls, help and party checks, attack options, hit and damage cards, incoming-attack handling, spellcasting, and a combat tracker built around the five-step round.
-- **Around combat:** a Combat Simulator, Rule Breaks (the system shows every limit but never blocks; the GM adjudicates), loot and loot boxes, the floor clock with travel and harsh conditions, movement on the map, transformations, PvP and NPC-against-NPC rounds, minions, and a battle archive with AI awards.
+- **At the table:** token overlays (action panel, hot bar, clocks, effects), skill and stat checks, AI Favor rerolls, help and party checks, attack options, hit and damage cards, incoming-attack handling, spellcasting (touch spells and creature reach included), and a combat tracker built around the five-step round.
+- **Around combat:** a Combat Simulator, Rule Breaks (the system shows every limit but never blocks; the GM adjudicates), loot and loot boxes, the floor clock with travel and harsh conditions, movement on the map with the book's climbing, swimming, crawling, darkness and stand-up costs, transformations, PvP and NPC-against-NPC rounds, minions, and a battle archive with AI awards.
 - **Mobs, companions and places:** a Mob Creator with boss sheets, NPCs, pets and mounts, mercenaries and the guild, vehicles, personal spaces with a stash, and races, chases and skill challenges.
 - **The Workbench:** one place to build gear, spells, skills, attacks, buffs, debuffs, loot, achievements, traps, gods, patrons, space upgrades and mobs, starting from an example or from scratch.
-- **Items and the tag engine:** weapons, gear sets, containers, consumables, charges and recharging, loot box templates, transformation forms, race and class studios, deities and sponsors, crafting and blueprints, library browsers, item values, and a Tag Manager.
+- **Items and the tag engine:** weapons, plain carried gear (ladders, rope), gear sets, containers, consumables, charges and recharging, loot box templates, transformation forms, race and class studios, deities and sponsors, crafting and blueprints, library browsers, item values, and a Tag Manager.
 - **Running a campaign:** a Session Manager, merchants, traps, locks and caches, situations and hunger, advancement and award levels, popularity and the cameras, grinding and downtime, a rapid roll importer, and macros.
 - **For module and macro authors:** a declared public API and tag registries (see [For module authors](#for-module-authors)).
 

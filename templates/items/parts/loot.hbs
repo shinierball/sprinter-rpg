@@ -190,7 +190,7 @@
 </div>
 <div class="cog-field-group" style="margin-top: 8px;">
   <span class="cog-field-label">{{localize "COG.Loot.Sheet.Description"}}</span>
-  {{editor descriptionHtml target="system.description" button=true editable=editable engine="prosemirror" collaborate=false}}
+  {{> "systems/sprinter-rpg/templates/items/parts/description-editor.hbs"}}
 </div>
 
 {{> "systems/sprinter-rpg/templates/items/parts/copy-blueprint.hbs"}}

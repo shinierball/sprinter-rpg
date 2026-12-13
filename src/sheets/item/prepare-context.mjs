@@ -2,6 +2,8 @@
  * The item sheet's context after the shared window context: the cloned system data, catalogs, row editor and the
  * type-specific builders. Shared by every window that renders item parts.
  */
+import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { localiseKey } from '../../utils/lang-text.mjs';
 import { getAvailableBuffs, getAvailableDebuffs, getAvailableRollTables, getAvailableSpells, getCompendiumSkills } from './catalogs.mjs';
 import { buildCommonContext, cloneSystem } from './context-common.mjs';
 import { buildValueContext } from './context-value.mjs';
@@ -88,11 +90,18 @@ export async function prepareItemContext(context, item, { rowPreview, requiremen
   // A container shows what it holds (12.36)
   buildContainerContext(context, item);
   if (item.type === 'loot') await buildRecipeBookContext(context, item);
-  if (item.type === 'loot') buildWriteRecipeContext(context, item);
+  if (item.type === 'loot' || item.type === 'gear') buildWriteRecipeContext(context, item);
   // Descriptions are rich text: the editor helper takes the enriched HTML.
   if (typeof item.system?.description === 'string') {
     const TE = foundry.applications.ux.TextEditor.implementation;
     context.descriptionHtml = await TE.enrichHTML(item.system?.description ?? '', { relativeTo: item, secrets: item.isOwner });
+    // An empty description shows a muted line instead of nothing, so the field has a visible size (13.5).
+    if (!String(item.system?.description ?? '').trim()) {
+      const emptyLine = escapeAttr(localiseKey('COG.Item.DescriptionEmpty'));
+      context.descriptionHtml = `<p class="cog-description-empty">${emptyLine}</p>`;
+    }
+    // Its schema field is what `{{formInput}}` turns into the toggled editor (13.1; templates/items/parts/description-editor.hbs).
+    context.descriptionField = item.system.constructor.schema?.getField?.('description') ?? null;
   }
   buildTimingContext(context, item);
   buildFindingsContext(context, item);

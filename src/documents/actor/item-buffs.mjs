@@ -10,6 +10,7 @@
 import { registerRelayAction, requestRelay, isNoGmReason } from '../../utils/gm-relay.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
+import { itemBaseReachFeet } from '../../utils/attack/touch-reach.mjs';
 import { readFlag, withFlags, flagPath } from '../../utils/flags.mjs';
 import { landItems } from '../../utils/content-source.mjs';
 import { findConditionEntry } from '../../content/catalog-lookup.mjs';
@@ -129,8 +130,8 @@ export async function landBuff(target, buffData, { options = {} } = {}) {
 
 /** The item's own Range in feet at a Rank, rank-break bonus included; 0 when it has none. */
 function itemReachOf(item, rank) {
-  const base = Math.floor(Number(item?.system?.rangeFeet));
-  if (!Number.isFinite(base) || base <= 0) return 0;
+  const base = itemBaseReachFeet(item);
+  if (base <= 0) return 0;
   const bonus = Number(resolveReachedRankBreaks(item, Math.max(Number(rank) || 0, 1))?.rangeBonus) || 0;
   return base + Math.max(0, bonus);
 }

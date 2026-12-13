@@ -6,7 +6,7 @@
           <button class="cog-bg-none cog-container-toggle" type="button" data-action="toggleContainer" data-item-id="{{item.id}}" aria-expanded="{{#if item.containerView.open}}true{{else}}false{{/if}}" data-tooltip-text="{{#if item.containerView.open}}{{localize "COG.Container.Close"}}{{else}}{{localize "COG.Container.Open"}}{{/if}}" style="border: none; cursor: pointer; padding: 2px 4px; font-size: 12px;"><i class="fa-solid {{#if item.containerView.open}}fa-caret-down{{else}}fa-caret-right{{/if}}"></i></button>
         {{/if}}
         {{#if isGear}}
-          <button class="cog-bg-none" type="button" data-action="toggleGearEquipped" data-tooltip-text="{{#if item.system.equipped}}Equipped to {{upper item.system.slot}} (Click to unequip){{else}}Unequipped (Click to equip to {{upper item.system.slot}}){{/if}}" style="border: none; cursor: pointer; padding: 2px 4px; font-size: 14px;">
+          <button class="cog-bg-none" type="button" data-action="toggleGearEquipped" data-tooltip-text="{{item.equipTip}}" style="border: none; cursor: pointer; padding: 2px 4px; font-size: 14px;">
             {{#if item.system.equipped}}
               <i class="fa-solid fa-shield-halved cog-text-accent"></i>
             {{else}}
@@ -16,7 +16,7 @@
         {{/if}}
         <button type="button" class="cog-row-name" data-action="toggleDefinition" data-item-id="{{item.id}}" aria-expanded="{{#if item.definitionOpen}}true{{else}}false{{/if}}"{{#unless item.definitionOpen}}{{#if item.summaryTip}} data-tooltip-text="{{item.summaryTip}}" data-tooltip-class="cog-tooltip-lines"{{/if}}{{/unless}}><i class="fa-solid {{#if item.definitionOpen}}fa-chevron-down{{else}}fa-chevron-right{{/if}} cog-row-chevron"></i> {{item.name}}</button>
         {{#if isGear}}
-          <span class="cog-stat-sublabel" style="display: inline-block; text-transform: uppercase;">[{{item.system.slot}}]</span>
+          <span class="cog-stat-sublabel" style="display: inline-block; text-transform: uppercase;">[{{item.slotBadge}}]</span>
         {{/if}}
         {{#if item.containerView}}
           <span class="cog-state-badge cog-badge-undone cog-badge-container" data-tooltip-text="{{item.containerView.kind}}">[{{item.containerView.badge}}]</span>

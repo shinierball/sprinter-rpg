@@ -37,10 +37,13 @@ function sizeDetector(direction) {
   };
 }
 
-/** Enemy Within Melee Reach: a ranged attack, or a spell that is not a touch spell (rangeFeet 0 = unset), with an enemy's reach on the attacker. */
+/**
+ * Enemy Within Melee Reach: a ranged attack, or a spell that is not a touch spell, with an enemy's reach on the attacker.
+ * A touch spell is a `delivery.touch` item, or (Question 5203 a) a spell whose `rangeFeet` is 1-5 (0 = unset).
+ */
 function reachDetector(facts) {
-  const { ranged, spell, rangeFeet } = facts.attack;
-  const touchSpell = spell && rangeFeet > 0 && rangeFeet <= MELEE_REACH_FEET;
+  const { ranged, spell, touch, rangeFeet } = facts.attack;
+  const touchSpell = touch || (spell && rangeFeet > 0 && rangeFeet <= MELEE_REACH_FEET);
   if (!(ranged || spell) || touchSpell) return say(DETECTED.no);
   if (!facts.threats) return say(DETECTED.unknown, attackText('COG.AttackSituation.NoToken'));
   if (!facts.threats.length) return say(DETECTED.no);

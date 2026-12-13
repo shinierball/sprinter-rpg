@@ -22,6 +22,7 @@ import { auraConfigOf, isAuraSwitchedOn } from '../area/aura-config.mjs';
 import { ADVANCEMENT_ROUTE_DEFS, routeLimit } from '../skill/advancement-routes.mjs';
 import { specialtyLabel } from '../skill/skill-specialty-options.mjs';
 import { rankBreakLine, rankBreakHeld } from './rank-break-text.mjs';
+import { isTouchDelivery, itemTouchFeet } from '../attack/touch-reach.mjs';
 import { castRangeText } from '../attack/cast-range-text.mjs';
 import { castsAuraOnly } from '../area/aura-only.mjs';
 import { getItemAllTags } from '../../documents/active-tags.mjs';
@@ -450,7 +451,7 @@ function describeEffectKeys(a, root) {
 function describeAttackSentences(item) {
   const sys = sysOf(item);
   const stand = {
-    rangeFeet: sys.rangeFeet,
+    rangeFeet: isTouchDelivery(item) ? 0 : sys.rangeFeet,
     area: isObj(sys.area) && areaSystemAt(item).area.hasArea ? sys.area : null,
     contest: sys.contest,
     onHit: sys.onHit
@@ -672,8 +673,8 @@ function describeLimitations(item) {
  */
 function describeRangeText(item, ctx) {
   const sys = sysOf(item);
-  if (Number(sys.rangeFeet) > 0) return [];
-  const text = castRangeText(sys, resolveReachedRankBreaks(item, rankOf(item, ctx)), castsAuraOnly(item));
+  if (!isTouchDelivery(item) && Number(sys.rangeFeet) > 0) return [];
+  const text = castRangeText(sys, resolveReachedRankBreaks(item, rankOf(item, ctx)), castsAuraOnly(item), itemTouchFeet(item));
   return text ? [itemLine('attack', L('RangeText', { text }), 'system.range')] : [];
 }
 

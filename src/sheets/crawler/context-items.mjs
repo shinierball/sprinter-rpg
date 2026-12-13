@@ -43,6 +43,32 @@ import { decorateOfflineGear, offlineReadouts } from './gear-offline-display.mjs
 import { isRaceOrClass } from '../../utils/document-types.mjs';
 import { isAccessorySlot, GEAR_SLOTS } from '../../utils/gear/gear-slots.mjs';
 import { slotUse } from '../../utils/gear/equip-rules.mjs';
+import { isPlainGear } from '../../utils/gear/item-category.mjs';
+import { langText } from '../../utils/lang-text.mjs';
+
+const GEAR_TEXT = langText({
+  'COG.PlainGear.Badge': 'Gear',
+  'COG.PlainGear.ReadyTip': 'Ready: in hand or on the Hotlist (click to put it away)',
+  'COG.PlainGear.CarriedTip': 'Carried in the inventory (click to ready it; in a fight that is a Retrieve action)',
+  'COG.PlainGear.EquippedTip': 'Equipped to {slot} (click to unequip)',
+  'COG.PlainGear.UnequippedTip': 'Unequipped (click to equip to {slot})'
+});
+
+/**
+ * The inventory row's slot badge and equip tooltip (13.2): plain Gear reads Gear and Ready / Carried; worn gear names its slot.
+ * @param {object} item a gear item (decorated in place)
+ */
+function decorateGearSlot(item) {
+  const equipped = Boolean(item.system?.equipped);
+  if (isPlainGear(item)) {
+    item.slotBadge = GEAR_TEXT('COG.PlainGear.Badge').toUpperCase();
+    item.equipTip = GEAR_TEXT(equipped ? 'COG.PlainGear.ReadyTip' : 'COG.PlainGear.CarriedTip');
+    return;
+  }
+  const slot = String(item.system?.slot ?? '').toUpperCase();
+  item.slotBadge = slot;
+  item.equipTip = GEAR_TEXT(equipped ? 'COG.PlainGear.EquippedTip' : 'COG.PlainGear.UnequippedTip', { slot });
+}
 
 /** Sort by the manual `sort` key, then by name. */
 export const sortItems = (a, b) => (a.sort || 0) - (b.sort || 0) || a.name.localeCompare(b.name);
@@ -97,7 +123,9 @@ export function prepareItemLists(context, actor) {
           prepareAttackDisplay(item, actor);
           (item.system?.equipped ? context.attacks : context.stowedAttacks).push(item);
         }
-        if (item.system?.equipped) {
+        decorateGearSlot(item);
+        // Plain Gear (13.2) has no slot: carried, never worn, so it is in no worn list.
+        if (item.system?.equipped && !isPlainGear(item)) {
           const slot = (item.system.slot || 'torso').toLowerCase();
           if (Array.isArray(context.equippedBySlot[slot])) context.equippedBySlot[slot].push(item);
           else if (!(slot in context.equippedBySlot) && isAccessorySlot(slot)) {

@@ -53,7 +53,6 @@ export const COG_PERK_TAGS = Object.freeze([
   {"id":"perk.cog.undead_kill_heal","label":"Heal on Undead Kill","namespace":"perk","description":"Each time you kill an undead Mob you recover 1 Health Bar, to a maximum of 5 Health Bars per combat.","descriptive":true},
   {"id":"perk.cog.unnoticed_spells","label":"Unnoticed Spells","namespace":"perk","description":"You can put a Spell on a creature without it noticing that anything has been cast on it.","descriptive":true},
   {"id":"perk.cog.untrained_as_rank_2","label":"Untrained as Rank 2","namespace":"perk","description":"","descriptive":true},
-  {"id":"perk.cog.winged_reach","label":"Winged Reach","namespace":"perk","description":"","descriptive":true},
   {"id":"perk.floor_coupon.weapon_training","label":"Weapon Training Coupon","namespace":"perk","description":"Arriving on each floor earns the crawler a coupon for one free session at a weapon training Guild.","descriptive":true},
   {"id":"perk.manager_benefit","label":"Manager Benefit","namespace":"perk","description":"The crawler gains the Manager benefit (their guide becomes their Manager).","descriptive":true},
   {"id":"perk.no_fall_damage","label":"No Fall Damage","namespace":"perk","description":"Takes no damage from falling.","descriptive":true},

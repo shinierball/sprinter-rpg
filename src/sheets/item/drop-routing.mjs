@@ -4,6 +4,7 @@
  */
 import { getDragDropClass } from '../../compat.mjs';
 import { itemIdentifier } from '../../utils/identifier.mjs';
+import { blueprintOutputOf } from '../../utils/crafting/gear-recipe.mjs';
 import { appendOutcome, buffUseRow, debuffUseRow } from '../../utils/loot/outcome-rows.mjs';
 import { isBlueprintLootType, isLootBoxType } from '../../models/items/loot-model.mjs';
 import { lootCreateType, USABLE_LOOT_CREATE_TYPES } from '../../data/builders/loot-create-types.mjs';
@@ -12,10 +13,10 @@ import { dropBoxItem, dropBoxTable, dropRewardBoxTemplate } from './actions-loot
 import { dropDeityEffect } from './deity-effects.mjs';
 import { addGearGrant, GEAR_GRANT_KINDS } from './gear-grants.mjs';
 
-/** Dropping an item on a blueprint names it as the item the blueprint makes (item mode). */
-async function dropBlueprintOutput(host, item) {
+/** Dropping an item on a blueprint (or picking one, 13.2) names it as the item the blueprint makes (item mode). */
+export async function dropBlueprintOutput(host, item) {
   if (!item?.name) return null;
-  const output = { uuid: String(item.uuid ?? ''), identifier: itemIdentifier(item), name: String(item.name) };
+  const output = blueprintOutputOf(item);
   await host.update({ 'system.blueprint.output': output, 'system.blueprint.mode': 'item' });
   return output;
 }

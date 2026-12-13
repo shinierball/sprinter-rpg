@@ -1,0 +1,2 @@
+{{!-- A rich-text description (13.1). The edit icon is the `<prose-mirror toggled>` element's own: Foundry v14's {{editor button=true}} prints an AppV1-only link that opens nothing in an AppV2 sheet. `descriptionField` is the schema field (prepareItemContext); the editor edits the stored text and shows the enriched text while closed. --}}
+{{#if editable}}{{formInput descriptionField name="system.description" value=system.description enriched=descriptionHtml toggled=true}}{{else}}{{editor descriptionHtml editable=false}}{{/if}}

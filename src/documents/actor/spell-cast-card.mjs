@@ -8,6 +8,7 @@
  */
 import { attackText } from '../../utils/attack/attack-text.mjs';
 import { langText } from '../../utils/lang-text.mjs';
+import { itemTouchFeet } from '../../utils/attack/touch-reach.mjs';
 import { castRangeText } from '../../utils/attack/cast-range-text.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 import { cardItemNameHtml } from '../../utils/card/item-name.mjs';
@@ -114,7 +115,7 @@ function castInfoRowHtml(spell, sys, opts, cast) {
     : '';
 
   const resolvedSpellBreaks = resolveReachedRankBreaks(spell, castRankOf(spell, opts));
-  const rangeDisplay = castRangeText(sys, resolvedSpellBreaks, auraOnly);
+  const rangeDisplay = castRangeText(sys, resolvedSpellBreaks, auraOnly, itemTouchFeet(spell));
   const targetDisplay = castTargetText(areaSystemAt(spell, castRankOf(spell, opts)), { isAura, auraAndArea: Boolean(isAura && !auraOnly), healInfo });
   const spellRank = castRankOf(spell, opts);
   const bonusUnit = TIME_UNITS[effectiveDuration(spell, { rank: spellRank }).type]?.label ?? 'rounds';
@@ -325,6 +326,7 @@ export function spellCastFlags(actor, spell, opts, cast, contestData) {
     ruleBreak: manaRuleBreak || Boolean(cooldownGate.flags.ruleBreak) || castRange.ruleBreak || zeroZoneFlags.ruleBreak === true || opts.itemRuleBreak === true || opts.castOptionRuleBreak === true,
     ...(castRange.flags.rangeRuleBreak ? { rangeRuleBreak: true } : {}),
     ...(castRange.flags.outOfRange ? { outOfRange: castRange.flags.outOfRange } : {}),
+    ...(castRange.flags.rangeConfirmed ? { rangeConfirmed: castRange.flags.rangeConfirmed } : {}),
     ...(cooldownGate.flags.cooldownRuleBreak ? { cooldownRuleBreak: true } : {}),
     ...(zeroZoneFlags.zeroZoneRuleBreak ? { zeroZoneRuleBreak: true } : {}),
     ...(zeroZoneFlags.actionBlockRuleBreak ? { actionBlockRuleBreak: true } : {}),

@@ -20,7 +20,7 @@ import { isDedicatedMount } from '../../utils/pet/pet-lookup.mjs';
 import { confirmRuleBreak, RULE_BREAK_REFUSALS, withRuleBreak } from '../../utils/rule-break.mjs';
 import { combatText } from '../../utils/combat/combat-round-text.mjs';
 import { addAiFavor } from '../../chat/actions/ai-favor-tally.mjs';
-import { findCombatById, isCombatWriter, canWriteCombatant, isMobCombatant, combatantActor } from './combatants.mjs';
+import { findCombatById, isCombatWriter, canWriteCombatant, isMobCombatant, combatantActor, ownsRelayedCombatant } from './combatants.mjs';
 import { pvpActionLines } from './pvp-rounds.mjs';
 import { calledPlaysOf, clearCalledPlays } from './called-plays.mjs';
 import { roundHistoryOf, saveRoundHistory } from './combat-flags.mjs';
@@ -38,14 +38,6 @@ function pickActionData(actionData = {}) {
     if (actionData[key] !== undefined) out[key] = actionData[key];
   }
   return out;
-}
-
-function ownsRelayedCombatant(payload, user) {
-  const combat = findCombatById(payload?.combatId);
-  const c = (combat?.combatants || []).find(con => con.id === payload?.combatantId);
-  const actor = c?.actor;
-  if (!actor) return false;
-  return Boolean(user?.isGM || actor.testUserPermission?.(user, 'OWNER'));
 }
 
 registerRelayAction(CLEAR_ACTION_RELAY, {

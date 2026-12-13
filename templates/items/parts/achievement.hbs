@@ -72,7 +72,7 @@
   {{!-- DESCRIPTION / BACKGROUND --}}
   <div class="cog-field-group" style="margin-bottom: 12px;">
     <span class="cog-field-label" style="font-weight: bold;">{{localize "COG.Achievement.Sheet.Description"}}</span>
-    {{editor descriptionHtml target="system.description" button=true editable=editable engine="prosemirror" collaborate=false}}
+    {{> "systems/sprinter-rpg/templates/items/parts/description-editor.hbs"}}
   </div>
 
   {{!-- BROADCAST ACTION BUTTON --}}

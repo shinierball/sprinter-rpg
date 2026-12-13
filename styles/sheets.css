@@ -93,6 +93,20 @@
   min-width: 110px;
 }
 
+/* 13.5: a select is as wide as its chosen label. A row that does not fit wraps, a group holding a select keeps its label's width,
+   and the bare select rule stays inside the system's own windows (sheets, Workbench, Recipe window and the apps that carry the class). */
+.cog-field-row { flex-wrap: wrap; }
+.cog-field-group:has(> select) { min-width: fit-content; }
+.cog-sheet-window select { field-sizing: content; max-width: 100%; }
+.cog-field-group > select { min-width: 100%; }
+
+/* 13.5: the toggled description editor shows its edit button without a hover (Foundry hides it until the pointer is over the editor),
+   and an empty one shows a muted line. Higher specificity than Foundry's two hiding rules, `prose-mirror button.toggle` (the AppV2 windows) and
+   `body.game .app prose-mirror button.toggle` (AppV1), without forcing it. */
+.cog-sheet-window prose-mirror button.toggle:enabled,
+body.game .app.cog-sheet-window prose-mirror button.toggle:enabled { display: block; }
+.cog-sheet-window .cog-description-empty { margin: 0; padding: 4px 0; font-style: italic; color: var(--cog-text-muted); }
+
 .cog-field-group {
   display: flex;
   flex-direction: column;

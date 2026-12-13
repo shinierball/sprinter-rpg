@@ -1,7 +1,7 @@
 /**
- * Potion rules (core book p. 99, p. 226), pure. In combat a crawler may drink at most one potion per two rounds
- * (Potion Sickness, a Poisoned that lasts 15 seconds), and may consume only two Stat potions and two Skill potions in a
- * lifetime. Nothing here reads a document.
+ * Potion rules, pure. In combat a crawler may drink at most one potion per two rounds (Potion Sickness, a Poisoned
+ * that lasts 15 seconds; core book p. 99), and may consume only two Stat potions and two Skill potions in a lifetime
+ * (core book p. 226). Nothing here reads a document.
  */
 import { SECONDS_PER_ROUND } from '../../utils/time/timing.mjs';
 

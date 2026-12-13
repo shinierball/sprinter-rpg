@@ -1,0 +1,7 @@
+{{!-- The draft's description (13.4, Question 5300 a): the item sheet's own editor (items/parts/description-editor.hbs) over the draft, the one `system.description` input of the window. The text is what Create stores; the empty-description note in the findings stays until it is filled. Hidden for a draft whose schema has no description. --}}
+{{#if descriptionField}}
+<div class="cog-wb-description" data-wb-description>
+  <span class="cog-field-label">{{localize "COG.Workbench.Description.Label"}}</span>
+  {{> "systems/sprinter-rpg/templates/items/parts/description-editor.hbs"}}
+</div>
+{{/if}}

@@ -26,6 +26,18 @@ export function resolveHotlistItem(actor, raw) {
 }
 
 /**
+ * Whether an owned item sits in one of the actor's hotlist slots.
+ * @param {object} actor
+ * @param {string} itemId
+ * @returns {boolean}
+ */
+export function isOnHotlist(actor, itemId) {
+  const id = String(itemId ?? '');
+  if (!id) return false;
+  return Object.values(actor?.system?.hotlist ?? {}).some((raw) => hotlistSlotId(raw) === id);
+}
+
+/**
  * Gear that can be used (activated): it has an activated ability or resolves outcomes. Page 4's gear row and every
  * hotlist surface read this one condition; the use itself is `item.useLoot()`.
  * @param {object} item

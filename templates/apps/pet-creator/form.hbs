@@ -31,6 +31,10 @@
           <input type="text" class="cog-field-input" data-change-action="setField" data-prop="creatureType" value="{{spec.creatureType}}" placeholder="Beast" />
         {{/if}}
       </div>
+      <div class="cog-form-group cog-span-2">
+        <label>{{localize "COG.PetCreator.Description"}}</label>
+        <textarea class="cog-field-input" rows="3" data-change-action="setField" data-prop="notes" placeholder="{{localize 'COG.PetCreator.DescriptionPlaceholder'}}">{{spec.notes}}</textarea>
+      </div>
       {{#unless companion}}
       <div class="cog-form-group cog-span-2">
         <label>Template identifier</label>

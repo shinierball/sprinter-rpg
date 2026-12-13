@@ -118,6 +118,10 @@ import { SPECS as rehearsalRoomItems } from './items/rehearsal-room.mjs';
 import { SPECS as rehearsalRoomMobs } from './mobs/rehearsal-room.mjs';
 import { SPECS as upfrontsItems } from './items/upfronts.mjs';
 import { SPECS as spokesmodelEnsembleItems } from './items/spokesmodel-ensemble.mjs';
+import { SPECS as handsOnItems } from './items/hands-on.mjs';
+import { SPECS as boomOperatorItems } from './items/boom-operator.mjs';
+import { SPECS as boomOperatorMobs } from './mobs/boom-operator.mjs';
+import { SPECS as stagehandsLockerItems } from './items/stagehands-locker.mjs';
 import { SPECS as balanceCheckActors } from './actors/balance-check.mjs';
 import { SPECS as balanceCheckMobs } from './mobs/balance-check.mjs';
 import { SPECS as pawnCounterItems } from './items/pawn-counter.mjs';
@@ -252,7 +256,11 @@ const RELEASE_FILES = Object.freeze([
   { set: 'upfronts', kind: 'items', specs: upfrontsItems },
   { set: 'spokesmodel-ensemble', kind: 'items', specs: spokesmodelEnsembleItems },
   { set: 'balance-check', kind: 'actors', specs: balanceCheckActors },
-  { set: 'balance-check', kind: 'mobs', specs: balanceCheckMobs }
+  { set: 'balance-check', kind: 'mobs', specs: balanceCheckMobs },
+  { set: 'hands-on', kind: 'items', specs: handsOnItems },
+  { set: 'boom-operator', kind: 'items', specs: boomOperatorItems },
+  { set: 'boom-operator', kind: 'mobs', specs: boomOperatorMobs },
+  { set: 'stagehands-locker', kind: 'items', specs: stagehandsLockerItems }
 ]);
 
 /** Kind order inside a set's `specs`: referenced documents come first. `mobs` are Actors (the examples-actors pack). */

@@ -1,8 +1,8 @@
 /**
- * The potion gate (core book p. 99, p. 226), same shape as the cooldown gate: `gatePotionUse` runs before anything is
- * spent and asks at most one Rule Break listing every reason that applies, never a block (Directive 2).
- *  - Potion Sickness: a second potion inside two rounds of the last, in combat, by the one who consumes it.
- *  - The lifetime limit: a third Stat potion or a third Skill potion.
+ * The potion gate, same shape as the cooldown gate: `gatePotionUse` runs before anything is spent and asks at most one
+ * Rule Break listing every reason that applies, never a block (Directive 2).
+ *  - Potion Sickness (core book p. 99): a second potion inside two rounds of the last, in combat, by the one who consumes it.
+ *  - The lifetime limit (core book p. 226): a third Stat potion or a third Skill potion.
  * `commit(kinds)` runs once the use goes ahead: it records the consumer's last potion, lands Poisoned for the Sickness
  * and adds to the lifetime counts. The consumer is the recipient when one is poured into, else the user. A player
  * pouring into a crawler they do not own never reaches `commit`: the GM runs that pour (`pourThroughGm`).

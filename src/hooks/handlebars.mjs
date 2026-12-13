@@ -151,6 +151,7 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/actors/parts/patron-row.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/achievements.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/provenance-badges.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/description-editor.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/container-contents.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/base-damage.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/gold-value-input.hbs`,

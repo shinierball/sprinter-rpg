@@ -620,7 +620,7 @@ export const COG_SPELLS = [
         "stat.int",
         "element.fire",
         "element.electric",
-        "delivery.target"
+        "delivery.touch"
       ],
       "ignoreDR": false,
       "healing": {
@@ -631,7 +631,7 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "target"
+      "delivery": "touch"
     },
     "flags": {
       "sprinter-rpg": {
@@ -801,7 +801,7 @@ export const COG_SPELLS = [
         "action.passive",
         "stat.int",
         "action.summon",
-        "delivery.target"
+        "delivery.touch"
       ],
       "ignoreDR": false,
       "healing": {
@@ -812,7 +812,7 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "target",
+      "delivery": "touch",
       "durationConfig": {
         "type": "minutes",
         "value": 1,
@@ -1845,7 +1845,7 @@ export const COG_SPELLS = [
         "action.attack",
         "element.fire",
         "stat.int",
-        "delivery.target"
+        "delivery.touch"
       ],
       "ignoreDR": false,
       "healing": {
@@ -1856,7 +1856,7 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "target"
+      "delivery": "touch"
     },
     "flags": {
       "sprinter-rpg": {
@@ -2176,7 +2176,7 @@ export const COG_SPELLS = [
         "action.attack",
         "element.ice",
         "stat.int",
-        "delivery.target"
+        "delivery.touch"
       ],
       "ignoreDR": false,
       "healing": {
@@ -2187,7 +2187,7 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "target"
+      "delivery": "touch"
     },
     "flags": {
       "sprinter-rpg": {
@@ -3926,7 +3926,7 @@ export const COG_SPELLS = [
         "favored.cleric",
         "favored.paladin",
         "target.allies",
-        "delivery.target",
+        "delivery.touch",
         "resource.hp_bars",
         "school.healing"
       ],
@@ -3939,7 +3939,7 @@ export const COG_SPELLS = [
         "hotRounds": 1,
         "cleanseDebuffs": []
       },
-      "delivery": "target"
+      "delivery": "touch"
     },
     "flags": {
       "sprinter-rpg": {
@@ -4734,7 +4734,7 @@ export const COG_SPELLS = [
         "stat.int",
         "favored.druid",
         "target.allies",
-        "delivery.target",
+        "delivery.touch",
         "resource.hp_bars",
         "school.healing"
       ],
@@ -4747,7 +4747,7 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "target"
+      "delivery": "touch"
     },
     "flags": {
       "sprinter-rpg": {
@@ -7710,7 +7710,7 @@ export const COG_SPELLS = [
         "kind.spell",
         "action.passive",
         "stat.int",
-        "delivery.target",
+        "delivery.touch",
         "school.buff"
       ],
       "ignoreDR": false,
@@ -7722,7 +7722,7 @@ export const COG_SPELLS = [
         "hotRounds": 3,
         "cleanseDebuffs": []
       },
-      "delivery": "target",
+      "delivery": "touch",
       "durationConfig": {
         "type": "seconds",
         "value": 1,

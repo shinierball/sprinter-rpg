@@ -17,6 +17,7 @@
     <select name="system.delivery" class="cog-field-input">
       {{#each deliveryOptions as |d|}}<option value="{{d.value}}" {{#if d.selected}}selected{{/if}}>{{d.label}}</option>{{/each}}
     </select>
+    {{#if touchHint}}<p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize "COG.Item.Sheet.TouchHint"}}</p>{{/if}}
   </div>
   <div class="cog-field-group small">
     <span class="cog-field-label">{{localize "COG.Spell.Sheet.Duration"}}</span>
@@ -86,7 +87,7 @@
 
 <div class="cog-field-group" style="margin-bottom: 8px;">
   <span class="cog-field-label">{{localize "COG.Spell.Sheet.Description"}}</span>
-  {{editor descriptionHtml target="system.description" button=true editable=editable engine="prosemirror" collaborate=false}}
+  {{> "systems/sprinter-rpg/templates/items/parts/description-editor.hbs"}}
 </div>
 
 {{> "systems/sprinter-rpg/templates/items/parts/ability/healing.hbs" barsPlaceholder="2 or 2 + int"}}

@@ -6,6 +6,7 @@
 import { rollContextDataAttr } from '../../utils/roll/roll-context.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 import { cardItemNameHtml } from '../../utils/card/item-name.mjs';
+import { castText } from '../../utils/attack/cast-range-text.mjs';
 import { INTERCEPT_MODE_TAGS, getTagsOf } from '../../utils/tag/tag-mechanics.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { checkTypeLabel } from '../../data/rules/check-types.mjs';
@@ -207,10 +208,12 @@ export function skillHealBlockHtml(actor, skill, heal) {
  * The "Range: N feet" line, or '' when the skill has no numeric range.
  * @param {number} rangeFeet the skill's range with the reached rank-break bonus
  * @param {number} rangeBonus the rank-break bonus (shown when above 0)
+ * @param {boolean} [touch] the skill is delivered by touch: the line reads `Touch (N feet)`
  * @returns {string}
  */
-export function skillRangeLineHtml(rangeFeet, rangeBonus) {
+export function skillRangeLineHtml(rangeFeet, rangeBonus, touch = false) {
+  const reach = touch ? castText('COG.CastRange.Touch', { feet: rangeFeet }) : `${rangeFeet} feet`;
   return rangeFeet > 0
-    ? `<div class="cog-skill-range" style="margin-top: 4px; font-size: 11px;"><strong>Range:</strong> ${escapeAttr(rangeFeet)} feet${rangeBonus > 0 ? ` (+${escapeAttr(rangeBonus)}ft)` : ''}</div>`
+    ? `<div class="cog-skill-range" style="margin-top: 4px; font-size: 11px;"><strong>Range:</strong> ${escapeAttr(reach)}${rangeBonus > 0 ? ` (+${escapeAttr(rangeBonus)}ft)` : ''}</div>`
     : '';
 }

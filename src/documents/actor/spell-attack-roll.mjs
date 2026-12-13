@@ -14,7 +14,7 @@ import { checkRerollStamp } from './check-reroll-stamp.mjs';
 import { newRollId } from '../../utils/roll/check-difficulty.mjs';
 import { getCurrentFloor } from './actor-environment.mjs';
 import { isAmazingOutcome, attackMarkDegree } from '../../utils/roll/amazing-success.mjs';
-import { gateAttackRange, allOutOfRange, inRangeRows } from '../../utils/attack/attack-range.mjs';
+import { gateAttackRange, allOutOfRange, inRangeRows, castConfirmedRange, splitConfirmedRange } from '../../utils/attack/attack-range.mjs';
 import { rankBreakConditionRounds } from '../../utils/time/durations.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 import { cardItemNameHtml } from '../../utils/card/item-name.mjs';
@@ -51,6 +51,17 @@ import { castRankOf, castRankDataAttr } from '../../utils/skill/rank-source.mjs'
 import { castOptionOf, castOptionDataAttr } from '../../utils/skill/cast-options.mjs';
 import { areaSystemAt } from '../../utils/area/area-geometry.mjs';
 
+/**
+ * `gateAttackRange` for the attack roll, skipping the targets the cast card already confirmed. A confirmed
+ * target still in the attack carries the Rule Break flags the cast's Yes gave; with nothing confirmed this is `gateAttackRange`.
+ */
+async function gateRangeAfterCast(actor, spellItem, targets, confirmed, params) {
+  const { rest, confirmedHere } = splitConfirmedRange(targets, confirmed);
+  const gate = await gateAttackRange(actor, spellItem, rest, params);
+  if (!confirmedHere || !gate.proceed) return gate;
+  return { ...gate, ruleBreak: true, flags: { ...gate.flags, ruleBreak: true, rangeRuleBreak: true } };
+}
+
 /** The attack's options with the cast option its card names resolved (12.19). */
 function withResolvedCastOption(spellItem, options) {
   return { ...options, resolvedCastOption: castOptionOf(spellItem, options)?.option ?? null };
@@ -75,6 +86,8 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
   options = withResolvedCastOption(spellItem, options);
   const optionAttr = castOptionDataAttr({ castOption: options.resolvedCastOption?.id });
   const castLink = castLinkFor(actor, spellItem, options);
+  // Targets the cast already confirmed out of range are not asked again
+  const confirmedRange = castConfirmedRange(castLink.castMessageId);
   // A bearer who cannot take Actions asks first, before any pop-up or roll.
   const actionBlockGate = actionBlockApplies(actor, 'cast', options) ? await gateActionBlock(actor, 'cast', { options }) : ACTION_BLOCK_CLEAR;
   if (!actionBlockGate.proceed) return null;
@@ -95,7 +108,7 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
     if (!mobCheck.proceed) return null;
     // Range (3.48-8): a target beyond the spell's range fails unless confirmed as a Rule Break.
     const mobAreaFoe = mobChoices.areaFoe || options.areaFoe || '';
-    const mobRange = await gateAttackRange(actor, spellItem, areaRangeTargets(actor, spellItem, mobEntries, { isArea: mobIsArea, ref: mobAreaFoe }), { options, targetCount: mobEntries.length });
+    const mobRange = await gateRangeAfterCast(actor, spellItem, areaRangeTargets(actor, spellItem, mobEntries, { isArea: mobIsArea, ref: mobAreaFoe }), confirmedRange, { options, targetCount: mobEntries.length });
     if (!mobRange.proceed) return null;
     const mobToggles = await settleChoiceToggles(actor, mobContext, mobChoices, options, { isAttack: true });
     const mobFloorRuleBreak = floorRuleBreakCard(mobToggles);
@@ -234,7 +247,7 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
   if (!choiceRuleBreak.proceed) return null;
   // Range (3.48-8): a target beyond the spell's range fails unless confirmed as a Rule Break.
   const areaFoe = choices.areaFoe || options.areaFoe || '';
-  const rangeGate = await gateAttackRange(actor, spellItem, areaRangeTargets(actor, spellItem, allEntries, { isArea: spellIsArea, ref: areaFoe }), { options, targetCount: allEntries.length });
+  const rangeGate = await gateRangeAfterCast(actor, spellItem, areaRangeTargets(actor, spellItem, allEntries, { isArea: spellIsArea, ref: areaFoe }), confirmedRange, { options, targetCount: allEntries.length });
   if (!rangeGate.proceed) return null;
   const toggles = await settleChoiceToggles(actor, baseContext, choices, options, { isAttack: true, calledPlays: calledEntries });
   const situations = [...new Set([...toggles.situations, ...choices.maneuvers])];

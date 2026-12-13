@@ -122,14 +122,29 @@ export async function gateSpellCast(actor, spell, opts) {
   if (!cooldownGate.proceed) return null;
 
   // Range (3.48-8): a spell does not take hold of a target beyond its range unless the caster confirms a Rule Break.
-  // An attack spell's range is judged at its attack roll, an aura is self. Cancelled before Mana or the cooldown is spent.
-  const castRange = (!auraOnly && !offersSpellAttack(spell))
-    ? await gateAttackRange(actor, spell, attackTargetEntries(actor, opts), { options: opts })
-    : { proceed: true, ruleBreak: false, outOfRange: [], flags: {} };
+  // An aura is self. Cancelled before Mana or the cooldown is spent. An attack spell's targets picked at the cast are
+  // judged here too; the attack roll judges any target not confirmed here.
+  const castRange = auraOnly
+    ? { proceed: true, ruleBreak: false, outOfRange: [], flags: {} }
+    : (offersSpellAttack(spell)
+        ? await gateAttackSpellRange(actor, spell, opts)
+        : await gateAttackRange(actor, spell, attackTargetEntries(actor, opts), { options: opts }));
   if (!castRange.proceed) return null;
 
   await spendActivationUses(actor, [spell]);
   return { isAura, auraOnly, isSelfLight, isGrantedSpell, shapeGate, zeroZoneGate, actionBlockGate, cooldownGate, castRange };
+}
+
+/**
+ * An attack spell's range at the cast, when targets are picked then: the same confirm as a non-attack spell. A Yes
+ * records the confirmed targets on the card (`rangeConfirmed`), so the attack roll does not ask about them again.
+ * @param {Actor} actor
+ * @param {Item} spell
+ * @param {object} opts the cast's options
+ */
+async function gateAttackSpellRange(actor, spell, opts) {
+  const gate = await gateAttackRange(actor, spell, attackTargetEntries(actor, opts), { options: opts });
+  return gate.confirmed?.length ? { ...gate, flags: { ...gate.flags, rangeConfirmed: gate.confirmed } } : gate;
 }
 
 /**

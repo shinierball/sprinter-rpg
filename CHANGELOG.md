@@ -1,5 +1,21 @@
 # Changelog
 
+## 8.9.0
+
+Worlds from 8.0.0 or later open on this release with their data as it was: this release converts nothing, so the GM's first load has no upgrade to run.
+
+Worlds that imported the books: re-run the import on this release and accept its sync offer if you want the book's touch spells and sample buffs. Seven spells whose range was Melee / 5 feet come back as **touch** spells, and the nine sample Buffs of the core rulebook carry their working rows (stat, defense and damage effects) instead of text only. A world's own copies stay as they were, so a world that skips the sync loses nothing.
+
+What plays differently after the upgrade: in a combat, the token ruler charges the book's movement costs. Climbing, swimming, crawling and burrowing cost 1 extra foot per foot, a creature's own Climb or Swim Move waives that extra for its mode, and overlapping Difficult Terrain takes the highest cost rather than adding up. On a scene with token vision, a dark space counts as Difficult Terrain for a creature that cannot see in the dark that far. Standing up and picking up an item each spend 10 ft of the turn's Move. An attack spell checks its range when it is cast: a target out of range asks "Cast anyway as a Rule Break?" before any Mana is spent, and the roll does not ask again. Gear with no slot reads as plain **Gear** everywhere (before, it read as Torso in one list and Armor in another); readying it from the inventory on your turn records a **Retrieve**, and readying it from a hotlist slot spends nothing. A **touch** spell reaches as far as its caster's own reach, ignores Cover, and is not hindered by an enemy within melee reach.
+
+- **Touch spells.** A spell or Skill's Delivery can be **Touch**, and the Workbench has a Touch part. Touch reaches the caster's body reach: 5 ft, or further for a creature tagged with a longer reach. New example set: Hands-On (a shocking handshake, a healing make-up dab and a microphone tap).
+- **Creature reach.** A creature can have a reach of 10, 15 or 20 ft through a tag, and a Reach weapon adds its extra 5 ft on top. A weapon tagged **channels touch** carries its wielder's touch spells out to its own reach, and Winged Reach carries touch spells 15 ft. Interrupts that work at melee range work at the creature's reach. The Race and Class Creators offer **Long Reach** (4 points). New example set: Boom Operator.
+- **Movement costs.** Pick the movement action in the Token HUD (walk, crawl, climb, swim, burrow, jump, fly) and the ruler charges its cost. The Take Down debuff's **Stand** button and a new **Pick Up** (on a creature's Move line and the Token HUD; not on vehicles) spend 10 ft; with less than 10 ft left, either asks a Rule Break.
+- **Plain Gear.** A ladder, a rope or a roll of tape is Gear with no slot: Create New Item has a **Plain gear** tile, the Slot select offers **None (carried)**, the inventory lists it under Gear, and it can be swung as an improvised weapon when ready. A blueprint has a **Pick** button for its output, and held plain Gear has **Write a recipe**. New example set: Stagehand's Locker.
+- **Descriptions while creating.** The Workbench, Create New Item's pages, the Pet Creator and the mob Workbench take a description, and the pet sheet has a **Notes** box that shows and edits it.
+- **Fixes.** An item sheet's description edit button opens the editor (it opened nothing), and an empty description says so instead of being invisible until hovered. The weapon Workbench's Review shows the to-hit stat of the weapon's Skill (a DEX Skill read STR; the saved weapon and its rolls were already right). Selects in crowded rows size to their label instead of clipping at the arrow.
+- **Being tested.** Nothing ships switched off in this release.
+
 ## 8.8.0
 
 Worlds from 8.0.0 or later open on this release with their data as it was: this release converts nothing, so the GM's first load has no upgrade to run.

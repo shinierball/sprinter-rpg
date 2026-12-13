@@ -11,6 +11,7 @@ import { cardSummary, CARD_PROFILES } from '../../utils/item-describer/card-summ
 import { getItemAllTags } from '../active-tags.mjs';
 import { confirmUnusableSkill } from '../../utils/skill/animal-skills.mjs';
 import { gateAttackRange, outOfRangeLineHtml, findOutOfRange } from '../../utils/attack/attack-range.mjs';
+import { itemBaseReachFeet, isTouchDelivery } from '../../utils/attack/touch-reach.mjs';
 import { cameraParts, consumeArmedCamera } from '../../utils/roll/cameras.mjs';
 import { getAssistSpec, buildCheckRecord, combatRefFor, rollerTokenIdOf, CHECK_RECORD_FLAG } from '../../utils/roll/check-assists.mjs';
 import { checkRerollStamp } from './check-reroll-stamp.mjs';
@@ -492,7 +493,7 @@ export async function skillUseParts(actor, skill, options, { check, rank, auraDa
   }
 
   // Range with reached rank-break bonuses, for skills that carry a numeric range
-  const rangeHtml = skillRangeLineHtml((Number(sys.rangeFeet) || 0) + (resolvedBreaks.rangeBonus || 0), resolvedBreaks.rangeBonus);
+  const rangeHtml = skillRangeLineHtml(itemBaseReachFeet(skill) + (resolvedBreaks.rangeBonus || 0), resolvedBreaks.rangeBonus, isTouchDelivery(skill));
   // The buffs this skill applies; an untrained check (Rank 0) has no rows in force
   const buffs = await buffApplyBlocks(actor, skill, { rank: actingRank(skill) });
   return { dmgBtnHtml, hasDmg, auraHtml, healHtml, healRolls: heal?.roll ? [heal.roll] : [], tempBarsHtml, aoeBtnHtml, rangeHtml, buffHtml: buffs.html, buffFlags: buffs.flags };

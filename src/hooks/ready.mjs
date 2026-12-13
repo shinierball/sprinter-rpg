@@ -33,6 +33,8 @@ import { SYSTEM_ID } from '../constants.mjs';
 import { setCompanionCreatorOpener } from '../documents/actor/class-companions.mjs';
 import { COGItemDefinitionApp } from '../apps/item-definition-app.mjs';
 import { setGearSetsOpener } from '../utils/ui/gear-sets-opener.mjs';
+import { setItemLibraryOpener } from '../utils/ui/item-library-opener.mjs';
+import { COGItemManager } from '../apps/item-manager.mjs';
 import { setItemDefinitionOpener } from '../utils/ui/item-definition-opener.mjs';
 import { COGRecipeApp } from '../apps/recipe-app/recipe-app.mjs';
 import { COGRecipeCreatorApp } from '../apps/recipe-app/recipe-creator-app.mjs';
@@ -146,6 +148,8 @@ export async function onReady() {
   for (const hook of ['updateActor', 'createItem', 'updateItem', 'deleteItem']) Hooks.on(hook, (doc) => COGMerchantApp.refreshFor(doc));
   // A gear sheet's Manage sets button reaches the Gear Sets window (apps/ code) through this opener.
   setGearSetsOpener(() => COGGearSetsApp.open());
+  // A blueprint's Pick button reaches the item library (apps/ code) in pick mode through this opener (13.2).
+  setItemLibraryOpener((options) => new COGItemManager(options).render({ force: true }));
   // A chat card's spell or skill name reaches the definition window (apps/ code) through this opener.
   setItemDefinitionOpener((item, access) => COGItemDefinitionApp.open(item, access));
   // The recipe book part's Edit and New recipe, and the crafting app's Open blueprint, reach the Recipe window (apps/ code) through this opener.

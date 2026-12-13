@@ -912,6 +912,14 @@
   </div>
   {{/if}}
 
+  {{#if isPet}}
+  {{!-- PET NOTES: pets have no story tab, so the creator's Description (stored in system.details.notes) is edited here (Question 5303 a). --}}
+  <div class="cog-pet-notes" style="margin-top: 8px;">
+    <span class="cog-field-label cog-text" style="display: block; margin-bottom: 2px; font-weight: bold;">{{localize 'COG.PetCreator.Description'}}</span>
+    <textarea class="cog-field-input" name="system.details.notes" rows="3" placeholder="{{localize 'COG.PetCreator.DescriptionPlaceholder'}}">{{system.details.notes}}</textarea>
+  </div>
+  {{/if}}
+
   {{#unless isMob}}
   {{!-- HOTLIST (BOTTOM OF MAIN CHARACTER SHEET) --}}
   {{> "systems/sprinter-rpg/templates/actors/parts/hotlist.hbs"}}

@@ -84,13 +84,16 @@ export function isAccessorySlot(slot) {
 
 /**
  * The Slot select's options. A stored slot the registry does not know (a removed homebrew slot) is kept as an extra
- * option so saving the sheet does not change it.
+ * option so saving the sheet does not change it. With `none` (a label), the first option is no slot (value ''): plain Gear,
+ * carried and never worn (13.2).
  * @param {string} current the item's `system.slot`
+ * @param {{ none?: string }} [options] `none`: the label of the no-slot option; absent, there is none
  * @returns {Array<{value: string, label: string, selected: boolean}>}
  */
-export function gearSlotOptions(current) {
+export function gearSlotOptions(current, { none } = {}) {
   const cur = typeof current === 'string' ? current : '';
   const options = Object.values(GEAR_SLOTS).map((s) => ({ value: s.id, label: s.label, selected: s.id === cur }));
   if (cur && !GEAR_SLOTS[cur]) options.push({ value: cur, label: cur, selected: true });
+  if (none) options.unshift({ value: '', label: String(none), selected: cur.trim() === '' });
   return options;
 }

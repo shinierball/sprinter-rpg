@@ -13,7 +13,8 @@ import { COGWorkbenchApp } from './workbench/workbench-app.mjs';
 import { STUDIO_APPS } from './item-setup/studio-apps.mjs';
 import { fieldView, readField, loadCatalogs, chipSelection } from './item-setup/field-views.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
-import { essentialsFor, setupKinds, visibleFields } from '../data/item-setup/essentials.mjs';
+import { essentialsFor, setupKinds, visibleFields, kindSeed } from '../data/item-setup/essentials.mjs';
+import { PLAIN_GEAR_KIND } from '../data/item-setup/kinds/gear.mjs';
 import { idList } from '../data/item-setup/answers.mjs';
 import { worldSkillResolver } from '../utils/skill/weapon-skill-options.mjs';
 import { toStringList } from '../utils/first-scalar.mjs';
@@ -149,7 +150,8 @@ export class COGItemSetupApp extends COGToolApp {
     const context = await super._prepareContext(options);
     context.isPicker = this.kind === null;
     if (context.isPicker) {
-      context.kinds = setupKinds().map(({ id, icon }) => ({
+      // 13.2: the Plain gear tile.
+      context.kinds = setupKinds({ include: [PLAIN_GEAR_KIND] }).map(({ id, icon }) => ({
         id, icon, label: t(`COG.ItemSetup.Kind.${id}.Label`), hint: t(`COG.ItemSetup.Kind.${id}.Hint`)
       }));
       context.weaponBuilderLabel = t('COG.ItemBuilder.Entry.Tile.Label');
@@ -206,7 +208,7 @@ export class COGItemSetupApp extends COGToolApp {
     if (createType) {
       await this.close();
       // A seed made for the kind the window opened on is not another kind's: the Workbench seeds itself from the picked kind.
-      const seed = this.openedKind && this.openedKind !== kind ? neutralSeed(this.seed) : this.seed;
+      const seed = kindSeed(kind, this.openedKind && this.openedKind !== kind ? neutralSeed(this.seed) : this.seed);
       await COGWorkbenchApp.open(workbenchOptions(createType, { seed, actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated }));
       return;
     }

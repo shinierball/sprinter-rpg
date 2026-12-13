@@ -19,6 +19,16 @@ import { AS_TRIGGER_ACTIONS } from './actions-as-triggers.mjs';
 import { retargetRow } from './row-host.mjs';
 import { TemplateRowsHost, readAtPath, writeAtPath } from './template-rows-host.mjs';
 import { rowIndex, toArray } from './util.mjs';
+import { dropBlueprintOutput } from './drop-routing.mjs';
+import { openItemLibrary } from '../../utils/ui/item-library-opener.mjs';
+import { PLAIN_GEAR_CATEGORY } from '../../utils/gear/item-category.mjs';
+import { sourceUuidOf } from '../../utils/compendium/link-flags.mjs';
+
+/** The uuid a library pick names: the pack entry it was filled from, else the world item's, else the row's own. */
+function pickedUuid(data, row) {
+  const world = row?.isWorld ? globalThis.game?.items?.get(row.id)?.uuid : '';
+  return String(sourceUuidOf(data) || world || row?.uuid || '');
+}
 
 const loc = (key, data) => {
   const i18n = globalThis.game?.i18n;
@@ -158,6 +168,22 @@ export const BLUEPRINT_ACTIONS = {
     const { crawler, space } = craftingContextFor(this.item);
     if (!crawler) { warn('COG.CraftApp.NoCrawlerForBlueprint'); return; }
     COGCraftingApp.open({ crawler, space, blueprint: this.item });
+  },
+
+  /**
+   * Blueprint: pick the item it makes from the item library in pick mode, on its Gear category (13.2). A pick writes what a drop writes and closes the library.
+   */
+  async pickBlueprintOutput() {
+    if (!this.isEditable) return;
+    const host = this.item;
+    let picker = null;
+    picker = await openItemLibrary({
+      activeCategory: PLAIN_GEAR_CATEGORY,
+      onPick: async (data, row) => {
+        await dropBlueprintOutput(host, { ...data, uuid: pickedUuid(data, row) });
+        await picker?.close?.();
+      }
+    });
   },
 
   /** Blueprint: forget the dropped output item. */

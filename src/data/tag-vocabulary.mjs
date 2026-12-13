@@ -628,6 +628,11 @@ export const POTION_TAG = 'item.potion';
 /** The tag of an aura's delivery: an item with `aura.hasAura` (gear, spell, Skill) derives it; it is never stored on them. */
 export const AURA_DELIVERY_TAG = 'delivery.aura';
 
+/** The tag of a touch delivery (core p. 202: Melee means 5 ft, adjacent): a spell or Skill with `system.delivery: 'touch'` derives it; one stored in `system.tags` counts too. */
+export const TOUCH_DELIVERY_TAG = 'delivery.touch';
+/** The value of `system.delivery` that derives `TOUCH_DELIVERY_TAG` (the tag without its `delivery.` namespace). */
+export const TOUCH_DELIVERY = TOUCH_DELIVERY_TAG.slice('delivery.'.length);
+
 /** The loot type of a trap: a trap carries the derived tag `item.trap` and has a `system.trap` block. */
 export const TRAP_LOOT_TYPE = 'trap';
 

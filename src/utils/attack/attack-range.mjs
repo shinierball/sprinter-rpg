@@ -13,6 +13,7 @@ import { escapeAttr } from '../escape-attr.mjs';
 import { confirmRuleBreak } from '../rule-break.mjs';
 import { resolveReachedRankBreaks } from '../skill/rank-breaks.mjs';
 import { readFlag } from '../flags.mjs';
+import { itemBaseReachFeet } from './touch-reach.mjs';
 import { isRankedItem } from '../document-types.mjs';
 import { langText } from '../lang-text.mjs';
 
@@ -57,7 +58,7 @@ export function itemRangeBonus(item) {
  * @returns {{ checked: boolean, range: number, outOfRange: Array<{ uuid: string, actorId: string|null, tokenId: string|null, name: string, feet: number, range: number }> }}
  */
 export function attackRangeCheck(attacker, item, targets, { rangeBonus = 0, attackerToken = null } = {}) {
-  const base = Math.floor(Number(item?.system?.rangeFeet));
+  const base = itemBaseReachFeet(item, attacker);
   const none = { checked: false, range: 0, outOfRange: [] };
   if (!Number.isFinite(base) || base <= 0) return none;
   const range = base + Math.max(0, Math.floor(Number(rangeBonus)) || 0);
@@ -100,7 +101,8 @@ export function findOutOfRange(rows, { uuid = null, actorId = null, tokenId = nu
  * @param {{ options?: object, rangeBonus?: number, attackerToken?: object|null, targetCount?: number|null }} [params] `options` goes to `confirmRuleBreak`;
  *   `targetCount`: how many targets the attack has when `targets` lists only some of them (an Area Attack judged on one foe), so declining spares the others
  * @returns {Promise<{ proceed: boolean, ruleBreak: boolean, outOfRange: object[], flags: object }>}
- *   `outOfRange` is the list of targets that FAIL (empty after a Yes); `flags` spreads into the card flags
+ *   `outOfRange` is the list of targets that FAIL (empty after a Yes); `confirmed` (after a Yes only) lists the out-of-range targets the caster confirmed;
+ *   `flags` spreads into the card flags
  */
 export async function gateAttackRange(attacker, item, targets, { options = {}, rangeBonus = itemRangeBonus(item), attackerToken = null, targetCount = null } = {}) {
   const check = attackRangeCheck(attacker, item, targets, { rangeBonus, attackerToken: attackerToken ?? options?.attackerToken });
@@ -117,7 +119,7 @@ export async function gateAttackRange(attacker, item, targets, { options = {}, r
     verb: isSpell ? 'Cast' : 'Attack'
   });
   const verdict = await confirmRuleBreak({ title: rangeText('COG.AttackRange.Title'), message, reason: message, options });
-  if (verdict.confirmed) return { proceed: true, ruleBreak: true, outOfRange: [], flags: { ruleBreak: true, rangeRuleBreak: true } };
+  if (verdict.confirmed) return { proceed: true, ruleBreak: true, outOfRange: [], confirmed: check.outOfRange, flags: { ruleBreak: true, rangeRuleBreak: true } };
   // Declined: when every target is out of range nothing is left to resolve, so the attack is cancelled.
   const everyTarget = Number.isFinite(targetCount) ? targetCount : (Array.isArray(targets) ? targets : []).filter(t => t?.actor && t.actor !== attacker).length;
   if (check.outOfRange.length >= everyTarget) return { proceed: false, ruleBreak: false, outOfRange: check.outOfRange, flags: {} };
@@ -147,3 +149,26 @@ export const inRangeRows = (rows) => (Array.isArray(rows) ? rows.filter(r => !r?
 
 /** True when there are target rows and every one is out of range (a save or contest has nobody to answer). */
 export const allOutOfRange = (rows) => Array.isArray(rows) && rows.length > 0 && rows.every(r => r?.outOfRange);
+
+/**
+ * The out-of-range targets a cast card recorded as confirmed (`flags.rangeConfirmed`, 12.37i), [] when none or no card.
+ * @param {string|null|undefined} castMessageId the cast card an attack answers
+ */
+export function castConfirmedRange(castMessageId) {
+  const message = castMessageId ? globalThis.game?.messages?.get?.(castMessageId) : null;
+  const raw = message ? readFlag(message, 'rangeConfirmed') : null;
+  return (Array.isArray(raw) ? raw : []).filter(r => r && typeof r === 'object');
+}
+
+/**
+ * Split an attack's range targets by what the cast already confirmed.
+ * @param {Array<{ actor: object, token?: object|null }>} targets
+ * @param {object[]} confirmed rows from `castConfirmedRange`
+ * @returns {{ rest: Array<{ actor: object, token?: object|null }>, confirmedHere: boolean }} `rest` still needs judging; `confirmedHere` is true when a confirmed target is among `targets`
+ */
+export function splitConfirmedRange(targets, confirmed) {
+  const list = Array.isArray(targets) ? targets : [];
+  if (!confirmed.length) return { rest: list, confirmedHere: false };
+  const isConfirmed = (t) => Boolean(findOutOfRange(confirmed, { uuid: t?.actor?.uuid ?? null, actorId: t?.actor?.id ?? null, tokenId: t?.token?.id ?? t?.token?.document?.id ?? null }));
+  return { rest: list.filter(t => !isConfirmed(t)), confirmedHere: list.some(isConfirmed) };
+}

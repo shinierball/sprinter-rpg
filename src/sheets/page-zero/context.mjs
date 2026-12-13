@@ -10,6 +10,9 @@ import { SYSTEM_PATH } from '../../constants.mjs';
 import { HOTLIST_SLOT_COUNT } from '../crawler/context-slots.mjs';
 import { pageZeroBlocks } from './blocks.mjs';
 import { vehicleIdentity, vehicleDifficultiesBlock, crewBlock } from './vehicle-blocks.mjs';
+import { langText } from '../../utils/lang-text.mjs';
+import { pickUpOffered, spentFeetOf } from '../../documents/combat/spent-feet.mjs';
+import { combatantOfActor } from '../../documents/combat/combatants.mjs';
 import { latestRollFor } from '../../documents/actor/latest-roll.mjs';
 import { companionIdentity, roundBlock, mountBlock } from './companion-blocks.mjs';
 import { incomingBlock } from './incoming-block.mjs';
@@ -84,6 +87,8 @@ function damageResistanceView(attrs) {
   return { total: num(dr.total), label: scale > 1 ? `(${parts}) \u00d7 ${scale}${sources.length ? ` (${sources.join(', ')})` : ''}` : parts };
 }
 
+const pickUpText = langText({ 'COG.Movement.PickUp.Label': 'Pick Up (10 ft)' });
+
 /** The name, portrait, race and class line, and Move readout. */
 function identityBlock(context, actor) {
   const system = context.system ?? actor.system ?? {};
@@ -104,7 +109,11 @@ function identityBlock(context, actor) {
       value: num(context.storedMove ?? attrs.speed?.move),
       now: context.moveNow ? num(context.moveNow.rated) : null,
       nowTitle: context.moveNow?.title ?? '',
-      step: num(attrs.speed?.step)
+      step: num(attrs.speed?.step),
+      // Pick Up (core p. 69: 10 ft of Move) and the feet standing and picking up have spent this turn
+      pickUp: pickUpOffered(actor),
+      pickUpLabel: pickUpText('COG.Movement.PickUp.Label'),
+      spent: pickUpOffered(actor) ? spentFeetOf(combatantOfActor(globalThis.game?.combat, actor)).feet : 0
     }
   };
 }

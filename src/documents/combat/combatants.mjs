@@ -46,6 +46,15 @@ export function findCombatById(id) {
   return (Array.isArray(combats) ? combats : Array.from(combats)).find(c => c?.id === id) || null;
 }
 
+/** A relayed request names a combatant (`combatId`, `combatantId`): true when `user` is a GM or owns that combatant's actor. */
+export function ownsRelayedCombatant(payload, user) {
+  const combat = findCombatById(payload?.combatId);
+  const c = (combat?.combatants || []).find(con => con.id === payload?.combatantId);
+  const actor = c?.actor;
+  if (!actor) return false;
+  return Boolean(user?.isGM || actor.testUserPermission?.(user, 'OWNER'));
+}
+
 export function findCombatant(combat, combatantOrId) {
   const id = typeof combatantOrId === 'string' ? combatantOrId : combatantOrId?.id;
   return (combat?.combatants || []).find(con => con?.id === id) || null;

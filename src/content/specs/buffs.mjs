@@ -1163,6 +1163,38 @@ export const COG_BUFFS = [
     "img": "icons/svg/sleep.svg",
     "system": {
       "identifier": "good-sleep",
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "str",
+          "value": 0,
+          "valueFrom": "floor"
+        },
+        {
+          "kind": "stat",
+          "stat": "dex",
+          "value": 0,
+          "valueFrom": "floor"
+        },
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 0,
+          "valueFrom": "floor"
+        },
+        {
+          "kind": "stat",
+          "stat": "int",
+          "value": 0,
+          "valueFrom": "floor"
+        },
+        {
+          "kind": "stat",
+          "stat": "cha",
+          "value": 0,
+          "valueFrom": "floor"
+        }
+      ],
       "durationConfig": {
         "type": "hours",
         "value": 30
@@ -1214,6 +1246,12 @@ export const COG_BUFFS = [
     "img": "icons/svg/shield.svg",
     "system": {
       "identifier": "iron-skin-potion",
+      "defenseModifiers": [
+        {
+          "kind": "drScale",
+          "value": 2
+        }
+      ],
       "durationConfig": {
         "type": "minutes",
         "value": 30
@@ -1238,6 +1276,25 @@ export const COG_BUFFS = [
     "img": "icons/svg/heal.svg",
     "system": {
       "identifier": "recovery",
+      "activation": {
+        "enabled": true,
+        "cooldown": {
+          "value": 5,
+          "unit": "hours",
+          "scaleBy": null
+        },
+        "window": {
+          "unit": "seconds",
+          "value": 0
+        }
+      },
+      "eventTriggers": [
+        {
+          "label": "Recovery",
+          "event": "activate",
+          "kind": "healFull"
+        }
+      ],
       "durationConfig": {
         "type": "permanent",
         "value": 0
@@ -1261,6 +1318,14 @@ export const COG_BUFFS = [
     "img": "icons/svg/regen.svg",
     "system": {
       "identifier": "replenish",
+      "manaPerRound": "1",
+      "manaCadence": {
+        "every": 60
+      },
+      "manaScaleBy": {
+        "source": "stat",
+        "stat": "int"
+      },
       "durationConfig": {
         "type": "permanent",
         "value": 0
@@ -1284,6 +1349,25 @@ export const COG_BUFFS = [
     "img": "icons/svg/aura.svg",
     "system": {
       "identifier": "restore",
+      "activation": {
+        "enabled": true,
+        "cooldown": {
+          "value": 5,
+          "unit": "hours",
+          "scaleBy": null
+        },
+        "window": {
+          "unit": "seconds",
+          "value": 0
+        }
+      },
+      "eventTriggers": [
+        {
+          "label": "Restore",
+          "event": "activate",
+          "kind": "manaFull"
+        }
+      ],
       "durationConfig": {
         "type": "permanent",
         "value": 0
@@ -1307,6 +1391,12 @@ export const COG_BUFFS = [
     "img": "icons/svg/mountain.svg",
     "system": {
       "identifier": "sticky-feet",
+      "vehicleModifiers": [
+        {
+          "kind": "moveMode",
+          "option": "climb"
+        }
+      ],
       "durationConfig": {
         "type": "minutes",
         "value": 1,
@@ -1367,6 +1457,12 @@ export const COG_BUFFS = [
     "img": "icons/svg/wing.svg",
     "system": {
       "identifier": "safe-fall",
+      "defenseModifiers": [
+        {
+          "kind": "safeFall",
+          "value": 10
+        }
+      ],
       "durationConfig": {
         "type": "permanent",
         "value": 0

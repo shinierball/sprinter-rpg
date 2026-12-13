@@ -8,6 +8,8 @@ import { buildPayload } from '../../data/builders/item-payload.mjs';
 import { isRecipeBookType } from '../../models/items/loot-model.mjs';
 import { isPotion } from '../../utils/tag/tag-mechanics.mjs';
 import { ALCHEMY_TABLE_TAG, WRITE_RECIPE_RANK, potionRecipeSeed, potionSourceUuid, writeRecipeRank } from '../../utils/crafting/potion-recipe.mjs';
+import { gearRecipeSeed } from '../../utils/crafting/gear-recipe.mjs';
+import { isPlainGear } from '../../utils/gear/item-category.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
 import { ruleBreakMessageData } from '../../utils/rule-break-visibility.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
@@ -29,6 +31,7 @@ const text = langText({
   'COG.WriteRecipe.NewBookName': 'Recipe Book',
   'COG.WriteRecipe.NoWriter': 'Write recipe needs a crawler holding the potion.',
   'COG.WriteRecipe.NoSource': 'This recipe makes {potion} from the potion you hold. Once it is used up, the GM sets the recipe\'s output to a world or compendium item.',
+  'COG.PlainGear.WriteRecipeNoSource': 'This recipe makes {item} from the copy you hold. Once it is gone, the GM sets the recipe\'s output to a world or compendium item.',
   'COG.WriteRecipe.RuleBreakChat': '{writer} wrote the recipe for {potion} into {book} as a Rule Break (Alchemy Rank {rank} of {need}).'
 });
 
@@ -98,6 +101,36 @@ function postRuleBreak({ writer, potion, book, rank }) {
  */
 export function canWriteRecipe(item) {
   return Boolean(item?.parent) && item.isOwner !== false && item.type === 'loot' && isPotion(item);
+}
+
+/**
+ * Whether the user may write a recipe from this plain Gear item (13.2g, Question 5283 b): plain Gear held
+ * by an actor the user owns.
+ * @param {object} item
+ * @returns {boolean}
+ */
+export function canWriteGearRecipe(item) {
+  return Boolean(item?.parent) && item.isOwner !== false && isPlainGear(item);
+}
+
+/**
+ * Write a recipe that makes a plain Gear item: the guided recipe creator opens on a book the user chooses, seeded with the item
+ * as the blueprint's output (the output a drop or Pick writes). No Rank is asked: the Skill and table are the author's.
+ * @param {Item} item
+ * @param {{ book?: Item }} [options] `book` skips the choice
+ * @returns {Promise<object|null>} the creator window, or null (not plain Gear, no writer, no book)
+ */
+export async function writeGearRecipe(item, options = {}) {
+  if (!canWriteGearRecipe(item)) return null;
+  const writer = writerOf(item);
+  if (!writer) {
+    globalThis.ui?.notifications?.warn?.(text('COG.WriteRecipe.NoWriter'));
+    return null;
+  }
+  const book = options.book ?? await chooseBook(writer);
+  if (!book) return null;
+  if (!potionSourceUuid(item).fromSource) globalThis.ui?.notifications?.info?.(text('COG.PlainGear.WriteRecipeNoSource', { item: item.name }));
+  return openRecipeCreator(book, { seed: gearRecipeSeed(item) });
 }
 
 /**

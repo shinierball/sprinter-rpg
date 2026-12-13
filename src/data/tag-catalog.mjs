@@ -1,9 +1,10 @@
 import { COG_OUTCOME_CONFIG } from '../documents/session/roll-outcomes.mjs';
 import {
-  AIMING_CONDITION, CONTEST_TAGS, ENGINE_SITUATIONS, HEALTH_FRACTION_STEPS, healthFractionTag, NATURAL_SIDES, NATURAL_FAIL_FACES, NATURAL_HIT_FACES, naturalTag, OUTCOME_TAGS, PET_TAGS, RANGED_ANY, SAME_SIZE_SITUATION, LARGER_FOE_SITUATION, SMALLER_FOE_SITUATION, AFTER_KILL_SITUATION, FOE_HALF_LEVEL_SITUATION, FOE_HIGHER_LEVEL_SITUATION, ATTACKER_OUTSIDE_PARTY_SITUATION, COLLAPSE_NEAR_SITUATION, STOCK_SITUATIONS, TRAVEL_SITUATIONS, VEHICLE_TAGS,
+  AIMING_CONDITION, CONTEST_TAGS, ENGINE_SITUATIONS, HEALTH_FRACTION_STEPS, healthFractionTag, NATURAL_SIDES, NATURAL_FAIL_FACES, NATURAL_HIT_FACES, naturalTag, OUTCOME_TAGS, PET_TAGS, RANGED_ANY, SAME_SIZE_SITUATION, LARGER_FOE_SITUATION, SMALLER_FOE_SITUATION, AFTER_KILL_SITUATION, FOE_HALF_LEVEL_SITUATION, FOE_HIGHER_LEVEL_SITUATION, ATTACKER_OUTSIDE_PARTY_SITUATION, COLLAPSE_NEAR_SITUATION, STOCK_SITUATIONS, TOUCH_DELIVERY_TAG, TRAVEL_SITUATIONS, VEHICLE_TAGS,
   LOCK_TAGS, MARK_TAGS, TRADE_UPGRADE_TAG, PATRON_ACCESS_TAGS, PATRON_TAGS, TRAP_TAGS, CONTAINER_TAG_PREFIX, WORSHIP_TAGS, WORSHIP_TIER_TAG_PREFIX, selfTag, wieldingTag
 } from './tag-vocabulary.mjs';
 import { MELEE_ATTACK_ANY } from './rules/melee-attack.mjs';
+import { CREATURE_REACH_TAG, REACH_INCREMENT_FEET, REACH_WEAPON_FEET, WEAPON_PROP_CHANNELS_TOUCH, WINGED_REACH_FEET } from './rules/attack-situation-rules.mjs';
 import { itemPrice, debuffPrice } from './rules/tag-price.mjs';
 import { PROPOSED_PRICE_DEFAULTS, ANTI_PIERCING_LEVEL } from './rules/value-rules.mjs';
 import './migrate-drop-kind-upgrade.mjs';
@@ -38,8 +39,8 @@ function stockRows(tag, advantage, { any = [], none = [] } = {}) {
 
 /** The new stock attack reasons of the rulebook's pp. 83-85 (`situation.higher_ground` predates them and is listed in place). */
 const STOCK_SITUATION_ENTRIES = [
-  { id: STOCK_SITUATIONS.inMeleeReach, label: 'Enemy Within Melee Reach of You', rows: stockRows(STOCK_SITUATIONS.inMeleeReach, 'disadvantage', { any: [...RANGED_ANY, 'check.spell'] }) },
-  { id: STOCK_SITUATIONS.cover, label: 'Target Behind Cover', rows: stockRows(STOCK_SITUATIONS.cover, 'disadvantage', { none: [...MELEE_ATTACK_ANY] }) },
+  { id: STOCK_SITUATIONS.inMeleeReach, label: 'Enemy Within Melee Reach of You', rows: stockRows(STOCK_SITUATIONS.inMeleeReach, 'disadvantage', { any: [...RANGED_ANY, 'check.spell'], none: [TOUCH_DELIVERY_TAG] }) },
+  { id: STOCK_SITUATIONS.cover, label: 'Target Behind Cover', rows: stockRows(STOCK_SITUATIONS.cover, 'disadvantage', { none: [...MELEE_ATTACK_ANY, TOUCH_DELIVERY_TAG] }) },
   { id: STOCK_SITUATIONS.darkness, label: 'Target in Darkness', rows: stockRows(STOCK_SITUATIONS.darkness, 'disadvantage') },
   { id: STOCK_SITUATIONS.dimLight, label: 'Target in Dim Light', rows: stockRows(STOCK_SITUATIONS.dimLight, 'disadvantage') },
   { id: STOCK_SITUATIONS.severeWeather, label: 'Severe Weather', rows: stockRows(STOCK_SITUATIONS.severeWeather, 'disadvantage') },
@@ -201,6 +202,10 @@ export const COG_TAGS = [
   { id: 'perk.store_discount', label: 'Trade Perk', namespace: 'perk', description: 'Pays less at shops, earns more when selling, or collects extra bank interest (the item description says which, and how much).', descriptive: true },
   { id: 'perk.kill_bounty', label: 'Kill Bounty', namespace: 'perk', description: 'A mob slain in the way the item names drops bonus gold equal to the Floor Number (the item description names the way).', descriptive: true, price: itemPrice({ tier: 'moderate' }) },
   { id: 'perk.flight_limited', label: 'Limited Flight', namespace: 'perk', description: 'Flies only within a limit per scene, such as time, distance or gliding (the item description says which). The Fly speed is a structured value; the GM enforces the limit.', descriptive: true, price: itemPrice({ tier: 'major' }) },
+  { id: CREATURE_REACH_TAG, label: 'Reach (10 ft)', namespace: 'perk', reachFeet: REACH_WEAPON_FEET, description: 'The creature itself reaches 10 ft: its natural attacks, its touch Spells and Skills, its touch interrupts and the space it threatens. A weapon it holds reaches 5 ft farther than in a smaller creature\'s hands.' },
+  { id: 'perk.cog.reach_15', label: 'Reach (15 ft)', namespace: 'perk', reachFeet: REACH_WEAPON_FEET + REACH_INCREMENT_FEET, description: 'The creature itself reaches 15 ft: its natural attacks, its touch Spells and Skills, its touch interrupts and the space it threatens. A weapon it holds reaches 10 ft farther than in a smaller creature\'s hands.' },
+  { id: 'perk.cog.reach_20', label: 'Reach (20 ft)', namespace: 'perk', reachFeet: REACH_WEAPON_FEET + 2 * REACH_INCREMENT_FEET, description: 'The creature itself reaches 20 ft: its natural attacks, its touch Spells and Skills, its touch interrupts and the space it threatens. A weapon it holds reaches 15 ft farther than in a smaller creature\'s hands.' },
+  { id: 'perk.cog.winged_reach', label: 'Winged Reach', namespace: 'perk', description: '', touchSpellReachFeet: WINGED_REACH_FEET },
   { id: 'perk.no_breath', label: 'Does Not Breathe', namespace: 'perk', description: 'Has no need for air at all.', descriptive: true, price: itemPrice({ tier: 'major' }) },
   { id: 'perk.limb_regeneration', label: 'Limb Regrowth', namespace: 'perk', description: 'One missing limb grows back completely over a span of 12 days, shortened by a number of days equal to the Con Mod.', descriptive: true, price: itemPrice({ tier: 'epic' }) },
   { id: 'perk.immunity_disease', label: 'Immune to Disease', namespace: 'perk', description: 'Cannot catch or suffer from any disease.', descriptive: true, price: itemPrice({ tier: 'extreme' }) },
@@ -388,6 +393,7 @@ export const COG_TAGS = [
   { id: 'delivery.aura', label: 'Aura (Token Follower)', namespace: 'delivery' },
   { id: 'delivery.self', label: 'Self', namespace: 'delivery' },
   { id: 'delivery.target', label: 'Target Creature', namespace: 'delivery' },
+  { id: 'delivery.touch', label: 'Touch (Melee Range)', namespace: 'delivery', description: 'Reaches an adjacent creature: melee range, 5 ft' },
   { id: 'delivery.burst', label: 'Delivery Mode: Burst', namespace: 'delivery' },
 
   // --- Duration Types ---
@@ -511,6 +517,7 @@ export const COG_TAGS = [
 
   // --- Weapon Properties ---
   { id: 'weaponProp.reach', label: 'Weapon Property: Reach', namespace: 'weaponProp', description: 'Descriptive: the weapon reaches 5 ft farther than it would (10 ft, or 15 ft for a Reach weapon). Attack situations read it; the GM checks it where a rule asks for a Reach weapon.', descriptive: true, price: itemPrice({ level: PROPOSED_PRICE_DEFAULTS.reach, key: 'reach' }) },
+  { id: WEAPON_PROP_CHANNELS_TOUCH, label: 'Weapon Property: Channels Touch', namespace: 'weaponProp', description: 'The wielder\'s touch Spells and Skills reach as far as this weapon does. Attacks with the weapon are unchanged.' },
   { id: 'weaponProp.thrown', label: 'Thrown', namespace: 'weaponProp', description: 'Descriptive: the weapon can be thrown; the GM rules on throwing.', descriptive: true },
 
   // --- Weapon Groups ---

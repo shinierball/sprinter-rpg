@@ -15,7 +15,7 @@ import { cooldownBadge } from '../utils/time/cooldown-badge.mjs';
 import { currentTimeContext } from '../documents/actor/dungeon-time.mjs';
 import { itemWorth } from '../documents/item/item-value.mjs';
 import { GEAR_SLOTS, isAccessorySlot } from '../utils/gear/gear-slots.mjs';
-import { ITEM_CATEGORIES, itemCategoryOf } from '../utils/gear/item-category.mjs';
+import { ITEM_CATEGORIES, itemCategoryOf, PLAIN_GEAR_CATEGORY } from '../utils/gear/item-category.mjs';
 import { htmlSnippet } from '../utils/ui/html-snippet.mjs';
 import { definitionAccess } from '../utils/item-describer/definition-context.mjs';
 import { INVENTORY_ITEM_TYPES } from '../utils/document-types.mjs';
@@ -125,6 +125,10 @@ export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
         if (isWeapon) {
           badgeLabel = 'WEAPON';
           badgeColor = 'var(--cog-warning-fill)';
+        } else if (category === PLAIN_GEAR_CATEGORY) {
+          // Plain Gear (13.2): carried, no slot
+          badgeLabel = 'GEAR';
+          badgeColor = 'var(--cog-success-fill)';
         } else if (isAccessorySlot(slot)) {
           badgeLabel = 'ACCESSORY';
           badgeColor = 'var(--cog-magic-fill)';

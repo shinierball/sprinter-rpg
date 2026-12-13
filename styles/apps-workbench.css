@@ -37,6 +37,8 @@ button.cog-wb-sentence-text { padding: 0; border: 0; background: none; color: in
 button.cog-wb-sentence-text:hover, button.cog-wb-sentence-text:focus-visible { text-decoration: underline; }
 .cog-wb-blank { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--cog-text-secondary); }
 .cog-wb-blank .cog-field-input { width: 6em; }
+/* 13.5: a select in a sentence blank sizes to its chosen label (field-sizing, styles/sheets.css), at least the 6em an input gets. */
+.cog-wb-blank select.cog-field-input { width: auto; min-width: 6em; }
 .cog-wb-pick { display: inline-flex; flex-direction: column; gap: 2px; }
 .cog-wb-pick .cog-field-input { width: 12em; }
 .cog-wb-remove { padding: 0 4px; border: 0; background: none; color: var(--cog-text-secondary); cursor: pointer; }
@@ -70,6 +72,9 @@ details.cog-wb-group > summary.cog-wb-group-title { display: flex; align-items: 
 .cog-wb-mob-field input[type="number"] { width: 4.5em; }
 .cog-wb-controls > :is(.cog-wb-mob-strip, .cog-wb-mob-libraries) { flex: 1 1 100%; }
 .cog-wb-mob-libraries { margin-top: 4px; }
+/* The mob's description (13.4b): one full-width labelled text area under the strip */
+.cog-wb-mob-description { flex: 1 1 100%; display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--cog-text-secondary); }
+.cog-wb-mob-description .cog-field-input { width: 100%; }
 
 /* The Workbench / Advanced switch, at the top of both windows */
 .cog-wb-mode { display: inline-flex; flex: none; border: 1px solid var(--cog-bench-line); border-radius: 12px; overflow: hidden; }
@@ -127,6 +132,10 @@ details.cog-wb-group > summary.cog-wb-group-title { display: flex; align-items: 
 }
 
 .cog-wb-controls { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; }
+
+/* The draft's description (13.4): a short editor under the strip; it scrolls inside its box so the drawing keeps its height. */
+.cog-wb-description { display: flex; flex-direction: column; gap: 2px; }
+.cog-wb-description prose-mirror { max-height: 7em; overflow-y: auto; }
 
 /* A short strip, so the drawing keeps its height at the default window size: the Skill block takes a row, the Hands and Type selects share the next, and the Skill block's explanation (the sheet's hint) is left to the sheet. */
 .cog-wb-controls > [data-weapon-skills] { flex: 1 1 100%; }

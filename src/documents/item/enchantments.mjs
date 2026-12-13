@@ -30,6 +30,7 @@ import { equipProblems, isSlotLimitProblem } from '../../utils/gear/equip-rules.
 import { takenOffByOf, takenOffByUpdate } from '../../utils/character/overlay-state.mjs';
 import { TATTOO_SLOT } from '../../utils/gear/gear-slots.mjs';
 import { registerGearEquipper } from '../actor/transform-fit.mjs';
+import { spendRetrieveToReady } from '../actor/retrieve-gear.mjs';
 import { registerExpirySource, sweepActors } from '../actor/duration-expiry.mjs';
 import { isTimeExpired } from '../../utils/time/durations.mjs';
 import { rowSourceLabel } from '../../utils/effects/row-source-label.mjs';
@@ -293,6 +294,8 @@ export async function setItemEquipped(item, value, options = {}) {
     if (!fit.proceed) return false;
     ruleBreak = ruleBreak || fit.ruleBreak;
   }
+  // Plain Gear readied on its owner's turn in a fight is a Retrieve (13.2f); last, so a declined prompt spends nothing.
+  if (equip && item.actor && !(await spendRetrieveToReady(item))) return false;
   // A person's toggle is the last word on gear a body change took off: the record of who took it off goes (a refit never overrides it)
   // Worn means out of the container (12.36 D3)
   const outOfContainer = equip && item.system?.containedIn ? { 'system.containedIn': '' } : {};

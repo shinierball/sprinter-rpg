@@ -73,6 +73,7 @@ import { onTransformItemDelete } from '../documents/actor/transformations.mjs';
 import { onRenderTokenHUD } from './light-hud.mjs';
 import { onRenderSituationHud } from './situation-hud.mjs';
 import { onRenderObstacleHud } from './obstacle-hud.mjs';
+import { onRenderPickUpHud } from './pick-up-hud.mjs';
 import { onRenderMerchantHud } from './merchant-hud.mjs';
 import { registerWallConfigHooks } from './wall-config.mjs';
 import { registerDiagnoseCheckKind } from '../documents/actor/diagnose.mjs';
@@ -85,6 +86,7 @@ import { registerCacheOpenRow } from './cache-open-row.mjs';
 import { registerRegionBehaviorConfigHooks } from './region-behavior-config.mjs';
 import { installMovementBandRuler } from './token-ruler.mjs';
 import { registerForcedMoveAction } from '../utils/combat/forced-move-action.mjs';
+import { installMovementCosts } from './movement-costs.mjs';
 import { contentRegistry } from '../content/registry.mjs';
 import { seedLevelAwardPresets } from '../data/level-awards.mjs';
 import { setIdentityNameResolver } from '../data/tag-definitions.mjs';
@@ -119,6 +121,9 @@ export async function onInit() {
 
   // Forced movement (push, pull, slide) moves tokens with its own action; Foundry freezes the actions right after init
   registerForcedMoveAction();
+
+  // Climbing, swimming, crawling, burrowing and jumping cost what the book says
+  installMovementCosts();
 
   // Register sheet & UI classes
   registerSheets();
@@ -173,6 +178,8 @@ export async function onInit() {
   Hooks.on('renderTokenHUD', onRenderObstacleHud);
   // The Trade button on the same HUD
   Hooks.on('renderTokenHUD', onRenderMerchantHud);
+  // The Pick Up button on the same HUD
+  Hooks.on('renderTokenHUD', onRenderPickUpHud);
   registerSearchCheckKinds();
   registerDiagnoseCheckKind();
   registerDisarm();

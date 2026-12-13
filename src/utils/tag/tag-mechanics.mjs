@@ -5,6 +5,7 @@ import { matchesTagQuery } from './tag-query.mjs';
 import { hasRuleFlag, RULE_FLAGS } from './tag-behaviour.mjs';
 import { AURA_BLOCK_TYPES, isAuraSwitchedOn } from '../area/aura-config.mjs';
 import { VEHICLE_TAGS, OUTCOME_TAGS, POTION_TAG, AURA_DELIVERY_TAG, identityTag } from '../../data/tag-vocabulary.mjs';
+import { MELEE_REACH_FEET } from '../../data/rules/attack-situation-rules.mjs';
 import { registerSpellCheckReader } from '../skill/spells-advance.mjs';
 
 const AURA_TAGS = Object.freeze([AURA_DELIVERY_TAG]);
@@ -453,16 +454,19 @@ export function getInterceptModeFromTags(tags) {
   return null;
 }
 
-/** Reach in feet of a range-0 (touch) interrupt: one grid square. */
-export const TOUCH_REACH_FEET = 5;
+/** Touch reach in feet: the one melee reach (core p. 202: Melee means 5 ft, adjacent). A range-0 interrupt and a touch delivery both use it. */
+export const TOUCH_REACH_FEET = MELEE_REACH_FEET;
 
 /**
  * Interrupt range: `feet` is the base range plus reached rank-break `interrupt.rangeBonus` (0 = touch),
  * `unlimited` is the explicit flag, and `reach` is the distance the interrupter can act across (touch counts as
- * TOUCH_REACH_FEET, so a bonus on a touch interrupt adds reach), or null when unlimited.
+ * `touchFeet`, the bearer's body reach, 5 ft when not given, so a bonus on a touch interrupt adds reach),
+ * or null when unlimited.
+ * @param {object} item
+ * @param {{ touchFeet?: number }} [opts]
  * @returns {{ feet: number, from: string, unlimited: boolean, reach: number|null }}
  */
-export function getInterruptRange(item) {
+export function getInterruptRange(item, { touchFeet = TOUCH_REACH_FEET } = {}) {
   const r = item?.system?.interrupt || {};
   const base = Math.max(0, Number(r.range) || 0);
   const unlimited = r.unlimited === true;
@@ -471,7 +475,7 @@ export function getInterruptRange(item) {
     for (const rb of getReachedRankBreaks(item)) bonus += Number(rb.data?.interrupt?.rangeBonus) || 0;
   }
   const from = INTERRUPT_RANGE_FROM.includes(r.rangeFrom) ? r.rangeFrom : 'defender';
-  const reach = unlimited ? null : (base === 0 ? TOUCH_REACH_FEET : base) + Math.max(0, bonus);
+  const reach = unlimited ? null : (base === 0 ? touchFeet : base) + Math.max(0, bonus);
   return { feet: unlimited ? 0 : Math.max(0, base + bonus), from, unlimited, reach };
 }
 

@@ -721,12 +721,13 @@
 
 .cog-pick-entry {
   display: flex;
+  flex-wrap: wrap; /* 13.5: the pick select keeps its label's width; the rest wraps */
   gap: 6px;
   align-items: center;
 }
 
 .cog-pick-entry .cog-pick-select {
-  flex: 2;
+  flex: 2 0 auto;
   min-width: 0;
   font-size: 11px;
 }

@@ -5,6 +5,8 @@
 import './elements.mjs';
 import './own-dice.mjs';
 import './reach.mjs';
+import './channels-touch.mjs';
+import './touch.mjs';
 import './two-handed.mjs';
 import './accuracy-gem.mjs';
 import './gems.mjs';

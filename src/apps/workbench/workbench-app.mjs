@@ -85,7 +85,7 @@ export class COGWorkbenchApp extends WorkbenchMixin(COGDraftFormApp) {
     bench: {
       template: `${TPL}/bench.hbs`,
       scrollable: ['', '.cog-wb-bin', '.cog-wb-bench', '.cog-wb-sentences'],
-      templates: [...MARK_TEMPLATES, `${TPL}/mode-switch.hbs`, `${TPL}/bin.hbs`, `${TPL}/drawing.hbs`, `${TPL}/sentences.hbs`]
+      templates: [...MARK_TEMPLATES, `${TPL}/mode-switch.hbs`, `${TPL}/bin.hbs`, `${TPL}/description.hbs`, `${TPL}/drawing.hbs`, `${TPL}/sentences.hbs`]
     }
   };
 

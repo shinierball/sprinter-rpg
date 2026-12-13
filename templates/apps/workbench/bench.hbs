@@ -10,6 +10,7 @@
       {{#each controlPartials}}{{> (lookup this "path") @root}}{{/each}}
       {{#if startFromShown}}<button type="button" class="cog-btn cog-wb-start" data-action="startFrom" data-tooltip-text="{{startHint}}"><i class="fa-solid fa-copy"></i> {{localize "COG.Workbench.Start.Button"}}</button>{{/if}}
     </div>
+{{> "systems/sprinter-rpg/templates/apps/workbench/description.hbs"}}
 {{> "systems/sprinter-rpg/templates/apps/workbench/drawing.hbs"}}
     <p class="cog-wb-status" role="status">{{#if status}}{{status}}{{else}}{{stageHint}}{{/if}}</p>
   </div>

@@ -1,5 +1,6 @@
 /** Skill-only context: rank-gated tags, modified rank, healing and technique flags. */
 import { RANK_BREAK_THRESHOLDS } from '../../data/tag-vocabulary.mjs';
+import { isTouchDelivery } from '../../utils/attack/touch-reach.mjs';
 import { hasOnHitDebuff } from '../../utils/attack/on-hit.mjs';
 import { buildOnHitContext } from './context-on-hit.mjs';
 import { buildAmmunitionContext } from './context-ammunition.mjs';
@@ -40,6 +41,7 @@ export function buildSkillContext(context, item) {
 
   context.statOptions = statOptions(sys.stat);
   context.deliveryOptions = pickOptions(deliveryModes(), sys.delivery);
+  context.touchHint = isTouchDelivery(item);
   context.rankSourceOptions = pickOptions(RANK_SOURCES, sys.rankSource);
   buildHealingContext(context);
 

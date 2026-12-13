@@ -5,25 +5,25 @@
  * the attacker's token). The light at the target token's centre comes from `scene-light.mjs` (null when it cannot say).
  */
 import { actorSizeNumber } from '../../data/sizes.mjs';
-import { RULE_FLAGS, hasRuleFlag, collectItemSources } from '../tag/tag-behaviour.mjs';
+import { RULE_FLAGS, hasRuleFlag } from '../tag/tag-behaviour.mjs';
 import { collectSenses } from '../character/senses.mjs';
 import { RANGED_ANY } from '../../data/tag-vocabulary.mjs';
 import { CHECK_TAGS } from '../tag/tag-mechanics.mjs';
 import { MELEE_ATTACK_ANY } from '../../data/rules/melee-attack.mjs';
 import { attackerTokenOf } from './attack-range.mjs';
+import { isTouchDelivery } from './touch-reach.mjs';
 import { tokenEdgeFeet } from '../combat/interrupts.mjs';
 import { lightBandAt } from './scene-light.mjs';
 import { gmFacts } from './situation-marks.mjs';
 import { obscuringRegionsAt } from '../area/region-shapes.mjs';
 import { isMobSide } from '../combat/combat-sides.mjs';
-import { getItemAllTags } from '../../documents/active-tags.mjs';
-import { MELEE_REACH_FEET, REACH_WEAPON_FEET, WEAPON_PROP_REACH, WEAPON_GROUP_REACH, REACH_INCREMENT_FEET } from '../../data/rules/attack-situation-rules.mjs';
+import { meleeReachOf } from './creature-reach.mjs';
 
 /**
  * @typedef {object} AttackFacts
  * @property {{ size: number, unseen: boolean, tokenHidden: boolean, hasToken: boolean, inSmoke: boolean, darkSight: { feet: number, unlimited: boolean } }} attacker
  * @property {{ size: number, unseen: boolean, hasToken: boolean, inSmoke: boolean, name: string }|null} target the first target; null when none
- * @property {{ ranged: boolean, spell: boolean, melee: boolean, rangeFeet: number }} attack from the context's tags and the item's `rangeFeet`
+ * @property {{ ranged: boolean, spell: boolean, melee: boolean, touch: boolean, rangeFeet: number }} attack from the context's tags, the item's delivery (`touch`) and `rangeFeet`
  * @property {number|null} targetFeet null = cannot tell
  * @property {Array<{ feet: number, reach: number }>|null} threats null = cannot tell
  * @property {'bright'|'dim'|'dark'|null} targetLight
@@ -42,22 +42,6 @@ const defaultReaders = () => ({
   isGM: () => globalThis.game?.user?.isGM === true
 });
 
-/**
- * How far an actor's melee reaches. One item reaches 5 ft, 10 ft in the Reach group, and one more 5 ft increment with the Reach property; an actor reaches as far as
- * its longest equipped weapon or attack item.
- */
-function reachOf(actor) {
-  const carried = collectItemSources(actor).filter((item) => item.type === 'gear');
-  const attacks = Array.from(actor?.items ?? []).filter((item) => item?.type === 'attack');
-  let reach = MELEE_REACH_FEET;
-  for (const item of [...carried, ...attacks]) {
-    const tags = item.allTags instanceof Set ? item.allTags : getItemAllTags(item);
-    const own = (tags.has(WEAPON_GROUP_REACH) ? REACH_WEAPON_FEET : MELEE_REACH_FEET) + (tags.has(WEAPON_PROP_REACH) ? REACH_INCREMENT_FEET : 0);
-    reach = Math.max(reach, own);
-  }
-  return reach;
-}
-
 const defeated = (token) => token?.combatant?.defeated === true || token?.document?.combatant?.defeated === true;
 
 /** Enemies the user can see, still up, whose reach covers the attacker (edge to edge), as `{ feet, reach }`. */
@@ -71,7 +55,7 @@ function readThreats(actor, attackerToken, readers) {
     if (other.visible === false || (!gm && other.document?.hidden === true)) continue;
     if (defeated(other)) continue;
     const feet = readers.gapFeet(attackerToken, other);
-    const reach = reachOf(other.actor);
+    const reach = meleeReachOf(other.actor);
     if (Number.isFinite(feet) && feet <= reach) out.push({ feet, reach });
   }
   return out;
@@ -127,6 +111,7 @@ export function readAttackFacts(actor, item, context, targets, opts = {}) {
       ranged: hasAny(tags, RANGED_ANY),
       spell: tags.has(CHECK_TAGS.spell),
       melee: hasAny(tags, MELEE_ATTACK_ANY),
+      touch: isTouchDelivery(item),
       rangeFeet: Number(item?.system?.rangeFeet) || 0
     },
     targetFeet: token && first?.token ? safely(() => finiteOrNull(readers.gapFeet(token, first.token)), null) : null,

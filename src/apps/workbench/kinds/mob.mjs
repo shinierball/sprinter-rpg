@@ -73,6 +73,7 @@ registerWorkbenchControls(MOB_BENCH_KEY, {
       level: spec.level,
       floor: spec.designFloor,
       creatureType: spec.creatureType,
+      description: spec.description,
       typedCreatureType: !draft.creatureTypeTag,
       sizeOptions: sizeOptions(spec.size),
       creatureTypeOptions: creatureTypeSelectOptions(draft.creatureTypeTag, t('COG.MobCreator.CreatureType.Other')),
