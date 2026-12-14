@@ -5,4 +5,4 @@
  */
 import { registerSetupKind } from '../registry.mjs';
 
-registerSetupKind({ id: 'patron', icon: 'fa-handshake', order: 80, createType: 'patron' });
+registerSetupKind({ id: 'patron', icon: 'fa-handshake', group: 'backers', order: 20, createType: 'patron', library: 'patrons' });

@@ -7,9 +7,9 @@
  * and adds to the lifetime counts. The consumer is the recipient when one is poured into, else the user. A player
  * pouring into a crawler they do not own never reaches `commit`: the GM runs that pour (`pourThroughGm`).
  */
-import { POTION_SICKNESS_ROUNDS, LIFETIME_POTION_LIMIT, lifetimeKindsOf, lifetimeOver, potionSicknessDue, potionsTakenOf } from '../../data/rules/potion-rules.mjs';
+import { POTION_SICKNESS_ROUNDS, POTION_ROUNDS_APART, LIFETIME_POTION_LIMIT, lifetimeKindsOf, lifetimeOver, potionSicknessDue, potionStanding, potionsTakenOf } from '../../data/rules/potion-rules.mjs';
 import { isPotion, isHealingItem } from '../../utils/tag/tag-mechanics.mjs';
-import { confirmRuleBreak } from '../../utils/rule-break.mjs';
+import { confirmRuleBreak, getRuleBreakMode, RULE_BREAK_MODES } from '../../utils/rule-break.mjs';
 import { readFlag, writeFlag } from '../../utils/flags.mjs';
 import { registerRelayAction, requestRelay, isNoGmReason } from '../../utils/gm-relay.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
@@ -28,6 +28,9 @@ const SICKNESS_SOURCE = 'Potion Sickness';
 /** The relay action that pours a potion into a crawler the pourer does not own: ids only, the GM derives the rest. */
 const POUR_RELAY = 'potionPour';
 const NO_FLAGS = Object.freeze({});
+/** The two answers to the Potion Sickness warning; also the values of the `potionSickness` use option and the relay's `sickness` key. */
+const SICKNESS_CHOICE = Object.freeze({ WASTE: 'waste', RULE_BREAK: 'ruleBreak' });
+const isSicknessChoice = (v) => v === SICKNESS_CHOICE.WASTE || v === SICKNESS_CHOICE.RULE_BREAK;
 
 /** What a gate that does not ask returns. */
 export const POTION_GATE_CLEAR = Object.freeze({ proceed: true, consumer: null, flags: NO_FLAGS, commit: async () => {} });
@@ -41,7 +44,17 @@ const TEXT = {
   'COG.PotionGate.RecipientTitle': 'Take a potion',
   'COG.PotionGate.RecipientPrompt': 'Take it yourself, or pour it into {name}?',
   'COG.PotionGate.Take': 'Take it',
-  'COG.PotionGate.Pour': 'Pour into {name}'
+  'COG.PotionGate.Pour': 'Pour into {name}',
+  'COG.PotionGate.WasteTitle': 'Potion Sickness',
+  'COG.PotionGate.WasteWarn': '{name} took a potion in round {last}. Another before round {free} is wasted: it is used up with no effect, and {name} gains Poisoned for {rounds} rounds.',
+  'COG.PotionGate.WasteLifetime': 'The Rule Break choice also goes past a lifetime limit: {lines}',
+  'COG.PotionGate.Keep': 'Keep it',
+  'COG.PotionGate.Waste': 'Take it anyway (wasted)',
+  'COG.PotionGate.Break': 'Rule Break: it works',
+  'COG.PotionGate.WastedCard': '{name} took {item} too soon after another potion. It is used up with no effect, and {name} has Potion Sickness (Poisoned, {rounds} rounds).',
+  'COG.PotionGate.SicknessBadge': 'SICKNESS',
+  'COG.PotionGate.SicknessBadgeTip': 'Potion taken in round {last}. Another before round {free} is wasted and causes Potion Sickness.',
+  'COG.PotionGate.WastedPourCard': '{pourer} poured {item} into {name} too soon after another potion. It is used up with no effect, and {name} has Potion Sickness (Poisoned, {rounds} rounds).'
 };
 const text = langText(TEXT);
 
@@ -99,10 +112,114 @@ export async function gatePotionUse(actor, item, { recipient = null, options = {
   return { proceed: true, consumer, flags, commit };
 }
 
+/**
+ * The warning before a potion taken too soon: Keep it, Take it anyway (wasted), and Rule Break: it works (only the GM
+ * gets that one, and not when the world refuses Rule Breaks). Null when the user keeps it or closes the dialog.
+ * @returns {Promise<'waste'|'ruleBreak'|null>}
+ */
+async function askSicknessChoice(consumer, { last, over, taken }) {
+  const DialogV2 = globalThis.foundry?.applications?.api?.DialogV2;
+  if (typeof DialogV2?.wait !== 'function') return null;
+  const paragraphs = [text('COG.PotionGate.WasteWarn', { name: consumer.name, last: last.round, free: last.round + POTION_ROUNDS_APART, rounds: POTION_SICKNESS_ROUNDS })];
+  if (over.length) {
+    const lines = over.map((kind) => text('COG.PotionGate.Lifetime', { name: consumer.name, kind, taken: taken[kind], limit: LIFETIME_POTION_LIMIT[kind] })).join(' ');
+    paragraphs.push(text('COG.PotionGate.WasteLifetime', { lines }));
+  }
+  const buttons = [
+    { action: 'keep', label: text('COG.PotionGate.Keep'), default: true },
+    { action: SICKNESS_CHOICE.WASTE, label: text('COG.PotionGate.Waste') }
+  ];
+  if (globalThis.game?.user?.isGM && getRuleBreakMode() !== RULE_BREAK_MODES.REFUSE) {
+    buttons.push({ action: SICKNESS_CHOICE.RULE_BREAK, label: text('COG.PotionGate.Break') });
+  }
+  const answer = await DialogV2.wait({
+    window: { title: text('COG.PotionGate.WasteTitle') },
+    content: paragraphs.map((p) => `<p>${escapeAttr(p)}</p>`).join(''),
+    buttons,
+    rejectClose: false,
+    modal: true
+  });
+  return isSicknessChoice(answer) ? answer : null;
+}
+
+/**
+ * The potion gate with the wasted potion (10.77): the same contract as `gatePotionUse`, plus `wasted` and `sickness`.
+ * A potion taken inside the two rounds (p. 99) is used up with no effect and the consumer gains Poisoned; the Rule Break
+ * is the potion working anyway. A wasted potion leaves the last-potion record where it was.
+ * @returns {Promise<{ proceed: boolean, consumer: Actor|null, flags: object, wasted: boolean,
+ *   sickness: 'waste'|'ruleBreak'|null, commit: (appliedKinds?: Iterable<string>) => Promise<void> }>}
+ */
+export async function gatePotionUseWasting(actor, item, { recipient = null, options = {}, outcomes = [] } = {}) {
+  const consumer = recipient ?? actor;
+  if (!isPotion(item) || consumer?.type !== 'crawler') return { ...POTION_GATE_CLEAR, wasted: false, sickness: null };
+
+  const position = combatPosition(consumer);
+  const last = readFlag(consumer, LAST_POTION_FLAG);
+  if (!position || !potionSicknessDue({ last, ...position })) {
+    return { ...(await gatePotionUse(actor, item, { recipient, options, outcomes })), wasted: false, sickness: null };
+  }
+
+  const taken = potionsTakenOf(consumer);
+  const over = lifetimeOver(taken, lifetimeKindsOf(outcomes));
+  let choice;
+  if (isSicknessChoice(options.potionSickness)) choice = options.potionSickness;
+  else if (options.ruleBreak === true || options.forceRuleBreak === true) choice = SICKNESS_CHOICE.RULE_BREAK;
+  else if (options.interactive === false) choice = null;
+  else choice = await askSicknessChoice(consumer, { last, over, taken });
+  if (!choice) return { proceed: false, consumer, flags: {}, wasted: false, sickness: null, commit: async () => {} };
+
+  let committed = false;
+  if (choice === SICKNESS_CHOICE.WASTE) {
+    const commit = async () => {
+      if (committed) return;
+      committed = true;
+      await landSickness(consumer);
+    };
+    return { proceed: true, consumer, flags: { potionSickness: true, potionWasted: true }, wasted: true, sickness: choice, commit };
+  }
+  const commit = async (appliedKinds = []) => {
+    if (committed) return;
+    committed = true;
+    const kinds = [...appliedKinds].filter((k) => k in LIFETIME_POTION_LIMIT);
+    await recordPotion(consumer, { ...position, sickness: false, kinds });
+  };
+  const flags = { ruleBreak: true, potionSicknessWaived: true, ...(over.length ? { potionLifetime: true } : {}) };
+  return { proceed: true, consumer, flags, wasted: false, sickness: choice, commit };
+}
+
+/**
+ * A crawler's standing against "one potion every other round" in the running combat, for a sheet readout.
+ * @param {Actor} actor
+ * @returns {{ lastRound: number, freeRound: number }|null} null outside a started combat the actor fights in, for a
+ *   non-crawler, or when another potion now is not Potion Sickness
+ */
+export function potionStandingOf(actor) {
+  if (actor?.type !== 'crawler') return null;
+  const position = combatPosition(actor);
+  return position ? potionStanding({ last: readFlag(actor, LAST_POTION_FLAG), ...position }) : null;
+}
+
+/** The `[SICKNESS]` badge's words for a standing from `potionStandingOf`. */
+export function sicknessBadgeText({ lastRound, freeRound }) {
+  return { label: text('COG.PotionGate.SicknessBadge'), tip: text('COG.PotionGate.SicknessBadgeTip', { last: lastRound, free: freeRound }) };
+}
+
+/** The chat card line for a wasted potion: the consumer took it, or `pourer` poured it into them. */
+export function wastedPotionText({ pourer, consumer, item }) {
+  const rounds = POTION_SICKNESS_ROUNDS;
+  if (pourer && consumer && pourer.uuid !== consumer.uuid) {
+    return text('COG.PotionGate.WastedPourCard', { pourer: pourer.name, name: consumer.name, item, rounds });
+  }
+  return text('COG.PotionGate.WastedCard', { name: consumer?.name ?? pourer?.name, item, rounds });
+}
+
+/** Potion Sickness: the Poisoned debuff for 15 seconds, rounded up to whole rounds. */
+const landSickness = (consumer) => applyCondition(consumer, POISONED_TAG, { source: SICKNESS_SOURCE, durationRounds: POTION_SICKNESS_ROUNDS });
+
 /** Write a taken potion on its consumer: the last potion, Potion Sickness, the lifetime counts. */
 async function recordPotion(consumer, { combatId, round, sickness, kinds }) {
   if (combatId) await writeFlag(consumer, LAST_POTION_FLAG, { combatId, round });
-  if (sickness) await applyCondition(consumer, POISONED_TAG, { source: SICKNESS_SOURCE, durationRounds: POTION_SICKNESS_ROUNDS });
+  if (sickness) await landSickness(consumer);
   const update = {};
   const taken = potionsTakenOf(consumer);
   for (const kind of kinds) {
@@ -132,6 +249,7 @@ registerRelayAction(POUR_RELAY, {
     const item = resolveItemByUuid(payload?.itemUuid);
     const recipient = resolveActorByUuid(payload?.recipientUuid);
     if (!item || !isPotion(item) || recipient?.type !== 'crawler') return false;
+    if (payload?.sickness !== undefined && !isSicknessChoice(payload.sickness)) return false;
     return userOwns(item.actor, user);
   },
   async apply(payload) {
@@ -140,7 +258,8 @@ registerRelayAction(POUR_RELAY, {
     if (!item || !recipient) throw new Error('Potion pour: the potion or the recipient no longer exists.');
     // The player saw and confirmed every rule question before asking; the GM's own run derives Sickness, kinds, the
     // combat and round from its state, never asks, and still marks the card a Rule Break.
-    await item.useLoot({ recipient, ruleBreak: true, interactive: false, actionBlockChecked: true, zeroZoneChecked: true });
+    const potionSickness = payload?.sickness === SICKNESS_CHOICE.RULE_BREAK ? SICKNESS_CHOICE.RULE_BREAK : SICKNESS_CHOICE.WASTE;
+    await item.useLoot({ recipient, ruleBreak: true, interactive: false, actionBlockChecked: true, zeroZoneChecked: true, potionSickness });
     return true;
   }
 });
@@ -152,11 +271,11 @@ registerRelayAction(POUR_RELAY, {
  * @param {Actor|null} recipient
  * @returns {Promise<{ poured: true }|{ error: string, message: string }|null>}
  */
-export async function pourThroughGm(item, recipient) {
+export async function pourThroughGm(item, recipient, { sickness = null } = {}) {
   const pourer = item?.actor;
   if (!isPotion(item) || !recipient || recipient.uuid === pourer?.uuid) return null;
   if (globalThis.game?.user?.isGM || recipient.isOwner === true) return null;
-  const res = await requestRelay(POUR_RELAY, { itemUuid: item.uuid, recipientUuid: recipient.uuid }, { direct: false });
+  const res = await requestRelay(POUR_RELAY, { itemUuid: item.uuid, recipientUuid: recipient.uuid, ...(isSicknessChoice(sickness) ? { sickness } : {}) }, { direct: false });
   if (res.ok) return { poured: true };
   const message = `"${item.name}" was not poured into ${recipient.name}.`;
   if (!isNoGmReason(res.reason)) globalThis.ui?.notifications?.warn?.(message);

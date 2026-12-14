@@ -42,7 +42,7 @@
             {{#each row.rankSkillOptions as |opt|}}<option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>{{/each}}
           </select>
         </div>
-        <a class="cog-text-accent" data-action="removeAppliedBuff" data-index="{{row.index}}" data-tooltip="{{localize 'COG.AppliedBuffs.Sheet.Remove'}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></a>
+        <button type="button" class="cog-link-button cog-text-accent" data-action="removeAppliedBuff" data-index="{{row.index}}" data-tooltip="{{localize 'COG.AppliedBuffs.Sheet.Remove'}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
       </div>
     {{/each}}
     <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{appliedBuffs.durationLine}}</p>

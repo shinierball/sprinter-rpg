@@ -16,6 +16,9 @@ import { simRoster } from '../../documents/combat/sim/sim-roster.mjs';
 import { mobPool, fillChallenge } from '../../documents/combat/sim/mob-pool.mjs';
 import { buildSimFight, groupEntries, entryOfActor, copyEntry, addedEntryId, loadActors, kindsNear, addMobsToCombat } from '../../documents/combat/sim/sim-session.mjs';
 import { resultsView } from './results-view.mjs';
+import { launcher } from '../../data/launchers.mjs';
+
+const LAUNCHER = launcher('combat-simulator');
 
 const TPL = `${SYSTEM_PATH}/templates/apps/combat-simulator`;
 /** The report's default length and its field limits (D7 a). */
@@ -61,10 +64,11 @@ const clampRuns = (raw) => {
 const newSeed = () => Math.random().toString(36).slice(2, 10);
 
 export class COGCombatSimulatorApp extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-combat-simulator',
     classes: ['cog-sheet-window', 'cog-combat-sim-window'],
-    window: { title: 'COG.CombatSim.Window.Title', icon: 'fa-solid fa-dice-d20', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 760, height: 780 },
     actions: {
       setField: COGCombatSimulatorApp.#onSetField,

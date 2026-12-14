@@ -1,15 +1,19 @@
 /**
  * src/data/item-setup/essentials.mjs
  * The item setup modal's questions, one registered kind each (`kinds/`): what to ask (`fields`, plain data the window
- * renders) and how the answers become a spec (`toSpec(answers, resolver)`). Pure: no Foundry globals, no DOM; the window
+ * renders) and how the answers become a spec (`toSpec(answers, resolver)`). Pure: no Foundry global, no DOM; the window
  * (`COGItemSetupApp`) holds the answers, the kinds hold the rules. The spec goes to `createFromSpec`, which builds it, checks
  * it and asks "Create anyway?" when something is broken. Importing this module loads every kind.
  *
  * A kind nobody registered (a module's own item type) asks the name and a description (13.4b); Foundry drops `system.description` when that type's schema has no such field.
  */
 import './kinds/index.mjs';
-import { registeredSetupKinds, setupKindDef } from './registry.mjs';
-import { NAME_FIELD, DESCRIPTION_FIELD, nameSpec, descriptionSpec } from './answers.mjs';
+import { registeredSetupKinds, setupKindDef, SETUP_KIND_GROUPS } from './registry.mjs';
+import { NAME_FIELD, DESCRIPTION_FIELD, nameSpec, descriptionSpec, descriptionAnswer, prose } from './answers.mjs';
+
+/** The group and icon of a kind nobody registered (a module's own Item type). */
+const OTHER_GROUP = SETUP_KIND_GROUPS.at(-1);
+const OTHER_ICON = 'fa-puzzle-piece';
 
 /**
  * The questions for a kind: its `createType` (what `createFromSpec` builds), `fields`, `start()` for the first answers
@@ -20,16 +24,49 @@ import { NAME_FIELD, DESCRIPTION_FIELD, nameSpec, descriptionSpec } from './answ
 export function essentialsFor(kind) {
   const def = setupKindDef(kind);
   if (def) return def;
-  return { createType: kind, fields: [NAME_FIELD, DESCRIPTION_FIELD], start: () => ({ name: '', description: '' }), toSpec: (answers) => ({ ...nameSpec(answers), ...(descriptionSpec(answers).description ? { system: descriptionSpec(answers) } : {}) }) };
+  return { createType: kind, group: OTHER_GROUP, icon: OTHER_ICON, fields: [NAME_FIELD, DESCRIPTION_FIELD], start: (seed) => ({ name: prose(seed?.name), description: descriptionAnswer(seed?.system?.description) }), toSpec: (answers) => ({ ...nameSpec(answers), ...(descriptionSpec(answers).description ? { system: descriptionSpec(answers) } : {}) }) };
 }
 
 /**
- * The kinds the type picker offers, in order: `[{ id, icon }]` (a kind with `picker: false` is opened only by a link, or
- * listed when `include` names it); their words are `COG.ItemSetup.Kind.<id>.Label` and `.Hint`.
- * @param {{ include?: string[] }} [options] `include`: ids of `picker: false` kinds to list too
+ * The grouped picker's list: every group that has a kind to show, in order, each with its kinds in order.
+ * @param {{ actor?: object|null, types?: string[], only?: string[]|null }} [context] `actor`: the actor the item will be made on (a kind's
+ *   `listed` reads it); `types`: the world's Item document types, so one no registered kind covers is listed under `other`;
+ *   `only`: kind ids: the groups hold just those kinds (a library's New on a filter of several) and `types` is not read
+ * @returns {Array<{ id: string, kinds: Array<{ id: string, icon: string }> }>}
  */
-export function setupKinds({ include = [] } = {}) {
-  return registeredSetupKinds().filter((kind) => kind.picker !== false || include.includes(kind.id)).map(({ id, icon }) => ({ id, icon }));
+export function setupKindGroups({ actor = null, types = [], only = null } = {}) {
+  const kinds = registeredSetupKinds();
+  if (only) return groupKinds(kinds.filter((kind) => only.includes(kind.id)));
+  const covered = new Set(kinds.flatMap((kind) => [kind.id, kind.createType, kind.studio].filter(Boolean)));
+  const listed = kinds.filter((kind) => !kind.listed || kind.listed({ actor }));
+  const extra = types.filter((type) => !covered.has(type)).map((type) => ({ id: type, icon: OTHER_ICON, group: OTHER_GROUP }));
+  return groupKinds([...listed, ...extra]);
+}
+
+/** The kinds sorted into their groups, in group order; a group with no kind is left out. */
+function groupKinds(kinds) {
+  return SETUP_KIND_GROUPS
+    .map((id) => ({ id, kinds: kinds.filter((kind) => kind.group === id).map(({ id: kindId, icon }) => ({ id: kindId, icon })) }))
+    .filter((group) => group.kinds.length);
+}
+
+/**
+ * The ids of the registered kinds that name `library` (the window that lists what they make), in picker order.
+ * @param {string} library `items`, `spells`, `skills`, `buffs`, `achievements`, `deities` or `patrons`
+ * @returns {string[]}
+ */
+export function setupKindsOfLibrary(library) {
+  return registeredSetupKinds().filter((kind) => kind.library === library).map((kind) => kind.id);
+}
+
+/**
+ * What of a seed made for one kind another kind may keep: the folder. A name, icon or `system` made for gear is gear's, so a
+ * weapon picked after Back starts from the weapon kind's own seed.
+ * @param {object} [seed]
+ * @returns {object}
+ */
+export function neutralSeed(seed) {
+  return seed?.folder === undefined ? {} : { folder: seed.folder };
 }
 
 /**

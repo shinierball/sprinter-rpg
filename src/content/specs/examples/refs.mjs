@@ -142,6 +142,15 @@ export const EXAMPLE_BOX_KIND_TAGS = Object.freeze([
   Object.freeze({ id: 'lootbox.wardrobe', label: 'Wardrobe', namespace: 'lootbox', descriptive: true, description: 'What is left on the rack after the other shows took their pick.' })
 ]);
 
+/** The tag the Night Market neighborhood brings (10.78 D20): descriptive, carried by a local mob and listed in the hub's `vocabulary`. */
+export const EXAMPLE_LANTERN_LIT_TAG = Object.freeze({
+  id: 'market.lantern-lit',
+  label: 'Lantern-Lit',
+  namespace: 'market',
+  descriptive: true,
+  description: 'Sells or works by lantern light. The Night Market\'s stalls are lit, and so is most of what they sell.'
+});
+
 /** Every tag the examples need registered, as fresh copies (registerTag stores what it is given). */
 export function exampleTagDefinitions() {
   return [
@@ -150,6 +159,7 @@ export function exampleTagDefinitions() {
     { ...EXAMPLE_GLUE_HOLSTER_TAG },
     { ...EXAMPLE_SIGNAGE_RECIPE_TAG },
     { ...EXAMPLE_SOUVENIR_TAG },
-    ...EXAMPLE_BOX_KIND_TAGS.map((tag) => ({ ...tag }))
+    ...EXAMPLE_BOX_KIND_TAGS.map((tag) => ({ ...tag })),
+    { ...EXAMPLE_LANTERN_LIT_TAG }
   ];
 }

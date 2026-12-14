@@ -36,6 +36,9 @@ import { LORE_STAGE, trophies } from '../mob-creator-v2/stages/lore.mjs';
 import { REVIEW_STAGE } from '../mob-creator-v2/stages/review.mjs';
 import { PICK_LIST_ACTIONS } from '../mob-creator-v2/stages/pick-lists.mjs';
 import { dropOnto, readDragData, natureLookup } from '../mob-creator-v2/picks.mjs';
+import { launcher } from '../../data/launchers.mjs';
+
+const LAUNCHER = launcher('mob-workbench');
 
 const TPL = `${SYSTEM_PATH}/templates/apps/workbench`;
 const CREATOR_TPL = `${SYSTEM_PATH}/templates/apps/mob-creator-v2`;
@@ -80,9 +83,13 @@ function cardAction(name, handler) {
 }
 
 export class COGMobWorkbenchApp extends WorkbenchMixin(COGToolApp) {
+  /** @override The Advanced switch opens the staged Mob Workbench window, not the item builder. */
+  static ADVANCED_HINT = 'COG.MobCreator.Switch.AdvancedHint';
+
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     classes: ['cog-workbench-app', 'cog-mob-workbench-app', 'cog-sheet-window'],
-    window: { title: 'COG.Workbench.Mob.Title', icon: 'fa-solid fa-dragon', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 1040, height: 680 },
     actions: {
       // The mixin's actions are listed here too, as `COGWorkbenchApp` does: `DEFAULT_OPTIONS` is a plain static.
@@ -384,6 +391,7 @@ export class COGMobWorkbenchApp extends WorkbenchMixin(COGToolApp) {
    *   `draft`, `stage`, `position` and `openGroups` are internal: what the Mob Creator's switch hands over
    */
   static open(options = {}) {
+    if (!this.mayOpen(options)) return null;
     const user = globalThis.game?.user;
     const ActorClass = globalThis.CONFIG?.Actor?.documentClass ?? globalThis.Actor;
     if (typeof ActorClass?.canUserCreate === 'function' && !ActorClass.canUserCreate(user)) {

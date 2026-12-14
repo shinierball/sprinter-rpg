@@ -13,14 +13,18 @@ import { COG_ROLL_OUTCOMES, COG_OUTCOME_CONFIG } from '../documents/session/roll
 import { COGRapidTextParser } from './rapid-text-parser.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { lootBoxTierOptions } from '../data/loot-box-tiers.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('rapid-batch-import');
 
 const TPL = `${SYSTEM_PATH}/templates/apps/rapid-batch-import`;
 
 export class COGRapidBatchImportApp extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-rapid-batch-import',
     classes: ['cog-rapid-batch-import-app'],
-    window: { title: '⚡ Rapid Batch Roll & Event Importer', icon: 'fa-solid fa-bolt', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 940, height: 700 },
     actions: {
       loadSample: COGRapidBatchImportApp.#onLoadSample,
@@ -54,6 +58,12 @@ export class COGRapidBatchImportApp extends COGToolApp {
     this._currentSuggestions = [];
     this._autocompleteIndex = 0;
     this.parsedEvents = [];
+  }
+
+  /** The lines typed are a draft and survive a second launch; the open window adopts the session asked for. */
+  retarget(options = {}) {
+    if (options.sessionId) this.sessionId = options.sessionId;
+    return true;
   }
 
   /** Autocomplete keyboard handling for the textarea, delegated once at the root. @override */
@@ -635,6 +645,7 @@ export class COGRapidBatchImportApp extends COGToolApp {
     }
 
     const created = await COGSessionEngine.batchCreateEvents(this.parsedEvents, this.sessionId);
+    if (!created) return;
 
     if (typeof ui !== 'undefined' && ui.notifications?.info) {
       ui.notifications.info(`⚡ Successfully imported ${created.length} rolls & events to the session!`);

@@ -223,13 +223,13 @@ export const ROW_ACTIONS = {
     const idx = rowIndex(target);
     const replaceIndex = idx >= 0 ? idx : null;
     const item = this.item;
-    new COGSkillManager({
+    COGSkillManager.open({
       item,
       onSelect: async ({ identifier, label, value }) => {
         const { rows, row } = addGearGrant(item.system?.grants, { kind: 'skill', identifier, label }, { value, replaceIndex });
         if (row) await item.update({ 'system.grants': rows });
         return row;
       }
-    }).render({ force: true });
+    });
   }
 };

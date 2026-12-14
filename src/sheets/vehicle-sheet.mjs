@@ -130,7 +130,7 @@ export class COGVehicleSheet extends PageZeroHostMixin(COGActorSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ['actor', 'vehicle', 'mount-vehicle'],
     position: { width: 820, height: 760 },
-    window: { title: 'COG.VehicleSheet' },
+    window: { title: 'COG.SheetNames.Vehicle' },
     actions: {
       ...vehicleItemActions,
       ...EFFECTS_ACTIONS,
@@ -151,6 +151,9 @@ export class COGVehicleSheet extends PageZeroHostMixin(COGActorSheetV2) {
     }
   };
 
+  /** Vehicle tabs are unnumbered. */
+  static PAGE_ZERO_LABEL = 'Play';
+
   static TABS = {
     primary: {
       initial: 'drive',
@@ -158,7 +161,7 @@ export class COGVehicleSheet extends PageZeroHostMixin(COGActorSheetV2) {
         { id: 'drive', label: 'Drive', icon: 'fa-solid fa-gauge-high', cssClass: 'drive' },
         { id: 'crew', label: 'Crew', icon: 'fa-solid fa-users', cssClass: 'crew' },
         { id: 'upgrades', label: 'Upgrades', icon: 'fa-solid fa-screwdriver-wrench', cssClass: 'upgrades' },
-        { id: 'conditions', label: 'Effects', icon: 'fa-solid fa-shield-virus', cssClass: 'conditions' }
+        { id: 'conditions', label: 'Conditions & Effects', icon: 'fa-solid fa-shield-virus', cssClass: 'conditions' }
       ]
     }
   };
@@ -176,12 +179,12 @@ export class COGVehicleSheet extends PageZeroHostMixin(COGActorSheetV2) {
 
   /** Browse the gear compendium for this vehicle. */
   _openItemPicker(activeCategory = 'all', activeSlot = 'all') {
-    new COGItemManager({ actor: this.actor, activeCategory, activeSlot }).render({ force: true });
+    COGItemManager.open({ actor: this.actor, activeCategory, activeSlot });
   }
 
   /** Browse the Buffs or Debuffs compendium for this vehicle. */
   _openBuffPicker(targetSlot = null, initialTab = 'all') {
-    new COGBuffDebuffManager({ actor: this.actor, targetSlot, activeTab: initialTab }).render({ force: true });
+    COGBuffDebuffManager.open({ actor: this.actor, targetSlot, activeTab: initialTab });
   }
 
   /**

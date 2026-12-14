@@ -29,7 +29,7 @@
     {{#if skills.length}}
       <div class="cog-grind-skill-list" style="max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px;">
         {{#each skills as |sk|}}
-          <div data-action="selectSkill" class="grind-skill-option {{#if sk.canAdvance}}cog-grind-skill-ready{{else if sk.isSelected}}cog-grind-skill-selected{{else}}cog-grind-skill-idle{{/if}}" data-skill-id="{{sk.id}}" style="display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 4px; transition: all 0.15s ease;">
+          <div data-action="selectSkill" tabindex="0" role="button" aria-label="{{sk.name}}" class="grind-skill-option {{#if sk.canAdvance}}cog-grind-skill-ready{{else if sk.isSelected}}cog-grind-skill-selected{{else}}cog-grind-skill-idle{{/if}}" data-skill-id="{{sk.id}}" style="display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 4px; transition: all 0.15s ease;">
             
             {{!-- Skill Info --}}
             <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 170px;">

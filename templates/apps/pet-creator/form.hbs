@@ -76,8 +76,7 @@
       {{/unless}}
     </div>
     {{#unless companion}}<p class="cog-label-hint">A new pet starts at Level 1 with the base stats. Roles, Levels and links are set on its sheet afterwards.</p>{{/unless}}
-    <div class="cog-form-actions">
-      <button type="button" class="cog-btn cog-bg-accent-fill cog-text-on-fill" data-action="createPet"><i class="fa-solid fa-plus"></i> Create Pet</button>
-    </div>
+    <div class="cog-form-actions">{{> "systems/sprinter-rpg/templates/shared/creator-footer.hbs"}}</div>
+
   </section>
 </div>

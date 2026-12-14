@@ -53,7 +53,7 @@
         {{/if}}
         {{#if entry.ruleBreak}}<span class="cog-badge cog-badge-rule-break">[RULE BREAK]</span>{{/if}}
         {{#if entry.enchantment}}<span class="cog-badge cog-badge-info">{{localize "COG.CraftSheet.Badge.Enchantment"}}</span>{{/if}}
-        <a class="cog-text-accent" data-action="removeAsTrigger" data-index="{{entry.index}}" data-tooltip="{{localize 'COG.AmazingSuccess.Editor.Remove'}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></a>
+        <button type="button" class="cog-link-button cog-text-accent" data-action="removeAsTrigger" data-index="{{entry.index}}" data-tooltip="{{localize 'COG.AmazingSuccess.Editor.Remove'}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
       </div>
     {{/each}}
     <button type="button" class="cog-btn cog-bg-accent-strong-fill cog-text-on-fill" data-action="addAsTrigger" style="font-size: 11px; padding: 3px 6px; border: 1px solid var(--cog-ink); border-radius: 3px; cursor: pointer;">

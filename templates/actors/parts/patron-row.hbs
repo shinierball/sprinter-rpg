@@ -2,7 +2,7 @@
 <div class="cog-deity-block-header cog-patron-header">
   <span><i class="fa-solid fa-handshake"></i> {{localize 'COG.Patron.Block.Title'}}</span>
   {{#if editable}}
-    <a data-action="addPatron" data-tooltip="{{localize 'COG.Patron.Block.Add'}}"><i class="fa-solid fa-plus"></i></a>
+    <button type="button" class="cog-link-button" data-action="addPatron" data-tooltip="{{localize 'COG.Patron.Block.Add'}}"><i class="fa-solid fa-plus"></i></button>
   {{/if}}
 </div>
 {{#each patronRows as |row|}}
@@ -34,8 +34,8 @@
       {{#if row.canQuit}}<button type="button" data-action="patronQuit" data-tooltip="{{localize 'COG.Patron.Ending.QuitTip'}}"><i class="fa-solid fa-door-open"></i></button>{{/if}}
       {{#if row.canDied}}<button type="button" data-action="patronDied" data-tooltip="{{localize 'COG.Patron.Ending.DiedTip'}}"><i class="fa-solid fa-skull"></i></button>{{/if}}
       {{#if row.canEndDeity}}<button type="button" data-action="patronEndDeity" data-tooltip="{{localize 'COG.Patron.Ending.EndDeityTip'}}"><i class="fa-solid fa-ban"></i></button>{{/if}}
-      {{#if row.canEdit}}<a class="item-edit" data-action="editItem" data-tooltip="{{localize 'COG.Patron.Block.Edit'}}"><i class="fa-solid fa-edit"></i></a>{{/if}}
-      {{#if row.canDelete}}<a class="item-delete cog-text-accent" data-action="deleteItem" data-tooltip="{{localize 'COG.Patron.Block.Delete'}}"><i class="fa-solid fa-trash"></i></a>{{/if}}
+      {{#if row.canEdit}}<button type="button" class="cog-link-button item-edit" data-action="editItem" data-tooltip="{{localize 'COG.Patron.Block.Edit'}}"><i class="fa-solid fa-edit"></i></button>{{/if}}
+      {{#if row.canDelete}}<button type="button" class="cog-link-button item-delete cog-text-accent" data-action="deleteItem" data-tooltip="{{localize 'COG.Patron.Block.Delete'}}"><i class="fa-solid fa-trash"></i></button>{{/if}}
     </div>
   </div>
 {{else}}

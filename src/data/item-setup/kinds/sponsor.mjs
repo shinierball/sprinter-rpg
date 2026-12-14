@@ -8,7 +8,7 @@ import { NAME_FIELD, DESCRIPTION_FIELD, nameSpec, descriptionSpec, descriptionAn
 registerSetupKind({
   id: 'sponsor',
   icon: 'fa-sack-dollar',
-  order: 130,
+  group: 'backers', order: 30,
   createType: 'sponsor',
   fields: Object.freeze([NAME_FIELD, DESCRIPTION_FIELD, Object.freeze({ id: 'gifts', type: 'textarea' })]),
   // The builder's Quick switch hands its draft back as the seed: the page shows that draft's name, description and gifts.

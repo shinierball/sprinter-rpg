@@ -166,7 +166,7 @@ export const sessionEventDialogMixin = {
               this.filterOutcome = 'all';
             }
             this.searchQuery = '';
-            this.activeTab = 'ledger';
+            this.tabGroups.primary = 'ledger';
             this.render(false);
             return resultEntry;
           }

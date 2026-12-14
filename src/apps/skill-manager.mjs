@@ -12,11 +12,22 @@ import { getOrCreateItemFolder } from '../utils/ui/world-folder.mjs';
 import { isCombatSkill, isPassiveSkill, skillGroupLabel } from '../utils/tag/tag-mechanics.mjs';
 import { addGearGrant, isGearBonusGrant } from '../sheets/item/gear-grants.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { STAT_KEYS } from '../utils/ui/field-options.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('skill-library');
 
 
 /** `flags.sprinter-rpg.folderKey` of the world folder the skill manager files created skills in. */
 const SKILLS_FOLDER_KEY = 'skills';
 const TPL = `${SYSTEM_PATH}/templates/apps/skill-manager`;
+const PARTIALS = `${SYSTEM_PATH}/templates/apps/partials`;
+
+/** A skill's place in the stat order the library sorts by (STR, DEX, CON, INT, CHA); an unknown stat is last. */
+function statRank(skill) {
+  const index = STAT_KEYS.indexOf(String(skill.system?.stat ?? '').toLowerCase());
+  return index === -1 ? STAT_KEYS.length : index;
+}
 
 /** The picker mode that chooses a Skill a weapon attacks with (`options.mode`): the gear sheet's "Add a Skill" and the weapon builder. */
 export const ATTACK_SKILL_MODE = 'attackSkill';
@@ -47,18 +58,20 @@ export class COGSkillManager extends CatalogBrowserMixin(COGToolApp) {
     fields: SKILL_MANAGER_INDEX_FIELDS,
     collection: 'skills',
     list: 'getUnifiedSkills',
+    library: 'skills',
+    sortColumns: [{ id: 'stat', labelKey: 'COG.Library.Sort.stat', firstDirection: 'asc', compare: (a, b) => statRank(a) - statRank(b) }],
     search: { input: '.cog-sm-search', clear: '.cog-sm-search-clear', parts: ['list'] }
   };
 
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-skill-manager',
     classes: ['cog-sheet-window', 'cog-skill-manager-window'],
     position: { width: 800, height: 740 },
-    window: { title: 'Sprinter RPG — Skill Library & Manager', icon: 'fa-solid fa-book-bookmark', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     actions: {
       setCategory: COGSkillManager.#onSetCategory,
       setStat: COGSkillManager.#onSetStat,
-      createSkill: COGSkillManager.#onCreateSkill,
       editSkill: COGSkillManager.#onEditSkill,
       deleteSkill: COGSkillManager.#onDeleteSkill,
       toggleSkill: COGSkillManager.#onToggleSkill,
@@ -70,8 +83,12 @@ export class COGSkillManager extends CatalogBrowserMixin(COGToolApp) {
   // The search box lives in `controls`; typing re-renders only `list`, so the input keeps focus and caret.
   static PARTS = {
     banner: { template: `${TPL}/banner.hbs` },
-    controls: { template: `${TPL}/controls.hbs` },
-    list: { template: `${TPL}/list.hbs`, scrollable: [''] }
+    controls: { template: `${TPL}/controls.hbs`, templates: [`${PARTIALS}/library-new.hbs`] },
+    list: {
+      template: `${TPL}/list.hbs`,
+      scrollable: [''],
+      templates: [`${PARTIALS}/library-sort-button.hbs`, `${PARTIALS}/library-pick.hbs`]
+    }
   };
 
   constructor(options = {}) {
@@ -123,11 +140,9 @@ export class COGSkillManager extends CatalogBrowserMixin(COGToolApp) {
     return [skill.name, skill.system.stat, skill.system.notes, checkTypeLabel(skill.system.checkType), skill.system.checkNote, skill.groupLabel];
   }
 
-  /** @override */
-  async _prepareContext(options) {
-    const context = await super._prepareContext(options);
+  /** The listed skills the window's search and filters leave, with the category pills' counts. */
+  async #filterSkills() {
     const allSkills = await this.getUnifiedSkills();
-    for (const skill of allSkills) skill.isSelected = this.selectedSkills.has(skill.id);
 
     // Compute category counts
     const counts = {
@@ -156,9 +171,15 @@ export class COGSkillManager extends CatalogBrowserMixin(COGToolApp) {
 
       return true;
     });
+    return { allSkills, counts, filteredSkills };
+  }
 
-    return Object.assign(context, {
+  /** The window's own context keys. */
+  #windowKeys(counts, filteredSkills) {
+    return {
       skills: filteredSkills,
+      // Pick mode (`onPick`, no gear item): a row is picked with one click, no tick boxes, no "Add Selected".
+      pickMode: Boolean(this.onPick) && !this.item,
       counts,
       activeCategory: this.activeCategory,
       activeStat: this.activeStat,
@@ -167,28 +188,43 @@ export class COGSkillManager extends CatalogBrowserMixin(COGToolApp) {
       isAttackSkillPicker: this.mode === ATTACK_SKILL_MODE,
       attackSkillBanner: globalThis.game?.i18n?.format?.('COG.SkillManager.AttackPicker.Banner', { item: this.item?.name ?? '' }),
       item: this.item
-    });
+    };
   }
 
-  /**
-   * Create a new custom world skill using the Unified Item Builder (COGItemSheet).
-   */
-  async openCreateSkillDialog() {
+  /** @override The rows ordered by the sort headers, with their definitions and the table's column count. */
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const { allSkills, counts, filteredSkills } = await this.#filterSkills();
+    for (const skill of allSkills) skill.isSelected = this.selectedSkills.has(skill.id);
+    this.sortRows(filteredSkills, context);
+    await this.attachDefinitions(filteredSkills);
+    const keys = this.#windowKeys(counts, filteredSkills);
+    // Select column (a tick-box pick), then Name, Stat, Category, Check Type, Source, Description, and the action column.
+    const selectColumn = context.isActorPicker && !keys.pickMode;
+    return Object.assign(context, keys, { columnCount: 7 + (selectColumn ? 1 : 0) });
+  }
+
+  /** @override A new skill is filed in the "Skills" folder and starts unranked (the model's own initial rank is 1). */
+  async newItemSeed() {
     const folder = await this.getOrCreateSkillsFolder();
-    return this.createBlankDocument({
-      name: 'New Custom Skill',
-      type: 'skill',
-      img: 'icons/svg/book.svg',
-      folder: folder?.id || null,
-      system: {
-        rank: 0,
-        stat: 'str',
-        checkType: 'skill',
-        critMultiplierR5: 1,
-        critMultiplierR15: 1,
-        notes: ''
-      }
-    }, { onActor: false });
+    return { folder: folder?.id ?? null, system: { rank: 0 } };
+  }
+
+  /** @override A pick adds the skill at rank 0 (onto the actor, or through `onPick`); the window stays open for the next. */
+  async pickRow(row) {
+    if (!this.actor && !this.onPick) return;
+    await this.#addAtRankZero(row);
+  }
+
+  /** Add `row` at rank 0 and re-render; the actor, if any, is told. */
+  async #addAtRankZero(row) {
+    await this.addRowToActor(row, {
+      mutate: (p) => ({ ...p, type: 'skill', system: { ...p.system, rank: 0 } }),
+      notify: false,
+      render: false
+    });
+    if (this.actor) ui.notifications?.info(`Added 1 skill(s) to ${this.actor.name}.`);
+    await this.render();
   }
 
   static async #onSetCategory(event, target) {
@@ -199,10 +235,6 @@ export class COGSkillManager extends CatalogBrowserMixin(COGToolApp) {
   static async #onSetStat(event, target) {
     this.activeStat = target.dataset.stat;
     await this.render();
-  }
-
-  static async #onCreateSkill() {
-    await this.openCreateSkillDialog();
   }
 
   static #onEditSkill(event, target) {

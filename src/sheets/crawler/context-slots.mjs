@@ -9,16 +9,19 @@ import { contentRegistry } from '../../content/registry.mjs';
 import { attackDamageDisplay } from '../../utils/damage/damage-parts.mjs';
 import { classifyBuff } from '../../utils/effects/buff-classify.mjs';
 import { describeItem, summaryText } from '../../utils/item-describer/index.mjs';
-import { spellRole, spellRoleLabel } from '../../utils/tag/tag-mechanics.mjs';
+import { spellRole, spellRoleLabel, isPotion } from '../../utils/tag/tag-mechanics.mjs';
+import { liveFlag } from '../../utils/live-flags.mjs';
+import { potionStandingOf, sicknessBadgeText } from '../../documents/item/potion-gate.mjs';
+import { coatRowsOf } from '../../documents/item/use-item.mjs';
 
 export const HOTLIST_SLOT_COUNT = 10;
 export const EXTERNAL_BUFF_SLOT_COUNT = 3;
 
 const norm = (s) => String(s ?? '').toLowerCase().trim();
 
-function hotlistSlotDisplay(resolved, actor) {
+function hotlistSlotDisplay(resolved, actor, standing = null) {
   const display = {
-    type: resolved.type, badge: '', detail: '', gearSlot: '',
+    type: resolved.type, badge: '', detail: '', gearSlot: '', state: null,
     isEquipped: false, canActivate: false, isSpell: false, isGear: false, isLoot: false, isAttack: false, hasDamage: false
   };
   switch (resolved.type) {
@@ -45,6 +48,8 @@ function hotlistSlotDisplay(resolved, actor) {
       display.badge = 'ITEM';
       display.detail = `x${resolved.system?.quantity ?? 1}`;
       if (resolved.system?.notes) display.detail += ` • ${resolved.system.notes}`;
+      // 10.77: a potion that would be wasted right now (a coat-only one is not drunk, so it is never wasted).
+      if (standing && isPotion(resolved) && !coatRowsOf(resolved.system?.outcomes).coatOnly) display.state = sicknessBadgeText(standing);
       break;
     }
     case 'attack': {
@@ -94,18 +99,19 @@ function hotlistGroups(context, valStr, resolved, actor) {
 export function prepareHotlist(context, actor) {
   const hotlist = context.system.hotlist || {};
   context.hotlistSlots = [];
+  const standing = liveFlag('potion-sickness-waste') ? potionStandingOf(actor) : null;
   for (let i = 1; i <= HOTLIST_SLOT_COUNT; i++) {
     const key = `slot${i}`;
     const valStr = hotlistSlotId(hotlist[key]);
     const resolved = resolveHotlistItem(actor, valStr);
     let name = valStr;
     let display = {
-      type: '', badge: '', detail: '', gearSlot: '',
+      type: '', badge: '', detail: '', gearSlot: '', state: null,
       isEquipped: false, canActivate: false, isSpell: false, isGear: false, isLoot: false, isAttack: false, hasDamage: false
     };
     if (resolved) {
       name = resolved.name;
-      display = hotlistSlotDisplay(resolved, actor);
+      display = hotlistSlotDisplay(resolved, actor, standing);
     }
 
     context.hotlistSlots.push({

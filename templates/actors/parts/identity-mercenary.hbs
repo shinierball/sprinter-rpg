@@ -79,8 +79,8 @@
             {{#each employers as |emp|}}
               <span class="cog-bg-surface cog-text-strong" style="display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--cog-panel-border); border-radius: 3px; padding: 1px 6px; font-size: 11px;">
                 <i class="fa-solid fa-user-check cog-text-success"></i> {{emp.name}}
-                <a class="cog-open-employer-btn cog-text-info" data-action="mercOpenEmployer" data-employer-id="{{emp.id}}" title="Open Crawler Sheet" style="cursor: pointer;"><i class="fa-solid fa-external-link"></i></a>
-                <a class="cog-unlink-employer-btn cog-text-danger" data-action="mercUnlinkEmployer" data-employer-id="{{emp.id}}" title="Unlink Crawler" style="cursor: pointer;"><i class="fa-solid fa-xmark"></i></a>
+                <button type="button" class="cog-link-button cog-open-employer-btn cog-text-info" data-action="mercOpenEmployer" data-employer-id="{{emp.id}}" title="Open Crawler Sheet" style="cursor: pointer;"><i class="fa-solid fa-external-link"></i></button>
+                <button type="button" class="cog-link-button cog-unlink-employer-btn cog-text-danger" data-action="mercUnlinkEmployer" data-employer-id="{{emp.id}}" title="Unlink Crawler" style="cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
               </span>
             {{else}}
               <span class="cog-text-secondary" style="font-style: italic; font-size: 11px;">Freelancer (No Employers)</span>

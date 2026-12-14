@@ -6,8 +6,10 @@
 import { COGToolApp } from './tool-app.mjs';
 import { SYSTEM_ID, SYSTEM_PATH } from '../constants.mjs';
 import { SPACE_PRICES_SETTING, spaceRules } from '../data/rules/space-rank-rules.mjs';
+import { launcher } from '../data/launchers.mjs';
 
-const t = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
+const LAUNCHER = launcher('space-prices');
+
 
 /** A price as a whole number of gold, never negative; unreadable text reads as 0. */
 const readPrice = (raw) => {
@@ -16,11 +18,12 @@ const readPrice = (raw) => {
 };
 
 export class COGSpacePricesApp extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-space-prices',
     classes: ['cog-sheet-window', 'cog-space-prices-window'],
     position: { width: 460, height: 'auto' },
-    window: { icon: 'fa-solid fa-coins', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     actions: {
       addRankRow: COGSpacePricesApp.#onAddRow,
       removeRankRow: COGSpacePricesApp.#onRemoveRow,
@@ -34,7 +37,6 @@ export class COGSpacePricesApp extends COGToolApp {
 
   constructor(options = {}) {
     super(options);
-    this.options.window.title = t('COG.SpacePrices.Title');
     /** The form as drafted ({ couponPrice, connectorPrice, newTablePrice, storefrontFloor, rows }), kept across the add and remove re-renders; null = from the rules. */
     this.draft = null;
   }
@@ -90,14 +92,5 @@ export class COGSpacePricesApp extends COGToolApp {
     });
     this.draft = null;
     return this.close();
-  }
-}
-
-/** The Configure Settings menu type: renders nothing itself and hands over to the single prices window. */
-export class COGSpacePricesLauncher extends COGToolApp {
-  /** @override */
-  async render() {
-    await COGSpacePricesApp.open();
-    return this;
   }
 }

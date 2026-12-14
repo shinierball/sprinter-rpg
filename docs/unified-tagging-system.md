@@ -129,7 +129,7 @@ When an actor casts a spell (`actor.rollSpell(item)`):
 
 ## 7. Tag Manager UI (`COGTagManager`)
 
-Anyone can open the Tag Manager (window title "Tag Manager & Taxonomy") from the Items Directory sidebar via the **Tag Taxonomy** button, or in code via `window.cog.openTagManager()`. Only a GM can save or delete world custom tags and change what a tag carries.
+Anyone can open the Tag Manager (window title "Tag Manager") from the **Tools** tab in the sidebar (**Libraries** group), or in code via `window.cog.openTagManager()`. Only a GM can save or delete world custom tags and change what a tag carries.
 
 Features:
 - Filter tags by namespace tab (`kind`, `action`, `element`, `archetype`, etc.).
@@ -207,7 +207,7 @@ A skill's weapon group and discipline are stored tags: `weaponGroup.*` (`edge`, 
 
 ### Race heritage and size
 
-A race's `system.heritage` is a `CONFIG.COG.heritages` id (`earth`, `alien`, `pet`; `ContentRegistry.registerHeritage` adds more). It derives a `heritage.<id>` tag that is never stored, so a class can `require` a heritage. Size is a lowercase `CONFIG.COG.sizes` id (`medium`) in every size field; the registry holds the order number, label, token size and Race Creator cost (`ContentRegistry.registerSize` adds more).
+A race's `system.heritage` is a `CONFIG.COG.heritages` id (`earth`, `alien`, `pet`; `ContentRegistry.registerHeritage` adds more). It derives a `heritage.<id>` tag that is never stored, so a class can `require` a heritage. Size is a lowercase `CONFIG.COG.sizes` id (`medium`) in every size field; the registry holds the order number, label, token size and Race Studio cost (`ContentRegistry.registerSize` adds more).
 
 ### Item usage
 

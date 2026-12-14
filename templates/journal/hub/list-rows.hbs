@@ -1,0 +1,16 @@
+<div class="cog-hub-edit" data-hub-tab="{{division.list}}">
+  {{#unless skip}}
+  <h3>{{division.label}}</h3>
+  <ol class="cog-hub-rows">
+    {{#each division.rows}}
+    <li class="cog-hub-row">
+      <input type="text" class="cog-field-input" data-hub-field="name" data-list="{{list}}" data-row="{{id}}" value="{{name}}" aria-label="{{localize 'COG.Hub.Edit.Name'}}" />
+      {{> "systems/sprinter-rpg/templates/journal/hub/html-field.hbs" field="note" rowList=list row=id value=note enriched=noteHtml}}
+      <label><input type="checkbox" data-hub-field="done" data-list="{{list}}" data-row="{{id}}" {{#if done}}checked{{/if}} /> {{localize "COG.Hub.Edit.Done"}}</label>
+      {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
+    </li>
+    {{/each}}
+  </ol>
+  <button type="button" class="cog-btn" data-action="hubAddRow" data-list="{{division.list}}"><i class="fa-solid fa-plus"></i> {{localize "COG.Hub.Edit.AddRow"}}</button>
+  {{/unless}}
+</div>

@@ -201,11 +201,6 @@
   background: color-mix(in srgb, var(--cog-header-fill), var(--cog-ink) 15%);
 }
 
-.cog-combat-awards-btn:hover {
-  background: var(--cog-danger-fill) !important;
-  color: var(--cog-on-fill);
-}
-
 .roll-spell-dmg-from-card {
   font-family: 'Oswald', sans-serif;
   font-size: 12px;

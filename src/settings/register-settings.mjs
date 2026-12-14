@@ -42,14 +42,15 @@ import { SHEET_PDF_SETTING } from '../utils/ui/sheet-pdf-setting.mjs';
 import { SHEET_COLUMNS_SETTING } from '../utils/ui/sheet-columns.mjs';
 import { HELP_PROMPT_SETTING } from '../utils/roll/help-dice.mjs';
 import { GRIND_TABLES_SETTING } from '../content/grind-tables.mjs';
+import { menuLaunchers } from '../data/launchers.mjs';
 import { LIVE_FLAGS, registerLiveFlags } from '../utils/live-flags.mjs';
 import { bookCollapseHours } from '../utils/floor/collapse-time.mjs';
 import { POPULARITY_CHECKLIST_SETTING, emptyChecklistState } from '../documents/actor/popularity-checklist.mjs';
 import { MIGRATED_VERSION_SETTING, isMigrationWrite } from '../documents/migrations/world-migration.mjs';
 
 /**
- * Register the system settings. `src/hooks` hands in what lives above this layer: the menu launcher classes
- * (`launchers.themeCleanup`, `.spacePrices`, `.itemPrices`, `.sourceryImporter`) and the `aiContent` `onChange` handler.
+ * Register the system settings. `src/hooks` hands in what lives above this layer: the menu types by launcher id
+ * (`launchers['theme-cleanup']`, one per menu entry of the launcher registry) and the `aiContent` `onChange` handler.
  */
 export function registerSettings({ launchers, onAiContentChange }) {
   // Register System Settings
@@ -526,16 +527,6 @@ export function registerSettings({ launchers, onAiContentChange }) {
     default: []
   });
 
-  // The cleanup window for documents of a theme that is off (also opened at ready and by /themes).
-  game.settings.registerMenu?.(SYSTEM_ID, 'themeCleanup', {
-    name: 'Theme Cleanup',
-    label: 'Open Theme Cleanup',
-    hint: 'List the documents of a turned-off theme on actors and in the world, replace them with Celestial AI Poop, or restore them.',
-    icon: 'fa-solid fa-broom',
-    type: launchers.themeCleanup,
-    restricted: true
-  });
-
   // The GM's personal space prices (coupon price per rank, connector, new table), edited in the Personal Space Prices menu and read by `spaceRules()`.
   game.settings.register(SYSTEM_ID, SPACE_PRICES_SETTING, {
     scope: 'world',
@@ -545,14 +536,6 @@ export function registerSettings({ launchers, onAiContentChange }) {
     // Open space sheets show the prices on their buttons
     onChange: () => refreshOpenActorSheets('personal_space')
   });
-  game.settings.registerMenu?.(SYSTEM_ID, 'spacePrices', {
-    name: 'Personal Space Prices',
-    label: 'Open Personal Space Prices',
-    hint: 'Set what a personal space Rank Up, a joining connector and a new crafting table cost in gold.',
-    icon: 'fa-solid fa-coins',
-    type: launchers.spacePrices,
-    restricted: true
-  });
 
   // The GM's overrides of the numbers an item's automatic worth is worked out from (the rulebooks do not give them), edited in the Item Prices menu and read by `itemValueContext()`.
   game.settings.register(SYSTEM_ID, ITEM_PRICES_SETTING, {
@@ -561,24 +544,18 @@ export function registerSettings({ launchers, onAiContentChange }) {
     type: Object,
     default: {}
   });
-  game.settings.registerMenu?.(SYSTEM_ID, 'itemPrices', {
-    name: 'Item Prices',
-    label: 'Open Item Prices',
-    hint: 'Set the numbers an item\'s automatic gold value is worked out from where the rulebooks give none.',
-    icon: 'fa-solid fa-scale-balanced',
-    type: launchers.itemPrices,
-    restricted: true
-  });
 
-  // Sourcery importer: a button in Configure Settings; the catalog setting itself is registered by the provider.
-  game.settings.registerMenu?.(SYSTEM_ID, 'sourceryImporter', {
-    name: 'Sourcery Importer',
-    label: 'Open Sourcery Importer',
-    hint: 'Fill the system content text from the official rulebook PDFs you own.',
-    icon: 'fa-solid fa-file-import',
-    type: launchers.sourceryImporter,
-    restricted: true
-  });
+  // One Configure Settings button per window with a menu in the launcher registry: the window's title is the row's name.
+  for (const entry of menuLaunchers()) {
+    game.settings.registerMenu?.(SYSTEM_ID, entry.menu.key, {
+      name: entry.titleKey,
+      label: 'COG.Launcher.Open',
+      hint: entry.menu.hintKey,
+      icon: entry.icon,
+      type: launchers[entry.id],
+      restricted: entry.gmOnly
+    });
+  }
 
   // One world Boolean per live flag in LIVE_FLAGS (empty while no change waits for a live check).
   // The release this world's data was last migrated to ('' = the oldest supported release). Hidden: the migration

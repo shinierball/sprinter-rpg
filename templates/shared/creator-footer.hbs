@@ -1,0 +1,12 @@
+{{!-- The creator footer row (src/utils/ui/creator-footer.mjs): Cancel and Back left; extras, Next and the primary button right. Reads `creatorFooter` from the window's context. --}}
+<div class="cog-creator-actions">
+  <span class="cog-creator-actions-start">
+    {{#if creatorFooter.cancel}}<button type="button" class="cog-btn cog-btn-secondary" data-action="{{creatorFooter.cancel.action}}">{{creatorFooter.cancel.label}}</button>{{/if}}
+    {{#if creatorFooter.back}}<button type="button" class="cog-btn cog-btn-secondary {{creatorFooter.back.classes}}" data-action="{{creatorFooter.back.action}}" {{#if creatorFooter.back.disabled}}disabled{{/if}}>{{#if creatorFooter.back.icon}}<i class="{{creatorFooter.back.icon}}"></i> {{/if}}{{creatorFooter.back.label}}</button>{{/if}}
+  </span>
+  <span class="cog-creator-actions-end">
+    {{#each creatorFooter.extras}}<button type="button" class="cog-btn {{classes}}" data-action="{{action}}" {{#if disabled}}disabled{{/if}}{{#if title}} data-tooltip-text="{{title}}"{{/if}}>{{#if icon}}<i class="{{icon}}"></i> {{/if}}{{label}}</button>{{/each}}
+    {{#if creatorFooter.next}}<button type="button" class="cog-btn {{creatorFooter.next.classes}}" data-action="{{creatorFooter.next.action}}" {{#if creatorFooter.next.disabled}}disabled{{/if}}>{{creatorFooter.next.label}} {{#if creatorFooter.next.icon}}<i class="{{creatorFooter.next.icon}}"></i>{{/if}}</button>{{/if}}
+    {{#if creatorFooter.primary}}<button type="button" class="cog-btn cog-btn-primary {{creatorFooter.primary.classes}}" data-action="{{creatorFooter.primary.action}}" data-commit {{#if creatorFooter.primary.disabled}}disabled{{/if}}{{#if creatorFooter.primary.title}} data-tooltip-text="{{creatorFooter.primary.title}}"{{/if}}>{{#if creatorFooter.primary.icon}}<i class="{{creatorFooter.primary.icon}}"></i> {{/if}}{{creatorFooter.primary.label}}</button>{{/if}}
+  </span>
+</div>

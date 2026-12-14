@@ -16,8 +16,9 @@
               {{slot.badge}}
             </span>
           {{/if}}
+          {{#if slot.state}}<span class="cog-badge cog-badge-sickness cog-sickness-badge" data-tooltip-text="{{slot.state.tip}}">[{{slot.state.label}}]</span>{{/if}}
           {{#unless slot.isEmpty}}
-            <a class="hotlist-clear" data-action="clearHotlistSlot" data-slot="{{slot.key}}" data-tooltip="Clear Slot"><i class="fa-solid fa-xmark"></i></a>
+            <button type="button" class="cog-link-button hotlist-clear" data-action="clearHotlistSlot" data-slot="{{slot.key}}" data-tooltip="Clear Slot"><i class="fa-solid fa-xmark"></i></button>
           {{/unless}}
         </div>
 

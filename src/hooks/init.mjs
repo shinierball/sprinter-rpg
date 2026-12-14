@@ -18,10 +18,6 @@ import '../documents/actor/merchant-trade.mjs'; // registers the merchantTrade r
 import { COGItemSheet } from '../sheets/item-sheet.mjs';
 import { BaseActorSheet, BaseItemSheet } from '../compat.mjs';
 import { COGCombatTracker } from '../apps/combat-tracker.mjs';
-import { COGThemeCleanupLauncher } from '../apps/theme-cleanup.mjs';
-import { COGSpacePricesLauncher } from '../apps/space-prices-app.mjs';
-import { COGItemPricesLauncher } from '../apps/item-prices-app.mjs';
-import { COGSourceryImporterLauncher } from '../apps/sourcery-importer.mjs';
 import { registerLootBoxShowSettings } from '../apps/loot-box-show.mjs';
 import { onAiContentChange } from './ai-content.mjs';
 import {
@@ -52,6 +48,7 @@ import { registerCompendiumSyncHooks } from '../data/compendium-sync.mjs';
 import { SYSTEM_ID } from '../constants.mjs';
 import { SOURCE_INDEX_FIELD } from '../utils/content-source.mjs';
 import { registerChatMessageHook } from '../chat/register-chat-hook.mjs';
+import { MENU_TYPES } from '../apps/launcher-apps.mjs';
 import { registerSettings } from '../settings/register-settings.mjs';
 import { captureStoredSourcesAtInit } from '../documents/migrations/stored-sources.mjs';
 import { registerHandlebarsHelpers, preloadTemplates } from './handlebars.mjs';
@@ -65,7 +62,10 @@ import { onActorSizeChange } from '../documents/actor/token-size.mjs';
 import { onDeadDebuffCreated } from '../documents/actor/minion-bereft.mjs';
 import { onLightItemCreate, onLightItemUpdate, onLightItemDelete } from '../documents/actor/light-source.mjs';
 import { REGION_BEHAVIOR_MODELS } from '../models/region-behaviors/index.mjs';
+import { JOURNAL_PAGE_MODELS } from '../models/journal/index.mjs';
 import { registerZeroZoneRegionHooks } from './zero-zone-regions.mjs';
+import { registerHubLabelHooks } from './hub-labels.mjs';
+import { COGHubPageSheet } from '../sheets/journal/hub-page-sheet.mjs';
 import { onWorldSkillUpdate, onWorldSkillDelete } from './granted-skill-refresh.mjs';
 import { onGearAuraItemCreate, onGearAuraItemUpdate, onGearAuraItemDelete, onAuraItemDelete } from '../documents/actor/gear-aura.mjs';
 import { onRaceClassItemDelete } from '../data/race-class-applier.mjs';
@@ -133,7 +133,7 @@ export async function onInit() {
 
   // Register System Settings
   registerSettings({
-    launchers: { themeCleanup: COGThemeCleanupLauncher, spacePrices: COGSpacePricesLauncher, itemPrices: COGItemPricesLauncher, sourceryImporter: COGSourceryImporterLauncher },
+    launchers: MENU_TYPES,
     onAiContentChange
   });
   // The Loot Box Showcase (7.3e): client settings `lootBoxShow` (full / reduced / summary) and `lootBoxShowSound`.
@@ -199,6 +199,9 @@ export async function onInit() {
 
   // Zero zone Region behavior (7.17d): behavior and region changes re-prepare the affected actors
   registerZeroZoneRegionHooks();
+
+  // Neighborhood and quest names as tag labels (10.78a2)
+  registerHubLabelHooks();
 
   // A world Skill item's change re-prepares the actors that hold it through a grant
   Hooks.on('updateItem', onWorldSkillUpdate);
@@ -283,6 +286,10 @@ export function registerDocumentClasses() {
   CONFIG.RegionBehavior ??= {};
   CONFIG.RegionBehavior.dataModels = { ...(CONFIG.RegionBehavior.dataModels ?? {}), ...REGION_BEHAVIOR_MODELS };
 
+  // Journal page subtypes (10.78a1)
+  CONFIG.JournalEntryPage ??= {};
+  CONFIG.JournalEntryPage.dataModels = { ...(CONFIG.JournalEntryPage.dataModels ?? {}), ...JOURNAL_PAGE_MODELS };
+
   // Register Item Type Data Models (Foundry System Data Models)
   CONFIG.Item.dataModels = {
     skill: SkillDataModel,
@@ -322,37 +329,37 @@ function registerSheets() {
     ActorsClass.registerSheet(SYSTEM_ID, COGCrawlerSheet, {
       types: ['crawler', 'npc'],
       makeDefault: true,
-      label: 'COG.CrawlerSheet'
+      label: 'COG.SheetNames.Crawler'
     });
     ActorsClass.registerSheet(SYSTEM_ID, COGMobSheet, {
       types: ['mob'],
       makeDefault: true,
-      label: 'COG.MobSheet'
+      label: 'COG.SheetNames.Mob'
     });
     ActorsClass.registerSheet(SYSTEM_ID, COGPetSheet, {
       types: ['pet'],
       makeDefault: true,
-      label: 'COG.PetSheet'
+      label: 'COG.SheetNames.Pet'
     });
     ActorsClass.registerSheet(SYSTEM_ID, COGMercenarySheet, {
       types: ['mercenary'],
       makeDefault: true,
-      label: 'COG.MercenarySheet'
+      label: 'COG.SheetNames.Mercenary'
     });
     ActorsClass.registerSheet(SYSTEM_ID, COGVehicleSheet, {
       types: ['mount_vehicle'],
       makeDefault: true,
-      label: 'COG.VehicleSheet'
+      label: 'COG.SheetNames.Vehicle'
     });
     ActorsClass.registerSheet(SYSTEM_ID, COGPersonalSpaceSheet, {
       types: ['personal_space'],
       makeDefault: true,
-      label: 'COG.PersonalSpaceSheet'
+      label: 'COG.SheetNames.PersonalSpace'
     });
     ActorsClass.registerSheet(SYSTEM_ID, COGMarkerSheet, {
       types: ['marker'],
       makeDefault: true,
-      label: 'COG.MarkerSheet'
+      label: 'COG.SheetNames.Marker'
     });
   }
 
@@ -361,7 +368,18 @@ function registerSheets() {
     ItemsClass.registerSheet(SYSTEM_ID, COGItemSheet, {
       types: ['skill', 'attack', 'spell', 'gear', 'race', 'class', 'deity', 'patron', 'sponsor', 'loot', 'buff', 'debuff', 'achievement', 'space_upgrade'],
       makeDefault: true,
-      label: 'COG.ItemSheet'
+      label: 'COG.SheetNames.Item'
+    });
+  }
+
+  // The page sheet of a neighborhood or a quest (10.78a2)
+  const SheetConfig = globalThis.foundry?.applications?.apps?.DocumentSheetConfig;
+  const PageClass = globalThis.foundry?.documents?.JournalEntryPage ?? globalThis.JournalEntryPage;
+  if (SheetConfig?.registerSheet && PageClass) {
+    SheetConfig.registerSheet(PageClass, SYSTEM_ID, COGHubPageSheet, {
+      types: ['hub'],
+      makeDefault: true,
+      label: 'COG.SheetNames.HubPage'
     });
   }
 }

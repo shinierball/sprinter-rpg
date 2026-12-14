@@ -122,6 +122,7 @@ import { SPECS as handsOnItems } from './items/hands-on.mjs';
 import { SPECS as boomOperatorItems } from './items/boom-operator.mjs';
 import { SPECS as boomOperatorMobs } from './mobs/boom-operator.mjs';
 import { SPECS as stagehandsLockerItems } from './items/stagehands-locker.mjs';
+import { SPECS as movingPartsItems } from './items/moving-parts.mjs';
 import { SPECS as balanceCheckActors } from './actors/balance-check.mjs';
 import { SPECS as balanceCheckMobs } from './mobs/balance-check.mjs';
 import { SPECS as pawnCounterItems } from './items/pawn-counter.mjs';
@@ -136,6 +137,11 @@ import { SPECS as advancedOptionsItems } from './items/advanced-options.mjs';
 import { SPECS as overtimePayItems } from './items/overtime-pay.mjs';
 import { SPECS as setDressingItems } from './items/set-dressing.mjs';
 import { SPECS as trophyCaseItems } from './items/trophy-case.mjs';
+import { SPECS as nightMarketItems } from './items/night-market.mjs';
+import { SPECS as nightMarketActors } from './actors/night-market.mjs';
+import { SPECS as nightMarketMobs } from './mobs/night-market.mjs';
+import { SPECS as nightMarketTables } from './tables/night-market.mjs';
+import { SPECS as nightMarketJournals } from './journals/night-market.mjs';
 
 export { COVERAGE_SPECS } from './coverage.mjs';
 export { EXAMPLE_EFFECT_SPECS } from './effects.mjs';
@@ -260,11 +266,17 @@ const RELEASE_FILES = Object.freeze([
   { set: 'hands-on', kind: 'items', specs: handsOnItems },
   { set: 'boom-operator', kind: 'items', specs: boomOperatorItems },
   { set: 'boom-operator', kind: 'mobs', specs: boomOperatorMobs },
-  { set: 'stagehands-locker', kind: 'items', specs: stagehandsLockerItems }
+  { set: 'stagehands-locker', kind: 'items', specs: stagehandsLockerItems },
+  { set: 'moving-parts', kind: 'items', specs: movingPartsItems },
+  { set: 'night-market', kind: 'items', specs: nightMarketItems },
+  { set: 'night-market', kind: 'actors', specs: nightMarketActors },
+  { set: 'night-market', kind: 'mobs', specs: nightMarketMobs },
+  { set: 'night-market', kind: 'tables', specs: nightMarketTables },
+  { set: 'night-market', kind: 'journals', specs: nightMarketJournals }
 ]);
 
-/** Kind order inside a set's `specs`: referenced documents come first. `mobs` are Actors (the examples-actors pack). */
-const KIND_ORDER = Object.freeze(['items', 'actors', 'mobs', 'tables']);
+/** Kind order inside a set's `specs`: referenced documents come first. `mobs` are Actors (the examples-actors pack); `journals` are the neighborhoods and quests (the examples-journals pack). */
+const KIND_ORDER = Object.freeze(['items', 'actors', 'mobs', 'tables', 'journals']);
 
 /** The 3.4 documents of the two legacy sets, by kind. */
 const LEGACY_KINDS = Object.freeze({
@@ -279,7 +291,7 @@ const LEGACY_KINDS = Object.freeze({
 /** The shiny source stamp (7.7c, with the 7.16 authorship: the set's, or the ledger's for a named `_id`) on every spec of a set and on each embedded item without a stamp of its own. The spec files stay as they are. */
 function kindsOf(id, authorship) {
   const stamp = { theme: 'shiny', set: id };
-  const kinds = { items: [], actors: [], mobs: [], tables: [] };
+  const kinds = { items: [], actors: [], mobs: [], tables: [], journals: [] };
   for (const [kind, specs] of Object.entries(LEGACY_KINDS[id] ?? {})) kinds[kind] = [...specs];
   for (const file of RELEASE_FILES.filter((f) => f.set === id)) kinds[file.kind].push(...file.specs);
   return Object.freeze(Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, Object.freeze(v.map((spec) => stampSpec(spec, { ...stamp, authorship: authorshipFor(spec._id, authorship) })))])));
@@ -300,11 +312,14 @@ export const EXAMPLE_ACTOR_SPECS = Object.freeze(EXAMPLE_SETS.flatMap((s) => [..
 /** Every example RollTable spec (the examples-tables pack). */
 export const EXAMPLE_TABLE_SPECS = Object.freeze(EXAMPLE_SETS.flatMap((s) => s.kinds.tables));
 
-const PACK_KINDS = Object.freeze({ 'examples-items': ['items'], 'examples-actors': ['actors', 'mobs'], 'examples-tables': ['tables'] });
+/** Every example neighborhood and quest spec (the examples-journals pack). */
+export const EXAMPLE_JOURNAL_SPECS = Object.freeze(EXAMPLE_SETS.flatMap((s) => s.kinds.journals));
+
+const PACK_KINDS = Object.freeze({ 'examples-items': ['items'], 'examples-actors': ['actors', 'mobs'], 'examples-tables': ['tables'], 'examples-journals': ['journals'] });
 
 /**
  * The sets that have documents in an examples pack, for the `build:packs` compendium folders.
- * @param {string} pack examples-items | examples-actors | examples-tables
+ * @param {string} pack examples-items | examples-actors | examples-tables | examples-journals
  * @returns {Array<{ id: string, label: string, release: string|null, sort: number, ids: string[] }>}
  */
 export function examplePackSets(pack) {

@@ -1,5 +1,24 @@
 # Changelog
 
+## 8.10.0
+
+Worlds from 8.0.0 or later open on this release and convert one thing at the GM's first load. The six macros the system makes in a world take their window's new name ("Character Creator" becomes **Crawler Induction Terminal**, "Open Combat Metrics" becomes **Combat Metrics**, "Party Progression and Session Hub" becomes **Session Manager**, "Start Party Grinding & Downtime" becomes **Grind Manager**, "Class Creator Studio" becomes **Class Studio**, "Race Creator Studio" becomes **Race Studio**). A macro the GM renamed, and the GM's own macros, keep their names. Everything else is stored as it was.
+
+What plays differently after the upgrade: nothing in the rules. The windows are where this release changes things: launchers moved to a new **Tools** tab in the sidebar, every library browses the same way, and creators share one footer.
+
+- **Tools tab.** A new sidebar tab lists every window the system opens, in five groups: At the Table, Combat, Create, Libraries and World Setup. Players see only the ones they may open. The launcher grids under the Actors and Items directories and in the combat tracker are gone; the Tools tab replaces them, and it pops out like any sidebar tab.
+- **One name per window.** Window titles drop their prefix and use one noun per family: Crawler Induction Terminal, Race Studio, Class Studio, Session Manager, Grind Manager, Combat Metrics. The Actors button reads **New Mob**, and the Mob Creator's window is **Mob Workbench: Advanced**. Item kinds read **Armor and Worn Gear**, **Plain Gear (Carried)**, **Space Upgrade** and **Loot** wherever they are named. **Save to PDF** is on crawler sheets only.
+- **One kind picker.** Create New Item groups its kinds, with a hint under each. The Item Builder no longer has a picker of its own: changing kind opens the same one.
+- **Libraries work alike.** The Item, Spell, Skill and Achievement Libraries, the Deity and Patron pickers and the Stash share their pieces: the same pills (read from the item categories, so Blueprints and Other appear), one **Preview**, one create button, one set of sorting controls and one **Pick** button in pick mode. A Skill is picked in one click. Deities, patrons and achievements show where they came from. The Item Library's slot filter no longer mixes Torso with plain gear.
+- **Tabs and footers.** Every window with tabs uses the same tab strip. Every creator has **Cancel** and **Back** on the left and its main button on the right.
+- **Vehicles.** A crawler's sheet no longer carries drive controls; a linked vehicle is one click away from the crawler's Bonded Companions, and the vehicle's own sheet and Play page drive it. The vehicle's Effects tab reads **Conditions & Effects**.
+- **Combat Archive.** A fight's page has a header, a tab strip and one view per tab.
+- **Session History.** Clicking a past session's card opens that session in the Session Manager on its Roll Ledger.
+- **Keyboard.** Links that act as buttons are buttons, controls show a focus ring, and the combat tracker's rows and action counter can be reached with Tab and used with Enter.
+- **Neighborhoods and quests.** A journal page can be a **neighborhood** or a **quest** hub: its quarters or stages, scenes, mobs, people, a boss with clue notes, items and a grinding table, shown as one page of links. On its edit sheet, drop actors on Mobs, People or Boss, items on Items and scenes on Scenes (a scene gains the hub's tag), add clues, and pick a person's boon from the Buff Library. The summary, pitch, notes and clue text are rich text, and each row's note comes first so it is easy to find at the table. A mob tagged with a neighborhood shows the neighborhood's name on its tag chip. New example set: Night Market (a first-floor neighborhood and a third-floor Group Quest), in a new examples journal pack.
+- **A craft step with no Skill.** A mundane step whose blueprint names no Skill rolls the book's default: Fabricate, or Engineering for something with moving parts. Any other step with none asks for a Rule Break instead of refusing. New example set: Moving Parts (a wind-up spotlight and a cardboard crate).
+- **Being tested.** Two changes ship switched off; a GM can turn one on from the console only. **Potion sickness**: a potion taken too soon in combat is used up with no effect and causes Potion Sickness, and a Hotlist potion shows a [SICKNESS] badge. **Blueprint checks**: blueprints and recipe books list what a craft would trip over under "What's missing".
+
 ## 8.9.0
 
 Worlds from 8.0.0 or later open on this release with their data as it was: this release converts nothing, so the GM's first load has no upgrade to run.

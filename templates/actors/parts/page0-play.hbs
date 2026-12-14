@@ -1,5 +1,5 @@
 {{!-- PAGE 0: THE PLAY SHEET. No typed fields: no `name` attribute anywhere here, every control is a data-action. --}}
-<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="page0">
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="play">
 <div class="cog-p0{{#if pageZero.typeClass}} {{pageZero.typeClass}}{{/if}}">
 <div class="cog-p0-grid">
   {{#if pageZero.show.identity}}
@@ -15,7 +15,7 @@
       <div class="cog-p0-move">Move <b>{{pageZero.move.value}}</b> ft{{#if pageZero.move.now}} (now <b title="{{pageZero.move.nowTitle}}">{{pageZero.move.now}}</b>){{/if}} &middot; Step <b>{{pageZero.move.step}}</b> ft{{#if pageZero.move.spent}} &middot; spent <b>{{pageZero.move.spent}}</b> ft{{/if}}{{#if pageZero.move.pickUp}} <button type="button" class="cog-p0-act" data-action="pageZeroPickUp">{{pageZero.move.pickUpLabel}}</button>{{/if}}</div>
       {{/if}}
     </div>
-    <button type="button" class="cog-p0-full" data-action="tab" data-group="primary" data-tab="{{#if pageZero.identity.fullTab}}{{pageZero.identity.fullTab}}{{else}}page1{{/if}}">Full sheet &rsaquo;</button>
+    <button type="button" class="cog-p0-full" data-action="tab" data-group="primary" data-tab="{{#if pageZero.identity.fullTab}}{{pageZero.identity.fullTab}}{{else}}core{{/if}}">Full sheet &rsaquo;</button>
   </header>
   {{/if}}
 
@@ -117,9 +117,9 @@
     <div class="cog-p0-slots">
       {{#each pageZero.hotbar.slots as |slot|}}
         {{#if slot.action}}
-          <button type="button" class="cog-p0-slot {{slot.cssClass}}" data-action="{{slot.action}}" data-item-id="{{slot.itemId}}" data-slot="{{slot.key}}"><span class="cog-p0-nm">{{slot.name}}</span><span class="cog-p0-dt"{{#if slot.detail}} data-tooltip-text="{{slot.name}}: {{slot.detail}}"{{/if}}>{{slot.detail}}</span></button>
+          <button type="button" class="cog-p0-slot {{slot.cssClass}}" data-action="{{slot.action}}" data-item-id="{{slot.itemId}}" data-slot="{{slot.key}}"><span class="cog-p0-nm">{{slot.name}}</span><span class="cog-p0-dt"{{#if slot.detail}} data-tooltip-text="{{slot.name}}: {{slot.detail}}"{{/if}}>{{slot.detail}}</span>{{#if slot.state}}<span class="cog-badge cog-badge-sickness cog-sickness-badge" data-tooltip-text="{{slot.state.tip}}">[{{slot.state.label}}]</span>{{/if}}</button>
         {{else}}
-          <div class="cog-p0-slot {{slot.cssClass}}"><span class="cog-p0-nm">{{slot.name}}</span><span class="cog-p0-dt"{{#if slot.detail}} data-tooltip-text="{{slot.name}}: {{slot.detail}}"{{/if}}>{{slot.detail}}</span></div>
+          <div class="cog-p0-slot {{slot.cssClass}}"><span class="cog-p0-nm">{{slot.name}}</span><span class="cog-p0-dt"{{#if slot.detail}} data-tooltip-text="{{slot.name}}: {{slot.detail}}"{{/if}}>{{slot.detail}}</span>{{#if slot.state}}<span class="cog-badge cog-badge-sickness cog-sickness-badge" data-tooltip-text="{{slot.state.tip}}">[{{slot.state.label}}]</span>{{/if}}</div>
         {{/if}}
       {{/each}}
     </div>

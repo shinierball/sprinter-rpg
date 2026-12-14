@@ -9,7 +9,7 @@ also name a **full-set buff** that the wearer holds while every piece is worn.
 ### Putting a piece in a set
 
 On a gear item's sheet, the **Set** row holds one pill per set the item belongs to. **+ Set** adds one (the list is every
-registered and world set), and the `x` on a pill takes it off. **Manage sets** opens the Gear Sets window.
+registered and world set), and the `x` on a pill takes it off. **Manage sets** opens the Gear Sets window (also in the **Tools** tab, **World Setup** group, and in Configure Settings).
 
 ### Tiers on a row
 

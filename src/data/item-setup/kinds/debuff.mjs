@@ -5,4 +5,4 @@
  */
 import { registerSetupKind } from '../registry.mjs';
 
-registerSetupKind({ id: 'debuff', icon: 'fa-angles-down', order: 100, createType: 'debuff' });
+registerSetupKind({ id: 'debuff', icon: 'fa-angles-down', group: 'effects', order: 20, createType: 'debuff', library: 'buffs' });

@@ -1,5 +1,5 @@
 {{!-- PAGE 4: EQUIPMENT & INVENTORY --}}
-<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="page4">
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="inventory">
 <div class="cog-page-container cog-equipment-inventory-container">
   {{#if merchantPanel}}{{> "systems/sprinter-rpg/templates/actors/parts/merchant-panel.hbs"}}{{/if}}
 
@@ -15,15 +15,15 @@
     <div class="cog-banner-header">
       <span><i class="fa-solid fa-shield-halved"></i> EQUIPPED GEAR SLOTS</span>
       <div style="display: flex; gap: 12px; align-items: center;">
-        <a class="cog-dark cog-text-gold" data-action="openGearPicker" data-tooltip="{{localize "COG.Content.GearPickerTooltip"}}" style="cursor: pointer; font-size: 13px; font-weight: normal; text-transform: none;">
-          <i class="fa-solid fa-shirt"></i> Select Gear
-        </a>
-        <a class="cog-text-on-fill cog-pull-common" data-action="pullOutCommonItem" data-tooltip="{{localize "COG.PullOut.Tooltip"}}" style="cursor: pointer; margin-left: 4px; font-size: 12px; font-weight: normal; text-transform: none;">
+        <button type="button" class="cog-link-button cog-dark cog-text-gold" data-action="openGearPicker" data-tooltip="{{localize "COG.Content.GearPickerTooltip"}}" style="cursor: pointer; font-size: 13px; font-weight: normal; text-transform: none;">
+          <i class="fa-solid fa-shield-halved"></i> {{localize "COG.Actions.BrowseGear"}}
+        </button>
+        <button type="button" class="cog-link-button cog-text-on-fill cog-pull-common" data-action="pullOutCommonItem" data-tooltip="{{localize "COG.PullOut.Tooltip"}}" style="cursor: pointer; margin-left: 4px; font-size: 12px; font-weight: normal; text-transform: none;">
           <i class="fa-solid fa-hand-holding"></i> {{localize "COG.PullOut.Link"}}
-        </a>
-        <a class="cog-text-on-fill" data-action="createItem" data-type="gear" data-tooltip="Create custom gear" style="cursor: pointer; font-size: 13px; font-weight: normal; text-transform: none;">
-          <i class="fa-solid fa-plus"></i> Custom Gear
-        </a>
+        </button>
+        <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="gear" data-tooltip="{{localize "COG.Actions.NewGearTip"}}" style="cursor: pointer; font-size: 13px; font-weight: normal; text-transform: none;">
+          <i class="fa-solid fa-plus"></i> {{localize "COG.Actions.NewGear"}}
+        </button>
       </div>
     </div>
     <div class="cog-limbs-bar cog-bg-surface-muted" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--cog-panel-border); padding: 6px 12px; margin-bottom: 4px;">
@@ -230,7 +230,7 @@
   <div class="cog-gold-row">
     <label for="{{id}}-gold"><i class="fa-solid fa-coins"></i> Gold</label>
     <input id="{{id}}-gold" class="cog-field-input cog-gold-input" name="system.currency.gold" type="number" min="0" step="1" value="{{system.currency.gold}}" />
-    {{#if canTakeBackGold}}<a class="cog-text-gold" data-action="takeBackGold" data-tooltip="{{localize 'COG.Deity.Offering.TakeBackButton'}}" style="cursor: pointer; font-weight: normal;"><i class="fa-solid fa-hand-holding-dollar"></i> {{localize 'COG.Deity.Offering.TakeBackButton'}}</a>{{/if}}
+    {{#if canTakeBackGold}}<button type="button" class="cog-link-button cog-text-gold" data-action="takeBackGold" data-tooltip="{{localize 'COG.Deity.Offering.TakeBackButton'}}" style="cursor: pointer; font-weight: normal;"><i class="fa-solid fa-hand-holding-dollar"></i> {{localize 'COG.Deity.Offering.TakeBackButton'}}</button>{{/if}}
   </div>
 
   {{#if potionLimits}}
@@ -266,18 +266,18 @@
             {{/if}}
           </select>
         </label>
-        <a class="cog-dark cog-text-gold" data-action="openItemPicker" data-tooltip="{{localize "COG.Content.ItemPickerTooltip"}}" style="cursor: pointer; margin-left: 6px; font-size: 12px; font-weight: normal; text-transform: none;">
-          <i class="fa-solid fa-box-open"></i> Select Item/Gear
-        </a>
-        <a class="cog-text-on-fill" data-action="openCraftingApp" data-tooltip="{{localize "COG.CraftApp.OpenerHint"}}" style="cursor: pointer; margin-left: 4px; font-size: 12px; font-weight: normal; text-transform: none;">
+        <button type="button" class="cog-link-button cog-dark cog-text-gold" data-action="openItemPicker" data-tooltip="{{localize "COG.Content.ItemPickerTooltip"}}" style="cursor: pointer; margin-left: 6px; font-size: 12px; font-weight: normal; text-transform: none;">
+          <i class="fa-solid fa-box-open"></i> {{localize "COG.Actions.BrowseItems"}}
+        </button>
+        <button type="button" class="cog-link-button cog-text-on-fill" data-action="openCraftingApp" data-tooltip="{{localize "COG.CraftApp.OpenerHint"}}" style="cursor: pointer; margin-left: 4px; font-size: 12px; font-weight: normal; text-transform: none;">
           <i class="fa-solid fa-hammer"></i> {{localize "COG.CraftApp.Title"}}
-        </a>
-        <a class="cog-text-on-fill" data-action="createItem" data-type="gear" data-tooltip="Create custom gear" style="cursor: pointer; margin-left: 4px; font-size: 12px; font-weight: normal; text-transform: none;">
-          <i class="fa-solid fa-shield"></i> Custom Gear
-        </a>
-        <a class="cog-text-on-fill" data-action="createItem" data-type="loot" data-tooltip="Create custom item" style="cursor: pointer; margin-left: 4px; font-size: 12px; font-weight: normal; text-transform: none;">
-          <i class="fa-solid fa-plus"></i> Custom Item
-        </a>
+        </button>
+        <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="gear" data-tooltip="{{localize "COG.Actions.NewGearTip"}}" style="cursor: pointer; margin-left: 4px; font-size: 12px; font-weight: normal; text-transform: none;">
+          <i class="fa-solid fa-plus"></i> {{localize "COG.Actions.NewGear"}}
+        </button>
+        <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="loot" data-tooltip="{{localize "COG.Actions.NewLootTip"}}" style="cursor: pointer; margin-left: 4px; font-size: 12px; font-weight: normal; text-transform: none;">
+          <i class="fa-solid fa-plus"></i> {{localize "COG.Actions.NewLoot"}}
+        </button>
         {{> "systems/sprinter-rpg/templates/actors/parts/tables/column-menu.hbs" table=@root.tables.inventory}}
       </div>
     </div>
@@ -289,9 +289,9 @@
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px;">
         <strong class="cog-text-strong" style="font-size: 12px; text-transform: uppercase;"><i class="fa-solid fa-box-open"></i> {{localize "COG.LootBoxSheet.StripTitle"}}</strong>
         {{#if lootBoxes.length}}
-        <a class="cog-text-info" data-action="openLootBoxes" data-tooltip="{{localize "COG.LootBoxSheet.OpenAllHint"}}" style="cursor: pointer; font-size: 12px; font-weight: bold;">
+        <button type="button" class="cog-link-button cog-text-info" data-action="openLootBoxes" data-tooltip="{{localize "COG.LootBoxSheet.OpenAllHint"}}" style="cursor: pointer; font-size: 12px; font-weight: bold;">
           <i class="fa-solid fa-box-open"></i> {{localize "COG.LootBoxSheet.OpenAll" count=lootBoxUnits}}
-        </a>
+        </button>
         {{/if}}
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 6px;">
@@ -302,9 +302,9 @@
             <span class="cog-tier-chip cog-fg-dyn" style="--cog-fg-dyn: {{box.tierColor}}; font-size: 10px; text-transform: uppercase;">{{box.tierLabel}}</span>
             <span class="cog-text-secondary">{{localize "COG.LootBoxSheet.BoxQuantity" count=box.quantity}}</span>
             {{#if ../isGM}}
-              <a class="cog-text-info" data-action="openLootBox" data-tooltip="{{localize "COG.LootBoxSheet.UseBox"}}" style="cursor: pointer;"><i class="fa-solid fa-box-open"></i></a>
-              <a class="item-edit" data-action="editLootBox" data-tooltip="{{localize "COG.LootBoxHeld.EditTile"}}"><i class="fa-solid fa-edit"></i></a>
-              <a class="item-delete" data-action="deleteLootBox" data-tooltip="{{localize "COG.LootBoxHeld.DeleteTile"}}"><i class="fa-solid fa-trash"></i></a>
+              <button type="button" class="cog-link-button cog-text-info" data-action="openLootBox" data-tooltip="{{localize "COG.LootBoxSheet.UseBox"}}" style="cursor: pointer;"><i class="fa-solid fa-box-open"></i></button>
+              <button type="button" class="cog-link-button item-edit" data-action="editLootBox" data-tooltip="{{localize "COG.LootBoxHeld.EditTile"}}"><i class="fa-solid fa-edit"></i></button>
+              <button type="button" class="cog-link-button item-delete" data-action="deleteLootBox" data-tooltip="{{localize "COG.LootBoxHeld.DeleteTile"}}"><i class="fa-solid fa-trash"></i></button>
             {{/if}}
           </div>
         {{else}}
@@ -351,8 +351,8 @@
               <input class="cog-field-input" data-change-action="editItemField" type="text" data-field="system.notes" value="{{item.system.notes}}" placeholder="Notes..." />
             </td>
             <td style="text-align: center;">
-              <a class="item-edit" data-action="editItem" data-tooltip="Edit"><i class="fa-solid fa-edit"></i></a>
-              <a class="item-delete" data-action="deleteItem" data-tooltip="Delete" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></a>
+              <button type="button" class="cog-link-button item-edit" data-action="editItem" data-tooltip="Edit"><i class="fa-solid fa-edit"></i></button>
+              <button type="button" class="cog-link-button item-delete" data-action="deleteItem" data-tooltip="Delete" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></button>
             </td>
           </tr>
         {{/each}}

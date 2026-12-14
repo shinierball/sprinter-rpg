@@ -25,6 +25,7 @@ import { recipeReadout } from '../../utils/crafting/recipe-readout.mjs';
 import { craftTimeText } from '../../utils/crafting/craft-text.mjs';
 import { tableTypeLabel } from '../../documents/actor/space-purchases.mjs';
 import { sizeName } from '../../data/sizes.mjs';
+import { committing } from '../../utils/ui/creator-footer.mjs';
 
 const TPL = `${SYSTEM_PATH}/templates/apps/recipe-creator`;
 const BUILDER_TPL = `${SYSTEM_PATH}/templates/apps/item-builder`;
@@ -102,8 +103,8 @@ export class COGRecipeCreatorApp extends COGPagedDraftApp {
     actions: {
       ...draftEditActionsOf(),
       editImage: onEditImage,
-      addRecipe: COGRecipeCreatorApp.#onAdd,
-      addAndEditRecipe: COGRecipeCreatorApp.#onAddAndEdit
+      addRecipe: committing(COGRecipeCreatorApp.#onAdd),
+      addAndEditRecipe: committing(COGRecipeCreatorApp.#onAddAndEdit)
     }
   };
 
@@ -194,7 +195,7 @@ export class COGRecipeCreatorApp extends COGPagedDraftApp {
       secondaryLabel: 'COG.RecipeCreator.AddAndEdit',
       footerNote: 'COG.RecipeCreator.Footer.Note'
     });
-    return context;
+    return this._addCreatorFooter(context);
   }
 
   /** @override Pressing Enter in the new-tag input adds the tag. */

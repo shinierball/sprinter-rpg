@@ -468,6 +468,16 @@ export const EXAMPLE_SET_META = Object.freeze([
     id: 'stagehands-locker', symbol: 'LK', code: 'lk', label: 'Stagehand\'s Locker', release: '8.9.0',
     authorship: 'ai',
     premise: 'What the crew keeps backstage and never wears: a ten-foot ladder, sixty feet of rigging rope and a roll of gaffer tape, all carried and none worn, and a blueprint for the ladder in case the last one is still in the orchestra pit.'
+  }),
+  Object.freeze({
+    id: 'moving-parts', symbol: 'MP', code: 'mp', label: 'Moving Parts', release: '8.10.0',
+    authorship: 'ai',
+    premise: 'Two plain items made from Misc. Junk by blueprints that name no Skill: a wind-up spotlight, tagged as having moving parts, that rolls Engineering, and a cardboard crate that rolls Fabricate.'
+  }),
+  Object.freeze({
+    id: 'night-market', symbol: 'NM', code: 'nm', label: 'Night Market', release: '8.10.0',
+    authorship: 'ai',
+    premise: 'A first-floor neighborhood of four quarters (two kinds of local mob, a boss with three clue notes, a stallkeeper who owes favours, a six-row grinding table) and a third-floor Group Quest set in it, as two journals each holding one neighborhood or quest page.'
   })
 ]);
 

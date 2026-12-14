@@ -71,6 +71,8 @@ export const NAMESPACE_GUIDE = Object.freeze({
   creature: { group: 'actor' },
   mark: { group: 'actor' },
   faction: { group: 'actor' },
+  neighborhood: { group: 'actor' },
+  quest: { group: 'actor' },
   // Derived only
   id: { group: 'derived' },
   condition: { group: 'derived' },
@@ -141,6 +143,8 @@ function guideReader(ns) {
     case 'creature': return 'What a creature is. Per-target rows test it as <code>subject.creature.&lt;x&gt;</code>; owners may edit it on their own sheet.';
     case 'mark': return 'Derived on a crawler or an NPC from what it stores: <code>mark.player_killer</code> (a skull), <code>mark.champion_killer</code> (a skull for a Top Ten crawler), <code>mark.boss_slayer</code> (a boss star) and <code>mark.top_ten</code> (a place on the Top Ten). <code>mark.extinction.&lt;group&gt;</code> is a sigil on gear; the book gives it no effect. Rows test them as <code>subject.mark.&lt;x&gt;</code>.';
     case 'faction': return '<code>faction.&lt;id&gt;</code>: a group that is not a Race, such as an empire, typed on a mob or an NPC. Descriptive.';
+    case 'neighborhood': return '<code>neighborhood.&lt;key&gt;</code>: where a mob, an NPC or a scene belongs. A neighborhood hub (a journal page of type Neighborhood or Quest) names its own tag; descriptive.';
+    case 'quest': return '<code>quest.&lt;key&gt;</code>: a quest a mob, an NPC or a scene takes part in. A quest hub names its own tag; descriptive.';
     case 'id': return 'The identity tag of an item, <code>id.&lt;type&gt;.&lt;identifier&gt;</code>. Grants, queries and rows use it to name one item.';
     case 'condition': return 'Comes from a debuff\'s identifier, and from the debuffs an attack can inflict. Rows test <code>self.condition.&lt;x&gt;</code>.';
     case 'resource': return 'Mana, Health Bars and temporary bars on healing and restoring items; <code>resource.health_N</code> on an actor that is hurt (page 14).';
@@ -376,7 +380,7 @@ export function mobsHtml() {
 
   <h3>Boss Tiers: <code>mob.tier.&lt;id&gt;</code></h3>
   <p>
-    A boss carries one <code>mob.tier.&lt;id&gt;</code> tag naming a <em>registered</em> boss tier. The engine derives <code>mob.boss</code> from it, once, when it gathers the mob's tags: a tier tag whose id is not in the tier registry makes no boss. Do not type <code>mob.boss</code> by hand; pick the tier in the Mob Creator or on the mob's sheet.
+    A boss carries one <code>mob.tier.&lt;id&gt;</code> tag naming a <em>registered</em> boss tier. The engine derives <code>mob.boss</code> from it, once, when it gathers the mob's tags: a tier tag whose id is not in the tier registry makes no boss. Do not type <code>mob.boss</code> by hand; pick the tier in the Mob Workbench's Advanced window or on the mob's sheet.
   </p>
   <table class="cog-journal-table">
     <thead><tr><th>Tier tag</th><th>Name</th></tr></thead>
@@ -407,7 +411,7 @@ ${tiers}
 
   <h3>Adding a Tier</h3>
   <p>
-    A module adds a tier with <code>registry.registerBossTier({ id, label, statsPerLevel, hbBase, star?, default? })</code>. It writes the tier into the live tier registry and registers the matching <code>mob.tier.&lt;id&gt;</code> tag. The Mob Creator, the stat budget and the derived <code>mob.boss</code> all pick it up (page 18).
+    A module adds a tier with <code>registry.registerBossTier({ id, label, statsPerLevel, hbBase, star?, default? })</code>. It writes the tier into the live tier registry and registers the matching <code>mob.tier.&lt;id&gt;</code> tag. The Mob Workbench's Advanced window, the stat budget and the derived <code>mob.boss</code> all pick it up (page 18).
   </p>
 </div>
 `;

@@ -57,7 +57,7 @@
         <span class="cog-field-label">{{localize "COG.AbilitySheet.CastOptions.Debuffs"}}</span>
         <div class="cog-pill-list">
           {{#each row.debuffPills as |pill|}}
-          <span class="cog-pill">{{pill.label}} <a data-action="removeCastOptionDebuff" data-rank-break="{{../../key}}" data-index="{{row.index}}" data-value="{{pill.ref}}" title="{{localize "COG.AbilitySheet.CastOptions.RemoveDebuff"}}"><i class="fa-solid fa-xmark"></i></a></span>
+          <span class="cog-pill">{{pill.label}} <button type="button" class="cog-link-button" data-action="removeCastOptionDebuff" data-rank-break="{{../../key}}" data-index="{{row.index}}" data-value="{{pill.ref}}" title="{{localize "COG.AbilitySheet.CastOptions.RemoveDebuff"}}"><i class="fa-solid fa-xmark"></i></button></span>
           {{/each}}
         </div>
         <select class="cog-field-input" data-change-action="addCastOptionDebuff" data-rank-break="{{../key}}" data-index="{{row.index}}" style="font-size: 11px;">
@@ -65,7 +65,7 @@
           {{#each row.debuffOptions as |deb|}}<option value="{{deb.value}}">{{deb.label}}</option>{{/each}}
         </select>
       </div>
-      <a class="cog-icon-btn" data-action="removeCastOption" data-rank-break="{{../key}}" data-index="{{row.index}}" title="{{localize "COG.AbilitySheet.CastOptions.Remove"}}"><i class="fa-solid fa-trash"></i></a>
+      <button type="button" class="cog-link-button cog-icon-btn" data-action="removeCastOption" data-rank-break="{{../key}}" data-index="{{row.index}}" title="{{localize "COG.AbilitySheet.CastOptions.Remove"}}"><i class="fa-solid fa-trash"></i></button>
     </div>
     {{/each}}
     <button type="button" class="cog-btn" data-action="addCastOption" data-rank-break="{{key}}" style="font-size: 11px;"><i class="fa-solid fa-plus"></i> {{localize "COG.AbilitySheet.CastOptions.Add"}}</button>

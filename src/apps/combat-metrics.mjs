@@ -12,6 +12,9 @@ import { COGCombatArchiveApp } from './combat-archive.mjs';
 import { COGToolApp } from './tool-app.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { resolveActorByUuid, resolveRecordedActor } from '../utils/actor-uuid.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('combat-metrics');
 
 /**
  * The Sprinter RPG AI Combat Awards & Performance Dashboard
@@ -22,10 +25,11 @@ export class COGCombatMetricsApp extends COGToolApp {
     this.selectedCombatId = options.combatId || null;
   }
 
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-combat-metrics-app',
     classes: ['cog-sheet-window', 'cog-combat-metrics-window'],
-    window: { title: 'Sprinter RPG — AI Combat Performance & Awards', icon: 'fa-solid fa-chart-line', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 780, height: 680 },
     actions: {
       selectCombat: COGCombatMetricsApp.#onSelectCombat,
@@ -341,7 +345,7 @@ export class COGCombatMetricsApp extends COGToolApp {
   /** Open the combat archive timeline for the viewed encounter. */
   static #onOpenArchive() {
     const targetCombat = this.getTargetCombat();
-    new COGCombatArchiveApp({ combatId: targetCombat?.id }).render({ force: true });
+    COGCombatArchiveApp.open({ combatId: targetCombat?.id });
   }
 
   /** Show the favor amount only for award types that grant favor. */

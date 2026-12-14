@@ -43,11 +43,10 @@ import { decorateOfflineGear, offlineReadouts } from './gear-offline-display.mjs
 import { isRaceOrClass } from '../../utils/document-types.mjs';
 import { isAccessorySlot, GEAR_SLOTS } from '../../utils/gear/gear-slots.mjs';
 import { slotUse } from '../../utils/gear/equip-rules.mjs';
-import { isPlainGear } from '../../utils/gear/item-category.mjs';
+import { isPlainGear, itemCategoryLabel, PLAIN_GEAR_CATEGORY } from '../../utils/gear/item-category.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 
 const GEAR_TEXT = langText({
-  'COG.PlainGear.Badge': 'Gear',
   'COG.PlainGear.ReadyTip': 'Ready: in hand or on the Hotlist (click to put it away)',
   'COG.PlainGear.CarriedTip': 'Carried in the inventory (click to ready it; in a fight that is a Retrieve action)',
   'COG.PlainGear.EquippedTip': 'Equipped to {slot} (click to unequip)',
@@ -61,7 +60,7 @@ const GEAR_TEXT = langText({
 function decorateGearSlot(item) {
   const equipped = Boolean(item.system?.equipped);
   if (isPlainGear(item)) {
-    item.slotBadge = GEAR_TEXT('COG.PlainGear.Badge').toUpperCase();
+    item.slotBadge = itemCategoryLabel(PLAIN_GEAR_CATEGORY).toUpperCase();
     item.equipTip = GEAR_TEXT(equipped ? 'COG.PlainGear.ReadyTip' : 'COG.PlainGear.CarriedTip');
     return;
   }

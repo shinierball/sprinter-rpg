@@ -215,21 +215,6 @@ export async function unifiedCatalog(kind, { actor = null, fields = [], pack = t
   return finishRows(cfg, actor, await POLICIES[cfg.policy].merge(cfg, { actor, fields, pack }));
 }
 
-/**
- * `unifiedCatalog` for a kind with no pack half (conditions, achievements), as a plain call: those merges read only the
- * registry and `game.items`, so nothing awaits.
- * @param {keyof typeof CATALOG_KINDS} kind
- * @param {{ actor?: object|null }} [options]
- * @returns {CatalogRow[]}
- * @throws {Error} for a kind that walks a pack
- */
-export function unifiedCatalogSync(kind, { actor = null } = {}) {
-  const cfg = CATALOG_KINDS[kind];
-  if (!cfg) return [];
-  if (cfg.pack) throw new Error(`unifiedCatalogSync: "${kind}" walks a pack; use unifiedCatalog`);
-  return finishRows(cfg, actor, POLICIES[cfg.policy].merge(cfg, { actor, fields: [], pack: false }));
-}
-
 /** Mark what the actor owns, then sort. */
 function finishRows(cfg, actor, allRows) {
   const policy = POLICIES[cfg.policy];

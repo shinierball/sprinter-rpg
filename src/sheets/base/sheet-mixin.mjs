@@ -1,7 +1,7 @@
 /**
  * Shared ApplicationV2 sheet behaviour for actor and item sheets.
  *
- * Targets Foundry v14 semantics (static TABS, _getTabsConfig/_prepareTabs, _onDropItem(event, item),
+ * Targets Foundry v14 semantics (static TABS via COGWindowMixin, _onDropItem(event, item),
  * the editImage action).
  *
  * Controls are wired through three attributes, all resolved against the same `options.actions`
@@ -54,67 +54,10 @@ export const COGSheetMixin = (Base) => class COGSheet extends COGWindowMixin(Bas
     return controls;
   }
 
-  /** @type {Record<string, {initial: string, tabs: {id: string, label: string, icon?: string, cssClass?: string}[]}>} */
-  static TABS = {};
-
-  /** Subclass hides inherited tabs and their parts: `{ primary: ['story'] }`. */
-  static OMIT_TABS = {};
-
   static DRAG_DROP = [{ dragSelector: '.draggable', dropSelector: null }];
 
   /** Overridden by each base: true when Foundry core binds DragDrop and calls our overridden methods. */
   get _coreHandlesDragDrop() { return false; }
-
-  /* -------------------------------------------- */
-  /*  Tabs                                        */
-  /* -------------------------------------------- */
-
-  /** The TABS config for a group with OMIT_TABS removed, or null when the group is not configured. */
-  _getTabsConfig(group) {
-    const config = this.constructor.TABS?.[group];
-    if (!config) return null;
-    const omit = this.constructor.OMIT_TABS?.[group] ?? [];
-    return { ...config, tabs: config.tabs.filter((t) => !omit.includes(t.id)) };
-  }
-
-  /** v13-shaped tab data: `{ [id]: { id, group, active, cssClass, label, icon } }`. */
-  _prepareTabs(group) {
-    const config = this._getTabsConfig(group);
-    if (!config) return {};
-    const visible = config.tabs.map((t) => t.id);
-    let current = this.tabGroups[group];
-    if (!visible.includes(current)) {
-      current = visible.includes(config.initial) ? config.initial : visible[0];
-      this.tabGroups[group] = current;
-    }
-    const tabs = {};
-    for (const tab of config.tabs) {
-      const active = tab.id === current;
-      tabs[tab.id] = {
-        id: tab.id,
-        group,
-        active,
-        cssClass: [tab.cssClass, active ? 'active' : ''].filter(Boolean).join(' '),
-        label: tab.label,
-        icon: tab.icon
-      };
-    }
-    return tabs;
-  }
-
-  /** @override */
-  _configureRenderOptions(options) {
-    super._configureRenderOptions(options);
-    const all = new Set();
-    const visible = new Set();
-    for (const group of Object.keys(this.constructor.TABS ?? {})) {
-      for (const tab of this.constructor.TABS[group].tabs) all.add(tab.id);
-      for (const tab of this._getTabsConfig(group).tabs) visible.add(tab.id);
-    }
-    if (Array.isArray(options.parts)) {
-      options.parts = options.parts.filter((id) => !all.has(id) || visible.has(id));
-    }
-  }
 
   /** @override */
   async _prepareContext(options) {
@@ -122,7 +65,6 @@ export const COGSheetMixin = (Base) => class COGSheet extends COGWindowMixin(Bas
     context.editable ??= this.isEditable;
     context.rootId ??= this.id;
     context.isGM = Boolean(globalThis.game?.user?.isGM);
-    context.tabs = this._prepareTabs('primary');
     const reason = noBookTextReason(this.document);
     const i18n = globalThis.game?.i18n;
     const tooltipKey = { unresolved: 'Unresolved', partial: 'Partial', redacted: 'Redacted' }[reason];

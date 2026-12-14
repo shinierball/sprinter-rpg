@@ -10,18 +10,32 @@ import { searchRows } from '../content/unified-catalog.mjs';
 import { SOURCE_INDEX_FIELD } from '../utils/content-source.mjs';
 import { itemViewer } from '../documents/actor/item-viewer.mjs';
 import { describeItem, summaryText } from '../utils/item-describer/index.mjs';
-import { isScratchLootType, lootTypeLabel } from '../models/items/loot-model.mjs';
+import { isScratchLootType, lootTypeLabel, LOOT_TYPE_CHOICES } from '../models/items/loot-model.mjs';
 import { cooldownBadge } from '../utils/time/cooldown-badge.mjs';
 import { currentTimeContext } from '../documents/actor/dungeon-time.mjs';
 import { itemWorth } from '../documents/item/item-value.mjs';
-import { GEAR_SLOTS, isAccessorySlot } from '../utils/gear/gear-slots.mjs';
-import { ITEM_CATEGORIES, itemCategoryOf, PLAIN_GEAR_CATEGORY } from '../utils/gear/item-category.mjs';
+import { GEAR_SLOTS } from '../utils/gear/gear-slots.mjs';
+import { ITEM_CATEGORIES, itemCategoryOf, itemCategoryLabel, itemTypeFilters, matchesItemFilter, PLAIN_GEAR_CATEGORY } from '../utils/gear/item-category.mjs';
+import { localiseKey } from '../utils/lang-text.mjs';
 import { htmlSnippet } from '../utils/ui/html-snippet.mjs';
 import { definitionAccess } from '../utils/item-describer/definition-context.mjs';
-import { INVENTORY_ITEM_TYPES } from '../utils/document-types.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('item-library');
 
 
 const TPL = `${SYSTEM_PATH}/templates/apps/item-manager`;
+const PARTIALS = `${SYSTEM_PATH}/templates/apps/partials`;
+
+/** The Slot filter's value for "no slot": a slot id starts with a letter, so it cannot collide with one. */
+const NO_SLOT_FILTER = '-';
+
+/** The badge colour of each gear category; any category not listed (armor, tattoos, patches) is info. */
+const GEAR_BADGE_COLORS = Object.freeze({
+  weapons: 'var(--cog-warning-fill)',
+  [PLAIN_GEAR_CATEGORY]: 'var(--cog-success-fill)',
+  accessories: 'var(--cog-magic-fill)'
+});
 
 /**
  * Index fields the item cards read (badge, mechanics summary, cooldown and spell labels, snippet). A pack index returns only
@@ -35,34 +49,54 @@ export const ITEM_MANAGER_INDEX_FIELDS = Object.freeze([
   'system.cooldown', 'system.rankBreaks', 'system.spellName', 'system.spellIdentifier', 'system.identifier', SOURCE_INDEX_FIELD
 ]);
 
+/**
+ * The seed a New on a category pill starts from: the first slot or loot type, in its registry's order, that `itemCategoryOf`
+ * files under the category. A category its kind's own seed (or the model's initial value) already files gets none.
+ * @param {string} categoryId an `ITEM_CATEGORIES` id (or `all`, a type id)
+ * @returns {object}
+ */
+function categorySeed(categoryId) {
+  const category = ITEM_CATEGORIES.find((c) => c.id === categoryId);
+  if (category?.type === 'gear') {
+    const slot = Object.keys(GEAR_SLOTS).find((id) => itemCategoryOf({ type: 'gear', system: { slot: id, isWeapon: false } }) === categoryId);
+    return ['tattoos', 'patches', 'accessories'].includes(categoryId) && slot ? { system: { slot } } : {};
+  }
+  if (category?.type === 'loot') {
+    const initial = LOOT_TYPE_CHOICES[0].value;
+    const lootType = LOOT_TYPE_CHOICES.map((choice) => choice.value).find((value) => itemCategoryOf({ type: 'loot', system: { lootType: value } }) === categoryId);
+    return lootType && lootType !== initial ? { system: { lootType } } : {};
+  }
+  return {};
+}
+
 export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
   static CATALOG = {
     kind: 'item',
     fields: ITEM_MANAGER_INDEX_FIELDS,
     collection: 'items',
     list: 'getUnifiedItems',
+    library: 'items',
+    sortColumns: [{ id: 'value', labelKey: 'COG.Library.Sort.value', firstDirection: 'desc', compare: (a, b) => a.goldVal - b.goldVal }],
     search: { input: '.item-search-input', clear: '.item-search-clear', parts: ['list', 'footer'] }
   };
 
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-item-manager',
     classes: ['cog-sheet-window', 'cog-item-manager-window'],
     position: { width: 860, height: 780 },
-    window: { title: 'Sprinter RPG — Item & Equipment Library', icon: 'fa-solid fa-shield-halved', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     actions: {
       setCategory: COGItemManager.#onSetCategory,
       setSlot: COGItemManager.#onSetSlot,
-      addItem: COGItemManager.#onAddItem,
-      previewItem: COGItemManager.#onPreviewItem,
-      createCustomGear: COGItemManager.#onCreateCustomGear,
-      createCustomLoot: COGItemManager.#onCreateCustomLoot
+      addItem: COGItemManager.#onAddItem
     }
   };
 
   // The search box lives in `controls`; typing re-renders only `list` and `footer`, so the input keeps focus and caret.
   static PARTS = {
-    controls: { template: `${TPL}/controls.hbs` },
-    list: { template: `${TPL}/list.hbs`, scrollable: [''] },
+    controls: { template: `${TPL}/controls.hbs`, templates: [`${PARTIALS}/library-new.hbs`] },
+    list: { template: `${TPL}/list.hbs`, scrollable: [''], templates: [`${PARTIALS}/library-sort-strip.hbs`, `${PARTIALS}/library-sort-button.hbs`, `${PARTIALS}/library-pick.hbs`] },
     footer: { template: `${TPL}/footer.hbs` }
   };
 
@@ -89,78 +123,61 @@ export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
   /** @override */
   async _prepareContext(options = {}) {
     const context = await super._prepareContext(options);
+    return this.#unify(await this.#prepareCategoryContext(context));
+  }
+
+  /** Whether the bound crawler may see an item's value (no actor: yes). */
+  #canSeeValue() {
+    return this.actor ? (typeof this.actor.canSeeItemValue === 'function' ? this.actor.canSeeItemValue() : true) : true;
+  }
+
+  /** The rows, the category pills and the slot select the Item Library draws. */
+  async #prepareCategoryContext(context) {
     context.pickMode = Boolean(this.onPick);
     const rawItems = await this.getUnifiedItems();
-    const canSeeValue = this.actor ? (typeof this.actor.canSeeItemValue === 'function' ? this.actor.canSeeItemValue() : true) : true;
-
+    const canSeeValue = this.#canSeeValue();
     const now = currentTimeContext(this.actor);
-
-    // What each item does, from the shared describer (unowned: these are catalog and world entries)
     const viewer = itemViewer({ actor: this.actor });
     const summaries = await Promise.all(rawItems.map(async item => summaryText(await describeItem(item, { viewer }))));
-
-    // Build decorated item list
-    // A world item's Notes are for its owner and the GM; a pack or catalog row's are for everyone.
     const notesShown = (item) => !item.isWorld || definitionAccess(globalThis.game?.items?.get(item.id), globalThis.game?.user).showNotes;
+
     const decoratedItems = rawItems.map((item, index) => {
-      // The row keeps no Notes a viewer may not see, so neither the context nor the search can reach them.
       const sys = notesShown(item) ? (item.system || {}) : { ...item.system, notes: '' };
       const type = item.type || 'gear';
-      const slot = String(sys.slot || 'torso').toLowerCase().trim();
+      const slot = String(sys.slot ?? '').toLowerCase().trim();
+      const slotLabel = slot ? (GEAR_SLOTS[slot]?.label ?? slot) : '';
       const lootType = String(sys.lootType || 'consumable').toLowerCase().trim();
       const category = itemCategoryOf(item);
-      const isWeapon = category === 'weapons';
       const goldVal = Number(itemWorth({ type, system: sys })) || 0;
-      const displayValue = canSeeValue ? `${goldVal} GP` : '???';
-
-      // The owned copy on the current actor
       const match = item.ownedItem;
       const ownedQty = match ? Number(match.system?.quantity) || 1 : 0;
-      const cooldownBadgeView = match && this.actor ? cooldownBadge(this.actor, match, now) : null;
 
-      // Format badges & summaries
       let badgeLabel;
       let badgeColor;
       if (type === 'gear') {
-        if (isWeapon) {
-          badgeLabel = 'WEAPON';
-          badgeColor = 'var(--cog-warning-fill)';
-        } else if (category === PLAIN_GEAR_CATEGORY) {
-          // Plain Gear (13.2): carried, no slot
-          badgeLabel = 'GEAR';
-          badgeColor = 'var(--cog-success-fill)';
-        } else if (isAccessorySlot(slot)) {
-          badgeLabel = 'ACCESSORY';
-          badgeColor = 'var(--cog-magic-fill)';
-        } else {
-          badgeLabel = `ARMOR (${slot.toUpperCase()})`;
-          badgeColor = 'var(--cog-info-fill)';
-        }
+        badgeLabel = category === PLAIN_GEAR_CATEGORY ? itemCategoryLabel(PLAIN_GEAR_CATEGORY) : localiseKey(`COG.ItemBadge.${category}`);
+        badgeColor = GEAR_BADGE_COLORS[category] ?? 'var(--cog-info-fill)';
       } else {
-        badgeLabel = lootTypeLabel(lootType).toUpperCase();
-        if (lootType === 'scroll') {
-          badgeColor = 'var(--cog-header-fill)';
-        } else if (lootType === 'wand') {
-          badgeColor = 'var(--cog-magic-fill)';
-        } else if (isScratchLootType(lootType)) {
-          badgeColor = 'var(--cog-gold-fill)';
-        } else {
-          badgeColor = 'var(--cog-success-fill)';
-        }
+        badgeLabel = lootTypeLabel(lootType);
+        if (lootType === 'scroll') badgeColor = 'var(--cog-header-fill)';
+        else if (lootType === 'wand') badgeColor = 'var(--cog-magic-fill)';
+        else if (isScratchLootType(lootType)) badgeColor = 'var(--cog-gold-fill)';
+        else badgeColor = 'var(--cog-success-fill)';
       }
 
       return {
         ...item,
         system: sys,
         slot,
+        slotLabel,
         lootType,
-        isWeapon,
+        isWeapon: category === 'weapons',
         category,
         goldVal,
-        displayValue,
+        displayValue: canSeeValue ? `${goldVal} GP` : '???',
         canSeeValue,
         ownedQty,
-        cooldownBadge: cooldownBadgeView,
+        cooldownBadge: match && this.actor ? cooldownBadge(this.actor, match, now) : null,
         badgeLabel,
         badgeColor,
         mechanicsSummary: summaries[index],
@@ -168,39 +185,62 @@ export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
       };
     });
 
-    // Category counts and the active category's filter, from the shared classifier
-    const counts = { all: decoratedItems.length, gear: 0, loot: 0 };
-    for (const { id } of ITEM_CATEGORIES) counts[id] = 0;
-    for (const i of decoratedItems) {
-      if (i.type in counts) counts[i.type] += 1;
-      if (i.category) counts[i.category] += 1;
+    // The pills: All, then each Item type's pill followed by its categories (Principle 5: worded here, not in the template).
+    const pills = [{ id: 'all', label: localiseKey('COG.ItemCategory.All') }];
+    for (const type of itemTypeFilters()) {
+      pills.push({ id: type.id, label: localiseKey(type.labelKey) });
+      for (const id of type.categories) pills.push({ id, label: itemCategoryLabel(id) });
+    }
+    for (const pill of pills) {
+      pill.count = decoratedItems.filter((i) => matchesItemFilter(i, pill.id)).length;
+      pill.active = pill.id === this.activeCategory;
     }
 
-    const cat = this.activeCategory;
-    let filtered = decoratedItems;
-    if (INVENTORY_ITEM_TYPES.includes(cat)) filtered = filtered.filter(i => i.type === cat);
-    else if (cat !== 'all') filtered = filtered.filter(i => i.category === cat);
-
-    // Filter by specific gear slot if selected
-    if (this.activeSlot !== 'all') {
-      filtered = filtered.filter(i => i.type === 'gear' && i.slot === this.activeSlot);
-    }
-
-    // Filter by search query
-    filtered = searchRows(filtered, this.searchQuery, (i) => [i.name, i.descriptionSnippet, i.mechanicsSummary, i.badgeLabel]);
-
-    // Sort alphabetically by name; the items of `listFirstSet` come first.
-    filtered.sort((a, b) => this.listFirstRank(a) - this.listFirstRank(b) || a.name.localeCompare(b.name));
+    let filtered = decoratedItems.filter((i) => matchesItemFilter(i, this.activeCategory));
+    if (this.activeSlot === NO_SLOT_FILTER) filtered = filtered.filter((i) => i.category === PLAIN_GEAR_CATEGORY);
+    else if (this.activeSlot !== 'all') filtered = filtered.filter((i) => i.type === 'gear' && i.slot === this.activeSlot);
+    filtered = searchRows(filtered, this.searchQuery, (i) => [i.name, i.descriptionSnippet, i.mechanicsSummary, i.badgeLabel, i.slotLabel]);
 
     return Object.assign(context, {
       actor: this.actor,
       items: filtered,
       activeCategory: this.activeCategory,
       activeSlot: this.activeSlot,
-      counts,
+      pills,
+      counts: Object.fromEntries(pills.map((p) => [p.id, p.count])),
       canSeeValue,
-      slots: [{ key: 'all', label: 'All Slots' }, ...Object.values(GEAR_SLOTS).map((s) => ({ key: s.id, label: s.label }))]
+      slots: [
+        { key: 'all', label: 'All Slots' },
+        { key: NO_SLOT_FILTER, label: localiseKey('COG.PlainGear.SlotNone') },
+        ...Object.values(GEAR_SLOTS).map((s) => ({ key: s.id, label: s.label }))
+      ]
     });
+  }
+
+  /** The one-library context: the rows ordered by the sort headers, each with its definition when open. */
+  async #unify(context) {
+    this.sortRows(context.items, context);
+    await this.attachDefinitions(context.items);
+    return context;
+  }
+
+  /** @override Value is not drawn for a crawler who cannot see item values. */
+  hiddenSortColumns() {
+    return this.#canSeeValue() ? [] : ['value'];
+  }
+
+  /** @override The kinds the active pill holds (the New button's choice). */
+  newItemKinds() {
+    const active = this.activeCategory;
+    if (active === 'all') return this.libraryKinds();
+    const category = ITEM_CATEGORIES.find((c) => c.id === active);
+    if (category) return [category.kind];
+    return [...new Set(ITEM_CATEGORIES.filter((c) => c.type === active).map((c) => c.kind))];
+  }
+
+  /** @override A category pill's seed (3.5), else none. */
+  newItemSeed() {
+    return categorySeed(this.activeCategory);
   }
 
   /**
@@ -213,37 +253,6 @@ export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
       noActorMessage: 'No actor bound to add this item to!',
       message: this.actor ? `Added "${itemData.name}" to ${this.actor.name}'s inventory.` : undefined
     });
-  }
-
-  /**
-   * Open modal dialog to create a custom Gear or Loot item.
-   * @param {'gear'|'loot'} type
-   */
-  async createCustomItem(type = 'gear') {
-    const isGear = type === 'gear';
-    const defaultIcon = isGear ? 'icons/svg/shield.svg' : 'icons/svg/item-bag.svg';
-    const name = isGear ? 'New Custom Gear' : 'New Custom Item';
-
-    const itemData = {
-      name,
-      type: isGear ? 'gear' : 'loot',
-      img: defaultIcon,
-      system: isGear ? {
-        slot: 'torso',
-        drBonus: 0,
-        isWeapon: false,
-        quantity: 1,
-        equipped: false,
-        critMultiplier: 1
-      } : {
-        lootType: 'consumable',
-        quantity: 1,
-        cooldown: { value: 0, unit: '' },
-        outcomes: []
-      }
-    };
-
-    return this.createBlankDocument(itemData);
   }
 
   static async #onSetCategory(event, target) {
@@ -263,30 +272,6 @@ export class COGItemManager extends CatalogBrowserMixin(COGToolApp) {
     if (match) {
       await this.addItemToActor(match);
     }
-  }
-
-  /** Preview Item / Open Sheet */
-  static async #onPreviewItem(event, target) {
-    // The card row carries the item's id; the buttons inside it resolve through the row, never by name.
-    const match = await this.rowById(target.closest('[data-item-id]')?.dataset.itemId);
-    if (match) {
-      if (CONFIG.Item?.documentClass) {
-        const tempDoc = new CONFIG.Item.documentClass(match);
-        if (typeof tempDoc.sheet?.render === 'function') {
-          tempDoc.sheet.render({ force: true });
-          return;
-        }
-      }
-      globalThis.ui?.notifications?.info?.(`Item: ${match.name} (${match.type})`);
-    }
-  }
-
-  static async #onCreateCustomGear() {
-    await this.createCustomItem('gear');
-  }
-
-  static async #onCreateCustomLoot() {
-    await this.createCustomItem('loot');
   }
 
   /** Fill the drag payload for the item card under the pointer. */

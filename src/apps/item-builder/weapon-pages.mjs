@@ -35,7 +35,7 @@ export function weaponPageContext(context, host, resolver) {
 
   const rows = skillRows(toStringList(host.system.associatedSkills), resolver);
   context.skillRows = rows.map((row) => ({
-    ...row, note: !row.inWorld ? `(${t('COG.ItemSetup.Skills.NotInWorld')})` : (row.baseDamage || `(${t('COG.ItemSetup.Skills.NoDamage')})`)
+    ...row, note: !row.inWorld ? `(${t('COG.ItemSetup.Kind.weapon.skills.NotInWorld')})` : (row.baseDamage || `(${t('COG.ItemSetup.Kind.weapon.skills.NoDamage')})`)
   }));
   context.hasMissingSkill = rows.some((row) => !row.inWorld);
 

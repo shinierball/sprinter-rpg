@@ -9,15 +9,15 @@
             <i class="fa-solid fa-vault"></i> Pool: <strong>{{bankedGrindHours}} hrs</strong>
           </span>
         {{/if}}
-        <a class="cog-dark cog-text-gold" data-action="grantCoreSkills" data-tooltip="{{localize "COG.Content.GrantCoreSkillsTooltip"}}" style="cursor: pointer; font-size: 13px; font-weight: normal; text-transform: none;">
+        <button type="button" class="cog-link-button cog-dark cog-text-gold" data-action="grantCoreSkills" data-tooltip="{{localize "COG.Content.GrantCoreSkillsTooltip"}}" style="cursor: pointer; font-size: 13px; font-weight: normal; text-transform: none;">
           <i class="fa-solid fa-hand-holding-heart"></i> {{localize "COG.Content.GrantCoreSkills"}}
-        </a>
-        <a class="cog-dark cog-text-gold" data-action="openSkillPicker" data-tooltip="{{localize "COG.Content.SkillPickerTooltip"}}" style="cursor: pointer; font-size: 13px; font-weight: normal; text-transform: none;">
+        </button>
+        <button type="button" class="cog-link-button cog-dark cog-text-gold" data-action="openSkillPicker" data-tooltip="{{localize "COG.Content.SkillPickerTooltip"}}" style="cursor: pointer; font-size: 13px; font-weight: normal; text-transform: none;">
           <i class="fa-solid fa-book-bookmark"></i> {{localize "COG.Content.SelectSkillAction"}}
-        </a>
-        <a class="cog-text-on-fill" data-action="createItem" data-type="skill" data-tooltip="Create a custom skill" style="cursor: pointer; font-size: 13px; font-weight: normal; text-transform: none;">
-          <i class="fa-solid fa-plus"></i> Custom Skill
-        </a>
+        </button>
+        <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="skill" data-tooltip="{{localize "COG.Actions.NewSkillTip"}}" style="cursor: pointer; font-size: 13px; font-weight: normal; text-transform: none;">
+          <i class="fa-solid fa-plus"></i> {{localize "COG.Actions.NewSkill"}}
+        </button>
         {{> "systems/sprinter-rpg/templates/actors/parts/tables/column-menu.hbs" table=@root.tables.skills}}
       </div>
     </div>
@@ -215,8 +215,8 @@
                 {{else if skill.isGranted}}
                   <span class="cog-stat-sublabel cog-text" style="font-size: 9px;" title="Granted by gear ({{skill.itemSources}}). Unequip gear to remove.">GEAR</span>
                 {{else}}
-                  <a class="item-edit" data-action="editItem" data-item-id="{{skill.id}}" data-tooltip="Edit Skill" title="Edit Skill"><i class="fa-solid fa-edit"></i></a>
-                  <a class="item-delete" data-action="deleteItem" data-item-id="{{skill.id}}" data-tooltip="Delete Skill" title="Delete Skill"><i class="fa-solid fa-trash"></i></a>
+                  <button type="button" class="cog-link-button item-edit" data-action="editItem" data-item-id="{{skill.id}}" data-tooltip="Edit Skill" title="Edit Skill"><i class="fa-solid fa-edit"></i></button>
+                  <button type="button" class="cog-link-button item-delete" data-action="deleteItem" data-item-id="{{skill.id}}" data-tooltip="Delete Skill" title="Delete Skill"><i class="fa-solid fa-trash"></i></button>
                 {{/if}}
               </div>
             </td>

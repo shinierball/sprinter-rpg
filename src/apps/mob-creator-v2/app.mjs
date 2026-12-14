@@ -17,6 +17,10 @@ import { abilitySummaries } from './stages/abilities.mjs';
 import { dropOnto, readDragData, natureLookup } from './picks.mjs';
 import { createMobFromDraft } from './create.mjs';
 import { localiseKey as t } from '../../utils/lang-text.mjs';
+import { addCreatorFooter, cancelCreator, committing } from '../../utils/ui/creator-footer.mjs';
+import { launcher } from '../../data/launchers.mjs';
+
+const LAUNCHER = launcher('mob-creator');
 
 const TPL = `${SYSTEM_PATH}/templates/apps/mob-creator-v2`;
 const FLOOR_TPL = `${SYSTEM_PATH}/templates/apps/floor-simulator`;
@@ -42,10 +46,11 @@ const STAGE_TEMPLATES = Object.freeze({});
 const STAGE_ACTIONS = Object.assign({}, ...STAGES.map((s) => s.actions ?? {}));
 
 export class COGMobCreatorV2App extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-mob-creator-v2',
     classes: ['cog-sheet-window', 'cog-mob-creator-v2-window', 'cog-creator-staged'],
-    window: { title: 'COG.MobCreator.Title', icon: 'fa-solid fa-skull-crossbones', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 1000, height: 780 },
     actions: {
       ...STAGE_ACTIONS,
@@ -54,7 +59,8 @@ export class COGMobCreatorV2App extends COGToolApp {
       nextStep: COGMobCreatorV2App.#onNextStep,
       prevStep: COGMobCreatorV2App.#onPrevStep,
       setField: COGMobCreatorV2App.#onSetField,
-      createMob: COGMobCreatorV2App.#onCreateMob,
+      createMob: committing(COGMobCreatorV2App.#onCreateMob),
+      cancelCreator,
       switchMode: COGMobCreatorV2App.#onSwitchMode
     }
   };
@@ -103,11 +109,17 @@ export class COGMobCreatorV2App extends COGToolApp {
       { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: true }
     ];
     const state = { active: this.active, visited: this.visited };
-    return Object.assign(context, {
+    Object.assign(context, {
       rail: stageRail(this.draft, state),
       block: statBlock(this.draft),
       footer: stageFooter(this.draft, state)
     });
+    return addCreatorFooter(context, () => ({
+      back: { action: 'prevStep', disabled: !context.footer.canBack },
+      next: { action: 'nextStep', disabled: !context.footer.canNext },
+      extras: [{ action: 'fillBudget', label: t('COG.MobCreator.Stats.Fill'), icon: 'fa-solid fa-scale-balanced' }],
+      primary: { action: 'createMob', label: t('COG.MobCreator.Footer.Create'), icon: 'fa-solid fa-skull', classes: context.footer.canCreate ? '' : 'rule-break' }
+    }));
   }
 
   /** Each part reads its own slice of the context at the top level (the rail template is the floor simulator's). @override */
@@ -125,7 +137,7 @@ export class COGMobCreatorV2App extends COGToolApp {
       return { ...part, ...stagePart(this.draft, partId, { active: this.active, rootId: context.rootId, fillFocus: this.fillFocus, debuffs, summaries, natureDebuffs }) };
     }
     if (partId === 'preview') return { ...part, ...context.block };
-    if (partId === 'footer') return { ...part, ...context.footer };
+    if (partId === 'footer') return { ...part, ...context.footer, creatorFooter: context.creatorFooter };
     return part;
   }
 

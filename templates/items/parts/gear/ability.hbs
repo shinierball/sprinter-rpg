@@ -57,9 +57,9 @@
             </div>
           </div>
           <div style="display: flex; align-items: flex-end; padding-bottom: 2px;">
-            <a class="cog-bg-accent-fill cog-text-on-fill" data-action="addGearOutcome" style="padding: 4px 8px; border-radius: 3px; font-size: 11px; text-decoration: none; cursor: pointer;">
+            <button type="button" class="cog-link-button cog-bg-accent-fill cog-text-on-fill" data-action="addGearOutcome" style="padding: 4px 8px; border-radius: 3px; font-size: 11px; text-decoration: none; cursor: pointer;">
               <i class="fa-solid fa-plus"></i> {{localize "COG.GearSheet.Ability.AddEffect"}}
-            </a>
+            </button>
           </div>
         </div>
         {{> "systems/sprinter-rpg/templates/items/parts/charges-recharge.hbs" recharge=rechargeEditor}}
@@ -215,7 +215,7 @@
                     {{/if}}
                   </td>
                   <td style="text-align: center;">
-                    <a class="cog-text-accent" data-action="deleteGearOutcome" data-index="{{idx}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></a>
+                    <button type="button" class="cog-link-button cog-text-accent" data-action="deleteGearOutcome" data-index="{{idx}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
                   </td>
                 </tr>
                 <tr>

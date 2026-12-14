@@ -2,9 +2,9 @@
 <div class="cog-stat-block cog-stat-grant-rows" style="margin-bottom: 10px;">
   <div class="cog-banner-header" style="font-size: 11px; padding: 3px 6px; display: flex; justify-content: space-between; align-items: center;">
     <span>{{#if statGrantIsPenalty}}{{localize "COG.StatGrant.TitlePenalty"}}{{else}}{{localize "COG.StatGrant.Title"}}{{/if}}</span>
-    <a class="cog-text-on-fill" data-action="addRow" data-row-table="statGrant" style="font-size: 10px; cursor: pointer;">
+    <button type="button" class="cog-link-button cog-text-on-fill" data-action="addRow" data-row-table="statGrant" style="font-size: 10px; cursor: pointer;">
       <i class="fa-solid fa-plus"></i> {{#if statGrantIsPenalty}}{{localize "COG.StatGrant.AddPenalty"}}{{else}}{{localize "COG.StatGrant.AddBonus"}}{{/if}}
-    </a>
+    </button>
   </div>
   <div class="cog-bg-surface-alt" style="padding: 6px; border: 1px solid var(--cog-divider);">
     {{#if statGrantRows.length}}
@@ -70,7 +70,7 @@
               </td>
               {{/if}}
               <td style="text-align: center;">
-                <a class="cog-text-accent" data-action="deleteRow" data-row-table="grant" data-index="{{mod.idx}}" data-tooltip="Delete" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></a>
+                <button type="button" class="cog-link-button cog-text-accent" data-action="deleteRow" data-row-table="grant" data-index="{{mod.idx}}" data-tooltip="Delete" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
               </td>
             </tr>
             {{#if mod.condition}}

@@ -249,6 +249,7 @@ export const COG_TAGS = [
   { id: 'crafting.table.props', label: 'Prop Shop Table', namespace: 'crafting', description: 'A crafting table for props and costumes.' },
   { id: 'crafting.process.concoction', label: 'Concoction', namespace: 'crafting', description: 'A blueprint that mixes potions into one: timed in minutes, nothing salvaged, and the result follows Table 48.' },
   { id: 'crafting.process.infusion', label: 'Infusion', namespace: 'crafting', description: 'A blueprint that dunks a potion onto a consumable: timed in minutes, with Advantage, nothing salvaged, and the result follows Table 48.' },
+  { id: 'crafting.moving_parts', label: 'Moving Parts', namespace: 'crafting', description: 'An item with moving parts, fluids or chemicals: its plain craft step rolls Engineering, not Fabricate, when the blueprint names no Skill.' },
   { id: 'crafting.coupon.table', label: 'Table Upgrade Coupon', namespace: 'crafting', description: 'Loot that adds one tier to a crafting table when applied.' },
   { id: 'crafting.mode.mundane', label: 'Crafting a Plain Item', namespace: 'crafting', engine: true, description: 'Set by the engine on the check that builds the base item.' },
   { id: 'crafting.mode.enchant', label: 'Crafting an Enchantment', namespace: 'crafting', engine: true, description: 'Set by the engine on a check that applies an enchantment to an item.' },

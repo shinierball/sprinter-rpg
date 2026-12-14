@@ -68,9 +68,9 @@
           <span class="cog-text-muted" style="flex: 1;">
             {{row.note}}
           </span>
-          {{#unless row.isFirst}}<a class="cog-modifier-move" data-action="moveListEntry" data-list="{{../id}}" data-direction="up" data-index="{{row.index}}" data-tooltip-text="{{../moveUp}}"><i class="fa-solid fa-arrow-up"></i></a>{{/unless}}
-          {{#unless row.isLast}}<a class="cog-modifier-move" data-action="moveListEntry" data-list="{{../id}}" data-direction="down" data-index="{{row.index}}" data-tooltip-text="{{../moveDown}}"><i class="fa-solid fa-arrow-down"></i></a>{{/unless}}
-          <a class="cog-text-danger" data-action="removeListEntry" data-list="{{../id}}" data-entry="{{row.identifier}}" data-tooltip-text="{{../remove}}" style="cursor: pointer; font-weight: bold;">&times;</a>
+          {{#unless row.isFirst}}<button type="button" class="cog-link-button cog-modifier-move" data-action="moveListEntry" data-list="{{../id}}" data-direction="up" data-index="{{row.index}}" data-tooltip-text="{{../moveUp}}"><i class="fa-solid fa-arrow-up"></i></button>{{/unless}}
+          {{#unless row.isLast}}<button type="button" class="cog-link-button cog-modifier-move" data-action="moveListEntry" data-list="{{../id}}" data-direction="down" data-index="{{row.index}}" data-tooltip-text="{{../moveDown}}"><i class="fa-solid fa-arrow-down"></i></button>{{/unless}}
+          <button type="button" class="cog-link-button cog-text-danger" data-action="removeListEntry" data-list="{{../id}}" data-entry="{{row.identifier}}" data-tooltip-text="{{../remove}}" style="cursor: pointer; font-weight: bold;">&times;</button>
         </div>
       {{else}}
         <span class="cog-text-muted" style="font-style: italic;">{{emptyText}}</span>

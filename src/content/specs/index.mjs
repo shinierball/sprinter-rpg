@@ -24,7 +24,7 @@ import { FLOOR_TABLE_SPECS } from './floor-tables/index.mjs';
 import { stampSpec, BUNDLED_SET_ID } from '../../utils/content-source.mjs';
 import { BUNDLED_AUTHORSHIP, authorshipFor } from './authorship.mjs';
 import { exampleCrawlerBuildOptions } from './examples/crawler-build.mjs';
-import { EXAMPLE_ITEM_SPECS, EXAMPLE_ACTOR_SPECS, EXAMPLE_TABLE_SPECS, examplePackSets } from './examples/index.mjs';
+import { EXAMPLE_ITEM_SPECS, EXAMPLE_ACTOR_SPECS, EXAMPLE_TABLE_SPECS, EXAMPLE_JOURNAL_SPECS, examplePackSets } from './examples/index.mjs';
 
 /** The source stamp of the bundled cog documents (7.7c; the 7.16 authorship is added per document); the floor tables are theme `all` and get none. */
 const BUNDLED_STAMP = Object.freeze({ theme: 'cog', set: BUNDLED_SET_ID });
@@ -51,7 +51,8 @@ export const PACK_SPECS = Object.freeze([
   // `sets`: build:packs writes one compendium folder per set and files the set's documents in it.
   { pack: 'examples-items', documentName: 'Item', specs: EXAMPLE_ITEM_SPECS, sets: examplePackSets('examples-items') },
   { pack: 'examples-actors', documentName: 'Actor', specs: EXAMPLE_ACTOR_SPECS, buildOptions: exampleCrawlerBuildOptions, sets: examplePackSets('examples-actors') },
-  { pack: 'examples-tables', documentName: 'RollTable', specs: EXAMPLE_TABLE_SPECS, sets: examplePackSets('examples-tables') }
+  { pack: 'examples-tables', documentName: 'RollTable', specs: EXAMPLE_TABLE_SPECS, sets: examplePackSets('examples-tables') },
+  { pack: 'examples-journals', documentName: 'JournalEntry', specs: EXAMPLE_JOURNAL_SPECS, sets: examplePackSets('examples-journals') }
 ]);
 
 /** @returns {object|undefined} the entry for a pack name */

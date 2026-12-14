@@ -1,0 +1,18 @@
+<div class="cog-achievement-controls">
+{{#if (eq activeTab 'library')}}
+<div class="cog-manager-controls cog-bg-surface-muted" style="display: flex; gap: 10px; padding: 8px 10px; margin: 12px 12px 0; border-radius: 4px; border: 1px solid var(--cog-panel-border); align-items: center;">
+  <div style="flex: 1; position: relative;">
+    <input type="text" name="search" data-input-action="setSearch" class="cog-achievement-search cog-search-input cog-bg-window cog-text-strong" placeholder="Search achievements by name, quote, reward, or tag..." value="{{searchQuery}}" style="width: 100%; border: 1px solid var(--cog-panel-border); border-radius: 4px; padding: 6px 24px 6px 10px; font-size: 12px;" />
+    <button type="button" class="cog-link-button cog-achievement-search-clear cog-text-secondary" data-action="clearSearch" {{#unless searchQuery}}hidden{{/unless}} style="position: absolute; right: 8px; top: 8px; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div>
+    <select name="tier" data-change-action="setTier" class="cog-tier-select cog-bg-window cog-text-strong" style="border: 1px solid var(--cog-panel-border); border-radius: 4px; padding: 6px 10px; font-size: 12px; font-family: 'Oswald', sans-serif;">
+      {{#each tierOptions}}
+        <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+      {{/each}}
+    </select>
+  </div>
+  {{> "systems/sprinter-rpg/templates/apps/partials/library-new.hbs"}}
+</div>
+{{/if}}
+</div>

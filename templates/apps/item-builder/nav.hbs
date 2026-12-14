@@ -2,7 +2,7 @@
 <nav class="sheet-tabs tabs creator-nav flexrow cog-ib-nav" data-group="primary">
   <span class="cog-ib-pinned">
     {{#if kindAction}}
-      <a class="cog-ib-kind-chip" data-action="{{kindAction}}" data-tooltip-text="{{kindChange}}"><i class="fa-solid {{kindIcon}}"></i> {{kindLabel}}</a>
+      <button type="button" class="cog-link-button cog-ib-kind-chip" data-action="{{kindAction}}" data-tooltip-text="{{kindChange}}"><i class="fa-solid {{kindIcon}}"></i> {{kindLabel}}</button>
     {{else}}
       <span class="cog-ib-kind-chip" data-tooltip-text="{{kindLabel}}"><i class="fa-solid {{kindIcon}}"></i> {{kindLabel}}</span>
     {{/if}}
@@ -10,9 +10,9 @@
   </span>
   <div class="cog-ib-steps">
   {{#each steps as |step|}}
-    <a class="item tab-btn {{#if step.active}}active{{/if}}" data-action="setStep" data-step="{{step.id}}" data-tooltip-text="{{step.hint}}">
+    <button type="button" class="cog-link-button item tab-btn {{#if step.active}}active{{/if}}" data-action="setStep" data-step="{{step.id}}" data-tooltip-text="{{step.hint}}">
       <i class="fa-solid {{step.icon}}"></i> <span class="cog-ib-step-label">{{step.label}}</span>
-    </a>
+    </button>
   {{/each}}
   </div>
   <span class="cog-ib-count">{{stepCount}}</span>

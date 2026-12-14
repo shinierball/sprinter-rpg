@@ -147,7 +147,7 @@ async function promptSituationLabel() {
 
 export const TAG_ACTIONS = {
   openTagManager() {
-    new COGTagManager({ item: this.item }).render({ force: true });
+    COGTagManager.open({ item: this.item });
   },
 
   async removeTag(event, target) {

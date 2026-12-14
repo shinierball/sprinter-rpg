@@ -246,6 +246,23 @@
   grid-column: 1 / -1;
   margin-bottom: 12px;
 }
+/* 14.2g8 (one-library): the "Show:" select is one line; the select is as wide as its longest choice */
+.cog-stash-window .cog-stash-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cog-stash-window .cog-stash-show {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.cog-stash-window .cog-stash-show-select {
+  width: auto;
+  height: 26px;
+  font-size: 12px;
+}
 .cog-stash-window .cog-stash-pane-top {
   border: 1px solid var(--cog-panel-border);
   border-bottom: 0;
@@ -417,17 +434,19 @@
   gap: 10px;
 }
 
-/* Combat archive: header, sidebar and detail are sibling parts of the window content (grid replaces the old wrapper) */
-.cog-archive-app .window-content {
-  display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-}
+/* Combat archive: header, sidebar, hero, tab strip and views are sibling parts of the window content (grid replaces the old wrapper; its rule is in combat.css) */
 .cog-archive-app .window-content > .cog-archive-top {
   grid-column: 1 / -1;
 }
 .cog-archive-app .window-content > .cog-archive-sidebar {
+  grid-row: 2 / -1;
   min-height: 0;
+}
+.cog-archive-app .window-content > :is(.cog-archive-hero-part, .cog-archive-tab-bar, .cog-archive-content) {
+  grid-column: 2;
+}
+.cog-archive-app .window-content > .cog-archive-content {
+  grid-row: 4;
 }
 
 /* Combat metrics: header, summary and console are sibling parts of the window content */

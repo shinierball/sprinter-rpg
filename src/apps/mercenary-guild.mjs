@@ -27,6 +27,9 @@ import { resolveActorByUuid } from '../utils/actor-uuid.mjs';
 import { runKeyed } from '../utils/keyed-queue.mjs';
 import { readFlag, withFlags } from '../utils/flags.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('mercenary-guild');
 
 const TPL = `${SYSTEM_PATH}/templates/apps/mercenary-guild`;
 
@@ -231,13 +234,13 @@ async function applyMercenaryContract(mercActor, crawler, request, { ruleBreak =
 }
 
 export class COGMercenaryGuildApp extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-mercenary-guild',
     classes: ['cog-sheet-window', 'cog-guild-window'],
     position: { width: 920, height: 760 },
-    window: { title: 'Mercenary Guild & Freelance Retainers', icon: 'fa-solid fa-users-gear', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     actions: {
-      setTab: COGMercenaryGuildApp.#onSetTab,
       setRole: COGMercenaryGuildApp.#onSetRole,
       setSearch: COGMercenaryGuildApp.#onSetSearch,
       setCrawler: COGMercenaryGuildApp.#onSetCrawler,
@@ -251,11 +254,28 @@ export class COGMercenaryGuildApp extends COGToolApp {
     }
   };
 
+  static TABS = {
+    primary: {
+      initial: 'roster',
+      tabs: [
+        { id: 'roster', label: 'Available Retainers', icon: 'fa-solid fa-id-card-clip' },
+        { id: 'contracts', label: 'Active Contracts', icon: 'fa-solid fa-file-contract' },
+        { id: 'barracks', label: 'Safe Room Barracks', icon: 'fa-solid fa-person-military-pointing' },
+        { id: 'recruit', label: 'Recruit Custom Retainer', icon: 'fa-solid fa-user-plus' }
+      ]
+    }
+  };
+
+  static TAB_NAV = { group: 'primary', cssClass: 'sheet-tabs tabs cog-dark cog-bg-window cog-text cog-guild-tabs', itemClass: 'item guild-nav-tab' };
+
+  /** The list and the recruit form draw only the chosen tab, so a tab change re-renders the window. */
+  static TABS_RERENDER = true;
+
   // The search box lives in `toolbar`, which typing never re-renders, so it keeps focus and caret.
   // `list` is the scroll container for the roster, contracts and barracks tabs.
   static PARTS = {
     header: { template: `${TPL}/header.hbs` },
-    nav: { template: `${TPL}/nav.hbs` },
+    tabs: { template: `${SYSTEM_PATH}/templates/shared/tab-nav.hbs` },
     toolbar: { template: `${TPL}/toolbar.hbs` },
     list: { template: `${TPL}/list.hbs`, scrollable: [''] },
     recruit: { template: `${TPL}/recruit.hbs`, scrollable: [''] }
@@ -265,9 +285,14 @@ export class COGMercenaryGuildApp extends COGToolApp {
     super(options);
     this.selectedRole = options.role || 'all';
     this.searchQuery = '';
-    this.activeTab = options.tab || 'roster'; // 'roster', 'contracts', 'barracks', 'recruit'
+    if (options.tab) this.tabGroups.primary = options.tab;
     // The hiring crawler is always a deliberate pick: nothing is pre-selected, whoever opened the Guild.
     this.selectedCrawlerId = '';
+  }
+
+  /** A window serves a request only when both it and the request are plain. */
+  retarget(options = {}) {
+    return this.retargetPlain(options);
   }
 
   /** @override */
@@ -372,7 +397,8 @@ export class COGMercenaryGuildApp extends COGToolApp {
 
     context.selectedRole = this.selectedRole;
     context.searchQuery = this.searchQuery;
-    context.activeTab = this.activeTab;
+    context.activeTab = this.tabGroups.primary;
+    this._badgeTabs(context.tabs, { roster: context.mercenaries.length, contracts: context.activeContracts.length, barracks: context.spaces.length });
 
     return context;
   }
@@ -776,12 +802,7 @@ export class COGMercenaryGuildApp extends COGToolApp {
 
   /** Re-render everything except the recruit form, so a half-filled form survives unrelated actions. */
   _renderBrowse() {
-    return this.render({ parts: ['header', 'nav', 'toolbar', 'list'] });
-  }
-
-  static async #onSetTab(event, target) {
-    this.activeTab = target.dataset.tab || 'roster';
-    await this.render();
+    return this.render({ parts: ['header', 'tabs', 'toolbar', 'list'] });
   }
 
   static async #onSetRole(event, target) {
@@ -791,7 +812,7 @@ export class COGMercenaryGuildApp extends COGToolApp {
 
   static async #onSetSearch(event, target) {
     this.searchQuery = target.value;
-    await this.render({ parts: ['nav', 'list'] });
+    await this.render({ parts: ['tabs', 'list'] });
   }
 
   static async #onSetCrawler(event, target) {
@@ -887,7 +908,7 @@ export class COGMercenaryGuildApp extends COGToolApp {
     });
 
     if (newMerc?.sheet) newMerc.sheet.render({ force: true });
-    this.activeTab = 'roster';
+    this.tabGroups.primary = 'roster';
     await this.render();
   }
 }

@@ -5,4 +5,4 @@
  */
 import { registerSetupKind } from '../registry.mjs';
 
-registerSetupKind({ id: 'buff', icon: 'fa-angles-up', order: 90, createType: 'buff' });
+registerSetupKind({ id: 'buff', icon: 'fa-angles-up', group: 'effects', order: 10, createType: 'buff', library: 'buffs' });

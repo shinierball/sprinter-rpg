@@ -1,9 +1,9 @@
 {{!-- Deity block: one row per embedded deity. Buttons have no name, they carry data-action (7.44e) --}}
 <div class="cog-stat-block cog-deity-block">
   <div class="cog-banner-header cog-bg-warning-fill cog-deity-block-header">
-    <span><i class="fa-solid fa-sun"></i> {{localize 'COG.Deity.Sheet.Block.Title'}}</span>
+    <span><i class="fa-solid fa-hands-praying"></i> {{localize 'COG.Deity.Sheet.Block.Title'}}</span>
     {{#if editable}}
-      <a class="cog-text-on-fill" data-action="addDeity" data-tooltip="{{localize 'COG.Deity.Sheet.Block.Add'}}"><i class="fa-solid fa-plus"></i></a>
+      <button type="button" class="cog-link-button cog-text-on-fill" data-action="addDeity" data-tooltip="{{localize 'COG.Deity.Sheet.Block.Add'}}"><i class="fa-solid fa-plus"></i></button>
     {{/if}}
   </div>
   <div class="cog-block-content cog-deity-block-content">
@@ -35,8 +35,8 @@
           {{!-- gift buttons --}}
           {{#if row.canBoon}}<button type="button" data-action="deityBoon" data-tooltip="{{localize 'COG.Deity.Sheet.Block.Boon'}}"><i class="fa-solid fa-gift"></i></button>{{/if}}
           {{#if row.canSmite}}<button type="button" data-action="deitySmite" data-tooltip="{{localize 'COG.Deity.Sheet.Block.Smite'}}"><i class="fa-solid fa-bolt"></i></button>{{/if}}
-          <a class="item-edit" data-action="editItem" data-tooltip="{{localize 'COG.Deity.Sheet.Block.Edit'}}"><i class="fa-solid fa-edit"></i></a>
-          {{#if @root.editable}}<a class="item-delete cog-text-accent" data-action="deleteItem" data-tooltip="{{localize 'COG.Deity.Sheet.Block.Delete'}}"><i class="fa-solid fa-trash"></i></a>{{/if}}
+          <button type="button" class="cog-link-button item-edit" data-action="editItem" data-tooltip="{{localize 'COG.Deity.Sheet.Block.Edit'}}"><i class="fa-solid fa-edit"></i></button>
+          {{#if @root.editable}}<button type="button" class="cog-link-button item-delete cog-text-accent" data-action="deleteItem" data-tooltip="{{localize 'COG.Deity.Sheet.Block.Delete'}}"><i class="fa-solid fa-trash"></i></button>{{/if}}
         </div>
       </div>
     {{else}}

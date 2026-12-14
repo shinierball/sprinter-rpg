@@ -84,9 +84,9 @@
         <span class="cog-badge cog-bg-surface-muted" style="font-size: 10px; margin-left: 6px;">{{localize "COG.Loot.Sheet.Outcome.WeightOf" total=outcomesTotalWeight}}</span>
       {{/if}}
     </span>
-    <a class="cog-text-on-fill" data-action="addLootOutcome" style="cursor: pointer; font-size: 11px; text-decoration: none;">
+    <button type="button" class="cog-link-button cog-text-on-fill" data-action="addLootOutcome" style="cursor: pointer; font-size: 11px; text-decoration: none;">
       <i class="fa-solid fa-plus"></i> {{localize "COG.Loot.Sheet.AddPrize"}}
-    </a>
+    </button>
   </div>
   <div style="padding: 8px;">
     {{#if system.outcomes.length}}
@@ -95,9 +95,9 @@
           <i class="fa-solid fa-circle-info"></i>
           {{localize "COG.Loot.Sheet.TotalWeight" total=outcomesTotalWeight}}
         </span>
-        <a data-action="rebalanceOutcomeWeights" style="text-decoration: underline; cursor: pointer; font-size: 11px; font-weight: bold;">
+        <button type="button" class="cog-link-button" data-action="rebalanceOutcomeWeights" style="text-decoration: underline; cursor: pointer; font-size: 11px; font-weight: bold;">
           <i class="fa-solid fa-scale-balanced"></i> {{localize "COG.Loot.Sheet.EvenOut"}}
-        </a>
+        </button>
       </div>
       <table class="cog-table" style="width: 100%; font-size: 12px; margin-bottom: 0;">
         <thead>
@@ -137,9 +137,9 @@
         <span class="cog-badge cog-bg-success-fill cog-text-on-fill" style="font-size: 10px; margin-left: 6px;">{{localize "COG.Loot.Sheet.ModeAll"}}</span>
       {{/if}}
     </span>
-    <a class="cog-text-on-fill" data-action="addLootOutcome" style="cursor: pointer; font-size: 11px; text-decoration: none;">
+    <button type="button" class="cog-link-button cog-text-on-fill" data-action="addLootOutcome" style="cursor: pointer; font-size: 11px; text-decoration: none;">
       <i class="fa-solid fa-plus"></i> {{localize "COG.Loot.Sheet.AddEffect"}}
-    </a>
+    </button>
   </div>
   <div style="padding: 8px;">
     {{#if system.outcomes.length}}
@@ -149,9 +149,9 @@
           <i class="fa-solid fa-circle-info"></i>
           {{localize "COG.Loot.Sheet.TotalWeight" total=outcomesTotalWeight}}
         </span>
-        <a data-action="rebalanceOutcomeWeights" style="text-decoration: underline; cursor: pointer; font-size: 11px; font-weight: bold;">
+        <button type="button" class="cog-link-button" data-action="rebalanceOutcomeWeights" style="text-decoration: underline; cursor: pointer; font-size: 11px; font-weight: bold;">
           <i class="fa-solid fa-scale-balanced"></i> {{localize "COG.Loot.Sheet.EvenOut"}}
-        </a>
+        </button>
       </div>
       {{/if}}
       <table class="cog-table" style="width: 100%; font-size: 12px; margin-bottom: 0;">

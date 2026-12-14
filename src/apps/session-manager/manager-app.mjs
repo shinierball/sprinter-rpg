@@ -14,6 +14,9 @@ import { findCheckMessageByRollId, setCheckDifficulty, askOpposed } from '../../
 import { difficultyText, readStandingDifficulty, standingLineText, STANDING_DIFFICULTY_SETTING } from '../../utils/roll/check-difficulty.mjs';
 import { openPartyCheckDialog } from '../../chat/actions/party-check.mjs';
 import { sessionEventDialogMixin, sessionEventDialogMixinStatic } from './app-event-dialog.mjs';
+import { launcher } from '../../data/launchers.mjs';
+
+const LAUNCHER = launcher('session-manager');
 
 /** Ledger entry types whose chat card can be given a Difficulty from the row. */
 const DIFFICULTY_ENTRY_TYPES = Object.freeze(['skill', 'untrained_skill', 'stat']);
@@ -71,7 +74,7 @@ function notifySessionXP(res) {
 export class COGSessionManagerApp extends COGToolApp {
   constructor(options = {}) {
     super(options);
-    this.activeTab = options.tab || 'party';
+    if (options.tab) this.tabGroups.primary = options.tab;
     this.selectedSessionId = options.sessionId || null;
     this.filterCrawlerId = options.crawlerId || 'all';
     this.filterParty = options.party !== undefined ? options.party : null;
@@ -81,15 +84,16 @@ export class COGSessionManagerApp extends COGToolApp {
     this.searchQuery = '';
   }
 
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-session-manager',
     classes: ['cog-session-manager-app'],
-    window: { title: 'Party Progression & Session Manager', icon: 'fa-solid fa-calendar-days', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 980, height: 760 },
     actions: {
-      setTab: COGSessionManagerApp.#onSetTab,
       setFloor: COGSessionManagerApp.#onSetFloor,
       selectSession: COGSessionManagerApp.#onSelectSession,
+      viewSession: COGSessionManagerApp.#onViewSession,
       newSession: COGSessionManagerApp.#onNewSession,
       setActiveSession: COGSessionManagerApp.#onSetActiveSession,
       endSession: COGSessionManagerApp.#onEndSession,
@@ -134,9 +138,32 @@ export class COGSessionManagerApp extends COGToolApp {
     }
   };
 
+  static TABS = {
+    primary: {
+      initial: 'party',
+      tabs: [
+        { id: 'party', label: 'Party Overview', icon: 'fa-solid fa-id-card-clip' },
+        { id: 'ledger', label: 'Roll Ledger', icon: 'fa-solid fa-dice-d20', tooltip: 'Activity & Roll Ledger' },
+        { id: 'wrapup', label: 'Progression', icon: 'fa-solid fa-graduation-cap', tooltip: 'End-of-Session Progression' },
+        { id: 'archive', label: 'Session History', icon: 'fa-solid fa-box-archive' },
+        { id: 'secrets', label: 'Secrets', icon: 'fa-solid fa-user-secret' }
+      ]
+    }
+  };
+
+  static TAB_NAV = { group: 'primary', cssClass: 'cog-session-tabs tabs', itemClass: 'cog-tab-nav-btn' };
+
+  /** Each panel is built from the live ledger, filters and (GM) secret rows, so a tab change draws the new one. */
+  static TABS_RERENDER = true;
+
+  /** The Secrets tab is the GM's alone. @override */
+  _omittedTabs(group) {
+    return globalThis.game?.user?.isGM ? [] : ['secrets'];
+  }
+
   static PARTS = {
     header: { template: `${SYSTEM_PATH}/templates/apps/session-manager/header.hbs` },
-    tabs: { template: `${SYSTEM_PATH}/templates/apps/session-manager/tabs.hbs` },
+    tabs: { template: `${SYSTEM_PATH}/templates/shared/tab-nav.hbs` },
     body: {
       template: `${SYSTEM_PATH}/templates/apps/session-manager/body.hbs`,
       scrollable: ['', '.cog-ledger-table-wrap', '.cog-party-grid']
@@ -328,13 +355,15 @@ export class COGSessionManagerApp extends COGToolApp {
 
     // The Secrets tab is the GM's alone; its rows are built only when it is showing.
     const showSecrets = Boolean(globalThis.game?.user?.isGM);
-    if (!showSecrets && this.activeTab === 'secrets') this.activeTab = 'party';
-    const secretRows = showSecrets && this.activeTab === 'secrets' ? buildSecretRows() : [];
+    const activeTab = this.tabGroups.primary;
+    const secretRows = showSecrets && activeTab === 'secrets' ? buildSecretRows() : [];
 
     return {
       ...data,
       sessionXpPaid: sessionXpPaidLine(session),
       showSecrets,
+      // The GM's writers fail for a player, so their controls are not drawn for one.
+      gmControls: showSecrets,
       secretRows,
       canTransform: showSecrets,
       sessions,
@@ -342,7 +371,8 @@ export class COGSessionManagerApp extends COGToolApp {
       isActiveSession: session?.status === 'active',
       activeSessionId,
       currentSessionId,
-      activeTab: this.activeTab,
+      activeTab,
+      tabs: this._badgeTabs(data.tabs, { ledger: ledger.length, archive: sessions.length }),
       crawlersList,
       crawlersDropdownList,
       advancementControls,
@@ -374,11 +404,6 @@ export class COGSessionManagerApp extends COGToolApp {
     return this.selectedSessionId || COGSessionEngine.getActiveSessionId();
   }
 
-  static #onSetTab(event, target) {
-    this.activeTab = target.dataset.tab;
-    this.render();
-  }
-
   static async #onSetFloor(event, target) {
     const newFloor = parseInt(target.value, 10) || 1;
     await setCurrentFloor(newFloor);
@@ -390,9 +415,17 @@ export class COGSessionManagerApp extends COGToolApp {
     this.render();
   }
 
+  /** A Session History card: show that session, opened on its Roll Ledger. */
+  static #onViewSession(event, target) {
+    this.selectedSessionId = target.dataset.sessionId;
+    this.tabGroups.primary = 'ledger';
+    this.render();
+  }
+
   static async #onNewSession() {
     const nextNum = COGSessionEngine.getAllSessions().length + 1;
     const created = await COGSessionEngine.createSession({ number: nextNum, title: `Session ${nextNum}` });
+    if (!created) return;
     this.selectedSessionId = created.id;
     this.render();
   }
@@ -573,13 +606,13 @@ export class COGSessionManagerApp extends COGToolApp {
 
   static async #onOpenRapidImport() {
     const { COGRapidBatchImportApp } = await import('../rapid-batch-import.mjs');
-    new COGRapidBatchImportApp({ sessionId: this.#sessionId() }).render({ force: true });
+    COGRapidBatchImportApp.open({ sessionId: this.#sessionId() });
   }
 
   /** Wrap-up: promote an untrained skill to rank 1. */
   static async #onTrainSkill(event, target) {
     const res = await COGSessionEngine.trainUntrainedSkill(target.dataset.actorId, target.dataset.skillIdentifier, target.dataset.skillName);
-    if (res.success) {
+    if (res?.success) {
       if (ui.notifications?.info) ui.notifications.info(`Sprinter RPG | ${res.actorName} trained ${res.skillName} to Rank ${res.newRank}!`);
       // Training one erases the crawler's other untrained entries, so the whole list is redrawn.
       this.render();

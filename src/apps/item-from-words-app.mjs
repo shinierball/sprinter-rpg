@@ -13,6 +13,8 @@ import { extractDraft } from '../utils/item-from-words/extract-draft.mjs';
 import { checkDraft } from '../utils/item-from-words/check-draft.mjs';
 import { DRAFT_PROVIDERS } from '../utils/item-from-words/providers.mjs';
 import { itemFromWordsText as t, localizeKey } from './item-from-words-text.mjs';
+import { setupKindLabel } from '../data/item-setup/words.mjs';
+import { addCreatorFooter, cancelCreator } from '../utils/ui/creator-footer.mjs';
 
 export class COGItemFromWordsApp extends COGToolApp {
   static DEFAULT_OPTIONS = {
@@ -26,7 +28,8 @@ export class COGItemFromWordsApp extends COGToolApp {
       setReply: COGItemFromWordsApp.#onSetReply,
       copyPrompt: COGItemFromWordsApp.#onCopyPrompt,
       checkReply: COGItemFromWordsApp.#onCheckReply,
-      generate: COGItemFromWordsApp.#onGenerate
+      generate: COGItemFromWordsApp.#onGenerate,
+      cancelCreator
     }
   };
 
@@ -53,7 +56,7 @@ export class COGItemFromWordsApp extends COGToolApp {
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    context.types = DRAFT_TYPES.map((id) => ({ id, label: localizeKey(`COG.ItemSetup.Kind.${id}.Label`), selected: id === this.type }));
+    context.types = DRAFT_TYPES.map((id) => ({ id, label: setupKindLabel(id), selected: id === this.type }));
     context.words = this.words;
     context.reply = this.reply;
     context.notice = this.notice;
@@ -62,7 +65,7 @@ export class COGItemFromWordsApp extends COGToolApp {
       intro: t('Bridge.Intro'), type: t('Bridge.Type'), words: t('Bridge.Words'), wordsHint: t('Bridge.WordsHint'), copy: t('Bridge.Copy'),
       privacy: t('Bridge.Privacy'), reply: t('Bridge.Reply'), replyHint: t('Bridge.ReplyHint'), check: t('Bridge.Check')
     };
-    return context;
+    return addCreatorFooter(context, () => ({ primary: { action: 'checkReply', label: context.labels.check, icon: 'fa-solid fa-clipboard-check' } }));
   }
 
   /** The prompt for the words so far: the vocabulary read at this moment, in the interface language. */

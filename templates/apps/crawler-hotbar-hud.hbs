@@ -22,7 +22,7 @@
               <span class="cog-hotbar-slot-badge {{slot.type}}">{{slot.badge}}</span>
             {{/if}}
             {{#unless slot.isEmpty}}
-              <a data-action="clearSlot" class="hotlist-slot-clear" data-slot="{{slot.key}}" title="Clear Slot"><i class="fa-solid fa-xmark"></i></a>
+              <button type="button" data-action="clearSlot" class="cog-link-button hotlist-slot-clear" data-slot="{{slot.key}}" title="Clear Slot"><i class="fa-solid fa-xmark"></i></button>
             {{/unless}}
           </div>
 

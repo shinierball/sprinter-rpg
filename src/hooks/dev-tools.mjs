@@ -13,6 +13,10 @@ import {
   decrementCrawlerCount,
   incrementCrawlerCount
 } from '../documents/actor/actor-environment.mjs';
+import { COGBuffDebuffManager } from '../apps/buff-manager.mjs';
+import { COGMercenaryGuildApp } from '../apps/mercenary-guild.mjs';
+import { COGMobWorkbenchApp } from '../apps/workbench/mob-workbench-app.mjs';
+import { COGPetCreatorApp } from '../apps/pet-creator.mjs';
 import { COGSkillManager } from '../apps/skill-manager.mjs';
 import { COGSpellManager } from '../apps/spell-manager.mjs';
 import { COGItemManager } from '../apps/item-manager.mjs';
@@ -77,6 +81,18 @@ export function buildDevApi() {
     openAchievementManager(options = {}) {
       return COGAchievementManagerApp.open(options);
     },
+    openBuffManager(options = {}) {
+      return COGBuffDebuffManager.open(options);
+    },
+    openMercenaryGuild(options = {}) {
+      return COGMercenaryGuildApp.open(options);
+    },
+    openMobWorkbench(options = {}) {
+      return COGMobWorkbenchApp.open(options);
+    },
+    openPetCreator(options = {}) {
+      return COGPetCreatorApp.open(options);
+    },
     openContestTracker(options = {}) {
       return COGContestTrackerApp.open(options);
     },
@@ -84,7 +100,7 @@ export function buildDevApi() {
       return COGGrindApp.open(options);
     },
     openSkillManager(options = {}) {
-      return new COGSkillManager(options).render({ force: true });
+      return COGSkillManager.open(options);
     },
     openSpellManager(options = {}) {
       return COGSpellManager.open(options);
@@ -112,13 +128,13 @@ export function buildDevApi() {
       return COGCrawlerCreatorApp.open(options);
     },
     openClassCreator(options = {}) {
-      return new COGClassCreatorApp(options).render({ force: true });
+      return COGClassCreatorApp.open(options);
     },
     openRaceCreator(options = {}) {
-      return new COGRaceCreatorApp(options).render({ force: true });
+      return COGRaceCreatorApp.open(options);
     },
     openTagManager(options = {}) {
-      return new COGTagManager(options).render({ force: true });
+      return COGTagManager.open(options);
     },
     openTagGuide() {
       return openTagSystemJournal();

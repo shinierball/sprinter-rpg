@@ -27,6 +27,9 @@ import { ADVANCEMENT_ROUTES, routeAllowsGain } from '../utils/skill/advancement-
 import { ruleSkillRank } from '../utils/skill/rule-skills.mjs';
 import { patronGrindOptions } from '../documents/actor/patron-benefits.mjs';
 import { advancingItemsOf } from '../utils/skill/advancing-items.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('grind-manager');
 
 
 const TPL = `${SYSTEM_PATH}/templates/apps/grind-app`;
@@ -45,10 +48,11 @@ function storedGrindPicks() {
 }
 
 export class COGGrindApp extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-grind-app',
     classes: ['cog-sheet-window', 'cog-grind-app-window'],
-    window: { title: 'Sprinter RPG — Party Grinding & Downtime Hub', icon: 'fa-solid fa-dumbbell', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 720, height: 'auto' },
     actions: {
       setHours: COGGrindApp.#onSetHours,

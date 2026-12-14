@@ -3,7 +3,7 @@
   The identifier and tags are in the tags part, the description in its own part, so no name appears twice.
 --}}
 <header class="cog-recipe-app-header">
-  <img class="cog-recipe-app-img cog-bg-icon-box" src="{{item.img}}" alt="" data-action="editImage" data-edit="img" data-tooltip-text="{{localize 'COG.RecipeBook.WindowImage'}}">
+  <img class="cog-recipe-app-img cog-bg-icon-box" src="{{item.img}}" alt="" data-action="editImage" tabindex="0" role="button" aria-label="{{localize 'COG.RecipeBook.WindowImage'}}" data-edit="img" data-tooltip-text="{{localize 'COG.RecipeBook.WindowImage'}}">
   <div class="cog-recipe-app-title">
     <input name="name" type="text" value="{{item.name}}" placeholder="{{localize 'COG.RecipeBook.Unnamed'}}" class="cog-field-input cog-recipe-app-name" aria-label="{{localize 'COG.RecipeBook.WindowName'}}">
     <span class="cog-recipe-app-book cog-text-secondary">{{bookName}}</span>

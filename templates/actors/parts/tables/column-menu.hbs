@@ -1,8 +1,8 @@
 {{!-- The Columns button of a lean table's banner and its menu. Params: table (a tableView). --}}
 <span class="cog-column-menu-wrap">
-  <a class="cog-column-menu-button" role="button" data-action="toggleColumnMenu" data-table="{{table.id}}" aria-expanded="{{#if table.menu.open}}true{{else}}false{{/if}}" style="cursor: pointer; font-size: 13px; font-weight: normal; text-transform: none;">
+  <button type="button" class="cog-link-button cog-column-menu-button" role="button" data-action="toggleColumnMenu" data-table="{{table.id}}" aria-expanded="{{#if table.menu.open}}true{{else}}false{{/if}}" style="cursor: pointer; font-size: 13px; font-weight: normal; text-transform: none;">
     <i class="fa-solid fa-table-columns"></i> {{table.menu.buttonLabel}} <i class="fa-solid {{#if table.menu.open}}fa-caret-up{{else}}fa-caret-down{{/if}}"></i>
-  </a>
+  </button>
   {{#if table.menu.open}}
     <div class="cog-column-menu" role="menu">
       <div class="cog-popover-header">{{table.menu.title}}</div>

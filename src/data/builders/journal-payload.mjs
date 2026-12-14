@@ -9,11 +9,23 @@
  * `html` is trusted markup: the caller builds it from escaped text (Sourcery builds every page itself). Written in the
  * v14 JournalEntryPage shape: `type: 'text'`, `title`, `text: { format: 1, content }`, `sort`.
  */
-import { readFlag, withFlags } from '../../utils/flags.mjs';
+import { flagPath, readFlag, withFlags } from '../../utils/flags.mjs';
 import { trustedHtml } from '../../utils/escape-attr.mjs';
 
 /** The flag a journal is discovered by. */
 const JOURNAL_KEY = 'journalKey';
+
+/** The index field a compendium index is asked for to read a journal's key (`getIndex({ fields: [JOURNAL_KEY_FIELD] })`). */
+export const JOURNAL_KEY_FIELD = flagPath(JOURNAL_KEY);
+
+/**
+ * The key a journal is discovered by: the `journalKey` flag of a journal, of a compendium index entry or of creation data.
+ * @param {object} doc
+ * @returns {string|undefined}
+ */
+export function journalKeyOf(doc) {
+  return readFlag(doc, JOURNAL_KEY);
+}
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 /** Foundry's sort density: the gap between pages (and any sorted documents), so one can be dropped between two. */

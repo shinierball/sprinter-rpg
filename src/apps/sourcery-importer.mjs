@@ -30,6 +30,9 @@ import { contentRegistry } from '../content/registry.mjs';
 import { PRIMARY_THEME_SETTING, DISABLED_THEMES_SETTING } from '../content/registry/themes.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { refreshTagIndexAfterImport } from '../utils/tag/tag-index.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('sourcery-importer');
 
 const TPL = `${SYSTEM_PATH}/templates/apps/sourcery-importer`;
 const KIND_LABELS = { skill: 'Skills', spell: 'Spells', race: 'Races', class: 'Classes', mob: 'Mobs', gear: 'Items', buff: 'Buffs', debuff: 'Debuffs', achievement: 'Achievements', space: 'Space upgrades', table: 'Tables', deity: 'Deities', patron: 'Patrons' };
@@ -198,10 +201,11 @@ function defaultServices() {
 }
 
 export class COGSourceryImporterApp extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-sourcery-importer',
     classes: ['cog-sheet-window', 'cog-sourcery-importer'],
-    window: { title: 'Sourcery Importer', icon: 'fa-solid fa-file-import', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 880, height: 720 },
     actions: {
       filesChosen: COGSourceryImporterApp.#onFilesChosen,
@@ -486,17 +490,5 @@ export class COGSourceryImporterApp extends COGToolApp {
   static async #onStartOver() {
     this.reset();
     await this.render({ parts: ALL_PARTS });
-  }
-}
-
-/**
- * The Configure Settings menu type. Foundry makes a new instance of a menu type on every click and renders it; this
- * one renders nothing itself and hands over to the single importer window (`open()` focuses an existing one).
- */
-export class COGSourceryImporterLauncher extends COGToolApp {
-  /** @override */
-  async render() {
-    await COGSourceryImporterApp.open();
-    return this;
   }
 }

@@ -1,7 +1,7 @@
 <div class="cog-session-body">
   {{!-- TAB 1: PARTY OVERVIEW --}}
   {{#if (eq activeTab 'party')}}
-    <div class="cog-party-tab-content">
+    <div class="cog-party-tab-content" role="tabpanel" aria-labelledby="{{@root.rootId}}-tab-primary-party">
       <div class="cog-tab-banner">
         <div class="cog-banner-stats">
           <span><strong class="cog-text-strong">{{session.title}}</strong> ({{#if isActiveSession}}<span class="cog-text-success">Active</span>{{else}}<span class="cog-text-muted">Archived</span>{{/if}})</span>
@@ -16,14 +16,14 @@
       <div class="cog-party-filter-toolbar">
         <div class="cog-toolbar-group">
           <label for="cog-filter-party"><i class="fa-solid fa-shield-halved"></i> Party:</label>
-          <select data-change-action="selectParty" id="cog-filter-party" class="cog-select-toolbar">
+          {{#if @root.gmControls}}<select data-change-action="selectParty" id="cog-filter-party" class="cog-select-toolbar">
             {{#each partyOptions}}
               <option value="{{this.key}}" {{#if (eq ../filterParty this.key)}}selected{{/if}}>{{this.label}}</option>
             {{/each}}
-          </select>
-          <button data-action="createParty" type="button" class="cog-btn cog-btn-primary cog-create-party-btn" title="Create or Define a Named Party">
+          </select>{{/if}}
+          {{#if @root.gmControls}}<button data-action="createParty" type="button" class="cog-btn cog-btn-primary cog-create-party-btn" title="Create or Define a Named Party">
             <i class="fa-solid fa-plus"></i> New Party
-          </button>
+          </button>{{/if}}
         </div>
 
         <div class="cog-toolbar-group cog-toggle-segment">
@@ -36,9 +36,9 @@
         </div>
 
         <div class="cog-toolbar-group">
-          <button data-action="manageRoster" type="button" class="cog-btn cog-btn-secondary cog-manage-roster-btn" title="Open Party Roster Manager">
+          {{#if @root.gmControls}}<button data-action="manageRoster" type="button" class="cog-btn cog-btn-secondary cog-manage-roster-btn" title="Open Party Roster Manager">
             <i class="fa-solid fa-users-gear"></i> Manage Roster
-          </button>
+          </button>{{/if}}
           {{#if showPartyCheck}}
           <button data-action="startPartyCheck" type="button" class="cog-btn cog-btn-secondary cog-party-check-btn">
             <i class="fa-solid fa-people-group"></i> {{localize 'COG.PartyCheck.Button'}}
@@ -53,8 +53,8 @@
       <div class="cog-party-grid">
         {{#if crawlersList.length}}
         {{#each crawlersList}}
-          <div data-action="toggleCrawlerFilter" class="cog-crawler-card {{#if this.isSelected}}selected{{/if}} {{#unless this.isTracked}}untracked{{/unless}}" data-actor-id="{{this.actorId}}">
-            <div data-action="toggleCrawlerFilter" class="cog-crawler-card-header">
+          <div data-action="toggleCrawlerFilter" class="cog-crawler-card {{#if this.isSelected}}selected{{/if}} {{#unless this.isTracked}}untracked{{/unless}}" data-actor-id="{{this.actorId}}" tabindex="0" role="button" aria-label="{{this.name}}">
+            <div data-action="toggleCrawlerFilter" class="cog-crawler-card-header" tabindex="0" role="button" aria-label="{{this.name}}">
               <img class="cog-crawler-avatar" src="{{this.img}}" alt="{{this.name}}" />
               <div class="cog-crawler-identity">
                 {{!-- The buttons sit above the name so a long name cannot push them out of the card --}}
@@ -62,13 +62,13 @@
                   {{#if ../advancementControls.isGM}}
                     <button data-action="awardLevels" type="button" class="cog-btn-toggle-track" data-actor-id="{{this.actorId}}" title="Award Levels to this crawler"><i class="fa-solid fa-arrow-up-right-dots"></i> Award</button>
                   {{/if}}
-                  <button data-action="toggleTrack" type="button" class="cog-btn-toggle-track {{#if this.isTracked}}tracked{{else}}untracked{{/if}}" data-actor-id="{{this.actorId}}" title="{{#if this.isTracked}}Click to remove from tracked party{{else}}Click to add to tracked party{{/if}}">
+                  {{#if @root.gmControls}}<button data-action="toggleTrack" type="button" class="cog-btn-toggle-track {{#if this.isTracked}}tracked{{else}}untracked{{/if}}" data-actor-id="{{this.actorId}}" title="{{#if this.isTracked}}Click to remove from tracked party{{else}}Click to add to tracked party{{/if}}">
                     {{#if this.isTracked}}
                       <i class="fa-solid fa-eye"></i> Tracked
                     {{else}}
                       <i class="fa-solid fa-eye-slash"></i> Untracked
                     {{/if}}
-                  </button>
+                  </button>{{/if}}
                 </div>
                 <h3 class="cog-crawler-name" title="{{this.name}}">{{this.name}}</h3>
                 <div class="cog-crawler-meta">
@@ -87,26 +87,26 @@
               <div class="cog-card-metric">
                 <span class="cog-metric-lbl">Dealt</span>
                 <span class="cog-metric-val dmg-dealt">{{this.damageDealt}}</span>
-                <div class="cog-quick-adjusts">
+                {{#if @root.gmControls}}<div class="cog-quick-adjusts">
                   <button data-action="adjustStat" type="button" class="cog-stat-adjust-btn" data-actor-id="{{this.actorId}}" data-stat="damageDealt" data-delta="-5">-5</button>
                   <button data-action="adjustStat" type="button" class="cog-stat-adjust-btn" data-actor-id="{{this.actorId}}" data-stat="damageDealt" data-delta="5">+5</button>
-                </div>
+                </div>{{/if}}
               </div>
               <div class="cog-card-metric">
                 <span class="cog-metric-lbl">Taken</span>
                 <span class="cog-metric-val dmg-taken">{{this.damageTaken}}</span>
-                <div class="cog-quick-adjusts">
+                {{#if @root.gmControls}}<div class="cog-quick-adjusts">
                   <button data-action="adjustStat" type="button" class="cog-stat-adjust-btn" data-actor-id="{{this.actorId}}" data-stat="damageTaken" data-delta="-5">-5</button>
                   <button data-action="adjustStat" type="button" class="cog-stat-adjust-btn" data-actor-id="{{this.actorId}}" data-stat="damageTaken" data-delta="5">+5</button>
-                </div>
+                </div>{{/if}}
               </div>
               <div class="cog-card-metric">
                 <span class="cog-metric-lbl">Kills</span>
                 <span class="cog-metric-val">{{this.kills}}</span>
-                <div class="cog-quick-adjusts">
+                {{#if @root.gmControls}}<div class="cog-quick-adjusts">
                   <button data-action="adjustStat" type="button" class="cog-stat-adjust-btn" data-actor-id="{{this.actorId}}" data-stat="kills" data-delta="-1">-1</button>
                   <button data-action="adjustStat" type="button" class="cog-stat-adjust-btn" data-actor-id="{{this.actorId}}" data-stat="kills" data-delta="1">+1</button>
-                </div>
+                </div>{{/if}}
               </div>
             </div>
 
@@ -117,20 +117,20 @@
                 <span class="cog-metric-val favor {{#if (gte this.aiFavorDelta 0)}}pos{{else}}neg{{/if}}">
                   {{#if (gte this.aiFavorDelta 0)}}+{{/if}}{{this.aiFavorDelta}}
                 </span>
-                <div class="cog-quick-adjusts">
+                {{#if @root.gmControls}}<div class="cog-quick-adjusts">
                   <button data-action="adjustStat" type="button" class="cog-stat-adjust-btn" data-actor-id="{{this.actorId}}" data-stat="aiFavorDelta" data-delta="-1">-1</button>
                   <button data-action="adjustStat" type="button" class="cog-stat-adjust-btn" data-actor-id="{{this.actorId}}" data-stat="aiFavorDelta" data-delta="1">+1</button>
-                </div>
+                </div>{{/if}}
               </div>
               <div class="cog-card-metric">
                 <span class="cog-metric-lbl"><i class="fa-solid fa-star"></i> Popularity</span>
                 <span class="cog-metric-val pop {{#if (gte this.popularityDelta 0)}}pos{{else}}neg{{/if}}">
                   {{#if (gte this.popularityDelta 0)}}+{{/if}}{{this.popularityDelta}}
                 </span>
-                <div class="cog-quick-adjusts">
+                {{#if @root.gmControls}}<div class="cog-quick-adjusts">
                   <button data-action="adjustStat" type="button" class="cog-stat-adjust-btn" data-actor-id="{{this.actorId}}" data-stat="popularityDelta" data-delta="-1">-1</button>
                   <button data-action="adjustStat" type="button" class="cog-stat-adjust-btn" data-actor-id="{{this.actorId}}" data-stat="popularityDelta" data-delta="1">+1</button>
-                </div>
+                </div>{{/if}}
               </div>
             </div>
 
@@ -165,12 +165,12 @@
               {{/if}}
             </p>
             <div style="display: flex; gap: 8px; justify-content: center;">
-              <button data-action="manageRoster" type="button" class="cog-btn cog-btn-primary cog-manage-roster-btn">
+              {{#if @root.gmControls}}<button data-action="manageRoster" type="button" class="cog-btn cog-btn-primary cog-manage-roster-btn">
                 <i class="fa-solid fa-users-gear"></i> Manage Roster
-              </button>
-              <button data-action="createParty" type="button" class="cog-btn cog-btn-secondary cog-create-party-btn">
+              </button>{{/if}}
+              {{#if @root.gmControls}}<button data-action="createParty" type="button" class="cog-btn cog-btn-secondary cog-create-party-btn">
                 <i class="fa-solid fa-plus"></i> New Party
-              </button>
+              </button>{{/if}}
             </div>
           </div>
         {{/if}}
@@ -180,7 +180,7 @@
 
   {{!-- TAB 2: ACTIVITY & ROLL LEDGER --}}
   {{#if (eq activeTab 'ledger')}}
-    <div class="cog-ledger-tab-content">
+    <div class="cog-ledger-tab-content" role="tabpanel" aria-labelledby="{{@root.rootId}}-tab-primary-ledger">
       {{!-- Filters bar --}}
       <div class="cog-ledger-filter-bar">
         <div class="cog-filter-item">
@@ -236,13 +236,13 @@
           <input data-input-action="setLedgerSearch" type="text" id="cog-filter-search" placeholder="Search rolls or notes..." value="{{searchQuery}}" />
         </div>
 
-        <button data-action="addEvent" type="button" class="cog-btn cog-btn-secondary cog-add-manual-event-btn">
+        {{#if @root.gmControls}}<button data-action="addEvent" type="button" class="cog-btn cog-btn-secondary cog-add-manual-event-btn">
           <i class="fa-solid fa-pen-to-square"></i> + Add Event
-        </button>
+        </button>{{/if}}
 
-        <button data-action="openRapidImport" type="button" class="cog-btn cog-btn-primary cog-rapid-batch-btn cog-bg-accent-fill cog-text-on-fill" style="font-weight: bold; border: 1px solid var(--cog-danger-fill);" title="Rapidly import multiple rolls, voice transcripts, or play notes in batch">
+        {{#if @root.gmControls}}<button data-action="openRapidImport" type="button" class="cog-btn cog-btn-primary cog-rapid-batch-btn cog-bg-accent-fill cog-text-on-fill" style="font-weight: bold; border: 1px solid var(--cog-danger-fill);" title="Rapidly import multiple rolls, voice transcripts, or play notes in batch">
           <i class="fa-solid fa-bolt"></i> ⚡ Rapid Batch Import
-        </button>
+        </button>{{/if}}
       </div>
 
       {{#if standingStrip}}
@@ -332,9 +332,9 @@
                     <button data-action="editEntry" type="button" class="cog-ledger-edit-btn cog-bg-transparent cog-text-info" data-entry-id="{{this.id}}" title="Edit Event" style="border: none; cursor: pointer; padding: 2px 4px; font-size: 12px;">
                       <i class="fa-solid fa-pen-to-square"></i>
                     </button>
-                    <button data-action="deleteEntry" type="button" class="cog-ledger-delete-btn cog-bg-transparent cog-text-danger" data-entry-id="{{this.id}}" title="Delete entry" style="border: none; cursor: pointer; padding: 2px 4px; font-size: 12px;">
+                    {{#if @root.gmControls}}<button data-action="deleteEntry" type="button" class="cog-ledger-delete-btn cog-bg-transparent cog-text-danger" data-entry-id="{{this.id}}" title="Delete entry" style="border: none; cursor: pointer; padding: 2px 4px; font-size: 12px;">
                       <i class="fa-solid fa-trash"></i>
-                    </button>
+                    </button>{{/if}}
                   </td>
                 </tr>
               {{/each}}
@@ -353,7 +353,7 @@
 
   {{!-- TAB 3: END-OF-SESSION PROGRESSION --}}
   {{#if (eq activeTab 'wrapup')}}
-    <div class="cog-wrapup-tab-content">
+    <div class="cog-wrapup-tab-content" role="tabpanel" aria-labelledby="{{@root.rootId}}-tab-primary-wrapup">
       {{!-- SECTION A: UNTRAINED SKILL PROMOTIONS --}}
       <section class="cog-wrapup-section">
         <div class="cog-section-header">
@@ -374,9 +374,9 @@
                   <span class="cog-untrained-skill">{{this.skillName}}</span>
                   <span class="cog-untrained-count">{{this.count}} attempt{{#if (not (eq this.count 1))}}s{{/if}}</span>
                 </div>
-                <button data-action="trainSkill" type="button" class="cog-btn cog-btn-success cog-train-skill-btn" data-actor-id="{{this.actorId}}" data-skill-identifier="{{this.skillIdentifier}}" data-skill-name="{{this.skillName}}">
+                {{#if @root.gmControls}}<button data-action="trainSkill" type="button" class="cog-btn cog-btn-success cog-train-skill-btn" data-actor-id="{{this.actorId}}" data-skill-identifier="{{this.skillIdentifier}}" data-skill-name="{{this.skillName}}">
                   <i class="fa-solid fa-arrow-up-right-from-square"></i> Train to Rank 1
-                </button>
+                </button>{{/if}}
               </div>
             {{/each}}
           {{else}}
@@ -403,9 +403,9 @@
             <label for="cog-bonus-xp-input">XP for each tracked crawler:</label>
             <input type="number" id="cog-bonus-xp-input" value="0" step="50" min="0" />
           </div>
-          <button data-action="distributeXP" type="button" class="cog-btn cog-btn-primary cog-distribute-session-xp-btn">
+          {{#if @root.gmControls}}<button data-action="distributeXP" type="button" class="cog-btn cog-btn-primary cog-distribute-session-xp-btn">
             <i class="fa-solid fa-coins"></i> Award Session XP
-          </button>
+          </button>{{/if}}
         </div>
       </section>
 
@@ -420,15 +420,15 @@
         </p>
 
         <div class="cog-broadcast-actions">
-          <button data-action="broadcastReview" type="button" class="cog-btn cog-btn-gold cog-broadcast-review-btn">
+          {{#if @root.gmControls}}<button data-action="broadcastReview" type="button" class="cog-btn cog-btn-gold cog-broadcast-review-btn">
             <i class="fa-solid fa-bullhorn"></i> Broadcast Dungeon AI Review to Chat
-          </button>
+          </button>{{/if}}
 
-          {{#if isActiveSession}}
+          {{#if @root.gmControls}}{{#if isActiveSession}}
             <button data-action="endSession" type="button" class="cog-btn cog-btn-danger cog-end-session-btn" data-session-id="{{session.id}}">
               <i class="fa-solid fa-lock"></i> Conclude & Archive Session
             </button>
-          {{/if}}
+          {{/if}}{{/if}}
         </div>
       </section>
     </div>
@@ -436,10 +436,10 @@
 
   {{!-- TAB 4: SESSION ARCHIVES --}}
   {{#if (eq activeTab 'archive')}}
-    <div class="cog-archive-tab-content">
+    <div class="cog-archive-tab-content" role="tabpanel" aria-labelledby="{{@root.rootId}}-tab-primary-archive">
       <div class="cog-archive-list">
         {{#each sessions}}
-          <div class="cog-archive-card {{#if (eq this.id ../currentSessionId)}}selected{{/if}}">
+          <div class="cog-archive-card {{#if (eq this.id ../currentSessionId)}}selected{{/if}}" data-action="viewSession" data-session-id="{{this.id}}" tabindex="0" role="button" aria-label="{{this.title}}">
             <div class="cog-archive-card-header">
               <div>
                 <h4>{{this.title}}</h4>
@@ -461,7 +461,7 @@
 
   {{!-- TAB 5: SECRETS (GM only) --}}
   {{#if (eq activeTab 'secrets')}}
-    <div class="cog-secrets-tab-content">
+    <div class="cog-secrets-tab-content" role="tabpanel" aria-labelledby="{{@root.rootId}}-tab-primary-secrets">
       {{#if canTransform}}
         <div style="margin-bottom: 8px;">
           <button type="button" class="cog-btn cog-btn-secondary" data-action="transformSecret" data-tooltip-text="{{localize 'COG.TransformQuick.ButtonTip'}}"><i class="fa-solid fa-masks-theater"></i> {{localize "COG.TransformQuick.Button"}}</button>

@@ -64,7 +64,6 @@
   font-weight: 600;
   background: var(--cog-surface);
   color: var(--cog-text-strong);
-  outline: none;
 }
 
 .cog-sm-search:focus {
@@ -105,7 +104,6 @@
   border-color: var(--cog-accent) !important;
   color: var(--cog-text-strong) !important;
   background: var(--cog-input-bg) !important;
-  outline: none;
 }
 
 .spell-search-input::placeholder,
@@ -716,18 +714,6 @@
   gap: 14px;
 }
 
-.cog-crawler-card {
-  background: var(--cog-surface);
-  border: 1.5px solid var(--cog-panel-border);
-  border-radius: 6px;
-  padding: 12px;
-  box-shadow: 0 3px 8px color-mix(in srgb, var(--cog-ink) 40%, transparent);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  transition: border-color 0.2s ease;
-}
-
 .cog-crawler-avatar {
   background: var(--cog-window-bg);
   flex-shrink: 0;
@@ -741,25 +727,6 @@
 .cog-crawler-info {
   flex: 1;
   min-width: 0;
-}
-
-.cog-crawler-name {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--cog-text-strong);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cog-badge-level {
-  background: var(--cog-header-fill);
-  color: var(--cog-text);
-  padding: 1px 6px;
-  border-radius: 3px;
-  font-weight: 600;
-  text-transform: uppercase;
 }
 
 .cog-badge-favor {
@@ -914,18 +881,6 @@
   gap: 4px;
 }
 
-.cog-skill-pill {
-  background: var(--cog-info-tint);
-  border: 1px solid var(--cog-panel-border);
-  color: var(--cog-text-secondary);
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 3px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .cog-skill-pill strong {
   color: var(--cog-text);
 }
@@ -943,23 +898,15 @@
 }
 
 /* Empty State */
-.cog-empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 20px;
-  text-align: center;
-  color: var(--cog-text);
-}
-
-.cog-empty-state i {
+.cog-session-manager-app .cog-empty-state i,
+.cog-combat-metrics-window .cog-empty-state i {
   font-size: 48px;
   margin-bottom: 14px;
   color: var(--cog-text-secondary);
 }
 
-.cog-empty-state h3 {
+.cog-session-manager-app .cog-empty-state h3,
+.cog-combat-metrics-window .cog-empty-state h3 {
   margin: 0 0 6px 0;
   font-size: 18px;
   color: var(--cog-text);
@@ -993,14 +940,6 @@
   flex-wrap: wrap;
 }
 
-.cog-form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 11px;
-  color: var(--cog-text-secondary);
-}
-
 .cog-form-group select,
 .cog-form-group input {
   background: var(--cog-surface-muted);
@@ -1015,7 +954,6 @@
 .cog-form-group select:focus,
 .cog-form-group input:focus {
   border-color: var(--cog-danger);
-  outline: none;
 }
 
 .cog-form-quote-group {
@@ -1046,5 +984,81 @@
   background: linear-gradient(135deg, var(--cog-danger-fill), var(--cog-accent-fill));
   box-shadow: 0 0 10px color-mix(in srgb, var(--cog-danger) 50%, transparent);
   transform: translateY(-1px);
+}
+
+/* One library: the New, Pick and sort controls every library window shares. */
+.cog-library-new,
+.cog-library-pick {
+  font-size: 11px;
+  padding: 3px 8px;
+  border: 1px solid var(--cog-ink);
+  border-radius: 3px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.cog-library-sort-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 2px 10px;
+  margin-bottom: 4px;
+  background: var(--cog-window-bg);
+  border-bottom: 1px solid var(--cog-panel-border);
+  white-space: nowrap;
+}
+
+.cog-library-sort-strip > .cog-library-sort-button:not(:first-child) {
+  margin-left: auto;
+}
+
+.cog-library-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  flex: 0 0 auto;
+  padding: 1px 2px;
+  margin: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--cog-text-muted);
+  font-family: 'Oswald', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.cog-library-sort-button:hover,
+.cog-library-sort-button.is-active {
+  color: var(--cog-text-strong);
+}
+
+.cog-library-sort-button:focus-visible {
+  outline: 1px solid var(--cog-accent);
+  outline-offset: 1px;
+}
+
+.cog-library-sort-button i {
+  font-size: 10px;
+}
+
+.cog-library-sort-button:not(.is-active) i {
+  opacity: 0.5;
+}
+
+.cog-sm-table th .cog-library-sort-button {
+  font-size: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
 }
 

@@ -19,6 +19,7 @@ export class COGDeityPicker extends CatalogBrowserMixin(COGToolApp) {
   static CATALOG = {
     kind: 'deity',
     collection: 'items',
+    library: 'deities',
     search: { input: '.cog-sm-search', clear: '.cog-sm-search-clear', parts: ['list'] }
   };
 
@@ -53,23 +54,30 @@ export class COGDeityPicker extends CatalogBrowserMixin(COGToolApp) {
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    context.deities = searchRows(await this.catalogRows(), this.searchQuery, (row) => [row.name, row.title]);
+    const deities = searchRows(await this.catalogRows(), this.searchQuery, (row) => [row.name, row.title]);
+    // Name sort (reversible) with the starting-point set on top, and the definition under an open row.
+    this.sortRows(deities, context);
+    await this.attachDefinitions(deities);
+    context.deities = deities;
     context.pickMode = Boolean(this.onPick);
     return context;
   }
 
-  /** Embed the row's god as a known deity (a second pick of the same god adds nothing). In pick mode (`options.onPick`, the Workbench's "Start from one like it") the god's data goes to `onPick` and nothing is embedded. */
+  /** Embed the row's god as a known deity (a second pick of the same god adds nothing). Pick mode (`options.onPick`) uses the shared pick button, never this one. */
   static async #onPickDeity(event, target) {
-    if (!this.actor && !this.onPick) return;
+    if (!this.actor) return;
     const row = await this.rowById(target.dataset.deityId);
     if (!row) return;
     const source = row.isWorld ? globalThis.game.items.get(row.id) : await resolveFullItemData(row, 'items');
-    if (this.onPick) {
-      await this.onPick(source?.toObject?.() ?? structuredClone(source), row);
-      return;
-    }
     await addKnownDeity(this.actor, source, { via: isGM() ? 'gm' : 'seen' });
     this.render();
     this.actor.sheet?.render?.();
+  }
+
+  /** @override The pick button of the shared library partial: the god's data goes to `onPick` and nothing is embedded. */
+  async pickRow(row) {
+    if (!this.onPick) return null;
+    const source = row.isWorld ? globalThis.game.items.get(row.id) : await resolveFullItemData(row, 'items');
+    return this.onPick(source?.toObject?.() ?? structuredClone(source), row);
   }
 }

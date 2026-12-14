@@ -23,10 +23,10 @@
       <label class="cog-field-group small" data-tooltip="{{localize 'COG.Rows.Field.disabledHint'}}"><span class="cog-field-label">{{localize row.disabled.labelKey}}</span><input type="checkbox" name="{{row.disabled.name}}" {{#if row.disabled.checked}}checked{{/if}} /></label>
     {{/if}}
     <span class="cog-modifier-controls">
-      {{#unless row.isFirst}}<a class="cog-modifier-move" data-action="moveRow" data-direction="up" data-row-table="{{row.arrayKey}}" data-index="{{row.idx}}" data-tooltip="{{localize 'COG.Rows.Control.MoveUp'}}"><i class="fa-solid fa-arrow-up"></i></a>{{/unless}}
-      {{#unless row.isLast}}<a class="cog-modifier-move" data-action="moveRow" data-direction="down" data-row-table="{{row.arrayKey}}" data-index="{{row.idx}}" data-tooltip="{{localize 'COG.Rows.Control.MoveDown'}}"><i class="fa-solid fa-arrow-down"></i></a>{{/unless}}
-      <a class="cog-modifier-move" data-action="duplicateRow" data-row-table="{{row.arrayKey}}" data-index="{{row.idx}}" data-tooltip="{{localize 'COG.Rows.Control.Duplicate'}}"><i class="fa-solid fa-copy"></i></a>
-      <a class="cog-modifier-delete" data-action="deleteRow" data-row-table="{{row.arrayKey}}" data-index="{{row.idx}}" data-tooltip="{{localize 'COG.Rows.Control.Delete'}}"><i class="fa-solid fa-trash"></i></a>
+      {{#unless row.isFirst}}<button type="button" class="cog-link-button cog-modifier-move" data-action="moveRow" data-direction="up" data-row-table="{{row.arrayKey}}" data-index="{{row.idx}}" data-tooltip="{{localize 'COG.Rows.Control.MoveUp'}}"><i class="fa-solid fa-arrow-up"></i></button>{{/unless}}
+      {{#unless row.isLast}}<button type="button" class="cog-link-button cog-modifier-move" data-action="moveRow" data-direction="down" data-row-table="{{row.arrayKey}}" data-index="{{row.idx}}" data-tooltip="{{localize 'COG.Rows.Control.MoveDown'}}"><i class="fa-solid fa-arrow-down"></i></button>{{/unless}}
+      <button type="button" class="cog-link-button cog-modifier-move" data-action="duplicateRow" data-row-table="{{row.arrayKey}}" data-index="{{row.idx}}" data-tooltip="{{localize 'COG.Rows.Control.Duplicate'}}"><i class="fa-solid fa-copy"></i></button>
+      <button type="button" class="cog-link-button cog-modifier-delete" data-action="deleteRow" data-row-table="{{row.arrayKey}}" data-index="{{row.idx}}" data-tooltip="{{localize 'COG.Rows.Control.Delete'}}"><i class="fa-solid fa-trash"></i></button>
     </span>
   </div>
   {{#if row.kind.hintKey}}<div class="cog-modifier-hint">{{localize row.kind.hintKey}}</div>{{/if}}
@@ -71,7 +71,7 @@
       <span class="cog-field-label">{{localize "COG.Rows.Leftover.Title"}}</span>
       {{#each row.leftover as |l|}}
         <span class="cog-query-pill">{{localize l.labelKey}}: {{l.text}}
-          <a class="cog-query-pill-remove" data-action="clearRowField" data-row-table="{{row.arrayKey}}" data-index="{{row.idx}}" data-field="{{l.field}}" data-tooltip="{{localize 'COG.Rows.Control.Clear'}}">{{localize "COG.Rows.Control.Clear"}}</a>
+          <button type="button" class="cog-link-button cog-query-pill-remove" data-action="clearRowField" data-row-table="{{row.arrayKey}}" data-index="{{row.idx}}" data-field="{{l.field}}" data-tooltip="{{localize 'COG.Rows.Control.Clear'}}">{{localize "COG.Rows.Control.Clear"}}</button>
         </span>
       {{/each}}
     </div>

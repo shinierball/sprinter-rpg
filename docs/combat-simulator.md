@@ -7,7 +7,7 @@ mobs for a band, and then add that group to a combat.
 
 ## Opening it
 
-The **combat tracker** header has an "Open the Combat Simulator" control (GM only). It opens the
+Open **Combat Simulator** from the **Tools** tab in the sidebar, **Combat** group (GM only). It opens the
 window on the combat the tracker is showing. With no combat on view, the window starts from the tokens the GM controls on
 the scene. Either way the roster is editable: drop an actor from the sidebar or a compendium to add it, then duplicate or
 remove a row, set a row's starting zone, or pin a target ("Target this one first").

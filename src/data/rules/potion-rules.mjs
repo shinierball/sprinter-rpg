@@ -6,7 +6,7 @@
 import { SECONDS_PER_ROUND } from '../../utils/time/timing.mjs';
 
 /** A second potion before this many rounds have passed since the last one causes Potion Sickness ("every other round"). */
-const POTION_ROUNDS_APART = 2;
+export const POTION_ROUNDS_APART = 2;
 
 /** How long Potion Sickness lasts, in seconds of game time. */
 const POTION_SICKNESS_SECONDS = 15;
@@ -30,6 +30,17 @@ export function potionSicknessDue({ last, combatId, round } = {}) {
   if (!last || !combatId || last.combatId !== combatId) return false;
   const gap = Number(round) - Number(last.round);
   return Number.isFinite(gap) && gap < POTION_ROUNDS_APART;
+}
+
+/**
+ * Where a consumer stands against "one potion every other round", for a readout.
+ * @param {{ last?: { combatId?: string, round?: number }|null, combatId?: string, round?: number }} p
+ * @returns {{ lastRound: number, freeRound: number }|null} null when another potion now is not Potion Sickness
+ */
+export function potionStanding({ last, combatId, round } = {}) {
+  if (!potionSicknessDue({ last, combatId, round })) return null;
+  const lastRound = Number(last.round);
+  return { lastRound, freeRound: lastRound + POTION_ROUNDS_APART };
 }
 
 /**

@@ -17,7 +17,7 @@ import { runKeyed } from '../../utils/keyed-queue.mjs';
 import { cardMessageOptions } from '../../utils/card/chat-mode.mjs';
 import { COG_OUTCOME_CONFIG } from '../session/roll-outcomes.mjs';
 import {
-  planCraft, raiseTemplateBonus, evaluateSalvage, isCraftSuccess, sanitizeCraftRef, craftContextTags, sharesProperty, propertyKeys, concoctionResult
+  planCraft, raiseTemplateBonus, evaluateSalvage, isCraftSuccess, sanitizeCraftRef, craftContextTags, sharesProperty, propertyKeys, concoctionResult, MUNDANE_DEFAULT_SKILL
 } from '../../utils/crafting/crafting-engine.mjs';
 import { MINUTES_PER_HOUR } from '../../utils/time/day-clock.mjs';
 import { planJunkSpend } from '../../utils/crafting/craft-materials.mjs';
@@ -26,7 +26,7 @@ import { buildRollContext } from '../../utils/roll/roll-context.mjs';
 import { CRAFT_TAGS } from '../../utils/tag/tag-mechanics.mjs';
 import { matchesTagQuery } from '../../utils/tag/tag-query.mjs';
 import { actingRank } from '../../utils/skill/rank-source.mjs';
-import { skillStandIn } from '../../utils/skill/skill-stand-in.mjs';
+import { skillStandIn, buildSkillStandIn } from '../../utils/skill/skill-stand-in.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { craftText } from '../../utils/crafting/craft-text.mjs';
@@ -416,9 +416,22 @@ export async function craft(actor, { blueprint, target = null, space = null, ski
     return { ...empty, success: false, refusal: 'no-output' };
   }
   const skills = draft.steps.map((step, i) => pickSkill(actor, step, i, skillIds));
-  if (skills.some((s) => !s)) {
-    globalThis.ui?.notifications?.warn?.(`${blueprint.name} names no skill ${actor.name} can roll for it.`);
-    return { ...empty, success: false, refusal: 'no-skill' };
+  // 10.81: a step with no Skill (the plan already gave a mundane step the book's default) is a Rule Break, not a refusal.
+  const noSkillSteps = new Set();
+  const noSkillBreaks = [];
+  for (const [i, picked] of skills.entries()) {
+    if (picked) continue;
+    const label = draft.steps[i].label || `step ${i + 1}`;
+    const res = await confirmRuleBreak({
+      title: 'No Skill',
+      message: `${blueprint.name} names no Skill for ${label}. Roll with no Skill as a Rule Break?`,
+      options: { ruleBreak: options.ruleBreak === true, interactive: options.interactive }
+    });
+    if (!res.confirmed) return { ...empty, success: false, refusal: res.refusal ?? 'cancelled', code: 'no-skill' };
+    // The untrained roll of the book's default crafting Skill: Stat Mod only, at Disadvantage
+    skills[i] = buildSkillStandIn(actor, MUNDANE_DEFAULT_SKILL.plain);
+    noSkillSteps.add(i);
+    noSkillBreaks.push(`${actor.name} rolled ${label} with no Skill.`);
   }
   const plan = planCraft({
     ...planInput,
@@ -426,7 +439,7 @@ export async function craft(actor, { blueprint, target = null, space = null, ski
   });
 
   const confirmedCodes = new Set();
-  const ruleBreaks = [];
+  const ruleBreaks = [...noSkillBreaks];
   // A crafter without the step's skill (a catalog stand-in with no gear bonus) rolls untrained only as a Rule Break.
   const untrained = new Set();
   // The steps rolled untrained: their short Rank is part of the untrained confirm, so it is not asked twice.
@@ -435,6 +448,8 @@ export async function craft(actor, { blueprint, target = null, space = null, ski
   for (const [i, skill] of skills.entries()) {
     if (!isUntrained(skill)) continue;
     untrainedSteps.add(i);
+    // A step rolled with no Skill was confirmed above; its untrained roll is not asked twice
+    if (noSkillSteps.has(i)) continue;
     if (untrained.has(skill.id)) continue;
     // The Rank this blueprint asks of the Skill (0 = none), over every step it rolls
     const need = Math.max(0, ...skills.map((s, j) => (s.id === skill.id ? Number(plan.steps[j]?.minSkillRank) || 0 : 0)));

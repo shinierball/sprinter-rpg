@@ -1,0 +1,27 @@
+<div class="cog-hub-edit" data-hub-tab="mobs">
+  <p class="cog-hub-hint">{{localize "COG.Hub.Edit.DropActor"}}</p>
+  {{#each queryBuckets}}
+  <div class="cog-hub-query" data-bucket="{{id}}">
+    <strong>{{label}}</strong>
+    <span class="cog-hub-chips">
+      {{#each tags}}<span class="cog-hub-chip">{{label}}{{#unless defined}} ({{localize "COG.Hub.View.NotDefined"}}){{/unless}}
+        <button type="button" class="cog-link-button" data-action="hubRemoveQueryTag" data-bucket="{{../id}}" data-tag-id="{{id}}" aria-label="{{localize 'COG.Hub.Edit.Remove'}}">&times;</button></span>{{/each}}
+    </span>
+    <input type="text" class="cog-field-input" data-hub-query-entry="{{id}}" placeholder="{{localize 'COG.Tags.Section.AddPlaceholder'}}" />
+    <button type="button" class="cog-btn" data-action="hubAddQueryTag" data-bucket="{{id}}"><i class="fa-solid fa-plus"></i></button>
+  </div>
+  {{/each}}
+  <ul class="cog-hub-rows">
+    {{#each mobRows}}
+    <li class="cog-hub-row">
+      <input type="text" class="cog-field-input" data-hub-field="uuid" data-list="{{list}}" data-row="{{id}}" value="{{uuid}}" placeholder="{{localize 'COG.Hub.Edit.Uuid'}}" />
+      {{#if doc.label}}<span class="cog-hub-prose{{#if doc.broken}} cog-hub-unknown{{/if}}">{{doc.label}}</span>{{/if}}
+      <input type="text" class="cog-field-input" data-hub-field="approach" data-list="{{list}}" data-row="{{id}}" value="{{approach}}" placeholder="{{localize 'COG.Hub.Edit.Approach'}}" />
+      <input type="text" class="cog-field-input" data-hub-field="sway.check" data-list="{{list}}" data-row="{{id}}" value="{{sway.check}}" placeholder="{{localize 'COG.Hub.Edit.Check'}}" />
+      <input type="number" class="cog-field-input" data-hub-field="sway.difficulty" data-type="number" data-list="{{list}}" data-row="{{id}}" value="{{sway.difficulty}}" placeholder="{{localize 'COG.Hub.Edit.Difficulty'}}" />
+      {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
+    </li>
+    {{/each}}
+  </ul>
+  <button type="button" class="cog-btn" data-action="hubAddRow" data-list="mobs.rows"><i class="fa-solid fa-plus"></i> {{localize "COG.Hub.Edit.AddRow"}}</button>
+</div>

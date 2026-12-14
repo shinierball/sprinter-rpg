@@ -15,7 +15,7 @@
             {{t.label}}
             {{#if t.unregistered}}<i class="fa-solid fa-triangle-exclamation" title="{{localize 'COG.Rows.Query.Unregistered'}}"></i>{{/if}}
             {{#each t.badges as |pb|}}<i class="fa-solid fa-circle-exclamation cog-query-pill-flag" title="{{localize pb.key value=pb.value}}"></i>{{/each}}
-            <a class="cog-query-pill-remove" data-action="removeQueryTag" data-path="{{b.path}}" data-bucket="{{b.bucket}}" data-tag="{{t.id}}" title="{{localize 'COG.Rows.Query.RemoveTag'}}">&times;</a>
+            <button type="button" class="cog-link-button cog-query-pill-remove" data-action="removeQueryTag" data-path="{{b.path}}" data-bucket="{{b.bucket}}" data-tag="{{t.id}}" title="{{localize 'COG.Rows.Query.RemoveTag'}}">&times;</button>
           </span>
         {{else}}
           <span class="cog-query-empty">{{localize "COG.Rows.Query.NoRestriction"}}</span>

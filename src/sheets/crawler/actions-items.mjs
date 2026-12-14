@@ -131,7 +131,7 @@ export const itemActions = {
           title: 'Rank Cap Exceeded',
           message: `${item.name} Rank ${value} is above its Rank cap (${cap}). Set it anyway as a Rule Break?`
         });
-        if (!res.confirmed) return this.render({ parts: ['page3'] });
+        if (!res.confirmed) return this.render({ parts: ['skills'] });
         ruleBreak = true;
       }
     }
@@ -166,7 +166,7 @@ export const itemActions = {
     const id = rowItemId(target);
     if (!id) return undefined;
     if (!this._openContainers.delete(id)) this._openContainers.add(id);
-    return this.render({ parts: ['page4'] });
+    return this.render({ parts: ['inventory'] });
   },
 
   /** The inventory row's "Move to...": a dialog listing the loose inventory and every container it may go into (12.36). */
@@ -186,13 +186,13 @@ export const itemActions = {
         return;
       } catch (_err) { /* fall through to a local re-render */ }
     }
-    return this.render({ parts: ['page4'] });
+    return this.render({ parts: ['inventory'] });
   },
 
   /** click: show one inventory category (or All, or History); kept on this sheet instance only. */
   inventoryTab(event, target) {
     this._inventoryTab = target.dataset.tab || 'all';
-    return this.render({ parts: ['page4'] });
+    return this.render({ parts: ['inventory'] });
   },
 
   openSkillPicker(event, target) {

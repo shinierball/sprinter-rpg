@@ -28,6 +28,7 @@ import { registerPageZeroHooks } from './hooks/page-zero.mjs';
 import { registerSmallScreenHooks } from './hooks/small-screen.mjs';
 import { registerPauseHooks } from './hooks/pause.mjs';
 import { registerSceneConfigHooks } from './hooks/scene-config.mjs';
+import { registerToolsTab } from './hooks/tools-tab.mjs';
 import { installEnvironmentGlobals, afterSourceryCatalogs } from './hooks/system-api.mjs';
 import { registerChatMessageHook } from './chat/register-chat-hook.mjs';
 import { registerChatCommands } from './commands/chat-commands.mjs';
@@ -41,6 +42,7 @@ installBundledContentHook(); // must be listening before onInit fires sprinter-r
 installShinyContentHook(); // the shiny theme: the example documents, the sample species, backgrounds and story tables
 installSourceryContentHook({ onCatalogsRefreshed: afterSourceryCatalogs }); // after the bundled provider: imported packs register at a higher priority; their text joins the catalogs at ready
 Hooks.once('init', onInit);
+Hooks.once('setup', () => registerToolsTab()); // before core builds `ui`: the tab is a class in CONFIG.ui and an entry in Sidebar.TABS
 initGMRelay(); // socketlib fires `socketlib.ready` during its own init, before ours
 registerDirectoryHooks();
 registerCompendiumBadgeHooks();

@@ -11,7 +11,7 @@
     {{#each containerContents.rows as |row|}}
       <div class="cog-field-row" style="align-items: center; gap: 6px;">
         <img class="cog-bg-icon-box" src="{{row.img}}" alt="" width="20" height="20" />
-        <a data-action="openHeldItem" data-item-id="{{row.id}}" data-tooltip="{{localize "COG.Container.OpenHeld"}}">{{row.name}}</a>
+        <button type="button" class="cog-link-button" data-action="openHeldItem" data-item-id="{{row.id}}" data-tooltip="{{localize "COG.Container.OpenHeld"}}">{{row.name}}</button>
         <span class="cog-text-secondary">x{{row.quantity}}</span>
         {{#if @root.containerContents.canTakeOut}}
           <button type="button" class="cog-btn" data-action="takeOutOfContainer" data-item-id="{{row.id}}" data-tooltip="{{localize "COG.Container.TakeOutTip"}}" style="margin-left: auto; font-size: 11px; padding: 2px 8px; cursor: pointer;"><i class="fa-solid fa-arrow-up-from-bracket"></i> {{localize "COG.Container.TakeOut"}}</button>

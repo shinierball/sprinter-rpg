@@ -279,6 +279,8 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  font-size: 11px;
+  color: var(--cog-text-secondary);
 }
 
 .cog-form-group.cog-span-2 {
@@ -312,7 +314,6 @@
 .cog-form-group input[type="text"]:focus,
 .cog-form-group textarea:focus {
   border-color: var(--cog-accent);
-  outline: none;
   box-shadow: 0 0 5px color-mix(in srgb, var(--cog-accent) 40%, transparent);
 }
 
@@ -400,6 +401,8 @@
   text-align: center;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  flex: 1;
   gap: 4px;
 }
 
@@ -602,10 +605,6 @@
   color: var(--cog-text-strong);
   width: 100%;
   font-size: 12px;
-}
-
-.cog-search-box input:focus {
-  outline: none;
 }
 
 .cog-filter-pills {
@@ -1094,26 +1093,6 @@
   transition: all 0.15s ease;
 }
 
-.cog-save-class-btn {
-  background: var(--cog-accent-fill);
-  color: var(--cog-on-fill);
-}
-
-.cog-save-class-btn:hover {
-  background: var(--cog-danger-fill);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--cog-accent) 40%, transparent);
-}
-
-.cog-apply-crawler-btn {
-  background: var(--cog-success-fill);
-  color: var(--cog-on-fill);
-}
-
-.cog-apply-crawler-btn:hover {
-  background: color-mix(in srgb, var(--cog-success-fill), var(--cog-ink) 15%);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--cog-success) 40%, transparent);
-}
-
 .cog-export-json-btn,
 .cog-import-json-btn {
   background: var(--cog-header-fill);
@@ -1227,16 +1206,6 @@
   background: var(--cog-window-bg);
   color: var(--cog-text);
   overflow: hidden;
-}
-
-.cog-save-race-btn {
-  background: var(--cog-magic-fill);
-  color: var(--cog-on-fill);
-}
-
-.cog-save-race-btn:hover {
-  background: color-mix(in srgb, var(--cog-magic-fill), var(--cog-ink) 15%);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--cog-magic) 40%, transparent);
 }
 
 /* Heritage Selector */
@@ -1528,8 +1497,57 @@
   text-align: left;
 }
 
-.cog-item-builder-app .cog-ib-picker {
-  padding: 8px 14px;
+/* 14.2b (flag one-kind-picker): the grouped kind picker. A heading gutter, then the group's tiles with their hints printed. */
+.cog-item-setup-window {
+  max-height: 85vh;
+}
+
+.cog-item-setup {
+  container: cog-setup / inline-size;
+}
+
+.cog-kind-group {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.cog-kind-group-title {
+  margin: 0;
+  font-size: 0.9rem;
+  align-self: start;
+}
+
+.cog-item-setup-window .cog-kind-group .cog-kind-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 6px;
+}
+
+/* A tile undoes what .cog-btn gives every button: capitals, weight and one centred line. */
+.cog-item-setup-window .cog-kind-tile-hinted {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
+  text-transform: none;
+  font-weight: normal;
+  white-space: normal;
+}
+
+.cog-kind-tile-label {
+  font-weight: 600;
+}
+
+.cog-kind-tile-hint {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+@container cog-setup (max-width: 520px) {
+  .cog-kind-group {
+    grid-template-columns: 1fr;
+  }
 }
 
 .cog-draft-pages .cog-ib-kind-chip,
@@ -1610,19 +1628,30 @@
   }
 }
 
-/* Below 400px the footer buttons show their icons only (aria-label keeps the words). */
-@container cog-ib (max-width: 400px) {
-  .cog-draft-pages .cog-ib-btn-label {
-    display: none;
-  }
+/* The creator footer row: Cancel and Back left, extras, Next and the main button right. */
+.cog-creator-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
 }
-
-.cog-item-setup-builder-link {
-  margin: 4px 0;
-  font-size: 12px;
+.cog-creator-actions .rule-break {
+  border-style: dashed;
 }
-
-.cog-item-setup-builder-link a {
-  cursor: pointer;
+.cog-creator-actions-start,
+.cog-creator-actions-end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
 }
-
+.cog-creator-actions-end {
+  justify-content: flex-end;
+}
+.cog-creator-actions .cog-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

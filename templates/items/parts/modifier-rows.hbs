@@ -6,9 +6,9 @@
 <div class="cog-modifier-block" data-array="{{block.arrayKey}}">
   <div class="cog-banner-header cog-modifier-header">
     <span><i class="fa-solid {{block.icon}}"></i> {{localize block.titleKey}}</span>
-    <a class="cog-modifier-add" data-action="addRow" data-row-table="{{block.arrayKey}}">
+    <button type="button" class="cog-link-button cog-modifier-add" data-action="addRow" data-row-table="{{block.arrayKey}}">
       <i class="fa-solid fa-plus"></i> {{localize block.addKey}}
-    </a>
+    </button>
   </div>
   <div class="cog-modifier-body">
     {{#each block.rows as |row|}}

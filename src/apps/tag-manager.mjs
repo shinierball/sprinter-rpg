@@ -19,6 +19,9 @@ import { getTagBehaviour } from '../utils/tag/tag-behaviour.mjs';
 import {
   TAG_ROWS_ROOT, TAG_ROW_DELEGATES, applyRowsForm, buildTagEditorContext, hostForTag, resetTagOverride, setTagFlag
 } from './tag-rows-editor.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('tag-manager');
 
 /** The namespaces the Register form offers, in order; each shows its registered label (`custom` has none and shows its id). */
 const REGISTER_NAMESPACES = ['custom', 'element', 'action', 'archetype', 'stat', 'skillGroup', 'weaponClass', 'technique', 'rule', LOOT_BOX_KIND_NAMESPACE];
@@ -32,12 +35,13 @@ function shapeLine(shapeId) {
 }
 
 export class COGTagManager extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-tag-manager',
     // cog-tag-manager-container scopes the checkbox and apply-label rules in cog.css
     classes: ['cog-sheet-window', 'cog-tag-manager-window', 'cog-tag-manager-container'],
     position: { width: 780, height: 680 },
-    window: { title: 'Sprinter RPG — Tag Manager & Taxonomy', icon: 'fa-solid fa-tags', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     actions: {
       setNamespace: COGTagManager.#onSetNamespace,
       setSearch: COGTagManager.#onSetSearch,
@@ -70,6 +74,11 @@ export class COGTagManager extends COGToolApp {
     /** The tag whose rows and flags the rules part shows. */
     this.selectedTagId = options.selectedTagId || null;
     this.item = options.item || options.document || null;
+  }
+
+  /** A window serves a request only when both it and the request are plain. */
+  retarget(options = {}) {
+    return this.retargetPlain(options);
   }
 
   /**

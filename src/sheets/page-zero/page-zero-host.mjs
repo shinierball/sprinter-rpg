@@ -8,11 +8,14 @@ import { PAGE_ZERO_PART_ID, PAGE_ZERO_TAB, PAGE_ZERO_TEMPLATE, PAGE_ZERO_PARTIAL
 import { configurePageZeroOpening, onPageZeroPosition, onPageZeroTabChange, pageZeroInitialTab, syncPageZeroWindowClass } from './window.mjs';
 
 export const PageZeroHostMixin = (Base) => class PageZeroHost extends Base {
+  /** The page 0 tab's label; a sheet outside the numbered crawler family sets its own. */
+  static PAGE_ZERO_LABEL = PAGE_ZERO_TAB.label;
+
   /** The static TABS stay as they were; page 0 is put first only where it is offered. @override */
   _getTabsConfig(group) {
     const config = super._getTabsConfig(group);
     if (!config || group !== 'primary' || !pageZeroOffered(this.actor)) return config;
-    return { ...config, initial: pageZeroInitialTab(this, config.initial), tabs: [PAGE_ZERO_TAB, ...config.tabs] };
+    return { ...config, initial: pageZeroInitialTab(this, config.initial), tabs: [{ ...PAGE_ZERO_TAB, label: this.constructor.PAGE_ZERO_LABEL }, ...config.tabs] };
   }
 
   /** A sheet opening on page 0 opens at the page 0 size. @override */

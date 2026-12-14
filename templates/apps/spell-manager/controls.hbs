@@ -2,7 +2,7 @@
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
     <div style="display: flex; align-items: center; gap: 8px;">
       <i class="fa-solid fa-wand-magic-sparkles cog-text-danger" style="font-size: 18px;"></i>
-      <span style="font-size: 16px; font-weight: bold; letter-spacing: 0.5px;">SPELL LIBRARY &amp; COMPENDIUM</span>
+      <span style="font-size: 16px; font-weight: bold; letter-spacing: 0.5px;">{{localize 'COG.WindowTitle.SpellLibrary'}}</span>
     </div>
     <div style="display: flex; gap: 8px; align-items: center;">
       {{#if actor}}
@@ -10,9 +10,7 @@
           Browsing for: <strong>{{actor.name}}</strong>
         </div>
       {{/if}}
-      <button type="button" data-action="createCustomSpell" class="btn-create-custom-spell cog-btn cog-bg-magic-fill cog-text-on-fill" style="font-size: 11px; padding: 3px 8px; border: 1px solid var(--cog-ink); border-radius: 3px; cursor: pointer;">
-        <i class="fa-solid fa-plus"></i> Custom Spell
-      </button>
+      {{> "systems/sprinter-rpg/templates/apps/partials/library-new.hbs"}}
     </div>
   </div>
 
@@ -20,7 +18,7 @@
   <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
     <div style="flex: 2; position: relative; min-width: 200px;">
       <input type="text" name="search" data-input-action="setSearch" class="spell-search-input cog-field-input cog-bg-surface cog-text-strong" placeholder="Search spells, damage types, quotes..." value="{{searchQuery}}" style="width: 100%; height: 30px; font-size: 12px; padding-right: 24px;" autofocus />
-      <a class="spell-search-clear cog-text-secondary" data-action="clearSearch" {{#unless searchQuery}}hidden{{/unless}} style="position: absolute; right: 8px; top: 6px; cursor: pointer;"><i class="fa-solid fa-xmark"></i></a>
+      <button type="button" class="cog-link-button spell-search-clear cog-text-secondary" data-action="clearSearch" {{#unless searchQuery}}hidden{{/unless}} style="position: absolute; right: 8px; top: 6px; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
     </div>
 
     <div style="flex: 1; min-width: 130px;">
@@ -44,22 +42,12 @@
     </div>
   </div>
 
-  {{!-- Category Pills --}}
+  {{!-- Category Pills: the words come from the context (pills), not from this template --}}
   <div style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;">
-    <a data-action="setSpellType" class="spell-type-pill {{#if (eq activeSpellType 'all')}}is-active{{/if}} {{#if (eq activeSpellType 'all')}}cog-bg-accent-fill cog-text-on-fill{{else}}cog-bg-surface-strong cog-text-strong{{/if}}" data-type="all" style="padding: 2px 8px; border-radius: 3px; font-size: 11px; cursor: pointer;">
-      All ({{counts.all}})
-    </a>
-    <a data-action="setSpellType" class="spell-type-pill {{#if (eq activeSpellType 'attack')}}is-active{{/if}} {{#if (eq activeSpellType 'attack')}}cog-bg-accent-fill cog-text-on-fill{{else}}cog-bg-surface-strong cog-text-strong{{/if}}" data-type="attack" style="padding: 2px 8px; border-radius: 3px; font-size: 11px; cursor: pointer;">
-      Attack ({{counts.attack}})
-    </a>
-    <a data-action="setSpellType" class="spell-type-pill {{#if (eq activeSpellType 'heal')}}is-active{{/if}} {{#if (eq activeSpellType 'heal')}}cog-bg-accent-fill cog-text-on-fill{{else}}cog-bg-surface-strong cog-text-strong{{/if}}" data-type="heal" style="padding: 2px 8px; border-radius: 3px; font-size: 11px; cursor: pointer;">
-      Heal ({{counts.heal}})
-    </a>
-    <a data-action="setSpellType" class="spell-type-pill {{#if (eq activeSpellType 'utility')}}is-active{{/if}} {{#if (eq activeSpellType 'utility')}}cog-bg-accent-fill cog-text-on-fill{{else}}cog-bg-surface-strong cog-text-strong{{/if}}" data-type="utility" style="padding: 2px 8px; border-radius: 3px; font-size: 11px; cursor: pointer;">
-      Utility ({{counts.utility}})
-    </a>
-    <a data-action="setSpellType" class="spell-type-pill {{#if (eq activeSpellType 'passive')}}is-active{{/if}} {{#if (eq activeSpellType 'passive')}}cog-bg-accent-fill cog-text-on-fill{{else}}cog-bg-surface-strong cog-text-strong{{/if}}" data-type="passive" style="padding: 2px 8px; border-radius: 3px; font-size: 11px; cursor: pointer;">
-      Passive ({{counts.passive}})
-    </a>
+    {{#each pills as |pill|}}
+    <button type="button" data-action="setSpellType" class="cog-link-button spell-type-pill {{#if pill.active}}is-active cog-bg-accent-fill cog-text-on-fill{{else}}cog-bg-surface-strong cog-text-strong{{/if}}" data-type="{{pill.id}}" style="padding: 2px 8px; border-radius: 3px; font-size: 11px; cursor: pointer;">
+      {{pill.label}} ({{pill.count}})
+    </button>
+    {{/each}}
   </div>
 </div>

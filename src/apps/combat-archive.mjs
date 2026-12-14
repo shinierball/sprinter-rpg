@@ -13,6 +13,9 @@ import { metricsOf, roundHistoryOf } from '../documents/combat/combat-flags.mjs'
 import { COGExperienceTracker } from './xp-tracker.mjs';
 import { COGToolApp } from './tool-app.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('combat-archive');
 
 
 export class COGCombatArchiveApp extends COGToolApp {
@@ -21,15 +24,24 @@ export class COGCombatArchiveApp extends COGToolApp {
     this.selectedCombatId = options.combatId || null;
     this.selectedRound = options.round || 1;
     this.searchQuery = '';
-    this.activeView = options.view || 'timeline';
     this.customXPWeights = null;
     this.customXPPool = null;
   }
 
+  /** A selection, not a binding: the open window adopts the combat and round asked for and keeps its search. */
+  retarget(options = {}) {
+    if (options.combatId) {
+      this.selectedCombatId = options.combatId;
+      this.selectedRound = options.round || 1;
+    }
+    return true;
+  }
+
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-combat-archive',
     classes: ['cog-archive-app'],
-    window: { title: 'Archived Battles & Encounter History', icon: 'fa-solid fa-book-skull', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 860, height: 720 },
     actions: {
       selectCombat: COGCombatArchiveApp.#onSelectCombat,
@@ -39,7 +51,6 @@ export class COGCombatArchiveApp extends COGToolApp {
       saveLive: COGCombatArchiveApp.#onSaveLive,
       deleteBattle: COGCombatArchiveApp.#onDeleteBattle,
       clearAll: COGCombatArchiveApp.#onClearAll,
-      setView: COGCombatArchiveApp.#onSetView,
       setXPPool: COGCombatArchiveApp.#onSetXPPool,
       setXPWeight: COGCombatArchiveApp.#onSetXPWeight,
       resetWeights: COGCombatArchiveApp.#onResetWeights,
@@ -52,8 +63,25 @@ export class COGCombatArchiveApp extends COGToolApp {
   static PARTS = {
     header: { template: `${SYSTEM_PATH}/templates/apps/combat-archive/header.hbs` },
     list: { template: `${SYSTEM_PATH}/templates/apps/combat-archive/list.hbs`, scrollable: ['.cog-archive-list'] },
-    detail: { template: `${SYSTEM_PATH}/templates/apps/combat-archive/detail.hbs`, scrollable: [''] }
+    hero: { template: `${SYSTEM_PATH}/templates/apps/combat-archive/hero.hbs` },
+    tabs: { template: `${SYSTEM_PATH}/templates/shared/tab-nav.hbs` },
+    views: { template: `${SYSTEM_PATH}/templates/apps/combat-archive/views.hbs`, scrollable: [''] }
   };
+
+  static TABS = {
+    primary: {
+      initial: 'timeline',
+      tabs: [
+        { id: 'timeline', label: 'ROUND ACTIONS TIMELINE', icon: 'fa-solid fa-clock-rotate-left' },
+        { id: 'experience', label: 'EXPERIENCE & LEVEL TRACKER', icon: 'fa-solid fa-trophy' }
+      ]
+    }
+  };
+
+  static TAB_NAV = { group: 'primary', cssClass: 'cog-archive-tab-bar', itemClass: 'cog-archive-tab-btn' };
+
+  /** The views draw only the chosen tab (the XP table is state-dependent), so a tab change re-renders the window. */
+  static TABS_RERENDER = true;
 
   /**
    * Enrich archived encounters data for rendering.
@@ -218,6 +246,10 @@ export class COGCombatArchiveApp extends COGToolApp {
     // The picker's options carry their own `selected` flag (CONTRIBUTING §5: no `../` scoping in the template).
     const combatOptions = combats.map(c => ({ ...c, selected: c.id === selectedCombat?.id }));
 
+    // No encounter, no views to switch between: the strip is drawn empty (and hidden by its stylesheet rule).
+    if (!selectedCombat) data.tabs = {};
+    else if (xpSummary?.isAwarded) this._badgeTabs(data.tabs, { experience: 'Awarded' });
+
     return {
       ...data,
       combats,
@@ -233,7 +265,6 @@ export class COGCombatArchiveApp extends COGToolApp {
       mobCombatants,
       crawlerCombatants,
       searchQuery: this.searchQuery,
-      activeView: this.activeView,
       xpSummary,
       customXPWeights: this.customXPWeights || xpSummary?.weights,
       customXPPool: this.customXPPool ?? xpSummary?.totalPool,
@@ -326,15 +357,6 @@ export class COGCombatArchiveApp extends COGToolApp {
       this.selectedRound = 1;
       this.render();
       ui.notifications?.info('Sprinter RPG | Cleared all archived battles.');
-    }
-  }
-
-  /** Switch between the timeline and experience views. */
-  static #onSetView(event, target) {
-    const view = target.dataset.view;
-    if (view && view !== this.activeView) {
-      this.activeView = view;
-      this.render();
     }
   }
 

@@ -9,7 +9,6 @@ import { crewCapacity, readCrew, vehicleRoleSelectOptions } from '../../data/rul
 import { STORY_TRAITS, storyTableView } from '../../data/rules/background-table-rules.mjs';
 import { DEFAULT_SIZE, sizeName } from '../../data/sizes.mjs';
 import { vehicleKindInfo } from '../../data/rules/vehicle-rules.mjs';
-import { driveContext } from '../vehicle/drive-context.mjs';
 import { PET_ATTITUDES, sanitizePetAttitude } from '../../data/rules/pet-rules.mjs';
 import { petLimitFor, tamingReadout } from '../../documents/actor/pet-checks.mjs';
 import { TOP_TEN_PLACES, topTenBounty, topTenOf, topTenStairwellPayout } from '../../data/rules/top-ten.mjs';
@@ -35,6 +34,9 @@ function topTenContext(actor) {
   });
   return { options, line, hint: place !== null && bounty === null ? t('COG.TopTen.Hint') : '' };
 }
+
+/** Whether this user may open a vehicle's sheet: the GM, or anyone the vehicle does not refuse to let observe it. */
+export const canViewVehicle = (vehicle) => Boolean(globalThis.game?.user?.isGM || vehicle?.testUserPermission?.(globalThis.game?.user, 'OBSERVER') !== false);
 
 /** A vehicle kind's label, localized when the i18n service is up. */
 const vehicleKindLabel = (id) => {
@@ -120,8 +122,7 @@ export function prepareStory(context, actor) {
     roleOptions: vehicleRoleSelectOptions(entry.role),
     seatsLabel: seatsLabel(current),
     hullLabel: `Hull ${current.system?.attributes?.hp?.value ?? 0}/${current.system?.attributes?.hp?.max ?? 0}`,
-    canOpen: Boolean(globalThis.game?.user?.isGM || current.testUserPermission?.(globalThis.game?.user, 'OBSERVER') !== false),
-    drive: driveContext(current, { actor })
+    canOpen: canViewVehicle(current)
   } : null;
 
   context.bondedVehicles = actor.getBondedVehicles().map(v => ({
@@ -138,6 +139,9 @@ export function prepareStory(context, actor) {
     pilotName: v.getPilotActor?.()?.name || '',
     actor: v
   }));
+
+  // A linked vehicle is reached by a button on its row and a chip beside Movement; the drive controls live on the vehicle.
+  context.vehicleChip = context.aboard ? { uuid: context.aboard.vehicleUuid, name: context.aboard.name } : null;
 
   const ref = crawlerRef(actor);
   const owned = actor.getOwnedPersonalSpace();

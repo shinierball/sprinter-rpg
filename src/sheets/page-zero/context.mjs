@@ -18,7 +18,7 @@ import { companionIdentity, roundBlock, mountBlock } from './companion-blocks.mj
 import { incomingBlock } from './incoming-block.mjs';
 import { mobIdentity, mobDifficultiesBlock, declaringAttackRows, spellsBlock, declaredBlock, reactionsBlock } from './gm-blocks.mjs';
 
-export const PAGE_ZERO_PART_ID = 'page0';
+export const PAGE_ZERO_PART_ID = 'play';
 export const PAGE_ZERO_TAB = Object.freeze({ id: PAGE_ZERO_PART_ID, label: '0: Play', icon: 'fa-solid fa-play', cssClass: PAGE_ZERO_PART_ID });
 export const PAGE_ZERO_TEMPLATE = `${SYSTEM_PATH}/templates/actors/parts/page0-play.hbs`;
 /** The partials the frame includes for the blocks that have one. */
@@ -69,6 +69,7 @@ function slotView(slot) {
     key: slot.key,
     name: slot.name,
     detail: slot.detail,
+    state: slot.state ?? null,
     kind,
     itemId: slot.itemId,
     // A custom value that resolves to no item has nothing to fire.

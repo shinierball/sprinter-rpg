@@ -5,7 +5,7 @@
 <div class="cog-enchantment-templates" data-templates-path="{{templatesPath}}">
   <div class="cog-banner-header cog-modifier-header">
     <span><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "COG.CraftSheet.Template.ListTitle"}}</span>
-    <a class="cog-modifier-add" data-action="addEnchantmentTemplate" data-templates-path="{{templatesPath}}"><i class="fa-solid fa-plus"></i> {{localize "COG.CraftSheet.Template.Add"}}</a>
+    <button type="button" class="cog-link-button cog-modifier-add" data-action="addEnchantmentTemplate" data-templates-path="{{templatesPath}}"><i class="fa-solid fa-plus"></i> {{localize "COG.CraftSheet.Template.Add"}}</button>
   </div>
   {{#each templates as |tpl|}}
     {{> "systems/sprinter-rpg/templates/items/parts/enchantment-template.hbs" tpl=tpl}}

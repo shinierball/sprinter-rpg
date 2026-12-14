@@ -15,6 +15,7 @@ import { checkDraft } from '../utils/item-from-words/check-draft.mjs';
 import { pickReference, noteReference, reviewSpec } from '../utils/item-from-words/review.mjs';
 import { worldStamp } from '../hooks/stamp-new-documents.mjs';
 import { itemFromWordsText as t, localizeKey } from './item-from-words-text.mjs';
+import { addCreatorFooter, committing } from '../utils/ui/creator-footer.mjs';
 
 /** The mark a draft starts with: it came through a chatbot (decision 1059). */
 const DEFAULT_AUTHORSHIP = 'ai';
@@ -32,8 +33,9 @@ export class COGDraftReviewApp extends COGToolApp {
       noteReference: COGDraftReviewApp.#onNote,
       setAuthorship: COGDraftReviewApp.#onAuthorship,
       toggleNotes: COGDraftReviewApp.#onToggleNotes,
-      createDraftItem: COGDraftReviewApp.#onCreate,
-      backToBridge: COGDraftReviewApp.#onBack
+      createDraftItem: committing(COGDraftReviewApp.#onCreate),
+      backToBridge: COGDraftReviewApp.#onBack,
+      cancelCreator: COGDraftReviewApp.#onCancel
     }
   };
 
@@ -96,9 +98,12 @@ export class COGDraftReviewApp extends COGToolApp {
     context.labels = {
       does: localizeKey('COG.ItemSummary.Heading'), matched: t('Review.Matched'), unresolved: t('Review.Unresolved'), unresolvedHint: t('Review.UnresolvedHint'),
       note: t('Review.Note'), findings: t('Review.Findings.Heading'), findingsHint: t('Review.Findings.Hint'), warnings: t('Review.Warnings'), dropped: t('Review.Dropped'), unexpressed: t('Review.Unexpressed'),
-      keepNotes: t('Review.KeepNotes'), authorship: t('Review.Authorship'), hidden: t('Review.Hidden'), create: t('Review.Create'), back: t('Review.Back')
+      keepNotes: t('Review.KeepNotes'), authorship: t('Review.Authorship'), hidden: t('Review.Hidden'), create: t('Review.Create')
     };
-    return context;
+    return addCreatorFooter(context, () => ({
+      back: { action: 'backToBridge' },
+      primary: { action: 'createDraftItem', label: context.labels.create, icon: 'fa-solid fa-check' }
+    }));
   }
 
   /** The draft changed: check it again and redraw. */
@@ -142,6 +147,12 @@ export class COGDraftReviewApp extends COGToolApp {
   }
 
   static async #onBack() {
+    return this.close();
+  }
+
+  /** Cancel ends the whole Item from Words flow: the bridge it came from closes with it. */
+  static async #onCancel() {
+    await this.bridge?.close?.();
     return this.close();
   }
 }

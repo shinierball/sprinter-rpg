@@ -5,4 +5,4 @@
  */
 import { registerSetupKind } from '../registry.mjs';
 
-registerSetupKind({ id: 'deity', icon: 'fa-hands-praying', order: 70, createType: 'deity' });
+registerSetupKind({ id: 'deity', icon: 'fa-hands-praying', group: 'backers', order: 10, createType: 'deity', library: 'deities' });

@@ -3,7 +3,8 @@
  * the first scene of an empty world.
  * The system's own compendiums are compiled at build time (`npm run build:packs`); nothing here writes to them.
  */
-import { COG_MACROS, macroKeyOf } from '../data/macros.mjs';
+import { COG_MACROS } from '../data/macros.mjs';
+import { macroKeyOf } from '../data/macro-key.mjs';
 import { ensureBackgroundTables } from '../data/rules/background-table-rules.mjs';
 import { ensureTagSystemJournal } from '../data/journal-tag-system.mjs';
 import { SYSTEM_ID } from '../constants.mjs';

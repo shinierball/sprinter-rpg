@@ -5,12 +5,17 @@
 import { COGToolApp } from './tool-app.mjs';
 import { CatalogBrowserMixin } from './catalog-browser.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
+import { resolveFullItemData } from '../content/catalog-source.mjs';
 import { searchRows } from '../content/unified-catalog.mjs';
 import { classifyBuff } from '../utils/effects/buff-classify.mjs';
 import { describeItem, summaryText } from '../utils/item-describer/index.mjs';
 import { htmlSnippet } from '../utils/ui/html-snippet.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('buff-library');
 
 /** Whether an entry belongs on the Stat or Defense tab, by its structured kinds (`classifyBuff`). */
+const PARTIALS = `${SYSTEM_PATH}/templates/apps/partials`;
 const TAB_KINDS = { stat: ['stat'], defense: ['resistance', 'immunity', 'tempHp'] };
 function inTab(entry, tab) {
   return (entry.kinds ?? classifyBuff(entry.system)).some(k => TAB_KINDS[tab].includes(k));
@@ -21,14 +26,18 @@ export class COGBuffDebuffManager extends CatalogBrowserMixin(COGToolApp) {
     kind: 'condition',
     collection: 'buffs',
     list: 'getUnifiedConditions',
+    library: 'buffs',
+    // Buff before debuff on the first click; the mixin's name tie-break orders each side.
+    sortColumns: [{ id: 'type', labelKey: 'COG.Library.Sort.type', firstDirection: 'asc', compare: (a, b) => Number(a.type === 'debuff') - Number(b.type === 'debuff') }],
     search: { input: '.condition-search-input', clear: '.condition-search-clear', parts: ['list'] }
   };
 
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-buff-manager',
     classes: ['cog-sheet-window', 'cog-buff-manager-window'],
     position: { width: 780, height: 720 },
-    window: { title: 'Sprinter RPG — Buff & Condition Library', icon: 'fa-solid fa-shield-virus', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     actions: {
       setTab: COGBuffDebuffManager.#onSetTab,
       applyCondition: COGBuffDebuffManager.#onApplyCondition
@@ -37,8 +46,8 @@ export class COGBuffDebuffManager extends CatalogBrowserMixin(COGToolApp) {
 
   // The search box lives in `controls`; typing re-renders only `list`, so the input keeps focus and caret.
   static PARTS = {
-    controls: { template: `${SYSTEM_PATH}/templates/apps/buff-manager/controls.hbs` },
-    list: { template: `${SYSTEM_PATH}/templates/apps/buff-manager/list.hbs`, scrollable: [''] }
+    controls: { template: `${SYSTEM_PATH}/templates/apps/buff-manager/controls.hbs`, templates: [`${PARTIALS}/library-new.hbs`] },
+    list: { template: `${SYSTEM_PATH}/templates/apps/buff-manager/list.hbs`, scrollable: [''], templates: [`${PARTIALS}/library-sort-strip.hbs`, `${PARTIALS}/library-sort-button.hbs`, `${PARTIALS}/library-pick.hbs`] }
   };
 
   constructor(options = {}) {
@@ -102,15 +111,37 @@ export class COGBuffDebuffManager extends CatalogBrowserMixin(COGToolApp) {
       return !((this.activeTab === 'stat' || this.activeTab === 'defense') && !inTab(c, this.activeTab));
     });
 
+    // The description is HTML; the row shows its plain text on one line
+    const conditions = filtered.map(c => ({ ...c, descriptionText: htmlSnippet(c.system?.description) }));
+    this.sortRows(conditions, context);
+    await this.attachDefinitions(conditions);
+
     return Object.assign(context, {
-      // The description is HTML; the row shows its plain text on one line
-      conditions: filtered.map(c => ({ ...c, descriptionText: htmlSnippet(c.system?.description) })),
+      conditions,
       counts,
       /** Pick mode (a Workbench part or "Start from" asked for one): the row's button reads as picking, not applying. */
       pickMode: Boolean(this.onPick),
       activeTab: this.activeTab,
       targetSlot: this.targetSlot
     });
+  }
+
+  /** @override The kinds the active tab holds: Buffs and Debuffs one each, any other tab both. */
+  newItemKinds() {
+    if (this.activeTab === 'buffs') return ['buff'];
+    if (this.activeTab === 'debuffs') return ['debuff'];
+    return this.libraryKinds();
+  }
+
+  /** @override A debuff's definition is found in the `debuffs` catalog (its pack is the buffs one). */
+  definitionSource(row) {
+    if (row.type !== 'debuff' || row.isWorld) return super.definitionSource(row);
+    return resolveFullItemData(row, 'debuffs', { category: 'buffs' });
+  }
+
+  /** @override A pick applies the condition to the actor, or hands it to `onPick`. */
+  pickRow(row) {
+    return this.applyConditionToActor(row);
   }
 
   /**

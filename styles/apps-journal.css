@@ -434,7 +434,6 @@
   align-items: center;
   justify-content: space-between;
   user-select: none;
-  outline: none;
   list-style: none;
   transition: background-color 0.15s ease, filter 0.15s ease;
 }
@@ -634,3 +633,172 @@
   text-transform: uppercase;
 }
 
+
+/* =======================================================
+   NEIGHBORHOOD / QUEST PAGE (10.78a2, view mode)
+   ======================================================= */
+
+.cog-hub-view h1,
+.cog-hub-view h2,
+.cog-hub-view h3 {
+  font-family: 'Oswald', sans-serif;
+  color: var(--cog-journal-heading, var(--cog-text-strong));
+}
+
+.cog-hub-view .cog-hub-view-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  align-items: center;
+  color: var(--cog-text-muted);
+}
+
+.cog-hub-view .cog-hub-badge,
+.cog-hub-view .cog-hub-chip {
+  border: 1px solid var(--cog-divider);
+  background: var(--cog-surface-alt);
+  border-radius: 3px;
+  padding: 0 0.5em;
+  font-size: 0.85em;
+}
+
+.cog-hub-view .cog-hub-badge {
+  border-color: var(--cog-accent);
+  color: var(--cog-accent-strong);
+}
+
+.cog-hub-view .cog-hub-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+
+.cog-hub-view .cog-hub-chip-not {
+  text-decoration: line-through;
+}
+
+/* Plain-text hub fields keep their blank lines as paragraphs (imported text carries "\n\n"). */
+.cog-hub-view .cog-hub-prose {
+  white-space: pre-line;
+}
+
+.cog-hub-view .cog-hub-pitch {
+  border-left: 3px solid var(--cog-accent);
+  margin-left: 0;
+  padding-left: 0.75em;
+}
+
+.cog-hub-view .cog-hub-where {
+  color: var(--cog-text-muted);
+}
+
+.cog-hub-view .cog-hub-quest dt {
+  font-weight: bold;
+  color: var(--cog-text-strong);
+}
+
+.cog-hub-view .cog-hub-quest dd {
+  margin: 0 0 0.4em;
+}
+
+/* =======================================================
+   NEIGHBORHOOD / QUEST PAGE (10.78b1, edit mode)
+   ======================================================= */
+
+/* Foundry's `.application .window-content` is `overflow: hidden`; without this the parts past the window's height cannot be reached. */
+.application.cog-hub-sheet .window-content { overflow-y: auto; }
+/* The tabs hide parts with the `hidden` attribute (showTab). */
+.application.cog-hub-sheet .window-content > [hidden] { display: none; }
+
+.cog-hub-edit .cog-hub-prose {
+  white-space: pre-line;
+}
+
+.cog-hub-edit .cog-hub-edit-name {
+  font-family: 'Oswald', sans-serif;
+  font-size: 1.4em;
+}
+
+.cog-hub-edit .cog-hub-view-meta {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  color: var(--cog-text-muted);
+}
+
+.cog-hub-edit .cog-hub-badge,
+.cog-hub-edit .cog-hub-chip {
+  border: 1px solid var(--cog-divider);
+  background: var(--cog-surface-alt);
+  border-radius: 3px;
+  padding: 0 0.5em;
+  font-size: 0.85em;
+}
+
+.cog-hub-edit .cog-hub-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em;
+}
+
+.cog-hub-edit .cog-hub-tab.active {
+  border-color: var(--cog-accent);
+  color: var(--cog-accent-strong);
+}
+
+.cog-hub-edit .cog-hub-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  margin-bottom: 0.4em;
+}
+
+.cog-hub-edit .cog-hub-rows {
+  list-style: none;
+  margin: 0 0 0.5em;
+  padding: 0;
+}
+
+.cog-hub-edit .cog-hub-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  align-items: center;
+  border-bottom: 1px solid var(--cog-divider);
+  padding: 0.3em 0;
+}
+
+.cog-hub-edit .cog-hub-row-block > * {
+  flex: 1 1 12em;
+}
+
+.cog-hub-edit .cog-hub-row-controls {
+  display: inline-flex;
+  gap: 0.2em;
+  flex: 0 0 auto;
+}
+
+.cog-hub-edit .cog-hub-unknown,
+.cog-hub-edit .cog-hub-hint {
+  color: var(--cog-text-muted);
+}
+
+.cog-hub-edit .cog-hub-query {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  align-items: center;
+  margin-bottom: 0.3em;
+}
+
+/* Rich-text hub fields are HTML: their own paragraphs, no pre-line (the plain-text rule above would double the gaps). */
+.cog-hub-view .cog-hub-html p,
+.cog-hub-edit .cog-hub-html p {
+  margin: 0 0 0.4em;
+}
+
+.cog-hub-edit .cog-hub-html {
+  min-height: 2.2em;
+  border: 1px solid var(--cog-divider);
+  padding: 0.15em 0.4em;
+}

@@ -18,7 +18,7 @@
     <div style="display: flex; align-items: center; gap: 6px; min-height: 26px; flex-wrap: wrap;">
       {{#each petRole.abilities}}
         <span class="cog-badge cog-badge-gear">{{name}}
-          <a data-action="petRemoveAbility" data-item-id="{{id}}" title="Remove this ability"><i class="fa-solid fa-xmark"></i></a>
+          <button type="button" class="cog-link-button" data-action="petRemoveAbility" data-item-id="{{id}}" title="Remove this ability"><i class="fa-solid fa-xmark"></i></button>
         </span>
       {{/each}}
       <button type="button" class="cog-btn-xs cog-bg-neutral-fill cog-text-on-fill" data-action="petAddAbility" title="Add a special ability" style="padding: 1px 6px; border: none; border-radius: 3px; cursor: pointer;">

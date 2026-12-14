@@ -1,5 +1,6 @@
 <div class="cog-sm-list-container">
   {{#if deities.length}}
+    {{> "systems/sprinter-rpg/templates/apps/partials/library-sort-strip.hbs"}}
     <table class="cog-sm-table">
       <tbody>
         {{#each deities as |deity|}}
@@ -8,7 +9,8 @@
               <div class="cog-sm-name-cell">
                 <img src="{{deity.img}}" class="cog-sm-icon" />
                 <div class="cog-deity-picker-name">
-                  <span class="cog-sm-name">{{deity.name}}</span>
+                    <button type="button" class="cog-row-name" data-action="toggleDefinition" data-row-id="{{deity.id}}" data-row-type="{{deity.type}}" aria-expanded="{{#if deity.definitionOpen}}true{{else}}false{{/if}}"><i class="fa-solid {{#if deity.definitionOpen}}fa-chevron-down{{else}}fa-chevron-right{{/if}} cog-row-chevron"></i> {{deity.name}}</button>
+                  {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=deity.sourceBadge}}
                   {{#if deity.title}}<span class="cog-text-muted">{{deity.title}}</span>{{/if}}
                 </div>
               </div>
@@ -19,11 +21,18 @@
               {{/if}}
             </td>
             <td class="cog-deity-picker-actions">
-              <button type="button" data-action="pickDeity" data-deity-id="{{deity.id}}" {{#if (and deity.isKnown (not ../pickMode))}}disabled{{/if}}>
-                <i class="fa-solid fa-user-plus"></i> {{#if ../pickMode}}{{localize 'COG.Workbench.Deity.PickStart'}}{{else}}{{localize 'COG.Deity.Picker.Pick'}}{{/if}}
+              {{#if ../pickMode}}
+                {{> "systems/sprinter-rpg/templates/apps/partials/library-pick.hbs" row=deity pickLabel=../pickLabel}}
+              {{else}}
+              <button type="button" data-action="pickDeity" data-deity-id="{{deity.id}}" {{#if deity.isKnown}}disabled{{/if}}>
+                <i class="fa-solid fa-user-plus"></i> {{localize 'COG.Deity.Picker.Pick'}}
               </button>
+              {{/if}}
             </td>
           </tr>
+          {{#if deity.definitionOpen}}
+            {{> "systems/sprinter-rpg/templates/actors/parts/tables/definition-row.hbs" row=deity span=3}}
+          {{/if}}
         {{/each}}
       </tbody>
     </table>

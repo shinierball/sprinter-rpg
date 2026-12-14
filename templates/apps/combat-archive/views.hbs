@@ -1,46 +1,6 @@
-<main class="cog-archive-content">
+<main class="cog-archive-content" role="tabpanel" aria-labelledby="{{rootId}}-tab-primary-{{#if tabs.experience.active}}experience{{else}}timeline{{/if}}">
   {{#if selectedCombat}}
-    <!-- Encounter Meta Banner (Compact) -->
-    <div class="cog-archive-encounter-hero">
-      <div class="cog-hero-title-row">
-        <div class="cog-hero-title-group">
-          <h3 class="cog-hero-title">{{selectedCombat.name}}</h3>
-          {{#if selectedCombat.isLive}}
-            <span class="cog-live-tag">ACTIVE COMBAT</span>
-          {{else}}
-            <span class="cog-archived-tag">ARCHIVED</span>
-          {{/if}}
-          {{#if selectedCombat.isSurpriseRound}}
-            <span class="cog-surprise-badge"><i class="fa-solid fa-bolt"></i> SURPRISE ROUND</span>
-          {{/if}}
-        </div>
-        <div class="cog-hero-stats">
-          <span class="cog-hero-stat"><i class="fa-regular fa-calendar"></i> {{selectedCombat.dateString}}</span>
-          <span class="cog-hero-stat"><i class="fa-solid fa-hourglass-half"></i> {{selectedCombat.totalRounds}} Rds</span>
-          {{#if selectedCombat.metrics.totalDamageDealt}}
-            <span class="cog-hero-stat stat-highlight"><i class="fa-solid fa-burst"></i> {{selectedCombat.metrics.totalDamageDealt}} Dmg</span>
-          {{/if}}
-          {{#if selectedCombat.metrics.mvp}}
-            <span class="cog-hero-stat stat-mvp"><i class="fa-solid fa-trophy"></i> MVP: {{selectedCombat.metrics.mvp.name}}</span>
-          {{/if}}
-        </div>
-      </div>
-    </div>
-
-    <!-- Mode Navigation Tabs: Timeline vs Experience & Level Tracker -->
-    <div class="cog-archive-tab-bar">
-      <button type="button" data-action="setView" class="cog-archive-tab-btn {{#if (eq activeView 'timeline')}}active{{/if}}" data-view="timeline">
-        <i class="fa-solid fa-clock-rotate-left"></i> ROUND ACTIONS TIMELINE
-      </button>
-      <button type="button" data-action="setView" class="cog-archive-tab-btn {{#if (eq activeView 'experience')}}active{{/if}}" data-view="experience">
-        <i class="fa-solid fa-trophy"></i> EXPERIENCE & LEVEL TRACKER
-        {{#if xpSummary.isAwarded}}
-          <span class="cog-xp-awarded-pill"><i class="fa-solid fa-circle-check"></i> AWARDED</span>
-        {{/if}}
-      </button>
-    </div>
-
-    {{#if (eq activeView 'timeline')}}
+    {{#if tabs.timeline.active}}
       <!-- Round Inspector Selector -->
       <div class="cog-archive-round-selector">
         <span class="cog-round-selector-label"><i class="fa-solid fa-clock-rotate-left"></i> ROUND INSPECTOR:</span>

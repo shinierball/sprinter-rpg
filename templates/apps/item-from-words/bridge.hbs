@@ -24,6 +24,7 @@
   {{#if notice}}<p class="cog-item-words-notice is-{{notice.kind}}" role="status">{{notice.text}}</p>{{/if}}
 
   <footer class="cog-item-words-footer">
-    <button type="button" data-action="checkReply"><i class="fa-solid fa-clipboard-check"></i> {{labels.check}}</button>
+    {{> "systems/sprinter-rpg/templates/shared/creator-footer.hbs"}}
+
   </footer>
 </div>

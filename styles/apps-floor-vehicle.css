@@ -7,7 +7,7 @@
 .cog-fsim-panel input[type="text"],
 .cog-fsim-panel input[type="number"] { background: var(--cog-window-bg); color: var(--cog-text); border: 1px solid var(--cog-panel-border); border-radius: 3px; padding: 2px 6px; font-size: 12px; }
 .cog-fsim-panel select:focus,
-.cog-fsim-panel input:focus { border-color: var(--cog-accent); outline: none; box-shadow: 0 0 0 1px var(--cog-accent); }
+.cog-fsim-panel input:focus { border-color: var(--cog-accent); box-shadow: 0 0 0 1px var(--cog-accent); }
 
 .cog-fsim-rail { grid-area: rail; background: var(--cog-surface); border: 1.5px solid var(--cog-panel-border); border-radius: 4px; padding: 6px; overflow-y: auto; }
 .cog-fsim-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -93,7 +93,6 @@
 .cog-fsim-preview h4 { margin: 8px 0 2px; font-family: 'Oswald', sans-serif; font-size: 12px; text-transform: uppercase; color: var(--cog-text-secondary); border: 0; }
 .cog-fsim-previewline { font-size: 12px; margin: 4px 0; }
 
-.cog-fsim-footer-right { display: flex; gap: 6px; align-items: center; }
 .cog-fsim-step.stage { color: var(--cog-text); font-weight: bold; }
 .cog-fsim-step.nested { padding-left: 18px; font-size: 11px; }
 /* ===== end floor-start stages ===== */
@@ -347,10 +346,6 @@
   font-size: 11px;
 }
 
-.cog-vehicle-aboard-drive {
-  flex-basis: 100%;
-}
-
 .cog-vehicle-upgrade-heading {
   font-family: 'Oswald', sans-serif;
   font-size: 12px;
@@ -395,11 +390,6 @@
   font-size: 12px;
   font-weight: normal;
   text-transform: none;
-}
-
-.cog-vehicle-upgrade-tools a,
-.cog-vehicle-upgrade-actions a {
-  cursor: pointer;
 }
 
 .cog-vehicle-empty {
@@ -1139,4 +1129,22 @@
 
 .cog-gear-sets-missing {
   color: var(--cog-accent);
+}
+
+.cog-vehicle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin: 2px auto;
+  padding: 2px 8px;
+  border: 1px solid var(--cog-info);
+  border-radius: 10px;
+  background: var(--cog-info-fill);
+  color: var(--cog-on-fill);
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

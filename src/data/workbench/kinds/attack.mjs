@@ -2,7 +2,7 @@
  * src/data/workbench/kinds/attack.mjs
  * The attack's kind (10.59 sections 4.3, 5, 9, 10): its bin order, the fist it is drawn as when no registered drawing is picked, what
  * the draft says that changes the drawing (the weapon's own: an attack stores hands, tags and Base Damage as a weapon does), its name,
- * and what "Start from one like it" accepts. An attack is made only on an actor, so a crawler or mob sheet's "Add Attack" opens it.
+ * and what "Start from one like it" accepts. An attack is made only on an actor, so a crawler or mob sheet's "New Attack" opens it.
  * The window's side (the Skill, Hands and Type controls) is `src/apps/workbench/kinds/attack.mjs`.
  */
 import { localiseKey as t } from '../../../utils/lang-text.mjs';

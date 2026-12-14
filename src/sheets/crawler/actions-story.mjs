@@ -16,6 +16,8 @@ import { driveActions } from '../vehicle/drive-actions.mjs';
 import { rollPetCheck } from '../../documents/actor/pet-checks.mjs';
 import { clearBenefactorState } from '../../documents/actor/sponsor-box.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { localiseKey } from '../../utils/lang-text.mjs';
+import { canViewVehicle } from './context-story.mjs';
 
 const worldActor = (id) => (id ? globalThis.game?.actors?.get?.(id) ?? null : null);
 
@@ -96,6 +98,17 @@ export const storyActions = {
     actor?.sheet?.render({ force: true });
   },
 
+  /** Open a linked vehicle's sheet (`data-vehicle-uuid`, else `data-vehicle-id`); a user who may not view it gets a plain warning. */
+  openVehicle(event, target) {
+    const vehicle = vehicleFor(target.dataset);
+    if (!vehicle) return;
+    if (!canViewVehicle(vehicle)) {
+      globalThis.ui?.notifications?.warn(localiseKey('COG.Vehicle.NoViewPermission', { name: vehicle.name }));
+      return;
+    }
+    vehicle.sheet?.render({ force: true });
+  },
+
   async unlinkCompanion(event, target) {
     if (!this.isEditable) return;
     const id = target.dataset.companionId;
@@ -162,7 +175,7 @@ export const storyActions = {
 
   openStash() {
     if (!this.isEditable) return;
-    new COGStashApp({ crawler: this.actor }).render({ force: true });
+    COGStashApp.open({ crawler: this.actor });
   },
 
   /** Open the crafting app for this crawler (inventory toolbar). */

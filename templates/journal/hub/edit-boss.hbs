@@ -1,0 +1,27 @@
+<div class="cog-hub-edit" data-hub-tab="boss">
+  <p class="cog-hub-hint">{{localize "COG.Hub.Edit.DropBoss"}}</p>
+  <ul class="cog-hub-rows">
+    {{#each bosses}}
+    <li class="cog-hub-row cog-hub-row-block">
+      <input type="text" class="cog-field-input" data-hub-field="uuid" data-list="{{list}}" data-row="{{id}}" value="{{uuid}}" placeholder="{{localize 'COG.Hub.Edit.Uuid'}}" />
+      <input type="text" class="cog-field-input" data-hub-field="name" data-list="{{list}}" data-row="{{id}}" value="{{name}}" placeholder="{{localize 'COG.Hub.Edit.Name'}}" />
+      {{#if doc.label}}<span class="cog-hub-prose{{#if doc.broken}} cog-hub-unknown{{/if}}">{{doc.label}}</span>{{/if}}
+      {{> "systems/sprinter-rpg/templates/journal/hub/html-field.hbs" field="note" rowList=list row=id value=note enriched=noteHtml}}
+      {{> "systems/sprinter-rpg/templates/journal/hub/ref-select.hbs" ref}}
+      <input type="text" class="cog-field-input" data-hub-field="wants" data-list="{{list}}" data-row="{{id}}" value="{{wants}}" placeholder="{{localize 'COG.Hub.View.Wants'}}" />
+      <div class="cog-hub-clues">
+        <strong>{{localize "COG.Hub.View.Clues"}}</strong>
+        {{#each clues}}
+        <div class="cog-hub-row">
+          {{> "systems/sprinter-rpg/templates/journal/hub/html-field.hbs" field="text" rowList=list row=id value=text enriched=textHtml}}
+          {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
+        </div>
+        {{/each}}
+        <button type="button" class="cog-btn" data-action="hubAddRow" data-list="{{cluesList}}"><i class="fa-solid fa-plus"></i> {{localize "COG.Hub.Edit.AddClue"}}</button>
+      </div>
+      {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
+    </li>
+    {{/each}}
+  </ul>
+  <button type="button" class="cog-btn" data-action="hubAddRow" data-list="bosses"><i class="fa-solid fa-plus"></i> {{localize "COG.Hub.Edit.AddRow"}}</button>
+</div>

@@ -7,6 +7,7 @@
  */
 import { localiseKey as t } from '../../../utils/lang-text.mjs';
 import { GEAR_SLOTS } from '../../../utils/gear/gear-slots.mjs';
+import { itemCategoryOf } from '../../../utils/gear/item-category.mjs';
 import { isWeaponGear } from '../../../utils/gear/wield-mode.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../../../utils/tag/tag-behaviour.mjs';
 import { registerWorkbenchKind } from '../kinds.mjs';
@@ -16,9 +17,6 @@ import { hasLight, slotOf } from '../shapes/gear/props.mjs';
 
 /** The example set whose gear "Start from one like it" lists first (`src/content/specs/examples/sets.mjs`; 10.58h adds it). */
 const STARTING_POINT_SET = 'fitting-room';
-
-/** The library category the gear library opens on: armour (the author switches to Accessories, Tattoos or Patches with its pills). */
-const STARTING_CATEGORY = 'armor';
 
 /** Where a new piece of gear is worn when no answer is given. */
 const DEFAULT_GEAR_SLOT = 'torso';
@@ -81,7 +79,8 @@ registerWorkbenchKind({
   },
   startFrom: {
     library: 'items',
-    options: { activeCategory: STARTING_CATEGORY, listFirstSet: STARTING_POINT_SET },
+    // The library opens on the pill the draft would be filed under (plain gear, tattoos, armour...).
+    optionsFor: (system) => ({ activeCategory: itemCategoryOf({ type: 'gear', system }), listFirstSet: STARTING_POINT_SET }),
     accepts: (data) => data?.type === 'gear'
   }
 });

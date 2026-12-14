@@ -95,11 +95,11 @@ async function petTame() {
 /** Open the role picker (`kind` 'role') or the special ability picker (anything else): the buff library, listing only the buffs tagged for it. */
 function openPetBuffPicker(pet, kind) {
   const role = kind === 'role';
-  new COGBuffDebuffManager({
+  COGBuffDebuffManager.open({
     actor: pet,
     tagPrefix: role ? PET_TAGS.rolePrefix : PET_TAGS.abilityPrefix,
     onPick: async (data) => { await (role ? applyPetRole(pet, data) : addPetAbility(pet, data)); pet.sheet?.render?.({ force: true }); }
-  }).render({ force: true });
+  });
 }
 
 /** Choose the pet's role. */
@@ -131,7 +131,7 @@ export class COGPetSheet extends COGCrawlerSheet {
 
   static DEFAULT_OPTIONS = {
     classes: ['pet'],
-    window: { title: 'COG.PetSheet' },
+    window: { title: 'COG.SheetNames.Pet' },
     actions: { petOpenOwner, petUnlinkOwner, petDismountRider, petTame, petRideCheck, petChooseRole, petAddAbility, petRemoveAbility, petStow, petRelease }
   };
 

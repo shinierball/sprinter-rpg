@@ -29,6 +29,9 @@ import {
   postContestCard, repostContestCard, getContest, listContests, updateContest, openLeg, closeLeg, endContest,
   setGmResult, setNetSpent, markParticipantOut, setSkillOverride, acceptSkillProposal, dismissSkillProposal, governingStat
 } from '../chat/contest-service.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('contest-tracker');
 
 const TPL = `${SYSTEM_PATH}/templates/apps/contest-tracker`;
 const STATS = ['str', 'dex', 'con', 'int', 'cha'];
@@ -75,10 +78,11 @@ async function drawableTables() {
 }
 
 export class COGContestTrackerApp extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-contest-tracker',
     classes: ['cog-sheet-window', 'cog-contest-tracker-window'],
-    window: { title: 'COG.Contest.Tracker.Title', icon: 'fa-solid fa-flag-checkered', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 720, height: 'auto' },
     actions: {
       postContest: COGContestTrackerApp.#onPostContest,

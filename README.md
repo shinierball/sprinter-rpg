@@ -4,18 +4,18 @@ A Foundry VTT system for crawler-style dungeon roleplaying games. It has crawler
 
 Requires Foundry VTT v14 or later, and the [socketlib](https://github.com/farling42/foundryvtt-socketlib) module (version 1.1.0 or later).
 
-**[Feature tour, with screenshots and how-tos](https://htmlpreview.github.io/?https://gist.githubusercontent.com/shinierball/803d63a47509be3db1365a809a2cc1da/raw/index.html)** ([gist](https://gist.github.com/shinierball/803d63a47509be3db1365a809a2cc1da)): every feature below, step by step with the UI's own labels, as of release 8.9.0.
+**[Feature tour, with screenshots and how-tos](https://htmlpreview.github.io/?https://gist.githubusercontent.com/shinierball/803d63a47509be3db1365a809a2cc1da/raw/index.html)** ([gist](https://gist.github.com/shinierball/803d63a47509be3db1365a809a2cc1da)): every feature below, step by step with the UI's own labels, as of release 8.10.0.
 
 ## Features
 
 - **Set up a world:** a settings page, content themes with a badge on each document saying who wrote it, an optional importer for the books you own, and automatic upgrades of worlds saved on 8.0.0 or later.
-- **Crawlers:** a Crawler Creator (point-buy or rolled stats, starting on a later Floor), a play page, skills and spells, equipment and gear slots, buffs, debuffs and conditions, companions and sponsors, achievements, boss stars and skulls, resting, and export to a fillable PDF sheet.
+- **Crawlers:** the Crawler Induction Terminal (point-buy or rolled stats, starting on a later Floor), a play page, skills and spells, equipment and gear slots, buffs, debuffs and conditions, companions and sponsors, achievements, boss stars and skulls, resting, and export to a fillable PDF sheet.
 - **At the table:** token overlays (action panel, hot bar, clocks, effects), skill and stat checks, AI Favor rerolls, help and party checks, attack options, hit and damage cards, incoming-attack handling, spellcasting (touch spells and creature reach included), and a combat tracker built around the five-step round.
 - **Around combat:** a Combat Simulator, Rule Breaks (the system shows every limit but never blocks; the GM adjudicates), loot and loot boxes, the floor clock with travel and harsh conditions, movement on the map with the book's climbing, swimming, crawling, darkness and stand-up costs, transformations, PvP and NPC-against-NPC rounds, minions, and a battle archive with AI awards.
-- **Mobs, companions and places:** a Mob Creator with boss sheets, NPCs, pets and mounts, mercenaries and the guild, vehicles, personal spaces with a stash, and races, chases and skill challenges.
+- **Mobs, companions and places:** a Mob Workbench with boss sheets, NPCs, pets and mounts, mercenaries and the guild, vehicles, personal spaces with a stash, and races, chases and skill challenges.
 - **The Workbench:** one place to build gear, spells, skills, attacks, buffs, debuffs, loot, achievements, traps, gods, patrons, space upgrades and mobs, starting from an example or from scratch.
 - **Items and the tag engine:** weapons, plain carried gear (ladders, rope), gear sets, containers, consumables, charges and recharging, loot box templates, transformation forms, race and class studios, deities and sponsors, crafting and blueprints, library browsers, item values, and a Tag Manager.
-- **Running a campaign:** a Session Manager, merchants, traps, locks and caches, situations and hunger, advancement and award levels, popularity and the cameras, grinding and downtime, a rapid roll importer, and macros.
+- **Running a campaign:** a Session Manager, merchants, traps, locks and caches, situations and hunger, advancement and award levels, popularity and the cameras, grinding and downtime, neighborhood and quest pages, a Rapid Batch Import, and macros. The **Tools** tab in the sidebar lists every window in five groups (At the Table, Combat, Create, Libraries, World Setup); players see the ones they may use.
 - **For module and macro authors:** a declared public API and tag registries (see [For module authors](#for-module-authors)).
 
 ## What ships, and what you bring
@@ -42,7 +42,7 @@ To run on The Forge, see [`docs/hosting-on-the-forge.md`](https://github.com/shi
 
 ## Add the book text (optional)
 
-1. As GM, open **Configure Settings** and click **Open Sourcery Importer**.
+1. As GM, open **Sourcery Importer** from the **Tools** tab (**World Setup** group), or open **Configure Settings** and, on the **Sourcery Importer** row, click **Open**.
 2. Pick your PDFs. They are read in your browser.
 3. Review the summary of what was found, then click **Import**. The importer writes world compendiums, and asks before it replaces ones it made earlier.
 4. Optionally, make **Rulebook Content** the **Primary Content Theme** and reload. The imported documents are in the pickers and compendiums either way, each with its book's badge. The primary theme supplies the crawler creator's species, backgrounds and story tables, so this switch makes the creator use the books' tables. The importer offers to switch after an import; if you decline, set it later in Configure Settings.

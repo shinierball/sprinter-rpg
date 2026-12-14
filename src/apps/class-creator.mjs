@@ -14,6 +14,7 @@
  */
 
 import { COGBasePointBuilderApp } from './base-point-builder.mjs';
+import { requestKeys } from './tool-app.mjs';
 import { pointBuildBenefits, pointBuildDetriments, pointBuildPresets, pickerEntries } from '../content/point-build.mjs';
 import { COG_BENEFIT_TIERS, COG_DETRIMENT_TIERS } from '../data/rules/point-build-tiers.mjs';
 import { findCatalogEntry } from '../content/catalog-lookup.mjs';
@@ -24,6 +25,9 @@ import { archetypeTagId } from '../data/builders/point-buy-payload.mjs';
 import { COG_TAGS } from '../data/tag-catalog.mjs';
 import { ARCHETYPE_TO_TAG } from '../data/tag-vocabulary.mjs';
 import { getCustomTags } from '../data/tag-definitions.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('class-studio');
 
 /** The registered `archetype.*` tags (core and module-registered) the creator offers. */
 function registeredArchetypes() {
@@ -39,11 +43,12 @@ function archetypeLabels(ids) {
 }
 
 export class COGClassCreatorApp extends COGBasePointBuilderApp {
+  static LAUNCHER = LAUNCHER;
   // No fixed id: several class creators may be open at once.
   static DEFAULT_OPTIONS = {
     id: 'cog-class-creator-{id}',
     classes: ['cog-class-creator-app'],
-    window: { title: 'Sprinter RPG — Class Creator Studio', icon: 'fa-solid fa-shield-halved', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 960, height: 840 },
     actions: {
       toggleType: COGClassCreatorApp.#onToggleType,
@@ -63,6 +68,8 @@ export class COGClassCreatorApp extends COGBasePointBuilderApp {
       builderType: 'class',
       baseBudget: 30
     });
+    // The class type and budget above are this window's own, not a request.
+    this.openedFor = requestKeys(options);
   }
 
   // =========================================================================

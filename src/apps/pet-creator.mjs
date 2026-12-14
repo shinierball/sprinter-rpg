@@ -12,17 +12,24 @@ import { companionSpec } from '../data/class-companions.mjs';
 import { appliedRecordOf } from '../utils/character/race-class-flags.mjs';
 import { confirmRuleBreak } from '../utils/rule-break.mjs';
 import { companionRuleBreakReasons, companionSeed, companionText, createClassCompanion } from '../documents/actor/class-companions.mjs';
+import { launcher } from '../data/launchers.mjs';
+import { localiseKey } from '../utils/lang-text.mjs';
+import { addCreatorFooter, cancelCreator, committing } from '../utils/ui/creator-footer.mjs';
+
+const LAUNCHER = launcher('pet-creator');
 
 export class COGPetCreatorApp extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-pet-creator',
     classes: ['cog-sheet-window', 'cog-pet-creator-window'],
-    window: { title: 'Sprinter RPG: Create Pet', icon: 'fa-solid fa-paw', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 480, height: 'auto' },
     actions: {
       setField: COGPetCreatorApp.#onSetField,
       setCreatureType: COGPetCreatorApp.#onSetCreatureType,
-      createPet: COGPetCreatorApp.#onCreatePet
+      createPet: committing(COGPetCreatorApp.#onCreatePet),
+      cancelCreator
     }
   };
 
@@ -43,6 +50,11 @@ export class COGPetCreatorApp extends COGToolApp {
       return null;
     }
     return super.open({ companion: { crawler, sourceKey, index, seed } });
+  }
+
+  /** A class companion's Create button opens this window for the player who owns the crawler; the plain Pet Creator is the GM's. */
+  static requiresGM(options = {}) {
+    return !options.companion && super.requiresGM(options);
   }
 
   /** A companion window serves only its own request; a plain open and a companion open replace each other. */
@@ -77,7 +89,7 @@ export class COGPetCreatorApp extends COGToolApp {
     const tag = creatureTypeTagOf(this.spec.tags);
     context.creatureTypeOptions = creatureTypeSelectOptions(tag, 'Other (type it)');
     context.typedCreatureType = !tag && !this.companion;
-    return context;
+    return addCreatorFooter(context, () => ({ primary: { action: 'createPet', label: localiseKey('COG.PetCreator.Create'), icon: 'fa-solid fa-plus' } }));
   }
 
   /** Companion mode's lines (where the pet is for, what the class fixes, the rider's size for a mount); null in plain mode. */

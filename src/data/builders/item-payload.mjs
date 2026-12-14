@@ -24,6 +24,8 @@ import { isRedacted, placeholderName, placeholderBase } from '../../sourcery/red
 import { lootTypeOfCreateType } from './loot-create-types.mjs';
 import { buildRollTablePayload } from './rolltable-payload.mjs';
 import { buildJournalPayload } from './journal-payload.mjs';
+import { buildHubPayload } from './hub-payload.mjs';
+import { HUB_KINDS } from '../hub/kinds.mjs';
 import { normalizeDeitySystem } from './deity-payload.mjs';
 import { normalizePatronSystem } from './patron-payload.mjs';
 import { normalizeActivation } from './activation-payload.mjs';
@@ -245,6 +247,8 @@ export function buildPayload(type, spec = {}, options = {}) {
   // RollTables (3.25c S5) and JournalEntries (5.4) have their own builders: no Item/Actor normalisation, tag check or DataModel pass.
   if (docType === 'rolltable') return buildRollTablePayload(input, { warnings });
   if (docType === 'journal') return buildJournalPayload(input, { warnings });
+  // A neighborhood or a quest (10.78): one hub JournalEntry; the doc type is looked up in the kinds table, not compared.
+  if (Object.hasOwn(HUB_KINDS, docType)) return buildHubPayload({ ...input, type: docType }, { warnings });
   const weaponPseudo = docType === 'weapon';
   const nameKey = docType;
   // A loot create type (`loot-trap`) builds a `loot` item whose `lootType` it stands for; a spec's own `lootType` is kept (10.60 section 6.2).

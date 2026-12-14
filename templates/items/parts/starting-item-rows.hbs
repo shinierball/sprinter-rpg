@@ -53,13 +53,13 @@
           </div>
         {{/if}}
         <span class="cog-modifier-controls">
-          <a class="cog-modifier-delete" data-action="deleteRow" data-row-table="startingItem" data-index="{{r.index}}" data-tooltip="{{localize 'COG.Rows.Control.Delete'}}"><i class="fa-solid fa-trash"></i></a>
+          <button type="button" class="cog-link-button cog-modifier-delete" data-action="deleteRow" data-row-table="startingItem" data-index="{{r.index}}" data-tooltip="{{localize 'COG.Rows.Control.Delete'}}"><i class="fa-solid fa-trash"></i></button>
         </span>
       </div>
     {{/each}}
     <div class="cog-modifier-addbar">
       <span class="cog-field-label">{{localize "COG.Rows.AddRow"}}</span>
-      <a class="cog-modifier-add-chip" data-action="addRow" data-row-table="{{startingItems.addKey}}"><i class="fa-solid fa-plus"></i> {{localize "COG.Rows.StartingItem.Add"}}</a>
+      <button type="button" class="cog-link-button cog-modifier-add-chip" data-action="addRow" data-row-table="{{startingItems.addKey}}"><i class="fa-solid fa-plus"></i> {{localize "COG.Rows.StartingItem.Add"}}</button>
     </div>
   </div>
 </div>

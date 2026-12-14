@@ -9,6 +9,9 @@ import { SYSTEM_ID, SYSTEM_PATH } from '../constants.mjs';
 import { ITEM_PRICES_SETTING } from '../documents/item/item-value.mjs';
 import { PROPOSED_PRICE_DEFAULTS, PROPOSED_PRICE_GROUPS, PRICE_GROUP_ORDER, priceOverrides } from '../data/rules/value-rules.mjs';
 import { localiseKey as t } from '../utils/lang-text.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('item-prices');
 
 /** The keys that are gold amounts; every other key is a bonus level or a factor (see its hint). */
 const GOLD_KEYS = new Set(['gearBase', 'plainLootBase', 'craftingMaterialBase', 'questItem']);
@@ -22,11 +25,12 @@ function unitKey(key) {
 }
 
 export class COGItemPricesApp extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-item-prices',
     classes: ['cog-sheet-window', 'cog-item-prices-window'],
     position: { width: 520, height: 'auto' },
-    window: { icon: 'fa-solid fa-coins', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     actions: {
       resetItemPrices: COGItemPricesApp.#onReset,
       saveItemPrices: COGItemPricesApp.#onSave
@@ -39,7 +43,6 @@ export class COGItemPricesApp extends COGToolApp {
 
   constructor(options = {}) {
     super(options);
-    this.options.window.title = t('COG.ItemPrices.Title');
     /** Typed text by key as drafted, kept across a Reset re-render; null = from the stored overrides. */
     this.draft = null;
   }
@@ -84,14 +87,5 @@ export class COGItemPricesApp extends COGToolApp {
     await globalThis.game.settings.set(SYSTEM_ID, ITEM_PRICES_SETTING, priceOverrides(this.#readForm()));
     this.draft = null;
     return this.close();
-  }
-}
-
-/** The Configure Settings menu type: renders nothing itself and hands over to the single prices window. */
-export class COGItemPricesLauncher extends COGToolApp {
-  /** @override */
-  async render() {
-    await COGItemPricesApp.open();
-    return this;
   }
 }

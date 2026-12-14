@@ -7,9 +7,9 @@
   <div class="cog-banner-header" style="font-size: 11px; padding: 3px 6px; display: flex; justify-content: space-between; align-items: center;">
     <span><i class="fa-solid fa-masks-theater"></i> {{localize "COG.Transform.Title"}}</span>
     {{#if transform.enabled}}
-      <a class="cog-text-on-fill" data-action="disableTransform" style="font-size: 10px; cursor: pointer;" data-tooltip="{{localize "COG.Transform.RemoveTooltip"}}">
+      <button type="button" class="cog-link-button cog-text-on-fill" data-action="disableTransform" style="font-size: 10px; cursor: pointer;" data-tooltip="{{localize "COG.Transform.RemoveTooltip"}}">
         <i class="fa-solid fa-xmark"></i> {{localize "COG.Transform.Remove"}}
-      </a>
+      </button>
     {{/if}}
   </div>
   <div class="cog-bg-surface-alt" style="padding: 6px; border: 1px solid var(--cog-divider);">
@@ -17,9 +17,9 @@
       <div class="cog-field-group">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <span class="cog-field-label">{{localize "COG.Transform.Forms"}}</span>
-          <a class="cog-text-accent" data-action="addTransformForm" style="font-size: 10px; cursor: pointer;">
+          <button type="button" class="cog-link-button cog-text-accent" data-action="addTransformForm" style="font-size: 10px; cursor: pointer;">
             <i class="fa-solid fa-plus"></i> {{localize "COG.Transform.AddForm"}}
-          </a>
+          </button>
         </div>
         {{#if transform.hasForms}}
           <table class="cog-table" style="margin: 0; font-size: 11px;">
@@ -54,7 +54,7 @@
                   <td>
                     <div style="display: flex; gap: 4px; align-items: center;">
                       <input class="cog-field-input" type="text" name="system.transform.forms.{{form.index}}.tokenImg" value="{{form.tokenImg}}" placeholder="{{localize "COG.Transform.TokenImagePlaceholder"}}" style="flex: 1; font-size: 11px;" />
-                      <a class="cog-text-accent" data-action="browseTransformImage" data-index="{{form.index}}" data-tooltip="{{localize "COG.Transform.Browse"}}" style="cursor: pointer;"><i class="fa-solid fa-folder-open"></i></a>
+                      <button type="button" class="cog-link-button cog-text-accent" data-action="browseTransformImage" data-index="{{form.index}}" data-tooltip="{{localize "COG.Transform.Browse"}}" style="cursor: pointer;"><i class="fa-solid fa-folder-open"></i></button>
                     </div>
                   </td>
                   <td>
@@ -64,7 +64,7 @@
                     <input class="cog-field-input" type="text" name="system.transform.forms.{{form.index}}.onEnter" value="{{form.onEnter}}" placeholder="{{localize "COG.Transform.OnEnterPlaceholder"}}" style="width: 100%; font-size: 11px;" />
                   </td>
                   <td style="text-align: center;">
-                    <a class="cog-text-accent" data-action="deleteTransformForm" data-index="{{form.index}}" data-tooltip="{{localize "COG.Transform.RemoveForm"}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></a>
+                    <button type="button" class="cog-link-button cog-text-accent" data-action="deleteTransformForm" data-index="{{form.index}}" data-tooltip="{{localize "COG.Transform.RemoveForm"}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
                   </td>
                 </tr>
               {{/each}}

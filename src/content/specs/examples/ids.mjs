@@ -7,12 +7,12 @@
  * the release version.
  */
 
-/** Kind letters: item, actor, table. */
-export const EXAMPLE_ID_KINDS = Object.freeze(['i', 'a', 't']);
+/** Kind letters: item, actor, table, journal (a neighborhood or a quest). */
+export const EXAMPLE_ID_KINDS = Object.freeze(['i', 'a', 't', 'j']);
 
 /**
  * @param {string} code two lowercase letters (a set's `code` in sets.mjs)
- * @param {'i'|'a'|'t'} kind
+ * @param {'i'|'a'|'t'|'j'} kind
  * @param {number} n 1..99
  * @returns {string}
  */

@@ -29,10 +29,9 @@ export class COGPopularityChecklistApp extends COGToolApp {
   static DEFAULT_OPTIONS = {
     id: 'cog-popularity-checklist',
     classes: ['cog-sheet-window', 'cog-popularity-checklist-app'],
-    window: { title: 'Popularity Checklist', icon: 'fa-solid fa-star', resizable: true },
+    window: { title: 'COG.WindowTitle.PopularityChecklist', icon: 'fa-solid fa-star', resizable: true },
     position: { width: 900, height: 660 },
     actions: {
-      setMoment: COGPopularityChecklistApp.#onSetMoment,
       toggleCell: COGPopularityChecklistApp.#onToggleCell,
       setAmount: COGPopularityChecklistApp.#onSetAmount,
       toggleCrawler: COGPopularityChecklistApp.#onToggleCrawler,
@@ -47,7 +46,20 @@ export class COGPopularityChecklistApp extends COGToolApp {
     }
   };
 
+  static TABS = {
+    primary: {
+      initial: POPULARITY_MOMENTS[0],
+      tabs: POPULARITY_MOMENTS.map((id) => ({ id, label: `${KEY}.Moment.${id}` }))
+    }
+  };
+
+  static TAB_NAV = { group: 'primary', cssClass: 'cog-pc-header cog-pc-moments cog-tab-buttons', itemClass: 'cog-btn cog-btn-secondary' };
+
+  /** The grid is drawn for the chosen moment, so a moment switch re-renders the window. */
+  static TABS_RERENDER = true;
+
   static PARTS = {
+    tabs: { template: `${SYSTEM_PATH}/templates/shared/tab-nav.hbs` },
     body: { template: `${SYSTEM_PATH}/templates/apps/popularity-checklist.hbs`, scrollable: ['.cog-pc-grid-wrap'] }
   };
 
@@ -59,7 +71,7 @@ export class COGPopularityChecklistApp extends COGToolApp {
     if (!globalThis.game?.user?.isGM) return null;
     const existing = foundry.applications.instances.get(this.DEFAULT_OPTIONS.id);
     if (existing instanceof this) {
-      existing.moment = POPULARITY_MOMENTS.includes(options.moment) ? options.moment : existing.moment;
+      if (POPULARITY_MOMENTS.includes(options.moment)) existing.tabGroups.primary = options.moment;
       if (options.sessionId !== undefined) existing.sessionId = options.sessionId || '';
       await existing.render({ force: true });
       await existing.focusWindow();
@@ -70,7 +82,7 @@ export class COGPopularityChecklistApp extends COGToolApp {
 
   constructor(options = {}) {
     super(options);
-    this.moment = POPULARITY_MOMENTS.includes(options.moment) ? options.moment : POPULARITY_MOMENTS[0];
+    if (POPULARITY_MOMENTS.includes(options.moment)) this.tabGroups.primary = options.moment;
     this.sessionId = options.sessionId || '';
     this.#clearEdits();
   }
@@ -88,9 +100,9 @@ export class COGPopularityChecklistApp extends COGToolApp {
 
   /** The window's whole state for this moment: facts, plan with the GM's edits applied, selection, projection, boxes. */
   #compute() {
-    const { floor, period, facts } = gatherChecklistFacts(this.moment, { sessionId: this.sessionId });
+    const { floor, period, facts } = gatherChecklistFacts(this.tabGroups.primary, { sessionId: this.sessionId });
     const state = readChecklistState();
-    const plan = planChecklist({ moment: this.moment, floor, facts, applied: state.applied, now: { real: Date.now(), day: period.day } });
+    const plan = planChecklist({ moment: this.tabGroups.primary, floor, facts, applied: state.applied, now: { real: Date.now(), day: period.day } });
     const entries = [];
     for (const row of plan.rows) {
       for (const cell of row.cells) {
@@ -112,7 +124,7 @@ export class COGPopularityChecklistApp extends COGToolApp {
     const hints = milestoneHints({ before, projected });
     const defaultTier = lootBoxTierOptions(DEFAULT_LOOT_BOX_TIER).find((o) => o.selected)?.key ?? DEFAULT_LOOT_BOX_TIER;
     const boxes = [
-      ...fanBoxOffers({ moment: this.moment, floor, facts: included, fanBoxes: state.fanBoxes }).map((o) => ({ ...o, key: `${o.reason}:${o.actorId}`, manual: false })),
+      ...fanBoxOffers({ moment: this.tabGroups.primary, floor, facts: included, fanBoxes: state.fanBoxes }).map((o) => ({ ...o, key: `${o.reason}:${o.actorId}`, manual: false })),
       ...this.manualBoxes.map((m) => ({ key: m.key, actorId: m.actorId, reason: 'manual', ticked: true, hint: '', manual: true }))
     ].map((b) => ({ ...b, ticked: this.boxChecks.has(b.key) ? this.boxChecks.get(b.key) : b.ticked, tier: this.boxTiers.get(b.key) ?? defaultTier }));
     return { floor, period, facts, state, plan, selection, projected, hints, boxes };
@@ -124,8 +136,8 @@ export class COGPopularityChecklistApp extends COGToolApp {
   }
 
   #periodLabel(view) {
-    if (this.moment === 'day') return wText('PeriodDay', { day: view.period.day + 1 });
-    if (this.moment === 'session') {
+    if (this.tabGroups.primary === 'day') return wText('PeriodDay', { day: view.period.day + 1 });
+    if (this.tabGroups.primary === 'session') {
       return COGSessionEngine.getAllSessions().find((x) => x.id === view.period.sessionId)?.title || wText('NoSession');
     }
     const exit = view.facts.find((f) => f.exit)?.exit;
@@ -144,7 +156,7 @@ export class COGPopularityChecklistApp extends COGToolApp {
     const banners = [];
     if (!view.facts.length) banners.push(wText('BannerNoCrawlers'));
     if (view.plan.gated) banners.push(wText('BannerFirstFloor'));
-    if (this.moment === 'floor' && view.facts.length && !(view.state.floorExit && Number(view.state.floorExit.floor) === view.floor)) banners.push(wText('BannerNoExit'));
+    if (this.tabGroups.primary === 'floor' && view.facts.length && !(view.state.floorExit && Number(view.state.floorExit.floor) === view.floor)) banners.push(wText('BannerNoExit'));
 
     const crawlers = view.facts.map((fact) => {
       const net = view.projected[fact.actorId] - fact.popularity;
@@ -200,10 +212,11 @@ export class COGPopularityChecklistApp extends COGToolApp {
       tiers: tierOptions(b.tier)
     }));
 
+    this._badgeTabs(context.tabs, Object.fromEntries(POPULARITY_MOMENTS.filter((id) => due[id]).map((id) => [id, wText('Due')])));
     return {
       ...context,
       title: wText('Title'),
-      moments: POPULARITY_MOMENTS.map((id) => ({ id, label: text(`${KEY}.Moment.${id}`), active: id === this.moment, due: due[id], dueLabel: wText('Due') })),
+      activeTab: this.tabGroups.primary,
       periodLabel: this.#periodLabel(view),
       banners,
       crawlers,
@@ -215,12 +228,6 @@ export class COGPopularityChecklistApp extends COGToolApp {
 
   /** The row a control sits in: `actorId` and `changeId` data attributes. */
   static #key(target) { return cellKey(target.dataset.actorId, target.dataset.changeId); }
-
-  static async #onSetMoment(event, target) {
-    if (!POPULARITY_MOMENTS.includes(target.dataset.moment)) return;
-    this.moment = target.dataset.moment;
-    await this.render();
-  }
 
   static async #onToggleCell(event, target) {
     this.ticks.set(COGPopularityChecklistApp.#key(target), Boolean(target.checked));
@@ -284,7 +291,7 @@ export class COGPopularityChecklistApp extends COGToolApp {
       globalThis.ui?.notifications?.warn?.(wText('NothingTicked'));
       return;
     }
-    const result = await applyChecklist({ moment: this.moment, period: view.period, selection: view.selection, boxes });
+    const result = await applyChecklist({ moment: this.tabGroups.primary, period: view.period, selection: view.selection, boxes });
     if (!result.cancelled) this.#clearEdits();
     await this.render();
   }

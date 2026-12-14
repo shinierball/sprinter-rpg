@@ -152,8 +152,6 @@ details.cog-wb-group > summary.cog-wb-group-title { display: flex; align-items: 
 
 .cog-wb-footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
-.cog-wb-footer-end { display: flex; gap: 8px; }
-
 .cog-wb-stage {
   position: relative;
   /* The drawing is never squeezed below this when the column is crowded: the column scrolls instead. */

@@ -88,7 +88,6 @@ export class COGMerchantApp extends COGToolApp {
     window: { title: 'COG.Merchant.Window.Title', icon: 'fa-solid fa-store', resizable: true },
     position: { width: 420, height: 'auto' },
     actions: {
-      setTab: COGMerchantApp.#onSetTab,
       addLine: COGMerchantApp.#onAddLine,
       removeLine: COGMerchantApp.#onRemoveLine,
       confirm: COGMerchantApp.#onConfirm,
@@ -103,7 +102,24 @@ export class COGMerchantApp extends COGToolApp {
     }
   };
 
+  static TABS = {
+    primary: {
+      initial: 'buy',
+      tabs: [
+        { id: 'buy', label: 'COG.Merchant.Window.Buy' },
+        { id: 'sell', label: 'COG.Merchant.Window.Sell' }
+      ]
+    }
+  };
+
+  static TAB_NAV = { group: 'primary', cssClass: 'cog-merchant-tabs cog-tab-buttons', itemClass: 'cog-btn cog-btn-secondary' };
+
+  /** The list is drawn for the chosen tab, so a tab change re-renders the window. */
+  static TABS_RERENDER = true;
+
   static PARTS = {
+    head: { template: `${SYSTEM_PATH}/templates/apps/merchant-head.hbs` },
+    tabs: { template: `${SYSTEM_PATH}/templates/shared/tab-nav.hbs` },
     body: { template: `${SYSTEM_PATH}/templates/apps/merchant.hbs`, scrollable: ['.cog-merchant-list'] }
   };
 
@@ -136,7 +152,6 @@ export class COGMerchantApp extends COGToolApp {
     super(options);
     this.merchantUuid = options.merchant?.uuid ?? '';
     this.traderUuid = options.trader?.uuid ?? '';
-    this.tab = 'buy';
     this.#clearDeal();
     this.discount = 0;
     this.discountTyped = false; // true once the GM typed a discount: reactions stop suggesting one for this trader
@@ -191,7 +206,7 @@ export class COGMerchantApp extends COGToolApp {
    * and the junk row. A storefront buys only when its owner ticked Buys, and never junk.
    */
   #listRows(merchant, trader, cfg, isGM, profile) {
-    if (this.tab === 'buy') {
+    if (this.tabGroups.primary === 'buy') {
       const stock = profile ? profileStock(profile) : [...merchant.items].filter(isStockItem).map(tradeEntry);
       return stock.map((e) => {
         const price = askingPrice(e, cfg);
@@ -218,8 +233,8 @@ export class COGMerchantApp extends COGToolApp {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const { merchant, profile, trader, crawlers } = this.#parties();
-    if (!merchant) return { ...context, closed: text('COG.Merchant.Window.Closed') };
-    if (!trader) return { ...context, closed: text('COG.Merchant.Window.NoCrawler') };
+    if (!merchant) return { ...context, tabs: {}, closed: text('COG.Merchant.Window.Closed') };
+    if (!trader) return { ...context, tabs: {}, closed: text('COG.Merchant.Window.NoCrawler') };
     const cfg = profile ? profile.cfg : merchantConfig(merchant);
     const suggested = this.#suggestedDiscount(profile ? profile.opponent : merchant, trader, context.isGM);
     if (suggested && !this.discountTyped) this.discount = suggested.percent;
@@ -271,10 +286,9 @@ export class COGMerchantApp extends COGToolApp {
       saleBonus: this.saleBonus,
       discountTip: [text('COG.Merchant.Window.DiscountTip'), suggested?.labels.length ? text('COG.Reactions.DiscountFrom', { labels: suggested.labels.join(', ') }) : ''].filter(Boolean).join(' '),
       saleBonusTip: text('COG.Merchant.Window.SaleBonusTip'),
-      buyTab: this.tab === 'buy',
-      sellTab: this.tab === 'sell',
+      activeTab: this.tabGroups.primary,
       rows,
-      emptyText: this.tab === 'buy' ? text('COG.Merchant.Window.NoStock') : text(profile && !cfg.buys ? 'COG.Storefront.Trade.NoBuying' : 'COG.Merchant.Window.NoWares'),
+      emptyText: this.tabGroups.primary === 'buy' ? text('COG.Merchant.Window.NoStock') : text(profile && !cfg.buys ? 'COG.Storefront.Trade.NoBuying' : 'COG.Merchant.Window.NoWares'),
       lines,
       netLabel: net > 0 ? text('COG.Merchant.Window.NetPay', { gold: net }) : (net < 0 ? text('COG.Merchant.Window.NetGain', { gold: -net }) : text('COG.Merchant.Window.NetEven')),
       netTip: text('COG.Merchant.Window.NetTip'),
@@ -311,11 +325,6 @@ export class COGMerchantApp extends COGToolApp {
     const price = int(target.value);
     if (price === null) delete this.dealPrices[target.dataset.key];
     else this.dealPrices[target.dataset.key] = price;
-    await this.render();
-  }
-
-  static async #onSetTab(event, target) {
-    this.tab = target.dataset.tab === 'sell' ? 'sell' : 'buy';
     await this.render();
   }
 

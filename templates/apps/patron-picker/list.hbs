@@ -1,5 +1,6 @@
 <div class="cog-sm-list-container">
   {{#if patrons.length}}
+    {{> "systems/sprinter-rpg/templates/apps/partials/library-sort-strip.hbs"}}
     <table class="cog-sm-table">
       <tbody>
         {{#each patrons as |patron|}}
@@ -8,7 +9,8 @@
               <div class="cog-sm-name-cell">
                 <img src="{{patron.img}}" class="cog-sm-icon" />
                 <div class="cog-deity-picker-name">
-                  <span class="cog-sm-name">{{patron.name}}</span>
+                    <button type="button" class="cog-row-name" data-action="toggleDefinition" data-row-id="{{patron.id}}" data-row-type="{{patron.type}}" aria-expanded="{{#if patron.definitionOpen}}true{{else}}false{{/if}}"><i class="fa-solid {{#if patron.definitionOpen}}fa-chevron-down{{else}}fa-chevron-right{{/if}} cog-row-chevron"></i> {{patron.name}}</button>
+                  {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=patron.sourceBadge}}
                   {{#if patron.title}}<span class="cog-text-muted">{{patron.title}}</span>{{/if}}
                 </div>
               </div>
@@ -24,13 +26,18 @@
                 <button type="button" data-action="togglePatronOffer" data-patron-id="{{patron.id}}">
                   <i class="fa-solid {{#if patron.isOffered}}fa-square-check{{else}}fa-square{{/if}}"></i> {{localize 'COG.Patron.Picker.Offer'}}
                 </button>
+              {{else if ../hasPick}}
+                {{> "systems/sprinter-rpg/templates/apps/partials/library-pick.hbs" row=patron pickLabel=../pickLabel}}
               {{else}}
-                <button type="button" data-action="pickPatron" data-patron-id="{{patron.id}}" {{#if (and patron.isKnown (not ../pickMode))}}disabled{{/if}}>
-                  <i class="fa-solid fa-user-plus"></i> {{#if ../pickMode}}{{localize 'COG.Workbench.Patron.PickStart'}}{{else}}{{localize 'COG.Patron.Picker.Pick'}}{{/if}}
+                <button type="button" data-action="pickPatron" data-patron-id="{{patron.id}}" {{#if patron.isKnown}}disabled{{/if}}>
+                  <i class="fa-solid fa-user-plus"></i> {{localize 'COG.Patron.Picker.Pick'}}
                 </button>
               {{/if}}
             </td>
           </tr>
+          {{#if patron.definitionOpen}}
+            {{> "systems/sprinter-rpg/templates/actors/parts/tables/definition-row.hbs" row=patron span=3}}
+          {{/if}}
         {{/each}}
       </tbody>
     </table>

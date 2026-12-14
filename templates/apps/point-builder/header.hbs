@@ -2,7 +2,7 @@
   <div class="cog-header-title-row">
     <div class="cog-header-title">
       <i class="fa-solid {{#if (eq builderType 'race')}}fa-dna{{else}}fa-shield-halved{{/if}}"></i>
-      <span>{{#if (eq builderType 'race')}}RACE{{else}}CLASS{{/if}} CREATOR STUDIO</span>
+      <span>{{#if (eq builderType 'race')}}{{localize 'COG.WindowTitle.RaceStudio'}}{{else}}{{localize 'COG.WindowTitle.ClassStudio'}}{{/if}}</span>
     </div>
     <div class="cog-header-subtitle">{{localize "COG.Content.PointBuildSubtitle"}}</div>
     {{#if modes}}{{> "systems/sprinter-rpg/templates/apps/workbench/mode-switch.hbs"}}{{/if}}

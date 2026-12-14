@@ -71,7 +71,7 @@
   {{#each unregisteredRankLimits as |row|}}
   <div class="cog-field-group small cog-text-muted" title="{{localize "COG.Skill.Sheet.UnregisteredHint"}}">
     <span class="cog-field-label">{{row.lineLabel}}</span>
-    <a class="cog-text-accent" data-action="removeRankLimit" data-index="{{row.storedIndex}}" data-tooltip="{{localize "COG.Skill.Sheet.RemoveLimit"}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></a>
+    <button type="button" class="cog-link-button cog-text-accent" data-action="removeRankLimit" data-index="{{row.storedIndex}}" data-tooltip="{{localize "COG.Skill.Sheet.RemoveLimit"}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
   </div>
   {{/each}}
 </div>
@@ -100,9 +100,9 @@
     <span class="cog-field-label">{{localize "COG.Skill.Specialty.Custom"}}</span>
     <input class="cog-field-input" type="text" data-specialty-custom placeholder="item.watch" />
   </div>
-  <button type="button" data-action="setSkillSpecialty" data-source="custom"><i class="fa-solid fa-check"></i></button>
+  <button type="button" data-action="setSkillSpecialty" data-source="custom" aria-label="{{localize 'COG.UI.Confirm'}}"><i class="fa-solid fa-check"></i></button>
   {{#if specialty.value}}
-  <button type="button" data-action="clearSkillSpecialty"><i class="fa-solid fa-xmark"></i></button>
+  <button type="button" data-action="clearSkillSpecialty" aria-label="{{localize 'COG.UI.Clear'}}"><i class="fa-solid fa-xmark"></i></button>
   {{/if}}
 </div>
 {{/if}}

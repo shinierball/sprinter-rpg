@@ -42,6 +42,7 @@ const SHINY_ACTOR_KINDS = Object.freeze({ mob: 'mobs', pet: 'pets', mercenary: '
 const ITEMS_PACK = `${SYSTEM_ID}.examples-items`;
 const ACTORS_PACK = `${SYSTEM_ID}.examples-actors`;
 const TABLES_PACK = `${SYSTEM_ID}.examples-tables`;
+const JOURNALS_PACK = `${SYSTEM_ID}.examples-journals`;
 
 /** Registries whose tags are registered already. */
 const registered = new WeakSet();
@@ -109,6 +110,7 @@ export function registerShinyContent(registry = contentRegistry, ledger = AUTHOR
   // with the same key, an import's `sourcery.*` tables and the floor tables all win over it.
   registry.registerPack('shinyItems', ITEMS_PACK, { label: 'Shiny Items', ...opts });
   registry.registerPack('shinyActors', ACTORS_PACK, { label: 'Shiny Actors', ...opts });
+  registry.registerPack('shinyJournals', JOURNALS_PACK, { label: 'Shiny Neighborhoods and Quests', ...opts });
   registry.registerPack('floorTables', TABLES_PACK, { kind: 'kind.rolltable', label: 'Shiny Tables', ...opts });
 
   // Setting data (creator content): the sample species with its matrices, the sample story tables, the example loadouts

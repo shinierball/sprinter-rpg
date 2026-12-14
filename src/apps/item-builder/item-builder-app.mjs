@@ -1,6 +1,5 @@
 /**
- * Sprinter RPG: the advanced item builder. An opt-in, create-only window for any item kind the setup window offers: a
- * kind picker, then that kind's pages (`builderPagesFor`), a review and one create through `createFromSpec`. The
+ * Sprinter RPG: the advanced item builder. An opt-in, create-only window for any item kind the setup window offers: that kind's pages (`builderPagesFor`), a review and one create through `createFromSpec`. The
  * pages are the item sheet's own parts rendered over a draft (`ItemDraftHost`), so the sheet's edit actions run here
  * unchanged; the actions that use an item (cast, broadcast, pre-roll) are removed, since a draft is not an item yet.
  * Every page's parts stay rendered and only the active page's are shown, so each control exists once in the form.
@@ -22,7 +21,10 @@ import { ItemDraftHost } from './draft-host.mjs';
 import { STUDIO_APPS } from '../item-setup/studio-apps.mjs';
 import { overlayFromDraft } from '../../data/builders/point-buy-overlay.mjs';
 import { builderPagesFor, registerBuilderPages } from '../../data/builders/item-builder-pages.mjs';
-import { essentialsFor, setupKinds } from '../../data/item-setup/essentials.mjs';
+import { essentialsFor, kindSeed, neutralSeed } from '../../data/item-setup/essentials.mjs';
+import { setupKindLabel } from '../../data/item-setup/words.mjs';
+import { itemKindOf } from '../../utils/gear/item-category.mjs';
+import { payloadDocumentType } from '../../data/builders/item-payload.mjs';
 import { ITEM_PART_TEMPLATES, itemPartIds } from '../../sheets/item/parts.mjs';
 import { prepareItemContext } from '../../sheets/item/prepare-context.mjs';
 import { itemViewer } from '../../documents/actor/item-viewer.mjs';
@@ -30,6 +32,7 @@ import { weaponPageContext } from './weapon-pages.mjs';
 import { worldSkillResolver } from '../../utils/skill/weapon-skill-options.mjs';
 import { onEditImage } from '../../sheets/base/edit-image.mjs';
 import { hasWorkbench } from '../../data/workbench/kinds.mjs';
+import { committing } from '../../utils/ui/creator-footer.mjs';
 
 const TPL = `${SYSTEM_PATH}/templates/apps/item-builder`;
 const WEAPON_TPL = `${SYSTEM_PATH}/templates/apps/weapon-builder`;
@@ -57,8 +60,7 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
       ...draftEditActionsOf(),
       editImage: onEditImage,
       changeKind: COGItemBuilderApp.#onChangeKind,
-      pickKind: COGItemBuilderApp.#onPickKind,
-      createItem: COGItemBuilderApp.#onCreate,
+      createItem: committing(COGItemBuilderApp.#onCreate),
       switchMode: COGItemBuilderApp.#onSwitchMode
     }
   };
@@ -77,12 +79,11 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
    */
   static setupOpener = null;
 
-  /** The window's own parts, drawn around the page parts (the picker shows while no kind is chosen). */
-  static CHROME_PARTS = Object.freeze(['picker', 'nav', 'footer']);
+  /** The window's own parts, drawn around the page parts. */
+  static CHROME_PARTS = Object.freeze(['nav', 'footer']);
 
   // The sheet's parts, the weapon's own pages, then the review; each page shows some of them (`builderPagesFor`).
   static PARTS = {
-    picker: { template: `${TPL}/picker.hbs`, scrollable: [''] },
     // The nav includes the Workbench / Advanced switch, which the Workbench's window shares.
     nav: { template: `${TPL}/nav.hbs`, templates: [`${SYSTEM_PATH}/templates/apps/workbench/mode-switch.hbs`] },
     ...ITEM_PART_TEMPLATES,
@@ -123,13 +124,14 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
     this.studioSpec = options.studioSpec ?? null;
     this.studioBase = options.studioBase ?? null;
     this.studioLedger = options.ledger ?? null;
-    /** @type {string|null} the setup kind being built; null is the picker */
+    /** @type {string} the setup kind being built */
     this.kind = null;
     this.createType = null;
     this.page = null;
     this.resolver = options.resolver ?? worldSkillResolver();
     if (options.createType) this.#startKind(options.createType, options.createType);
     else if (options.kind && !essentialsFor(options.kind).studio) this.#startKind(options.kind);
+    else throw new Error('COGItemBuilderApp needs a kind or a createType; open the item setup window to choose one');
   }
 
   /**
@@ -138,16 +140,20 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
    */
   static open({ kind = null, createType = null, studioSpec = null, studioBase = null, ledger = null, seed = {}, actor = null, createOptions = {}, onCreated = null, placeholder = '', openGroups = null, position = null } = {}) {
     if (!actor && !ensureCanCreateItems()) return null;
+    // No kind given: the one picker (Create New Item) opens.
+    if (!kind && !createType) return this.setupOpener?.({ actor, seed, createOptions, onCreated }) ?? null;
     const studio = kind && !createType ? essentialsFor(kind).studio : null;
-    if (studio) return new STUDIO_APPS[studio]({ actor, createOptions }).render({ force: true });
+    if (studio) return STUDIO_APPS[studio].open({ actor, createOptions });
     return new COGItemBuilderApp({ kind, createType, studioSpec, studioBase, ledger, seed, actor, createOptions, onCreated, placeholder, openGroups, ...(position ? { position } : {}) }).render({ force: true });
   }
 
   /** Start a draft of a setup kind; `createType` names the type outright for a kind with a studio, which holds no type of its own. */
-  #startKind(kind, createType = essentialsFor(kind).createType) {
+  #startKind(kind, createType = null) {
     this.kind = kind;
-    this.createType = createType;
-    this.host = new ItemDraftHost(this.createType, this.seed, { onChange: () => this.render(), placeholder: this.placeholder });
+    this.createType = createType ?? essentialsFor(kind).createType;
+    // A kind's own seed lies under the caller's; a studio's hand-over names its type and is a whole draft.
+    const seed = createType === null ? kindSeed(kind, this.seed) : this.seed;
+    this.host = new ItemDraftHost(this.createType, seed, { onChange: () => this.render(), placeholder: this.placeholder });
     this.page = this._pages()[0]?.id ?? null;
   }
 
@@ -160,21 +166,9 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
       .filter((page) => page.parts.length);
   }
 
-  /** @override The picker alone until a kind is chosen. */
-  _renderedParts() {
-    return this.kind === null ? ['picker'] : super._renderedParts();
-  }
-
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    if (this.kind === null) {
-      context.isPicker = true;
-      context.kinds = setupKinds().map(({ id, icon }) => ({
-        id, icon, label: t(`COG.ItemSetup.Kind.${id}.Label`), hint: t(`COG.ItemSetup.Kind.${id}.Hint`)
-      }));
-      return context;
-    }
     const host = this.host;
     Object.assign(context, { item: host, document: host, system: host.system, owner: true, editable: true, isDraft: true });
     await prepareItemContext(context, host, { rowPreview: this._rowPreview, requirementsOpen: this._requirementsOpen, rankBreaksOpen: this._rankBreaksOpen, viewer: itemViewer({ actor: this.actor, drafting: true }) });
@@ -182,8 +176,9 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
 
     this._pageContext(context);
     Object.assign(context, { kindAction: 'changeKind', createAction: 'createItem', createLabel: 'COG.ItemBuilder.Footer.Create', footerNote: 'COG.ItemBuilder.Footer.Note' });
+    this._addCreatorFooter(context);
     context.kindIcon = essentialsFor(this.kind).icon ?? 'fa-plus';
-    context.kindLabel = t(`COG.ItemSetup.Kind.${this.kind}.Label`);
+    context.kindLabel = setupKindLabel(itemKindOf({ type: payloadDocumentType(this.createType), system: this.host.system }) ?? this.kind);
     context.kindChange = t('COG.ItemBuilder.Nav.ChangeKind');
     if (this.#hasWorkbench()) {
       // The switch replaces the footer's "Back to the Workbench" button.
@@ -192,7 +187,7 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
         { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: true }
       ];
     } else if (this.#hasQuickPage()) {
-      // A sponsor's Quick mode is its setup page.
+      // Quick mode is the kind's setup page: any kind with one.
       context.modes = [
         { id: 'quick', label: t('COG.Workbench.Mode.Quick'), pressed: false, hint: t('COG.Workbench.Mode.QuickHint') },
         { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: true }
@@ -219,9 +214,10 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
     return Boolean(this.constructor.workbenchOpener) && hasWorkbench(this.createType);
   }
 
-  /** Whether this draft is a sponsor whose Quick mode (the setup page) the switch can open. */
+  /** Whether this draft has a setup page the Quick switch can open: any kind with a page (no studio draft, no Workbench, no studio of its own). */
   #hasQuickPage() {
-    return this.createType === 'sponsor' && Boolean(this.constructor.setupOpener);
+    if (!this.constructor.setupOpener) return false;
+    return !this.studioSpec && !hasWorkbench(this.createType) && !essentialsFor(this.kind).studio;
   }
 
   /** @override Pressing Enter in the new-tag input adds the tag. */
@@ -230,25 +226,14 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
     if (partId === 'tags') bindTagEntry(htmlElement, () => this.host, () => true);
   }
 
-  /** Back to the picker; the draft is dropped. */
+  /** The one picker replaces this window at its place, on the same actor; the draft is dropped, only the folder goes on. */
   static async #onChangeKind() {
-    this.kind = null;
-    this.createType = null;
-    this.host = null;
-    this.page = null;
-    await this.render();
-  }
-
-  static async #onPickKind(event, target) {
-    const kind = String(target.dataset.kind ?? '');
-    const studio = essentialsFor(kind).studio;
-    if (studio) {
-      await this.close();
-      await new STUDIO_APPS[studio]({ actor: this.actor, createOptions: this.createOptions }).render({ force: true });
-      return;
-    }
-    this.#startKind(kind);
-    await this.render();
+    const { left, top } = this.position ?? {};
+    await this.close();
+    await this.constructor.setupOpener?.({
+      actor: this.actor, seed: neutralSeed(this.seed), createOptions: this.createOptions, onCreated: this.onCreated,
+      ...(Number.isFinite(left) && Number.isFinite(top) ? { position: { left, top } } : {})
+    });
   }
 
   /**
@@ -270,12 +255,12 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
     await this.constructor.workbenchOpener(options);
   }
 
-  /** A sponsor's way back to its setup page: the draft is the page's seed (its `start` reads the name and gifts; tags and notes ride in the seed). */
+  /** The way back to the kind's setup page: the draft is the page's seed (its `start` reads the name and gifts; tags and notes ride in the seed). */
   async #backToSetup() {
     if (!this.#hasQuickPage() || !this.host) return null;
     const { left, top } = this.position ?? {};
     const options = {
-      kind: 'sponsor', seed: this.host.toSpec(), actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated,
+      kind: this.kind, seed: this.host.toSpec(), actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated,
       ...(Number.isFinite(left) && Number.isFinite(top) ? { position: { left, top } } : {})
     };
     await this.close();
@@ -300,7 +285,7 @@ export class COGItemBuilderApp extends COGPagedDraftApp {
     };
     const studio = STUDIO_APPS[this.createType];
     await this.close();
-    return new studio(options).render({ force: true });
+    return studio.open(options);
   }
 
   /** Create the item through `createFromSpec` (it asks "Create anyway?" when something is broken). The window stays open when that is declined. */

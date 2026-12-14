@@ -45,7 +45,7 @@
             <div class="cog-modifier-addbar">
               <span class="cog-field-label">{{localize "COG.Rows.AddRow"}}</span>
               {{#each tagEditor.rowEditors.addBar as |b|}}
-                <a class="cog-modifier-add-chip" data-action="addRow" data-row-table="{{b.arrayKey}}"><i class="fa-solid {{b.icon}}"></i> {{localize b.labelKey}}</a>
+                <button type="button" class="cog-link-button cog-modifier-add-chip" data-action="addRow" data-row-table="{{b.arrayKey}}"><i class="fa-solid {{b.icon}}"></i> {{localize b.labelKey}}</button>
               {{/each}}
             </div>
           {{/if}}

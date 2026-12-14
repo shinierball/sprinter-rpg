@@ -7,9 +7,9 @@
         {{#if sk.isFirst}}<i class="fa-solid fa-star" data-tooltip="{{localize 'COG.Attack.Skill.Default'}}"></i>{{/if}}
         {{sk.label}}
         {{#if sk.unknown}}<i class="fa-solid fa-triangle-exclamation cog-text-warning cog-skill-unresolved" data-tooltip="{{localize 'COG.GearSheet.Skills.Unresolved'}}"></i>{{/if}}
-        {{#unless sk.isFirst}}<a class="cog-modifier-move" data-action="moveAssociatedSkill" data-direction="up" data-index="{{sk.index}}" data-tooltip="{{localize 'COG.Attack.Skill.MoveUp'}}"><i class="fa-solid fa-arrow-up"></i></a>{{/unless}}
-        {{#unless sk.isLast}}<a class="cog-modifier-move" data-action="moveAssociatedSkill" data-direction="down" data-index="{{sk.index}}" data-tooltip="{{localize 'COG.Attack.Skill.MoveDown'}}"><i class="fa-solid fa-arrow-down"></i></a>{{/unless}}
-        <a class="cog-text-danger" data-action="removeAssociatedSkill" data-skill="{{sk.value}}" title="{{localize 'COG.GearSheet.Skills.Remove'}}" style="cursor: pointer; font-weight: bold; text-decoration: none;">&times;</a>
+        {{#unless sk.isFirst}}<button type="button" class="cog-link-button cog-modifier-move" data-action="moveAssociatedSkill" data-direction="up" data-index="{{sk.index}}" data-tooltip="{{localize 'COG.Attack.Skill.MoveUp'}}"><i class="fa-solid fa-arrow-up"></i></button>{{/unless}}
+        {{#unless sk.isLast}}<button type="button" class="cog-link-button cog-modifier-move" data-action="moveAssociatedSkill" data-direction="down" data-index="{{sk.index}}" data-tooltip="{{localize 'COG.Attack.Skill.MoveDown'}}"><i class="fa-solid fa-arrow-down"></i></button>{{/unless}}
+        <button type="button" class="cog-link-button cog-text-danger" data-action="removeAssociatedSkill" data-skill="{{sk.value}}" title="{{localize 'COG.GearSheet.Skills.Remove'}}" style="cursor: pointer; font-weight: bold; text-decoration: none;">&times;</button>
       </span>
     {{/each}}
   {{else}}

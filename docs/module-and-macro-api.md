@@ -116,7 +116,7 @@ These are on `CONFIG.COG`. A table is a plain object (or a list, or a number) th
 | `CONFIG.COG.challengeDegrees` | The degrees of difficulty a challenge can have. |
 | `CONFIG.COG.chaseGround` | The kinds of ground a chase crosses. |
 | `CONFIG.COG.checkTypes` | The kinds of check a roll can be. |
-| `CONFIG.COG.contestKinds` | The kinds of contest the Contest Tracker runs. |
+| `CONFIG.COG.contestKinds` | The kinds of contest the Racing & Chasing Tracker runs. |
 | `CONFIG.COG.cureWindows` | How long a debuff can still be cured. |
 | `CONFIG.COG.damageTypeRarity` | How rare each damage type is for loot. |
 | `CONFIG.COG.damageTypes` | The list of damage types. |
@@ -184,28 +184,32 @@ A macro calls `window.cog` and `game.cog`. A macro that opens a window checks th
 
 ```js
 if (typeof window.cog?.openCrawlerCreator === 'function') window.cog.openCrawlerCreator();
-else ui.notifications?.warn('Crawler Creator application is not available.');
+else ui.notifications?.warn('Crawler Induction Terminal is not available.');
 ```
 
 **Launchers** on `window.cog`:
 
 | Launcher | What it is |
 |---|---|
-| `window.cog.openAchievementManager` | Opens the Achievement Manager. |
+| `window.cog.openAchievementManager` | Opens the Achievement Library. |
 | `window.cog.openActionHUD` | Opens the Action HUD. |
-| `window.cog.openClassCreator` | Opens the Class Creator Studio. |
+| `window.cog.openBuffManager` | Opens the Buff and Debuff Library. |
+| `window.cog.openMercenaryGuild` | Opens the Mercenary Guild. |
+| `window.cog.openMobWorkbench` | Opens the Mob Workbench. |
+| `window.cog.openPetCreator` | Opens the Pet Creator. |
+| `window.cog.openClassCreator` | Opens the Class Studio. |
 | `window.cog.openCombatArchive` | Opens the Combat Archive. |
 | `window.cog.openCombatMetrics` | Opens Combat Metrics. |
-| `window.cog.openContestTracker` | Opens the Contest Tracker. |
-| `window.cog.openCrawlerCreator` | Opens the Crawler Creator. |
-| `window.cog.openGrindApp` | Opens the Party Grinding and Downtime hub. |
+| `window.cog.openContestTracker` | Opens the Racing & Chasing Tracker. |
+| `window.cog.openCrawlerCreator` | Opens the Crawler Induction Terminal. |
+| `window.cog.openGrindApp` | Opens the Grind Manager. |
 | `window.cog.openHotbarHUD` | Opens the Hotbar HUD. |
-| `window.cog.openItemManager` | Opens the Item Manager. |
-| `window.cog.openRaceCreator` | Opens the Race Creator Studio. |
-| `window.cog.openRapidBatchImport` | Opens the rapid batch import window. |
-| `window.cog.openSessionManager` | Opens the Party Progression and Session Hub. |
-| `window.cog.openSkillManager` | Opens the Skill Manager. |
-| `window.cog.openSpellManager` | Opens the Spell Manager. |
+| `window.cog.openItemManager` | Opens the Item Library. |
+| `window.cog.openRaceCreator` | Opens the Race Studio. |
+| `window.cog.openRapidBatchImport` | Opens Rapid Batch Import. |
+| `window.cog.openSessionManager` | Opens the Session Manager. |
+| `window.cog.openSkillManager` | Opens the Skill Library. |
+| `window.cog.openSpellManager` | Opens the Spell Library. |
 | `window.cog.openTagGuide` | Opens the Tag System and Content Creation guide journal. |
 | `window.cog.openTagManager` | Opens the Tag Manager. |
 | `window.cog.rapidBatchImport` | Runs the rapid batch import without the window. |
@@ -282,8 +286,8 @@ else ui.notifications?.warn('Crawler Creator application is not available.');
 | `game.cog.damagePartOf` | Builds the damage part a row adds, for a row kind that adds damage. |
 | `game.cog.exportCrawlerToPdf` | Fills the character sheet PDF for a crawler and returns the bytes. |
 | `game.cog.getCurrentFloor` | The current Floor number. |
-| `game.cog.openItemBuilder` | Opens the advanced item builder (a kind picker, then the kind's pages). |
-| `game.cog.openItemSetup` | `openItemSetup({ kind, actor, seed, createOptions, onCreated })` opens the Workbench for a kind that has one (a new weapon, with no setup window), else that kind's setup page, and returns the window it opened. Any other option is dropped. `openItemBuilder` and `openWeaponBuilder` take the same five options and open the advanced builder, whose Workbench / Advanced switch reaches the Workbench. |
+| `game.cog.openItemBuilder` | Opens the advanced item builder on `kind`; with no `kind` it opens Create New Item, whose kinds each reach the builder by their Advanced switch. |
+| `game.cog.openItemSetup` | `openItemSetup({ kind, actor, seed, createOptions, onCreated })` opens the Workbench for a kind that has one (a new weapon, with no setup window), else that kind's setup page, and returns the window it opened. Any other option is dropped. `openItemBuilder` and `openWeaponBuilder` take the same five options; given a `kind` they open the advanced builder, whose Workbench / Advanced switch reaches the Workbench. |
 | `game.cog.openMobCreator` | Opens the Mob Creator. |
 | `game.cog.openWeaponBuilder` | Opens the advanced item builder on the weapon kind. |
 | `game.cog.saveCrawlerPdf` | Fills the character sheet PDF for a crawler and downloads it. |

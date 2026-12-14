@@ -8,7 +8,7 @@
 <div class="cog-modifier-block cog-enchantment-template" data-array="enchantmentTemplate">
   <div class="cog-banner-header cog-modifier-header">
     <span><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "COG.CraftSheet.Template.Title" number=tpl.number}}</span>
-    <a class="cog-modifier-delete" data-action="removeEnchantmentTemplate" data-templates-path="{{tpl.templatesPath}}" data-index="{{tpl.index}}" data-tooltip="{{localize 'COG.CraftSheet.Template.Remove'}}"><i class="fa-solid fa-trash"></i></a>
+    <button type="button" class="cog-link-button cog-modifier-delete" data-action="removeEnchantmentTemplate" data-templates-path="{{tpl.templatesPath}}" data-index="{{tpl.index}}" data-tooltip="{{localize 'COG.CraftSheet.Template.Remove'}}"><i class="fa-solid fa-trash"></i></button>
   </div>
   <div class="cog-modifier-body">
     <div class="cog-field-row">
@@ -62,7 +62,7 @@
       <div class="cog-modifier-addbar">
         <span class="cog-field-label">{{localize "COG.Rows.AddRow"}}</span>
         {{#each tpl.addBar as |b|}}
-          <a class="cog-modifier-add-chip" data-action="addRow" data-row-table="{{b.arrayKey}}"><i class="fa-solid {{b.icon}}"></i> {{localize b.labelKey}}</a>
+          <button type="button" class="cog-link-button cog-modifier-add-chip" data-action="addRow" data-row-table="{{b.arrayKey}}"><i class="fa-solid {{b.icon}}"></i> {{localize b.labelKey}}</button>
         {{/each}}
       </div>
       {{> "systems/sprinter-rpg/templates/items/parts/as-triggers.hbs" asTriggers=tpl.asTriggers}}

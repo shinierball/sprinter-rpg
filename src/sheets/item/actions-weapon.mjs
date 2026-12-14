@@ -18,7 +18,7 @@ export const WEAPON_ACTIONS = {
   openAttackSkillPicker() {
     if (!this.isEditable) return;
     const item = this.item;
-    new COGSkillManager({
+    COGSkillManager.open({
       item,
       mode: ATTACK_SKILL_MODE,
       // The weapon's Skills are the combat ones; the other pills stay a click away.
@@ -29,7 +29,7 @@ export const WEAPON_ACTIONS = {
         await item.update({ 'system.associatedSkills': [...current, identifier] });
         return { identifier };
       }
-    }).render({ force: true });
+    });
   },
 
   /** A weapon type or group chip: on when the tag is on the item, a click flips it. */

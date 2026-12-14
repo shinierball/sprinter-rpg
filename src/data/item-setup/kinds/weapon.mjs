@@ -44,4 +44,4 @@ export function weaponTypeChoices(catalog, tags = DEFAULT_TAG_LOOKUP) {
 
 // The weapon has no questions of its own: its Workbench is its page (10.57g retired the essentials page under 3902 (a)).
 // The type picker's tile names it, and `workbenchTypeFor` in the setup window routes the tile to the Workbench.
-registerSetupKind({ id: 'weapon', icon: 'fa-crosshairs', order: 10, createType: 'weapon' });
+registerSetupKind({ id: 'weapon', icon: 'fa-crosshairs', group: 'equipment', order: 10, createType: 'weapon', library: 'items' });

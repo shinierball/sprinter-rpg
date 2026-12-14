@@ -11,6 +11,7 @@
  */
 
 import { COGToolApp } from './tool-app.mjs';
+import { openApplications } from '../compat.mjs';
 import { appliedRecordOf } from '../utils/character/race-class-flags.mjs';
 import { paramPickers } from '../utils/character/point-build-params.mjs';
 import { sizeName } from '../data/sizes.mjs';
@@ -26,6 +27,7 @@ import { pointBuyRowViews, pointBuyContextFields, bookCapNotes } from './point-b
 import * as output from './point-builder/output.mjs';
 import { overlayContext, lockSections } from './point-builder/overlay-sections.mjs';
 import { localiseKey } from '../utils/lang-text.mjs';
+import { addCreatorFooter, cancelCreator, committing } from '../utils/ui/creator-footer.mjs';
 
 export class COGBasePointBuilderApp extends COGToolApp {
   // Shared actions for the class and race studios; subclasses add their own and inherit these.
@@ -51,11 +53,12 @@ export class COGBasePointBuilderApp extends COGToolApp {
       setParam: COGBasePointBuilderApp.#onSetParam,
       loadPresetSelect: COGBasePointBuilderApp.#onLoadPresetSelect,
       setTargetCrawler: COGBasePointBuilderApp.#onSetTargetCrawler,
-      saveItem: COGBasePointBuilderApp.#onSaveItem,
+      saveItem: committing(COGBasePointBuilderApp.#onSaveItem),
+      cancelCreator,
       exportJson: COGBasePointBuilderApp.#onExportJson,
       importJson: COGBasePointBuilderApp.#onImportJson,
       importJsonFile: COGBasePointBuilderApp.#onImportJsonFile,
-      applyToCrawler: COGBasePointBuilderApp.#onApplyToCrawler,
+      applyToCrawler: committing(COGBasePointBuilderApp.#onApplyToCrawler),
       resetBlank: COGBasePointBuilderApp.#onResetBlank,
       switchMode: COGBasePointBuilderApp.#onSwitchMode,
       clearOverlay: COGBasePointBuilderApp.#onClearOverlay
@@ -68,6 +71,21 @@ export class COGBasePointBuilderApp extends COGToolApp {
    * @type {Function|null}
    */
   static advancedOpener = null;
+
+  /**
+   * A plain request focuses an open plain studio of the same class; any other request (bound to a crawler, or handed a
+   * spec) opens a new window, as the `{id}` window ids intend.
+   * @param {object} [options]
+   */
+  static async open(options = {}) {
+    if (!this.mayOpen(options)) return null;
+    const fresh = new this(options);
+    const existing = fresh.openedFor.length ? null : openApplications().find((w) => w instanceof this && !w.openedFor.length);
+    if (!existing) return fresh.render({ force: true });
+    await existing.render({ force: true });
+    await existing.focusWindow();
+    return existing;
+  }
 
   constructor(options = {}) {
     super(options);
@@ -286,7 +304,21 @@ export class COGBasePointBuilderApp extends COGToolApp {
     }
     // What the advanced builder set (the spec's `system` overlay): locked sections, extras and the budget's outside list.
     Object.assign(context, overlayContext(this.spec));
-    return context;
+    return addCreatorFooter(context, () => this.#footerSpec(context));
+  }
+
+  /** The one creator footer: Apply (to the handed-over crawler or a chosen one), Export and Import beside Save. */
+  #footerSpec(context) {
+    const apply = context.targetActor?.applyLabel ?? (context.crawlers?.length ? localiseKey('COG.PointBuilder.Footer.ApplyToCrawler') : '');
+    const saveKey = this.spec.builderType === 'race' ? 'COG.PointBuilder.Footer.SaveRace' : 'COG.PointBuilder.Footer.SaveClass';
+    return {
+      extras: [
+        ...(apply ? [{ action: 'applyToCrawler', label: apply, icon: 'fa-solid fa-bolt' }] : []),
+        { action: 'exportJson', label: localiseKey('COG.PointBuilder.Footer.ExportJson'), icon: 'fa-solid fa-file-export' },
+        { action: 'importJson', label: localiseKey('COG.PointBuilder.Footer.ImportJson'), icon: 'fa-solid fa-file-import' }
+      ],
+      primary: { action: 'saveItem', label: localiseKey(saveKey), icon: 'fa-solid fa-floppy-disk' }
+    };
   }
 
   /** @override */

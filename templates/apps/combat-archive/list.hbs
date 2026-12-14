@@ -19,7 +19,7 @@
   <ul class="cog-archive-list">
     {{#if hasCombats}}
       {{#each combats as |combat|}}
-        <li class="cog-archive-item {{#if (eq combat.id ../selectedCombat.id)}}active{{/if}}" data-action="selectCombat" data-combat-id="{{combat.id}}">
+        <li class="cog-archive-item {{#if (eq combat.id ../selectedCombat.id)}}active{{/if}}" data-action="selectCombat" data-combat-id="{{combat.id}}" tabindex="0" role="button" aria-label="{{combat.name}}">
           <div class="cog-archive-item-radio">
             {{#if (eq combat.id ../selectedCombat.id)}}
               <i class="fa-solid fa-circle-dot cog-text-accent"></i>

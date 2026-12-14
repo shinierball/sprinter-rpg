@@ -54,14 +54,14 @@ export const combatActions = {
   async toggleStowedAttacks() {
     this._showStowedAttacks = !this._showStowedAttacks;
     this._scrollToAttacks = true;
-    return this.render({ parts: ['page1'] });
+    return this.render({ parts: ['core'] });
   },
 
   /** View-only: show or hide the improvised swing list and scroll back to the attacks section. */
   async toggleImprovisedAttacks() {
     this._showImprovisedAttacks = !this._showImprovisedAttacks;
     this._scrollToAttacks = true;
-    return this.render({ parts: ['page1'] });
+    return this.render({ parts: ['core'] });
   },
 
   rollSkill(event, target) {

@@ -20,10 +20,10 @@
         <span><span class="cog-field-label">{{localize "COG.Rows.Pick.Min"}}</span><input class="cog-field-input" type="number" step="1" style="width: 56px;" name="{{line.minName}}" value="{{line.min}}" /></span>
         <span><span class="cog-field-label">{{localize "COG.Rows.Pick.Max"}}</span><input class="cog-field-input" type="number" step="1" style="width: 56px;" name="{{line.maxName}}" value="{{line.max}}" /></span>
         <span><span class="cog-field-label" data-tooltip="{{localize 'COG.Rows.Pick.ValueHint'}}">{{localize "COG.Rows.Pick.Value"}}</span><input class="cog-field-input" type="text" name="{{line.valueName}}" value="{{line.value}}" /></span>
-        <a class="cog-modifier-delete" data-action="deletePickLine" data-array="{{../pick.arrayKey}}" data-index="{{../pick.index}}" data-line="{{line.index}}" data-tooltip="{{localize 'COG.Rows.Pick.Delete'}}"><i class="fa-solid fa-trash"></i></a>
+        <button type="button" class="cog-link-button cog-modifier-delete" data-action="deletePickLine" data-array="{{../pick.arrayKey}}" data-index="{{../pick.index}}" data-line="{{line.index}}" data-tooltip="{{localize 'COG.Rows.Pick.Delete'}}"><i class="fa-solid fa-trash"></i></button>
       </div>
     {{/each}}
-    <a class="cog-text" data-action="addPickLine" data-array="{{pick.arrayKey}}" data-index="{{pick.index}}" data-tooltip="{{localize 'COG.Rows.Pick.Add'}}" style="cursor: pointer;"><i class="fa-solid fa-plus"></i> {{localize "COG.Rows.Pick.Lines"}}</a>
+    <button type="button" class="cog-link-button cog-text" data-action="addPickLine" data-array="{{pick.arrayKey}}" data-index="{{pick.index}}" data-tooltip="{{localize 'COG.Rows.Pick.Add'}}" style="cursor: pointer;"><i class="fa-solid fa-plus"></i> {{localize "COG.Rows.Pick.Lines"}}</button>
   {{/if}}
 </div>
 {{/if}}

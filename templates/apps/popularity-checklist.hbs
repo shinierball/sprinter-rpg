@@ -1,15 +1,6 @@
 {{!-- The Popularity checklist window. Context built in apps/popularity-checklist-app.mjs. Controls use data-action / data-change-action and carry no name attribute. --}}
-<div class="cog-pc">
-  <header class="cog-pc-header">
-    <nav class="cog-pc-moments">
-      {{#each moments}}
-        <button type="button" class="cog-btn {{#if this.active}}cog-btn-primary{{else}}cog-btn-secondary{{/if}}" data-action="setMoment" data-moment="{{this.id}}">
-          {{this.label}}{{#if this.due}} <span class="cog-state-badge cog-pc-due">{{this.dueLabel}}</span>{{/if}}
-        </button>
-      {{/each}}
-    </nav>
-    <div class="cog-pc-period">{{periodLabel}}</div>
-  </header>
+<div class="cog-pc" role="tabpanel" aria-labelledby="{{@root.rootId}}-tab-primary-{{activeTab}}">
+  <div class="cog-pc-period">{{periodLabel}}</div>
 
   {{#each banners}}
     <div class="cog-pc-banner">{{this}}</div>

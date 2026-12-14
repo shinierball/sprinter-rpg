@@ -6,7 +6,7 @@
       {{#if blueprint.output.has}}
         <span class="cog-badge">{{blueprint.output.name}}</span>
         {{#if blueprint.output.identifier}}<span class="cog-text-secondary">{{blueprint.output.identifier}}</span>{{/if}}
-        <a class="cog-text-accent" data-action="clearBlueprintOutput" data-tooltip="{{localize 'COG.CraftSheet.Blueprint.ClearOutput'}}"><i class="fa-solid fa-xmark"></i></a>
+        <button type="button" class="cog-link-button cog-text-accent" data-action="clearBlueprintOutput" data-tooltip="{{localize 'COG.CraftSheet.Blueprint.ClearOutput'}}"><i class="fa-solid fa-xmark"></i></button>
       {{else}}
         <span class="cog-text-secondary"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "COG.CraftSheet.Blueprint.DropOutput"}}</span>
       {{/if}}

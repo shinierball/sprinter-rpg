@@ -18,7 +18,14 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  border: 0;
   border-right: 1px solid var(--cog-panel-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  height: auto;
+  line-height: inherit;
+  cursor: pointer;
   text-decoration: none;
   transition: all 0.15s ease;
 }
@@ -150,7 +157,6 @@ body.game .app.cog-sheet-window prose-mirror button.toggle:enabled { display: bl
   font-weight: 700;
   padding: 2px 4px;
   width: 100%;
-  outline: none;
   color: var(--cog-text-strong);
 }
 
@@ -231,9 +237,58 @@ textarea::placeholder,
   white-space: normal;
 }
 
-/* A row of buttons: they stretch to the tallest, so one wrapped label never leaves its neighbours a different height. */
-.cog-window :is(div, nav, span, footer, header, section):has(> button + button),
-.cog-chat-card :is(div, nav, span, footer, header, section):has(> button + button) {
+/* An action link that is a real `<button type="button">` (so Tab reaches it and Enter/Space press it) but looks like the
+   inline icon or text link it replaced: no box, the surrounding type and colour. The look is zero-specificity so a
+   component's own colour, padding or display (`.item-edit`, `.cog-text-info`) still wins; only the size rules that must
+   beat the button-size rule above carry a class, and the keyboard ring shows on :focus-visible alone. */
+:where(button.cog-link-button) {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+button.cog-link-button {
+  height: auto;
+  min-height: 0;
+  line-height: inherit;
+  white-space: inherit;
+}
+
+button.cog-link-button:hover {
+  text-shadow: 0 0 8px var(--color-shadow-primary);
+}
+
+button.cog-link-button:focus {
+  outline: none;
+}
+
+button.cog-link-button:focus-visible {
+  outline: 2px solid var(--cog-accent);
+  outline-offset: 1px;
+}
+
+/* The one keyboard ring for a system window: any form control or `tabindex` stop shows an accent ring on :focus-visible.
+   Component rules may restyle the border on :focus but never remove the outline. Zero-weight list, so a component's own
+   ring (`.cog-p0 button`, the checkbox rule) wins. */
+.cog-window :where(input, select, textarea, button, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--cog-accent);
+  outline-offset: 1px;
+}
+
+/* A row of buttons: they stretch to the tallest, so one wrapped label never leaves its neighbours a different height.
+   Link buttons are inline text and icons, not a row of boxes, so they do not count. */
+.cog-window :is(div, nav, span, footer, header, section):has(> button:where(:not(.cog-link-button)) + button:where(:not(.cog-link-button))),
+.cog-chat-card :is(div, nav, span, footer, header, section):has(> button:where(:not(.cog-link-button)) + button:where(:not(.cog-link-button))) {
   align-items: stretch;
 }
 
@@ -414,7 +469,6 @@ textarea::placeholder,
   font-size: 14px;
   font-weight: bold;
   text-align: center;
-  outline: none;
 }
 
 .cog-hp-slash {
@@ -777,13 +831,6 @@ textarea::placeholder,
   margin-bottom: 4px;
 }
 
-.cog-stat-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 1;
-}
-
 .cog-stat-input {
   width: 42px;
   height: 26px;
@@ -793,7 +840,6 @@ textarea::placeholder,
   font-weight: bold;
   border: 1px solid var(--cog-border);
   background: var(--cog-input-bg);
-  outline: none;
 }
 
 .cog-stat-slash {
@@ -933,7 +979,6 @@ textarea::placeholder,
   font-size: 14px;
   font-weight: bold;
   padding: 3px;
-  outline: none;
 }
 
 .cog-box-input.small { width: 44px; }
@@ -991,7 +1036,6 @@ select.cog-box-input.cog-size-select,
   font-size: 12px;
   width: 100%;
   background: transparent;
-  outline: none;
 }
 
 /* Right Column */
@@ -1148,7 +1192,6 @@ select.cog-box-input.cog-size-select,
 
 .external-buff-select:focus {
   border-color: var(--cog-accent);
-  outline: none;
 }
 
 /* ---------------- TABLES (ATTACKS & SKILLS & INVENTORY) ---------------- */
@@ -1397,7 +1440,7 @@ button.cog-row-name:hover {
   display: inline-block;
 }
 
-.cog-column-menu-button {
+button.cog-column-menu-button {
   color: inherit;
   white-space: nowrap;
 }
@@ -1732,6 +1775,13 @@ button.cog-row-name:hover {
   color: var(--cog-on-fill);
 }
 
+/* A potion that would be wasted now (10.77). */
+.cog-badge-sickness {
+  background: var(--cog-badge-debuff);
+  color: var(--cog-on-fill);
+  justify-self: start;
+}
+
 /* Read-only list of granted features (race/class sheets, chat cards) */
 .cog-feature-list {
   list-style: none;
@@ -1791,7 +1841,7 @@ button.cog-row-name:hover {
   white-space: pre-line;
 }
 
-.hotlist-clear {
+button.hotlist-clear {
   color: var(--cog-text-secondary);
   cursor: pointer;
   font-size: 11px;
@@ -1948,13 +1998,6 @@ button.cog-row-name:hover {
 
 .cog-hotlist-select-wrapper select.hotlist-select:focus {
   border-color: var(--cog-accent);
-  outline: none;
-}
-
-.cog-page2-grid {
-  display: grid;
-  grid-template-columns: 1fr 240px;
-  gap: 10px;
 }
 
 .cog-gear-slots-list {
@@ -2182,7 +2225,6 @@ button.cog-row-name:hover {
   border-radius: 4px;
   background: var(--cog-surface);
   color: var(--cog-text-strong);
-  outline: none;
   box-shadow: 0 1px 3px color-mix(in srgb, var(--cog-ink) 10%, transparent);
 }
 
@@ -2309,10 +2351,6 @@ button.cog-row-name:hover {
   gap: 8px;
   margin-top: 3px;
   font-size: 11px;
-}
-
-.cog-transform-controls a {
-  cursor: pointer;
 }
 
 .cog-transform-controls .cog-transform-form {

@@ -1,0 +1,29 @@
+<section class="cog-archive-hero-part">
+  {{#if selectedCombat}}
+    <!-- Encounter Meta Banner (Compact) -->
+  <div class="cog-archive-encounter-hero">
+    <div class="cog-hero-title-row">
+      <div class="cog-hero-title-group">
+        <h3 class="cog-hero-title">{{selectedCombat.name}}</h3>
+        {{#if selectedCombat.isLive}}
+          <span class="cog-live-tag">ACTIVE COMBAT</span>
+        {{else}}
+          <span class="cog-archived-tag">ARCHIVED</span>
+        {{/if}}
+        {{#if selectedCombat.isSurpriseRound}}
+          <span class="cog-surprise-badge"><i class="fa-solid fa-bolt"></i> SURPRISE ROUND</span>
+        {{/if}}
+      </div>
+      <div class="cog-hero-stats">
+        <span class="cog-hero-stat"><i class="fa-regular fa-calendar"></i> {{selectedCombat.dateString}}</span>
+        <span class="cog-hero-stat"><i class="fa-solid fa-hourglass-half"></i> {{selectedCombat.totalRounds}} Rds</span>
+        {{#if selectedCombat.metrics.totalDamageDealt}}
+          <span class="cog-hero-stat stat-highlight"><i class="fa-solid fa-burst"></i> {{selectedCombat.metrics.totalDamageDealt}} Dmg</span>
+        {{/if}}
+        {{#if selectedCombat.metrics.mvp}}
+          <span class="cog-hero-stat stat-mvp"><i class="fa-solid fa-trophy"></i> MVP: {{selectedCombat.metrics.mvp.name}}</span>
+        {{/if}}
+      </div>
+    </div>
+  {{/if}}
+</section>

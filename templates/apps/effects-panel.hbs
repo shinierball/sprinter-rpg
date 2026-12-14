@@ -6,7 +6,7 @@
          data-actor-id="{{effect.actorId}}"
          title="{{effect.name}} ({{effect.durationLabel}})">
       
-      <div class="cog-effect-icon-wrap" data-action="toggleFlyout" data-effect-id="{{effect.id}}">
+      <div class="cog-effect-icon-wrap" data-action="toggleFlyout" data-effect-id="{{effect.id}}" tabindex="0" role="button" aria-label="{{effect.name}}">
         <img class="cog-effect-icon" src="{{effect.img}}" alt="{{effect.name}}" />
         {{#if effect.durationLabel}}
           <span class="cog-effect-duration-pill" title="{{effect.durationLabel}}">{{effect.durationLabel}}</span>

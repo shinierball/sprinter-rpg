@@ -19,8 +19,9 @@ const ATTACKS = Object.freeze(['weapon', 'attack']);
 registerSetupKind({
   id: 'skill',
   icon: 'fa-book-bookmark',
-  order: 40,
+  group: 'abilities', order: 10,
   createType: 'skill',
+  library: 'skills',
   /** @param {object} answers the answers a Skill is made from */
   toSpec(answers) {
     const role = ROLES.includes(text(answers?.role)) ? text(answers.role) : DEFAULT_ROLE;

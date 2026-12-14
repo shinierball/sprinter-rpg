@@ -1,7 +1,8 @@
 import { SYSTEM_ID } from '../constants.mjs';
 import { COG_TAGS } from './tag-catalog.mjs';
-import { DEITY_TAG_FAMILIES, FACTION_TAG_PREFIX, MARK_EXTINCTION_PREFIX, parseGearSetTag, splitRoleTag } from './tag-vocabulary.mjs';
+import { DEITY_TAG_FAMILIES, FACTION_TAG_PREFIX, MARK_EXTINCTION_PREFIX, TAG_NAMESPACES, parseGearSetTag, parseHubTag, splitRoleTag } from './tag-vocabulary.mjs';
 import { firstScalar } from '../utils/first-scalar.mjs';
+import { hubLabelOf } from '../utils/hub/labels.mjs';
 
 /** World setting: the tags the GM added. */
 export const CUSTOM_TAGS_SETTING = 'customTags';
@@ -215,6 +216,19 @@ export function getTagDefinition(tagId) {
       descriptive: true,
       category: 'faction',
       description: 'A group that is not a Race, such as an empire. Descriptive.'
+    };
+  }
+
+  // 4c2. A neighborhood or quest membership tag (`neighborhood.<key>`, `quest.<key>`): an open family (10.78 D3).
+  const hubTag = parseHubTag(normalizedId);
+  if (hubTag) {
+    return {
+      id: normalizedId,
+      label: hubLabelOf(normalizedId) || slugLabel(hubTag.kind, hubTag.key),
+      namespace: hubTag.kind,
+      descriptive: true,
+      category: hubTag.kind,
+      description: TAG_NAMESPACES[hubTag.kind].description
     };
   }
 

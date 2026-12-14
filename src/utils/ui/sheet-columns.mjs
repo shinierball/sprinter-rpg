@@ -17,21 +17,21 @@ export const SHEET_COLUMNS_SETTING = 'sheetColumns';
 // Order = display order. A column with neither `locked` nor `defaultShown` is hidden by default. `part` is the sheet
 // part the table renders in (the re-render target).
 const SHEET_TABLES = Object.freeze({
-  spells: { part: 'page3', columns: [
+  spells: { part: 'skills', columns: [
     { id: 'used', defaultShown: true }, { id: 'name', locked: true }, { id: 'rank', locked: true },
     { id: 'mana', defaultShown: true }, { id: 'stat' }, { id: 'range', defaultShown: true }, { id: 'duration' },
     { id: 'damage' }, { id: 'notes' }, { id: 'actions', locked: true }
   ] },
-  skills: { part: 'page3', columns: [
+  skills: { part: 'skills', columns: [
     { id: 'used', defaultShown: true }, { id: 'name', locked: true }, { id: 'rank', locked: true },
     { id: 'bonus' }, { id: 'modRank' }, { id: 'stat' }, { id: 'total', defaultShown: true },
     { id: 'checkType' }, { id: 'notes' }, { id: 'actions', locked: true }
   ] },
-  quickSpells: { part: 'page1', columns: [
+  quickSpells: { part: 'core', columns: [
     { id: 'name', locked: true }, { id: 'mana', defaultShown: true }, { id: 'damage', defaultShown: true },
     { id: 'range' }, { id: 'actions', locked: true }
   ] },
-  inventory: { part: 'page4', columns: [
+  inventory: { part: 'inventory', columns: [
     { id: 'item', locked: true }, { id: 'effects' }, { id: 'qty', defaultShown: true },
     { id: 'value', defaultShown: true }, { id: 'notes' }, { id: 'actions', locked: true }
   ] }

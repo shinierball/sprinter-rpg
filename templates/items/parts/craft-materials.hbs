@@ -7,7 +7,7 @@
 <div class="cog-craft-materials" data-materials-path="{{materialsPath}}">
   <div class="cog-banner-header cog-modifier-header">
     <span><i class="fa-solid fa-boxes-stacked"></i> {{localize "COG.CraftSheet.Materials.Title"}}</span>
-    <a class="cog-modifier-add" data-action="addCraftMaterial" data-materials-path="{{materialsPath}}"><i class="fa-solid fa-plus"></i> {{localize "COG.CraftSheet.Materials.Add"}}</a>
+    <button type="button" class="cog-link-button cog-modifier-add" data-action="addCraftMaterial" data-materials-path="{{materialsPath}}"><i class="fa-solid fa-plus"></i> {{localize "COG.CraftSheet.Materials.Add"}}</button>
   </div>
   {{#each materials as |m|}}
     <div class="cog-modifier-card" data-material-index="{{m.index}}">
@@ -29,7 +29,7 @@
           <input type="checkbox" name="{{m.salvageableName}}" {{#if m.salvageable}}checked{{/if}} />
         </label>
         <span class="cog-modifier-controls">
-          <a class="cog-modifier-delete" data-action="removeCraftMaterial" data-materials-path="{{../materialsPath}}" data-index="{{m.index}}" data-tooltip="{{localize 'COG.CraftSheet.Materials.Remove'}}"><i class="fa-solid fa-trash"></i></a>
+          <button type="button" class="cog-link-button cog-modifier-delete" data-action="removeCraftMaterial" data-materials-path="{{../materialsPath}}" data-index="{{m.index}}" data-tooltip="{{localize 'COG.CraftSheet.Materials.Remove'}}"><i class="fa-solid fa-trash"></i></button>
         </span>
       </div>
       <span class="cog-field-label">{{localize "COG.CraftSheet.Materials.Query"}}</span>

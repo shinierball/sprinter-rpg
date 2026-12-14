@@ -26,7 +26,7 @@ export const ALL_DRAFT_TYPES = Object.freeze([...DRAFT_TYPES, ...EXTENDED_DRAFT_
 
 /** The words a chatbot reads for each draft type. */
 export const DRAFT_TYPE_LABELS = Object.freeze({
-  gear: 'Gear: worn or carried equipment',
+  gear: 'Armor and Worn Gear, or Plain Gear (Carried): equipment',
   weapon: 'Weapon: a gear item wielded in the hands',
   loot: 'Loot: a consumable, a spell scroll or a wand',
   buff: 'Buff: a beneficial effect',

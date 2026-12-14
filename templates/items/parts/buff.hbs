@@ -99,7 +99,7 @@
           <span class="cog-field-label">{{localize "COG.Buff.Sheet.DebuffTimerFromRank"}}</span>
           <input class="cog-field-input" type="number" min="0" step="1" name="{{row.fromRankName}}" value="{{row.fromRank}}" style="font-size: 11px;" />
         </div>
-        <a class="cog-text-accent" data-action="removeDebuffTimer" data-index="{{row.index}}" data-tooltip="{{localize 'COG.Buff.Sheet.DebuffTimerRemove'}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></a>
+        <button type="button" class="cog-link-button cog-text-accent" data-action="removeDebuffTimer" data-index="{{row.index}}" data-tooltip="{{localize 'COG.Buff.Sheet.DebuffTimerRemove'}}" style="cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
       </div>
     </div>
     {{/each}}

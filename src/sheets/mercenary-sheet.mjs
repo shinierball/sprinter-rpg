@@ -15,7 +15,7 @@ export class COGMercenarySheet extends COGCrawlerSheet {
 
   static DEFAULT_OPTIONS = {
     classes: ['mercenary'],
-    window: { title: 'COG.MercenarySheet' },
+    window: { title: 'COG.SheetNames.Mercenary' },
     actions: {
       mercOpenEmployer: COGMercenarySheet.#openEmployer,
       mercUnlinkEmployer: COGMercenarySheet.#unlinkEmployer,

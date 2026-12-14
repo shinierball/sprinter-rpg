@@ -1,0 +1,5 @@
+<div class="cog-hub-edit" data-hub-tab="grinding">
+  <label class="cog-hub-field"><span>{{localize "COG.Hub.Edit.GrindTable"}}</span>
+    <input type="text" class="cog-field-input" name="system.grind.table" value="{{grind.ref}}" placeholder="{{localize 'COG.Hub.Edit.Uuid'}}" /></label>
+  {{#if grind.label}}<p class="cog-hub-prose{{#if grind.broken}} cog-hub-unknown{{/if}}">{{grind.label}}</p>{{/if}}
+</div>

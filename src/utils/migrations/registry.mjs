@@ -5,7 +5,7 @@
  */
 
 /** The release stamp a step writes while the real version is undecided; the coordinator replaces it with the version bump. */
-export const NEXT_RELEASE = '8.9.0';
+export const NEXT_RELEASE = 'next';
 
 /**
  * What a document function returns to delete the embedded document it was given (an item moved into its actor's own

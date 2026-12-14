@@ -1,5 +1,5 @@
   <header class="cog-sheet-header cog-bg-window" style="border-bottom: 2px solid var(--cog-magic); padding: 12px; display: flex; gap: 14px; align-items: center;">
-    <img class="profile-img cog-bg-icon-box" data-action="editImage" src="{{actor.img}}" data-edit="img" title="{{actor.name}}" height="72" width="72" style="border: 2px solid var(--cog-magic); border-radius: 4px; object-fit: cover;" />
+    <img class="profile-img cog-bg-icon-box" data-action="editImage" src="{{actor.img}}" data-edit="img" title="{{actor.name}}" height="72" width="72" style="border: 2px solid var(--cog-magic); border-radius: 4px; object-fit: cover;" tabindex="0" role="button" />
 
     <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
       <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -24,7 +24,7 @@
 
     <div>
       <button class="cog-bg-warning-fill cog-text-on-fill" type="button" data-action="openStash" style="border: 1px solid var(--cog-warning-fill); border-radius: 4px; padding: 8px 14px; font-family: 'Oswald', sans-serif; font-size: 12px; font-weight: bold; cursor: pointer; text-transform: uppercase; letter-spacing: 1px;">
-        <i class="fa-solid fa-right-left"></i> Stash Manager
+        <i class="fa-solid fa-right-left"></i> {{localize "COG.Actions.StashManager"}}
       </button>
     </div>
   </header>

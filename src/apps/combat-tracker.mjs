@@ -24,15 +24,12 @@ import { guidanceStanding, minionStanding, ownerCombatantOf } from '../documents
 import { guidePet } from '../documents/actor/pet-checks.mjs';
 import { minionState } from '../documents/actor/minion-orders.mjs';
 import { commandMinion } from '../documents/actor/minion-command.mjs';
-import { COGCombatMetricsApp } from './combat-metrics.mjs';
-import { COGCombatSimulatorApp } from './combat-simulator/combat-simulator-app.mjs';
-import { COGCombatArchiveApp } from './combat-archive.mjs';
-import { COGSessionManagerApp } from './session-manager/manager-app.mjs';
 import { confirmRuleBreak } from '../utils/rule-break.mjs';
 import { combatText } from '../utils/combat/combat-round-text.mjs';
 import { DECLARATION_STATUS, findDeclarationTarget } from '../utils/combat/declared-attacks.mjs';
 import { targetStandingView } from '../documents/combat/incoming-attacks.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
+import { onWindowKeydown } from './window-mixin.mjs';
 import { zeroHealthBadge } from '../documents/actor/zero-health-state.mjs';
 import { adversaryPower } from '../data/rules/adversary-power.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
@@ -158,10 +155,6 @@ export class COGCombatTracker extends BaseCombatTracker {
       viewNextRound: COGCombatTracker.#onViewNextRound,
       returnLive: COGCombatTracker.#onReturnLive,
       resetRoundActions: COGCombatTracker.#onResetRoundActions,
-      openAwards: COGCombatTracker.#onOpenAwards,
-      openArchive: COGCombatTracker.#onOpenArchive,
-      openCombatSimulator: COGCombatTracker.#onOpenCombatSimulator,
-      openSessionManager: COGCombatTracker.#onOpenSessionManager,
       targetCombatant: COGCombatTracker.#onTargetCombatant,
       toggleActionPip: COGCombatTracker.#onToggleActionPip,
       openActionPicker: COGCombatTracker.#onOpenActionPicker,
@@ -207,6 +200,8 @@ export class COGCombatTracker extends BaseCombatTracker {
     await super._onFirstRender(context, options);
     this.#registerTargetHook();
     this.#registerDocumentClick();
+    // Tab, Enter and Space reach the tracker's own controls, as in a system window.
+    this.element?.addEventListener('keydown', onWindowKeydown);
   }
 
   /** @inheritDoc */
@@ -392,7 +387,6 @@ export class COGCombatTracker extends BaseCombatTracker {
       isGM: Boolean(globalThis.game?.user?.isGM)
     });
     context.pvpRounds = pvpToggleView(combat, context.isGM);
-    context.combatSimulator = context.isGM;
     const power = context.isGM ? adversaryPowerView(combat) : null;
     if (power) context.adversaryPower = power;
   }
@@ -728,24 +722,6 @@ export class COGCombatTracker extends BaseCombatTracker {
     await combat.resetRoundActions();
     this.render();
     globalThis.ui?.notifications?.info('Sprinter RPG | Reset round action budgets for all combatants.');
-  }
-
-  static #onOpenAwards() {
-    new COGCombatMetricsApp().render({ force: true });
-  }
-
-  /** The header control opens the Combat Simulator on the viewed Combat (GM only). */
-  static #onOpenCombatSimulator() {
-    if (!globalThis.game?.user?.isGM) return null;
-    return COGCombatSimulatorApp.open({ combat: this.viewed ?? null });
-  }
-
-  static #onOpenArchive() {
-    new COGCombatArchiveApp().render({ force: true });
-  }
-
-  static #onOpenSessionManager() {
-    new COGSessionManagerApp().render({ force: true });
   }
 
   /* -------------------------------------------- */

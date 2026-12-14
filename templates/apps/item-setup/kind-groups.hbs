@@ -1,0 +1,14 @@
+{{!-- The grouped kind picker (14.2b): `groups` (id, label, kinds: id, icon, label, hint, first), `rootId`. Each tile is a native button with its hint printed under the label; none has a `name` or a tooltip. --}}
+{{#each groups as |group|}}
+  <section class="cog-kind-group" role="group" aria-labelledby="{{../rootId}}-group-{{group.id}}">
+    <h3 class="cog-kind-group-title" id="{{../rootId}}-group-{{group.id}}">{{group.label}}</h3>
+    <div class="cog-kind-tiles">
+      {{#each group.kinds as |kind|}}
+        <button type="button" class="cog-btn cog-btn-secondary cog-kind-tile cog-kind-tile-hinted" data-action="pickKind" data-kind="{{kind.id}}"{{#if kind.first}} autofocus{{/if}}>
+          <span class="cog-kind-tile-label"><i class="fa-solid {{kind.icon}}"></i> {{kind.label}}</span>
+          <span class="cog-kind-tile-hint">{{kind.hint}}</span>
+        </button>
+      {{/each}}
+    </div>
+  </section>
+{{/each}}

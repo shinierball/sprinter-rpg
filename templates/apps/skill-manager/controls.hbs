@@ -3,14 +3,14 @@
     <div class="cog-sm-search-wrapper">
       <i class="fa-solid fa-magnifying-glass cog-sm-search-icon"></i>
       <input type="text" name="search" data-input-action="setSearch" class="cog-sm-search" placeholder="Search skills by name, stat, category, or mechanics..." value="{{searchQuery}}" autofocus />
-      <a class="cog-sm-search-clear cog-text-secondary" data-action="clearSearch" {{#unless searchQuery}}hidden{{/unless}} style="position: absolute; right: 10px; cursor: pointer;" title="Clear search"><i class="fa-solid fa-xmark"></i></a>
+      <button type="button" class="cog-link-button cog-sm-search-clear cog-text-secondary" data-action="clearSearch" {{#unless searchQuery}}hidden{{/unless}} style="position: absolute; right: 10px; cursor: pointer;" title="Clear search"><i class="fa-solid fa-xmark"></i></button>
     </div>
 
-    {{#if isActorPicker}}
+    {{#if isActorPicker}}{{#unless pickMode}}
       <button type="button" data-action="addToActor" class="cog-sm-action-btn cog-sm-add-to-actor cog-bg-success-fill">
         <i class="fa-solid fa-user-plus"></i> Add Selected{{#if actor}} to {{actor.name}}{{/if}}
       </button>
-    {{/if}}
+    {{/unless}}{{/if}}
 
     {{#if isItemPicker}}{{#unless isAttackSkillPicker}}
       <div class="cog-sm-gear-bonus-box">
@@ -19,11 +19,7 @@
       </div>
     {{/unless}}{{/if}}
 
-    {{#if canCreate}}
-      <button type="button" data-action="createSkill" class="cog-sm-action-btn cog-sm-create-skill-btn">
-        <i class="fa-solid fa-plus"></i> New Custom Skill
-      </button>
-    {{/if}}
+    {{> "systems/sprinter-rpg/templates/apps/partials/library-new.hbs"}}
   </div>
 
   {{!-- CATEGORY FILTER TABS --}}
@@ -41,7 +37,7 @@
       Passive Perks <span class="cog-sm-count-badge">{{counts.passive}}</span>
     </button>
     <button type="button" data-action="setCategory" class="cog-sm-category-btn {{#if (eq activeCategory 'world')}}active{{/if}}" data-category="world">
-      World / Custom Skills <span class="cog-sm-count-badge">{{counts.world}}</span>
+      World Skills <span class="cog-sm-count-badge">{{counts.world}}</span>
     </button>
   </div>
 

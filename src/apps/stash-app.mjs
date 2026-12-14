@@ -12,23 +12,22 @@
 import { COGToolApp } from './tool-app.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { isGmOnlyItem, isBoxTemplate } from '../documents/actor/gm-only-items.mjs';
+import { localiseKey } from '../utils/lang-text.mjs';
 import { containerOf, contentsOf } from '../utils/gear/containers.mjs';
-
-const CATEGORIES = Object.freeze([
-  { id: 'all', label: 'ALL ITEMS' },
-  { id: 'weapon', label: 'WEAPONS' },
-  { id: 'gear', label: 'GEAR & ARMOR' },
-  { id: 'loot', label: 'LOOT & CONSUMABLES' }
-]);
+import { itemKindFilters, itemKindOf, itemCategoryLabel } from '../utils/gear/item-category.mjs';
+import { setupKindLabel } from '../data/item-setup/words.mjs';
 
 const TPL = `${SYSTEM_PATH}/templates/apps/stash-app`;
+
+/** The stash's kind of an item: an attack stays with the weapons, as it always has; any other is the kind it is filed under. */
+const stashKindOf = (item) => (item?.type === 'attack' ? 'weapon' : itemKindOf(item));
 
 export class COGStashApp extends COGToolApp {
   static DEFAULT_OPTIONS = {
     id: 'cog-stash-manager',
     classes: ['cog-stash-window'],
     position: { width: 860, height: 640 },
-    window: { title: 'Personal Space Vault & Stash Manager', icon: 'fa-solid fa-vault', resizable: true },
+    window: { title: 'COG.WindowTitle.StashManager', icon: 'fa-solid fa-vault', resizable: true },
     actions: {
       deposit: COGStashApp.#onDeposit,
       withdraw: COGStashApp.#onWithdraw,
@@ -56,6 +55,11 @@ export class COGStashApp extends COGToolApp {
     this.searchCrawler = '';
     this.searchSpace = '';
     this.selectedCategory = 'all'; // 'all' | 'gear' | 'weapon' | 'loot'
+  }
+
+  /** A window serves a request only when both it and the request are plain. */
+  retarget(options = {}) {
+    return this.retargetPlain(options);
   }
 
   async _prepareContext(options = {}) {
@@ -94,6 +98,9 @@ export class COGStashApp extends COGToolApp {
     spaceVault = spaceVault.filter(item => !containerOf(item));
     context.heldCounts = Object.fromEntries([...crawlerBackpack, ...spaceVault].map(item => [item.id, contentsOf(item, { deep: true }).length]).filter(([, n]) => n > 0));
 
+    // Whether a space upgrade is held, read before the search so a search does not hide its choice
+    const holdsSpaceUpgrade = [...crawlerBackpack, ...spaceVault].some((i) => i.type === 'space_upgrade');
+
     // Filter by search
     if (this.searchCrawler) {
       const q = this.searchCrawler.toLowerCase().trim();
@@ -104,10 +111,19 @@ export class COGStashApp extends COGToolApp {
       spaceVault = spaceVault.filter(i => (i.name || '').toLowerCase().includes(q));
     }
 
-    // Filter by category
+    // The "Show:" select: the kind filters of the item categories, plus Space upgrade
+    const categories = [{ id: 'all', label: localiseKey('COG.ItemCategory.StashAll') }];
+    for (const { id, categories: ids } of itemKindFilters()) {
+      categories.push({ id, label: ids.length === 1 ? itemCategoryLabel(ids[0]) : setupKindLabel(id) });
+    }
+    if (holdsSpaceUpgrade) {
+      categories.push({ id: 'space_upgrade', label: setupKindLabel('space_upgrade') });
+    }
+    // A selected choice that is no longer listed falls back to All.
+    if (!categories.some((c) => c.id === this.selectedCategory)) this.selectedCategory = 'all';
     if (this.selectedCategory !== 'all') {
-      crawlerBackpack = crawlerBackpack.filter(i => this._matchesCategory(i, this.selectedCategory));
-      spaceVault = spaceVault.filter(i => this._matchesCategory(i, this.selectedCategory));
+      crawlerBackpack = crawlerBackpack.filter(i => stashKindOf(i) === this.selectedCategory);
+      spaceVault = spaceVault.filter(i => stashKindOf(i) === this.selectedCategory);
     }
 
     context.crawlerItems = crawlerBackpack;
@@ -128,19 +144,12 @@ export class COGStashApp extends COGToolApp {
     };
 
     context.selectedCategory = this.selectedCategory;
-    context.categories = CATEGORIES.map(c => ({ ...c, active: c.id === this.selectedCategory }));
+    context.categories = categories
+      .map(c => ({ id: c.id, label: c.label, active: c.id === this.selectedCategory }));
     context.searchCrawler = this.searchCrawler;
     context.searchSpace = this.searchSpace;
 
     return context;
-  }
-
-  _matchesCategory(item, cat) {
-    if (!item) return false;
-    if (cat === 'gear') return item.type === 'gear' && !item.system?.isWeapon;
-    if (cat === 'weapon') return item.type === 'attack' || item.system?.isWeapon;
-    if (cat === 'loot') return item.type === 'loot';
-    return true;
   }
 
   static async #onDeposit(event, target) {
@@ -171,8 +180,9 @@ export class COGStashApp extends COGToolApp {
     await this.render();
   }
 
+  /** The select gives its chosen `value`; a pill (the flag-off path) gives `data-category`. */
   static async #onSetCategory(event, target) {
-    this.selectedCategory = target.dataset.category || 'all';
+    this.selectedCategory = target.value || 'all';
     await this.render();
   }
 

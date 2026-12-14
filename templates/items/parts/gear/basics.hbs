@@ -57,7 +57,7 @@
   {{#each gearSets.pills as |pill|}}
     <span class="cog-query-pill {{#unless pill.registered}}cog-query-pill-warn{{/unless}}" {{#unless pill.registered}}data-tooltip="{{localize "COG.GearSets.Sheet.Unregistered"}}"{{/unless}}>
       {{pill.text}}
-      <a class="cog-query-pill-remove" data-action="removeTag" data-tag-id="{{pill.tag}}" data-tooltip="{{localize "COG.GearSets.Sheet.RemoveSet"}}">&times;</a>
+      <button type="button" class="cog-link-button cog-query-pill-remove" data-action="removeTag" data-tag-id="{{pill.tag}}" data-tooltip="{{localize "COG.GearSets.Sheet.RemoveSet"}}">&times;</button>
     </span>
   {{/each}}
   <select class="cog-field-input cog-gear-set-add" data-change-action="addGearSet" title="{{localize "COG.GearSets.Sheet.AddSetTip"}}">

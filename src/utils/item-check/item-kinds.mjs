@@ -5,6 +5,7 @@
  */
 import { isWeaponGear } from '../gear/wield-mode.mjs';
 import { USAGE_KINDS } from '../tag/tag-mechanics.mjs';
+import { isBlueprintLootType, isRecipeBookType } from '../../models/items/loot-model.mjs';
 import { isAttackSkillSystem, isTechniqueSystem, isWeaponSkillSystem } from '../skill/skill-role.mjs';
 
 // A scroll is used up and a wand spends charges, so both are consumables to the check.
@@ -30,6 +31,8 @@ export function itemKindsOf(item) {
     case 'loot':
       if (CONSUMABLE_LOOT_TYPES.has(String(sys.lootType || 'consumable').toLowerCase().trim())) kinds.push('consumable');
       if (String(sys.lootType ?? '').toLowerCase().trim() === 'wand') kinds.push('wand');
+      if (isBlueprintLootType(sys.lootType)) kinds.push('blueprint');
+      if (isRecipeBookType(sys.lootType)) kinds.push('recipeBook');
       break;
     case 'skill':
       if (isTechniqueSystem(sys)) kinds.push('technique');

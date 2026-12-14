@@ -7,6 +7,7 @@
  */
 import { localiseKey as t } from '../../utils/lang-text.mjs';
 import { COGDraftFormApp } from './draft-form-app.mjs';
+import { addCreatorFooter, cancelCreator } from '../../utils/ui/creator-footer.mjs';
 
 /**
  * The tab strip's `scrollLeft` that centres the active step in the strip, held inside the scrollable range. The step's
@@ -26,7 +27,8 @@ export class COGPagedDraftApp extends COGDraftFormApp {
     actions: {
       setStep: COGPagedDraftApp.#onSetStep,
       back: COGPagedDraftApp.#onBack,
-      next: COGPagedDraftApp.#onNext
+      next: COGPagedDraftApp.#onNext,
+      cancelCreator
     }
   };
 
@@ -69,6 +71,21 @@ export class COGPagedDraftApp extends COGDraftFormApp {
     context.isLastStep = index === pages.length - 1;
     context.stepCount = `${index + 1} / ${pages.length}`;
     return context;
+  }
+
+  /**
+   * The creator footer of a draft window, from the page position and the `createAction` / `createLabel` (and
+   * `secondaryAction` / `secondaryLabel`) its subclass put in the context. The primary button waits for the last page.
+   */
+  _addCreatorFooter(context) {
+    return addCreatorFooter(context, () => ({
+      back: context.isFirstStep ? undefined : { action: 'back' },
+      next: context.isLastStep ? undefined : { action: 'next' },
+      extras: context.isLastStep && context.secondaryAction
+        ? [{ action: context.secondaryAction, label: t(context.secondaryLabel), icon: 'fa-solid fa-pen-to-square' }]
+        : [],
+      primary: context.isLastStep ? { action: context.createAction, label: t(context.createLabel), icon: 'fa-solid fa-check' } : undefined
+    }));
   }
 
   /** @override Show only the active page's parts; drop parts a page change left behind. */

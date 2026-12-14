@@ -5,4 +5,4 @@
  */
 import { registerSetupKind } from '../registry.mjs';
 
-registerSetupKind({ id: 'space_upgrade', icon: 'fa-house-chimney', order: 140, createType: 'space_upgrade' });
+registerSetupKind({ id: 'space_upgrade', icon: 'fa-house-chimney', group: 'rewards', order: 20, createType: 'space_upgrade' });

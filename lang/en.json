@@ -1,5 +1,169 @@
 {
   "COG": {
+    "Hub": {
+      "Edit": {
+        "Name": "Name",
+        "KeyHint": "The key names this hub in tags and links; it is set when the hub is created.",
+        "Floor": "Floor",
+        "Theme": "Theme",
+        "Summary": "Summary",
+        "Pitch": "What the players are told",
+        "Note": "Note",
+        "Done": "Done",
+        "AddRow": "Add a row",
+        "AddClue": "Add a clue",
+        "AddGroup": "Add a group",
+        "MoveUp": "Move up",
+        "MoveDown": "Move down",
+        "Remove": "Remove",
+        "Uuid": "Document uuid",
+        "Approach": "Approach",
+        "Check": "Skill or Stat",
+        "Difficulty": "Difficulty",
+        "ChooseBuff": "Choose buff",
+        "Status": "Status",
+        "Define": "Define...",
+        "GrindTable": "Grind table (uuid)",
+        "Boss": "Boss",
+        "StartCombat": "Start combat",
+        "Hidden": "Hidden",
+        "Groups": "Groups",
+        "Roster": "Roster",
+        "Count": "Count",
+        "Band": "Band",
+        "Zone": "Zone",
+        "DropScene": "Drop a Scene here to add it to this hub; the hub's tag is written on the scene.",
+        "DropActor": "Drop an Actor here to add it.",
+        "DropBoss": "Drop an Actor here to add it as a boss.",
+        "DropItem": "Drop an Item here to add it.",
+        "NotABoss": "{name} has no boss tier tag; added anyway.",
+        "MoveSceneTitle": "Move scene",
+        "MoveScene": "This scene is in {name}. Move it here?",
+        "Tab": {
+          "identity": "Identity",
+          "scenes": "Scenes",
+          "mobs": "Mobs",
+          "people": "People",
+          "boss": "Boss",
+          "items": "Items",
+          "grinding": "Grinding",
+          "fights": "Fights"
+        },
+        "Side": {
+          "hostile": "Hostile",
+          "neutral": "Neutral",
+          "friendly": "Friendly"
+        }
+      },
+      "Kind": {
+        "neighborhood": "Neighborhood",
+        "quest": "Quest"
+      },
+      "List": {
+        "quarters": "Quarters",
+        "stages": "Stages"
+      },
+      "Row": {
+        "quarter": "Quarter",
+        "stage": "Stage"
+      },
+      "View": {
+        "Floor": "Floor {floor}",
+        "ScopeLabel": "Quest type",
+        "Scope": {
+          "individual": "Individual Quest",
+          "group": "Group Quest"
+        },
+        "Goal": "Goal",
+        "Reward": "Reward",
+        "Scenes": "Scenes",
+        "Mobs": "Mobs",
+        "QueryAll": "A mob must have all of these tags",
+        "QueryAny": "A mob must have one of these tags",
+        "QueryNone": "A mob must have none of these tags",
+        "People": "People",
+        "Wants": "Wants",
+        "Offers": "Offers",
+        "Boon": "Boon",
+        "Boss": "Boss",
+        "Clues": "Clues (GM only)",
+        "Items": "Items",
+        "Role": {
+          "found": "Found here",
+          "key": "Key items",
+          "reward": "Rewards"
+        },
+        "Grinding": "Grinding",
+        "Scenarios": "Fights",
+        "Vocabulary": "Tags this brings",
+        "NotDefined": "not defined here",
+        "Unknown": "Unknown ({id})",
+        "UnknownQuarter": "Unknown quarter",
+        "UnknownStage": "Unknown stage"
+      }
+    },
+    "UI": {
+      "Back": "Back",
+      "Next": "Next",
+      "Cancel": "Cancel",
+      "Edit": "Edit",
+      "Delete": "Delete",
+      "Add": "Add",
+      "Confirm": "Confirm",
+      "Clear": "Clear",
+      "Options": "Options"
+    },
+    "Tools": {
+      "Tab": "Tools",
+      "Group": {
+        "table": "At the Table",
+        "combat": "Combat",
+        "create": "Create",
+        "libraries": "Libraries",
+        "setup": "World Setup"
+      }
+    },
+    "Directory": {
+      "NewMob": "New Mob",
+      "NewMobHint": "Open the Mob Workbench"
+    },
+    "Launcher": {
+      "GmOnly": "Only the GM can open {title}.",
+      "NewCrawler": "New Crawler",
+      "NewPet": "New Pet",
+      "Open": "Open",
+      "MenuHint": {
+        "themeCleanup": "List the documents of a turned-off theme on actors and in the world, replace them with Celestial AI Poop, or restore them.",
+        "spacePrices": "Set what a personal space Rank Up, a joining connector and a new crafting table cost in gold.",
+        "itemPrices": "Set the numbers an item's automatic gold value is worked out from where the rulebooks give none.",
+        "sourceryImporter": "Fill the system content text from the official rulebook PDFs you own.",
+        "gearSets": "The gear sets this world defines."
+      }
+    },
+    "WindowTitle": {
+      "ClassStudio": "Class Studio",
+      "RaceStudio": "Race Studio",
+      "SkillLibrary": "Skill Library",
+      "SpellLibrary": "Spell Library",
+      "ItemLibrary": "Item Library",
+      "BuffLibrary": "Buff and Debuff Library",
+      "AchievementLibrary": "Achievement Library",
+      "SessionManager": "Session Manager",
+      "GrindManager": "Grind Manager",
+      "TagManager": "Tag Manager",
+      "StashManager": "Stash Manager",
+      "MercenaryGuild": "Mercenary Guild",
+      "CombatArchive": "Combat Archive",
+      "CombatMetrics": "Combat Metrics",
+      "RapidBatchImport": "Rapid Batch Import",
+      "PopularityChecklist": "Popularity Checklist",
+      "AwardLevels": "Award Levels",
+      "SourceryImporter": "Sourcery Importer",
+      "CrawlerCreator": "Crawler Induction Terminal",
+      "PetCreator": "Pet Creator",
+      "SavePdf": "Save to PDF",
+      "SavePdfTooltip": "Save this crawler to a fillable PDF"
+    },
     "CastRange": {
       "Touch": "Touch ({feet} feet)"
     },
@@ -176,6 +340,7 @@
         "TargetPlace": "Place trap"
       },
       "Search": {
+        "HudButton": "Search",
         "NothingFound": "Nothing turns up.",
         "FoundTrap": "You notice a trap.",
         "FoundCache": "You notice a hiding place.",
@@ -443,7 +608,7 @@
           "notes": "Free notes and slot"
         }
       },
-      "Table": { "spells": "Spells", "quickSpells": "Spells & Magic", "skills": "Skills" },
+      "Table": { "spells": "Spells", "quickSpells": "Spells & Magic", "skills": "Skills", "inventory": "Inventory" },
       "Menu": {
         "Columns": "Columns",
         "TitleActor": "Columns: {table}, this sheet",
@@ -507,12 +672,6 @@
     },
     "ItemBuilder": {
       "Title": "Advanced Item Builder",
-      "Entry": {
-        "Link": "Open the advanced builder",
-        "LinkHint": "Every field of this kind on its own pages, and a review. Your answers come with you.",
-        "Tile": { "Label": "Advanced builder", "Hint": "Any kind of item, built page by page with a review before it is made." },
-        "Directory": "Advanced item"
-      },
       "Nav": { "ChangeKind": "Change kind" },
       "Review": {
         "Intro": "This is everything the item will be made with. Nothing blocks you: anything broken is asked about again when you create.",
@@ -522,7 +681,7 @@
         "StudioLedger": "The point budget is not counted in Advanced. The build left the studio at: {ledger}",
         "StudioLedgerPoints": "{spent} of {budget} points spent."
       },
-      "Footer": { "Note": "Creates one new item", "Back": "Back", "Next": "Next", "Create": "Create item" },
+      "Footer": { "Note": "Creates one new item", "Create": "Create item" },
       "Page": {
         "basics": { "Label": "Basics", "Hint": "Name, picture, description and tags." },
         "details": { "Label": "Details", "Hint": "Everything this kind of item carries." },
@@ -537,8 +696,30 @@
         "Added": "Added {skill} to the Skills this weapon attacks with."
       }
     },
-    "ItemManager": {
-      "PickAdd": "Pick"
+    "Library": {
+      "New": "New {kind}",
+      "NewChoice": "New…",
+      "NewChoiceHint": "Make one of: {kinds}",
+      "Pick": "Pick",
+      "StartFromThis": "Start from this one",
+      "World": "World",
+      "Sort": {
+        "Label": "Sort",
+        "State": "{column}, {direction}",
+        "asc": "Ascending",
+        "desc": "Descending",
+        "name": "Name",
+        "value": "Value",
+        "manaCost": "Mana Cost",
+        "stat": "Stat",
+        "type": "Type",
+        "tier": "Tier"
+      }
+    },
+    "SpellLibrary": {
+      "Filter": {
+        "utility": "Utility"
+      }
     },
     "Workbench": {
       "Title": "Weapon Workbench",
@@ -551,7 +732,7 @@
         "Workbench": "Workbench",
         "Advanced": "Advanced",
         "Quick": "Quick",
-        "QuickHint": "Name and gifts on one page. Tags and notes are set in Advanced.",
+        "QuickHint": "The essentials on one page. The item comes with you.",
         "WorkbenchHint": "Draw the item on a bench. The item comes with you.",
         "AdvancedHint": "Every field of the item on its own pages. The item comes with you."
       },
@@ -560,7 +741,6 @@
         "CloseAll": "Close all",
         "OnDraft": "{count} on the draft"
       },
-      "Cancel": "Cancel",
       "Create": "Create",
       "Controls": "The weapon's Skill and hands",
       "ControlsHere": "The settings beside the name",
@@ -641,9 +821,9 @@
         "SetInAdvanced": "{path} is set in Advanced.",
         "NotAdded": "{name} was not added.",
         "ThatItem": "That item",
-        "ReplaceCreatorTitle": "Replace the Mob Creator's draft?",
-        "ReplaceCreator": "The Mob Creator is open with its own draft ({name}). Replace it with this one?",
-        "CreatorKept": "The Mob Creator's draft was left as it was.",
+        "ReplaceCreatorTitle": "Replace the Advanced window's draft?",
+        "ReplaceCreator": "The Advanced window is open with its own draft ({name}). Replace it with this one?",
+        "CreatorKept": "The Advanced window's draft was left as it was.",
         "NoPermission": "You do not have permission to create Actors."
       },
       "Buff": {
@@ -738,7 +918,6 @@
         "StartHint": "Copy a deity from the library as the start of this one. Nothing is changed on the deity you pick.",
         "StartStarted": "Started from {name}. It has no identifier of its own yet; the new deity is named below.",
         "StartNotItem": "That is not a deity, so it was not used as a start.",
-        "PickStart": "Start from this one",
         "NoTarget": "A deity has nothing a condition can limit.",
         "Drawing": "{name}, drawn as a network shrine",
         "NameFallback": "New Deity",
@@ -772,7 +951,6 @@
         "StartHint": "Copy a patron from the library as the start of this one. Nothing is changed on the patron you pick.",
         "StartStarted": "Started from {name}. It has no identifier of its own yet; the new patron is named below.",
         "StartNotItem": "That is not a patron, so it was not used as a start.",
-        "PickStart": "Start from this one",
         "NoTarget": "A patron has nothing a condition can limit.",
         "Drawing": "{name}, drawn as an audition stage",
         "NameFallback": "New Patron",
@@ -850,7 +1028,6 @@
         "NoTarget": "An achievement has nothing a condition can limit.",
         "Drawing": "{name}, drawn as a trophy",
         "NameFallback": "New Achievement",
-        "StartFromThis": "Start from this one",
         "EarnedBy": "How it is earned",
         "EarnedByPlaceholder": "e.g. Attended the first session, and stayed for the second.",
         "EarnedInAdvanced": "Edit the description in Advanced.",
@@ -1411,13 +1588,84 @@
         "vulnerability": "Weak"
       }
     },
+    "ItemCategory": {
+      "weapons": "Weapons",
+      "armor": "Armor",
+      "accessories": "Accessories",
+      "tattoos": "Tattoos",
+      "patches": "Patches",
+      "plain_gear": "Plain Gear",
+      "consumables": "Potions and Consumables",
+      "scrolls": "Scrolls",
+      "wands": "Wands",
+      "lottery": "Lottery Tickets",
+      "blueprints": "Blueprints and Recipe Books",
+      "other": "Other Loot",
+      "All": "All",
+      "StashAll": "All Items",
+      "StashShow": "Show:"
+    },
+    "ItemBadge": {
+      "weapons": "Weapon",
+      "armor": "Armor",
+      "accessories": "Accessory",
+      "tattoos": "Tattoo",
+      "patches": "Patch"
+    },
+    "Actions": {
+      "NewGear": "New gear",
+      "NewGearTip": "Create a new piece of gear",
+      "NewLoot": "New loot",
+      "NewLootTip": "Create a new loot item",
+      "NewSkill": "New Skill",
+      "NewSkillTip": "Create a new Skill",
+      "NewSpell": "New Spell",
+      "NewSpellTip": "Create a new Spell",
+      "NewAttack": "New Attack",
+      "NewAttackTip": "Create a new Attack",
+      "NewBuff": "New Buff",
+      "NewBuffTip": "Create a new Buff",
+      "NewDebuff": "New Debuff",
+      "NewDebuffTip": "Create a new Debuff",
+      "NewAchievement": "New Achievement",
+      "NewAchievementTip": "Create a new Achievement",
+      "BrowseGear": "Browse gear",
+      "BrowseGearTip": "Browse the item library for gear",
+      "BrowseItems": "Browse items",
+      "BrowseItemsTip": "Browse the item library for gear and loot",
+      "BrowseSkills": "Browse Skills",
+      "BrowseSkillsTip": "Browse the Skill library",
+      "BrowseAttacks": "Browse attacks",
+      "BrowseAttacksTip": "Browse the Skill library for attack Skills",
+      "BrowseSpells": "Browse Spells",
+      "BrowseSpellsTip": "Browse the Spell library",
+      "BrowseBuffs": "Browse Buffs",
+      "BrowseBuffsTip": "Browse the Buff library",
+      "BrowseDebuffs": "Browse Debuffs",
+      "BrowseDebuffsTip": "Browse the Debuff library",
+      "BrowseAchievements": "Browse Achievements",
+      "BrowseAchievementsTip": "Browse the Achievement library and grant presets",
+      "StashManager": "Stash Manager"
+    },
     "ItemSetup": {
       "Title": "Create New Item",
       "Pick": {
         "Intro": "What are you making?"
       },
-      "Back": "Back",
       "Create": "Create",
+      "Group": {
+        "equipment": "Equipment",
+        "loot": "Loot",
+        "abilities": "Abilities",
+        "effects": "Effects",
+        "identity": "Identity",
+        "backers": "Backers",
+        "rewards": "Rewards and Places",
+        "other": "Other"
+      },
+      "OtherKind": {
+        "Hint": "An item type a module added. Name it here; its own sheet has the rest."
+      },
       "Kind": {
         "weapon": {
           "Label": "Weapon",
@@ -1458,14 +1706,14 @@
         },
         "attack": {
           "Label": "Attack",
-          "Hint": "A way this crawler attacks. It rolls the damage of the Skill it is used with."
+          "Hint": "A way this crawler or mob attacks. It rolls the damage of the Skill it is used with."
         },
         "gear": {
-          "Label": "Gear or Armor",
-          "Hint": "Something worn or carried, with Damage Resistance and perks."
+          "Label": "Armor and Worn Gear",
+          "Hint": "Something worn, with Damage Resistance and perks."
         },
         "plain_gear": {
-          "Label": "Plain gear",
+          "Label": "Plain Gear (Carried)",
           "Hint": "Something carried, never worn: a ladder, a coil of rope. It takes no slot."
         },
         "spell": {
@@ -1501,8 +1749,8 @@
           "Hint": "A lasting condition placed on a crawler."
         },
         "loot": {
-          "Label": "Consumable, Item or Loot",
-          "Hint": "Something found, used up or sold."
+          "Label": "Loot",
+          "Hint": "Potions, scrolls, wands, treasure, loot boxes and traps: something found, used up or sold."
         },
         "achievement": {
           "Label": "Achievement",
@@ -1517,7 +1765,7 @@
           }
         },
         "space_upgrade": {
-          "Label": "Space upgrade",
+          "Label": "Space Upgrade",
           "Hint": "A room or fixture for a personal space: a bonus, a training room or a crafting table."
         }
       },
@@ -1643,6 +1891,20 @@
       },
       "description": {
         "empty": "No description."
+      },
+      "blueprintItem": {
+        "nothing-to-craft": "Nothing to craft: it has no size and no enchantment, so there is nothing to roll for.",
+        "no-skill": "Step {steps} names no Skill, so crafting it asks for a Rule Break to roll with no Skill.",
+        "no-skill-unless-upgrade": "Step {steps} names no Skill. Unless it makes a vehicle upgrade, which uses its kind's Skills, crafting it asks for a Rule Break to roll with no Skill.",
+        "same-property": "Two steps add the same property: {list}. An item takes a property only once.",
+        "second-as-trigger": "Two steps add an Amazing Success trigger. An item gets one."
+      },
+      "recipeBookItem": {
+        "nothing-to-craft": "Recipe \"{recipe}\": Nothing to craft: it has no size and no enchantment, so there is nothing to roll for.",
+        "no-skill": "Recipe \"{recipe}\": Step {steps} names no Skill, so crafting it asks for a Rule Break to roll with no Skill.",
+        "no-skill-unless-upgrade": "Recipe \"{recipe}\": Step {steps} names no Skill. Unless it makes a vehicle upgrade, which uses its kind's Skills, crafting it asks for a Rule Break to roll with no Skill.",
+        "same-property": "Recipe \"{recipe}\": Two steps add the same property: {list}. An item takes a property only once.",
+        "second-as-trigger": "Recipe \"{recipe}\": Two steps add an Amazing Success trigger. An item gets one."
       }
     },
     "Title": "Sprinter RPG",
@@ -1960,6 +2222,7 @@
       "custom": "(Custom)"
     },
     "Vehicle": {
+      "NoViewPermission": "You do not have permission to open {name}.",
       "Kind": {
         "wheeled": "Wheeled",
         "wheeledHint": "Anything that rolls on three or more wheels, or on treads. A driving skill steers it.",
@@ -2202,16 +2465,15 @@
       "ButtonHint": "Coat this weapon with a poison potion you hold, or with none as a Rule Break"
     },
     "PlainGear": {
-      "Badge": "Gear",
       "ReadyTip": "Ready: in hand or on the Hotlist (click to put it away)",
       "CarriedTip": "Carried in the inventory (click to ready it; in a fight that is a Retrieve action)",
       "EquippedTip": "Equipped to {slot} (click to unequip)",
       "UnequippedTip": "Unequipped (click to equip to {slot})",
-      "SlotNone": "None (carried)",
+      "SlotNone": "None (Carried)",
       "RetrieveLabel": "Retrieve {name}",
       "WriteRecipeHint": "Write a recipe that makes this item into one of your recipe books.",
       "WriteRecipeNoSource": "This recipe makes {item} from the copy you hold. Once it is gone, the GM sets the recipe's output to a world or compendium item.",
-      "PickOutput": "Pick an item",
+      "PickOutput": "Browse items",
       "PickOutputTip": "Choose the item this blueprint makes from the item library (Gear first). You can still drop one here."
     },
     "SlotLimit": {
@@ -2652,6 +2914,7 @@
       "TipNotPriced": "Not priced: {list}"
     },
     "PetCreator": {
+      "Create": "Create Pet",
       "Description": "Description",
       "DescriptionPlaceholder": "What it looks like and how it acts. Kept in the pet's Notes.",
       "Companion": {
@@ -3230,7 +3493,7 @@
       },
       "Skills": {
         "Title": "Skill used to attack",
-        "Add": "Add a Skill",
+        "Add": "Browse Skills",
         "Suggest": "Suggest Skills",
         "SuggestTip": "Fill the list with the standard Skills for this weapon's type",
         "Untrained": "Anyone without this Skill attacks at Disadvantage.",
@@ -3293,7 +3556,6 @@
       },
       "Setting": {
         "Name": "Gear Sets",
-        "Label": "Open Gear Sets",
         "Hint": "The gear sets this world defines."
       },
       "Window": {
@@ -3680,18 +3942,18 @@
       }
     },
     "LootType": {
-      "scroll": "Spell scroll",
+      "scroll": "Spell Scroll",
       "wand": "Wand",
-      "scratch": "Lottery ticket",
+      "scratch": "Lottery Ticket",
       "blueprint": "Blueprint",
-      "recipeBook": "Recipe book",
-      "box": "Loot box",
+      "recipeBook": "Recipe Book",
+      "box": "Loot Box",
       "trap": "Trap",
       "consumable": "Consumable",
       "potion": "Potion",
       "treasure": "Treasure",
-      "crafting": "Crafting material",
-      "quest": "Quest item"
+      "crafting": "Crafting Material",
+      "quest": "Quest Item"
     },
     "Loot": {
       "Sheet": {
@@ -5316,21 +5578,21 @@
       "BackgroundTablesHint": "Roll on each background table, pick an entry from the dropdown, or type custom text for maximum creativity.",
       "JournalMagicIntro": "In Sprinter RPG, magic operates strictly under the system's own mechanics: <strong>no spell slots, no cantrips, and no D&amp;D rules</strong>. All spells cost Mana Points (MP) and can be cast at will provided the crawler has sufficient MP.",
       "NoSkillsBefore": "No skills added yet. Click",
-      "SelectSkillAction": "Select Skill",
+      "SelectSkillAction": "Browse Skills",
       "NoSkillsAfter": "above to pick from the skill library, or drag & drop from a compendium.",
       "NoSpellsBefore": "No spells known yet. Click",
-      "SpellCompendiumAction": "Spells Compendium",
+      "SpellCompendiumAction": "Browse Spells",
       "NoSpellsMiddle": "above to browse and drag spells, or click",
-      "CustomSpellAction": "+ Custom Spell",
+      "CustomSpellAction": "New Spell",
       "NoSpellsAfter": "to create your own.",
       "GearPickerTooltip": "Choose from existing gear and equipment",
       "ItemPickerTooltip": "Choose from existing items and gear",
       "AddSkillFromCompendiumTooltip": "Select and add skills from the compendium (or drop a skill or spell on this sheet)",
-      "AddSkillFromCompendium": "Add Skill from Compendium",
+      "AddSkillFromCompendium": "Browse Skills",
       "PickFromCompendium": "Pick from compendium",
       "GrantLabelPlaceholder": "Label (optional)",
       "GrantLabelTooltip": "A name shown for this bonus instead of the skill or spell's own name",
-      "NoGearSkillBonuses": "No skill or spell bonuses. Click \"Add Skill from Compendium\" above, or drop a skill or spell on this sheet.",
+      "NoGearSkillBonuses": "No skill or spell bonuses. Click \"Browse Skills\" above, or drop a skill or spell on this sheet.",
       "DamageReductionTooltip": "Damage Reduction (+1 DR per 2 BP, max +3 standard)",
       "BenefitsCatalogHeading": "4. Benefits Catalog",
       "BenefitsMenuHeading": "4. Benefits Menu",
@@ -5676,9 +5938,7 @@
         "None": "Nothing to preview."
       },
       "RollAll": "Roll Everything Remaining",
-      "RandomizeAll": "Randomize All",
-      "Back": "Back",
-      "Next": "Next"
+      "RandomizeAll": "Randomize All"
     },
     "MobDescribe": {
       "Identity": "Level {level} {size} {type}, made for Floor {floor}",
@@ -5712,9 +5972,10 @@
       "LootValue": "{line} (worth {value})"
     },
     "MobCreator": {
-      "Title": "Mob Creator",
+      "Title": "Mob Workbench: Advanced",
       "Switch": {
-        "WorkbenchHint": "Draw the mob on a bench. The mob comes with you."
+        "WorkbenchHint": "Draw the mob on a bench. The mob comes with you.",
+      "AdvancedHint": "Every field of the mob, stage by stage. The mob comes with you."
       },
       "Custom": "custom",
       "Created": "Created mob \"{name}\".",
@@ -5996,6 +6257,7 @@
       },
       "Footer": {
         "Ready": "Crawler is fully configured and ready to enter the dungeon.",
+        "Create": "Enter the Dungeon (Create Crawler)",
         "Dice": { "One": "{n} die will be rolled for you", "Other": "{n} dice will be rolled for you" },
         "Experiences": { "One": "{n} experience", "Other": "{n} experiences" },
         "Loot": { "One": "{n} loot card", "Other": "{n} loot cards" },
@@ -6102,6 +6364,13 @@
       }
     },
     "PointBuilder": {
+      "Footer": {
+        "SaveRace": "Save as Race Item",
+        "SaveClass": "Save as Class Item",
+        "ApplyToCrawler": "Apply to Crawler",
+        "ExportJson": "Export JSON",
+        "ImportJson": "Import JSON"
+      },
       "AppliesTo": "Applies to {name}",
       "ApplyTo": "Apply to {name}",
       "Replaces": "(replaces {name})",
@@ -7071,8 +7340,6 @@
       }
     },
     "CombatSim": {
-      "Open": "Open the Combat Simulator: play this fight many times and read the odds",
-      "OpenShort": "Simulator",
       "Preset": {
         "Coordinated": {
           "Label": "Coordinated",
@@ -7274,6 +7541,21 @@
       "WaitForGm": "This world's data is from release {stored} and is updated when a Game Master opens it. Until then some documents may be missing or look wrong.",
       "OtherGm": "{name} is updating this world's data.",
       "Downgrade": "This world was last updated by release {stored}, newer than this release ({current}). Some documents may not load. Install release {stored} or later."
+    },
+    "SheetNames": {
+      "HubPage": "Neighborhood or Quest Page",
+      "Crawler": "Crawler Sheet",
+      "Mob": "Mob Sheet",
+      "Pet": "Pet Sheet",
+      "Mercenary": "Mercenary Sheet",
+      "Vehicle": "Mount / Vehicle Sheet",
+      "PersonalSpace": "Personal Space Sheet",
+      "Marker": "Light Marker Sheet",
+      "Item": "Item Sheet"
+    },
+    "WriteRecipe": {
+      "Button": "Write recipe",
+      "Hint": "Write this potion's recipe into one of your recipe books (Alchemy Rank {need})."
     },
     "MobSheet": {
       "EvadeAutoTitle": "Evade Base: automatic {base} (10 + DEX mod {mod}, DEX {score}). Effective DC {dc} on Floor {floor}.",
@@ -7587,7 +7869,6 @@
         "hide-ai": "AI-written content",
         "hide-ai-edited": "AI-written and human-edited content"
       },
-      "GMOnly": "Only a GM can open the theme cleanup.",
       "Headline": "{themes} turned off. {owners} actors hold {documents} of its documents ({types}).",
       "HeadlineNothingOff": "No theme is turned off. Restorable replaced documents are on the Restore tab.",
       "HeadlineNone": "{themes} turned off. No actor holds any of its documents.",
@@ -7664,8 +7945,7 @@
         "Authorship": "Who wrote it",
         "Hidden": "AI-written content is hidden in this world, so this item will be hidden. Choose another mark to see it.",
         "Create": "Create",
-        "Back": "Back",
-        "Type": { "gear": "Gear", "weapon": "Weapon", "loot": "Loot", "buff": "Buff", "debuff": "Debuff" },
+        "Type": { "gear": "Armor and Worn Gear", "weapon": "Weapon", "loot": "Loot", "buff": "Buff", "debuff": "Debuff" },
         "Kind": { "skills": "Skill", "spells": "Spell", "buffs": "Buff", "debuffs": "Debuff" }
       }
     },
@@ -7676,8 +7956,7 @@
       "Control": "Authorship…",
       "DialogTitle": "Authorship: {name}",
       "Hint": "Who wrote the words of this document. This is the author of the text, not the dungeon AI.",
-      "Apply": "Apply",
-      "Cancel": "Cancel"
+      "Apply": "Apply"
     },
     "Source": {
       "Tooltip": "{theme} · {set}",
@@ -8171,7 +8450,7 @@
           "buff": "Buff",
           "debuff": "Debuff",
           "loot": "Loot",
-          "space_upgrade": "Space upgrade",
+          "space_upgrade": "Space Upgrade",
           "actor_pet": "Pet",
           "actor_mount": "Mount"
         }
@@ -9049,6 +9328,9 @@
       "marker": "Light Marker",
       "npc": "NPC / Creature",
       "mob": "Mob"
+    },
+    "JournalEntryPage": {
+      "hub": "Neighborhood or Quest"
     },
     "RegionBehavior": {
       "zeroZone": "Zero Zone",

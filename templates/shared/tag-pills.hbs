@@ -8,7 +8,7 @@
         <span class="cog-tag-pill cog-bg-info-tint cog-text-info" style="display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--cog-info-border); padding: 2px 6px; border-radius: 12px; font-size: 11px; font-family: monospace;">
           <span title="{{tag.id}}">{{#if tag.label}}{{tag.label}}{{else}}{{tag.id}}{{/if}}</span>
           {{#if tag.descriptive}}<span class="cog-badge cog-tag-descriptive-badge cog-bg-surface-muted cog-text-secondary" title="{{localize 'COG.TagManager.DescriptiveHint'}}">{{localize 'COG.TagManager.DescriptiveBadge'}}</span>{{/if}}
-          {{#if tag.removable}}<a class="cog-text-accent" data-action="removeTag" data-tag-id="{{tag.id}}" title="{{localize 'COG.Tags.Section.Remove'}}" style="cursor: pointer; font-weight: bold; font-family: sans-serif;">&times;</a>{{else}}<i class="fa-solid fa-lock cog-text-muted cog-tag-locked" title="{{localize 'COG.Tags.GmOnlyPill'}}"></i>{{/if}}
+          {{#if tag.removable}}<button type="button" class="cog-link-button cog-text-accent" data-action="removeTag" data-tag-id="{{tag.id}}" title="{{localize 'COG.Tags.Section.Remove'}}" style="cursor: pointer; font-weight: bold; font-family: sans-serif;">&times;</button>{{else}}<i class="fa-solid fa-lock cog-text-muted cog-tag-locked" title="{{localize 'COG.Tags.GmOnlyPill'}}"></i>{{/if}}
         </span>
       {{else}}
         <span class="cog-text-muted" style="font-size: 11px; font-style: italic;">{{localize "COG.Tags.Section.NoneOnItem"}}</span>

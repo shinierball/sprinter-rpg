@@ -6,4 +6,4 @@
  */
 import { registerSetupKind } from '../registry.mjs';
 
-registerSetupKind({ id: 'spell', icon: 'fa-wand-magic-sparkles', order: 30, createType: 'spell' });
+registerSetupKind({ id: 'spell', icon: 'fa-wand-magic-sparkles', group: 'abilities', order: 20, createType: 'spell', library: 'spells' });

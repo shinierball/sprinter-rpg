@@ -31,6 +31,7 @@ export class COGPatronPicker extends CatalogBrowserMixin(COGToolApp) {
   static CATALOG = {
     kind: 'patron',
     collection: 'items',
+    library: 'patrons',
     search: { input: '.cog-sm-search', clear: '.cog-sm-search-clear', parts: ['list'] }
   };
 
@@ -87,9 +88,15 @@ export class COGPatronPicker extends CatalogBrowserMixin(COGToolApp) {
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    context.patrons = searchRows(await this.catalogRows(), this.searchQuery, (row) => [row.name, row.title]);
+    const patrons = searchRows(await this.catalogRows(), this.searchQuery, (row) => [row.name, row.title]);
+    // Name sort (reversible) with the starting-point set on top, and the definition under an open row.
+    this.sortRows(patrons, context);
+    await this.attachDefinitions(patrons);
+    context.patrons = patrons;
     // Pick mode: `onPick` with no actor (the Workbench's "Start from one like it"); with an actor `onPick` is a transfer, which lists as before.
     context.pickMode = this.#picksForStart;
+    // The shared pick button: any `onPick` (a start, or a transfer from an actor).
+    context.hasPick = Boolean(this.onPick);
     context.isOffer = this.mode === 'offer';
     context.offeredCount = this.#offered.size;
     context.sendDisabled = this.#offered.size === 0;
@@ -101,24 +108,25 @@ export class COGPatronPicker extends CatalogBrowserMixin(COGToolApp) {
     return Boolean(this.onPick) && !this.actor;
   }
 
-  /** Embed the row's patron as a prospect (a second pick of the same patron adds nothing). In pick mode the patron's data goes to `onPick` and nothing is embedded. */
+  /** Embed the row's patron as a prospect (a second pick of the same patron adds nothing). With `onPick` the shared pick button runs instead, never this one. */
   static async #onPickPatron(event, target) {
-    if (this.mode !== 'prospect' || !(this.actor || this.onPick)) return;
+    if (this.mode !== 'prospect' || !this.actor) return;
     const row = await this.rowById(target.dataset.patronId);
     if (!row) return;
-    if (this.#picksForStart) {
-      const source = await sourceOf(row);
-      await this.onPick(source?.toObject?.() ?? structuredClone(source), row);
-      return;
-    }
-    if (this.onPick) {
-      await this.onPick(await sourceOf(row));
-      await this.close();
-      return;
-    }
     await addPatronProspect(this.actor, await sourceOf(row));
     this.render();
     this.actor.sheet?.render?.();
+  }
+
+  /** @override The pick button: a start hands on the patron's data and stays open; a transfer hands on the document and closes. */
+  async pickRow(row) {
+    if (this.mode !== 'prospect' || !this.onPick) return null;
+    if (this.#picksForStart) {
+      const source = await sourceOf(row);
+      return this.onPick(source?.toObject?.() ?? structuredClone(source), row);
+    }
+    await this.onPick(await sourceOf(row));
+    return this.close();
   }
 
   /** Mark or unmark a row for the offer. */
@@ -166,5 +174,5 @@ export class COGPatronPicker extends CatalogBrowserMixin(COGToolApp) {
   }
 }
 
-setPatronOfferOpener((actor) => new COGPatronPicker({ actor, mode: 'offer' }).render({ force: true }));
-setPatronTransferOpener((actor, fromItem) => new COGPatronPicker({ actor, mode: 'prospect', onPick: (doc) => transferPatronage(actor, fromItem, doc) }).render({ force: true }));
+setPatronOfferOpener((actor) => COGPatronPicker.open({ actor, mode: 'offer' }));
+setPatronTransferOpener((actor, fromItem) => COGPatronPicker.open({ actor, mode: 'prospect', onPick: (doc) => transferPatronage(actor, fromItem, doc) }));

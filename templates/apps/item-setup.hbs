@@ -3,30 +3,15 @@
 <div class="cog-item-setup" style="font-family: 'Oswald', sans-serif; padding: 6px;">
   {{#if isPicker}}
     <p class="cog-text-secondary">{{localize "COG.ItemSetup.Pick.Intro"}}</p>
-    <div class="cog-kind-tiles cog-item-setup-kinds">
-      {{> "systems/sprinter-rpg/templates/apps/item-setup/kind-tiles.hbs"}}
-      {{#if canBuild}}
-      <button type="button" class="cog-btn cog-btn-secondary" data-action="openItemBuilder" data-tooltip-text="{{weaponBuilderHint}}" style="text-align: left; grid-column: 1 / -1; display: flex; align-items: center; gap: 6px;">
-        <i class="fa-solid {{builderIcon}}"></i> {{weaponBuilderLabel}}
-      </button>
-      {{/if}}
-    </div>
+    {{> "systems/sprinter-rpg/templates/apps/item-setup/kind-groups.hbs"}}
   {{else}}
-    {{#if modes}}{{> "systems/sprinter-rpg/templates/apps/workbench/mode-switch.hbs"}}{{/if}}
+    {{> "systems/sprinter-rpg/templates/apps/workbench/mode-switch.hbs"}}
     <h3 class="cog-item-setup-title"><i class="fa-solid {{kindIcon}}"></i> {{kindLabel}}</h3>
     <p class="cog-text-secondary">{{kindHint}}</p>
 
     {{#each fields as |field|}}
       {{> "systems/sprinter-rpg/templates/apps/item-setup/field.hbs" field}}
     {{/each}}
-
-    {{#if showBuilderLink}}
-      {{#if canBuild}}<p class="cog-item-setup-builder-link"><a data-action="openItemBuilder" data-tooltip-text="{{weaponBuilderLinkHint}}"><i class="fa-solid fa-sliders"></i> {{weaponBuilderLink}}</a></p>{{/if}}
-    {{/if}}
-
-    <footer style="display: flex; gap: 6px; margin-top: 8px;">
-      <button type="button" class="cog-btn cog-btn-secondary" data-action="back"><i class="fa-solid fa-arrow-left"></i> {{localize "COG.ItemSetup.Back"}}</button>
-      <button type="button" class="cog-btn cog-btn-primary" data-action="createItem"><i class="fa-solid fa-check"></i> {{localize "COG.ItemSetup.Create"}}</button>
-    </footer>
   {{/if}}
+  <footer class="cog-creator-footer">{{> "systems/sprinter-rpg/templates/shared/creator-footer.hbs"}}</footer>
 </div>

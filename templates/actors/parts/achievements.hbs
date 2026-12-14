@@ -84,9 +84,9 @@
                 <td>{{k.floor}}</td>
                 <td class="cog-text-muted">{{k.date}}</td>
                 <td style="text-align: center;">
-                  <a class="cog-text-danger" data-action="deleteBossKill" data-kill-id="{{k.id}}" title="Remove Logged Kill" style="cursor: pointer;">
+                  <button type="button" class="cog-link-button cog-text-danger" data-action="deleteBossKill" data-kill-id="{{k.id}}" title="Remove Logged Kill" style="cursor: pointer;">
                     <i class="fa-solid fa-trash-can"></i>
-                  </a>
+                  </button>
                 </td>
               </tr>
             {{/each}}
@@ -118,9 +118,9 @@
                 <td>{{ck.floor}}</td>
                 <td class="cog-text-muted">{{ck.date}}</td>
                 <td style="text-align: center;">
-                  <a class="cog-text-danger" data-action="deleteCrawlerKill" data-kill-id="{{ck.id}}" title="Remove Logged Kill" style="cursor: pointer;">
+                  <button type="button" class="cog-link-button cog-text-danger" data-action="deleteCrawlerKill" data-kill-id="{{ck.id}}" title="Remove Logged Kill" style="cursor: pointer;">
                     <i class="fa-solid fa-trash-can"></i>
-                  </a>
+                  </button>
                 </td>
               </tr>
             {{/each}}
@@ -188,12 +188,12 @@
 
     {{#if isGM}}
     <div style="display: flex; gap: 8px;">
-      <button class="cog-dark cog-bg-header-fill cog-text-on-fill" type="button" data-action="openAchievementPicker" title="Browse the Achievement Catalog & Grant Presets" style="border: 1px solid var(--cog-panel-border); border-radius: 3px; padding: 3px 8px; font-size: 11px; font-family: 'Oswald', sans-serif; cursor: pointer; display: flex; align-items: center; gap: 4px;">
-        <i class="fa-solid fa-book-bookmark"></i> Achievement Catalog
+      <button class="cog-dark cog-bg-header-fill cog-text-on-fill" type="button" data-action="openAchievementPicker" title="{{localize "COG.Actions.BrowseAchievementsTip"}}" style="border: 1px solid var(--cog-panel-border); border-radius: 3px; padding: 3px 8px; font-size: 11px; font-family: 'Oswald', sans-serif; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+        <i class="fa-solid fa-trophy"></i> {{localize "COG.Actions.BrowseAchievements"}}
       </button>
-      <a class="cog-btn cog-bg-accent-fill cog-text-on-fill" data-action="createItem" data-type="achievement" title="Create Custom Achievement" style="border: 1px solid var(--cog-accent-strong-fill); border-radius: 3px; padding: 3px 8px; font-size: 11px; font-family: 'Oswald', sans-serif; cursor: pointer; display: flex; align-items: center; gap: 4px; text-decoration: none;">
-        <i class="fa-solid fa-plus"></i> New Achievement
-      </a>
+      <button type="button" class="cog-btn cog-bg-accent-fill cog-text-on-fill" data-action="createItem" data-type="achievement" title="{{localize "COG.Actions.NewAchievementTip"}}" style="border: 1px solid var(--cog-accent-strong-fill); border-radius: 3px; padding: 3px 8px; font-size: 11px; font-family: 'Oswald', sans-serif; cursor: pointer; display: flex; align-items: center; gap: 4px; text-decoration: none;">
+        <i class="fa-solid fa-plus"></i> {{localize "COG.Actions.NewAchievement"}}
+      </button>
     </div>
     {{/if}}
   </div>
@@ -232,8 +232,8 @@
             <button class="cog-bg-success-fill cog-text-on-fill" type="button" data-action="announceAchievement" title="Announce Achievement to Chat" style="border: 1px solid var(--cog-success-fill); border-radius: 3px; padding: 2px 8px; font-size: 10px; font-family: 'Oswald', sans-serif; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; gap: 4px;">
               <i class="fa-solid fa-bullhorn"></i> Announce
             </button>
-            <a class="item-edit cog-text-secondary" data-action="editItem" title="Edit Achievement" style="cursor: pointer; padding: 2px 4px;"><i class="fa-solid fa-edit"></i></a>
-            <a class="item-delete cog-text-accent" data-action="deleteItem" title="Delete Achievement" style="cursor: pointer; padding: 2px 4px;"><i class="fa-solid fa-trash"></i></a>
+            <button type="button" class="cog-link-button item-edit cog-text-secondary" data-action="editItem" title="Edit Achievement" style="cursor: pointer; padding: 2px 4px;"><i class="fa-solid fa-edit"></i></button>
+            <button type="button" class="cog-link-button item-delete cog-text-accent" data-action="deleteItem" title="Delete Achievement" style="cursor: pointer; padding: 2px 4px;"><i class="fa-solid fa-trash"></i></button>
           </div>
           {{/if}}
         </div>
@@ -293,7 +293,7 @@
         </p>
         {{#if @root.isGM}}
         <button class="cog-bg-accent-fill cog-text-on-fill" type="button" data-action="openAchievementPicker" style="border: 1px solid var(--cog-accent-strong-fill); border-radius: 4px; padding: 6px 14px; font-family: 'Oswald', sans-serif; font-size: 12px; font-weight: bold; cursor: pointer;">
-          <i class="fa-solid fa-book-bookmark"></i> Open Achievement Catalog
+          <i class="fa-solid fa-trophy"></i> {{localize "COG.Actions.BrowseAchievements"}}
         </button>
         {{/if}}
       </div>

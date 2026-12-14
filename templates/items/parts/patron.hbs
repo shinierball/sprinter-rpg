@@ -30,7 +30,7 @@
       <span class="cog-patron-actor-line{{#if patronActor.broken}} cog-text-warning{{/if}}" data-tooltip-text="{{patronActor.uuid}}">
         {{patronActor.label}}
       </span>
-      <a data-action="clearPatronActor" aria-label="{{localize "COG.Patron.Sheet.ActorClear"}}"><i class="fa-solid fa-xmark"></i> {{localize "COG.Patron.Sheet.ActorClear"}}</a>
+      <button type="button" class="cog-link-button" data-action="clearPatronActor" aria-label="{{localize "COG.Patron.Sheet.ActorClear"}}"><i class="fa-solid fa-xmark"></i> {{localize "COG.Patron.Sheet.ActorClear"}}</button>
     {{else}}
       <span class="cog-pick-empty cog-text-muted">{{localize "COG.Patron.Sheet.ActorDrop"}}</span>
     {{/if}}

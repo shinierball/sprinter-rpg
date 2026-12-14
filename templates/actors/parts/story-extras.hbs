@@ -52,7 +52,6 @@
   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
     {{!-- BONDED COMPANIONS & VEHICLES --}}
     {{> "systems/sprinter-rpg/templates/actors/parts/companions.hbs"}}
-  </div>
 
     {{!-- PERSONAL SPACE & DEITY --}}
     <div style="display: flex; flex-direction: column; gap: 14px;">
@@ -98,7 +97,7 @@
 
             <div style="display: flex; gap: 6px;">
               <button class="cog-bg-warning-fill cog-text-on-fill" type="button" data-action="openStash" style="flex: 1; border: 1px solid var(--cog-warning-fill); border-radius: 3px; padding: 6px; font-family: 'Oswald', sans-serif; font-size: 11px; font-weight: bold; cursor: pointer; text-transform: uppercase;">
-                <i class="fa-solid fa-boxes-stacked"></i> Stash Vault
+                <i class="fa-solid fa-right-left"></i> {{localize "COG.Actions.StashManager"}}
               </button>
               <button class="cog-bg-success-fill cog-text-on-fill" type="button" data-action="restInSpace" style="flex: 1; border: 1px solid var(--cog-success-fill); border-radius: 3px; padding: 6px; font-family: 'Oswald', sans-serif; font-size: 11px; font-weight: bold; cursor: pointer; text-transform: uppercase;">
                 <i class="fa-solid fa-bed"></i> Safe Rest ({{personalSpace.restHours}}h)
@@ -154,7 +153,7 @@
         <div class="cog-banner-header" style="font-size: 11px; padding: 4px 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
           <span>RACIAL TRAITS &amp; ABILITIES</span>
           <div style="display: flex; align-items: center; gap: 6px;">
-            <a class="cog-text-on-fill" data-action="createItem" data-type="race" data-tooltip="Add Race" style="cursor: pointer;"><i class="fa-solid fa-plus"></i></a>
+            <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="race" data-tooltip="Add Race" style="cursor: pointer;"><i class="fa-solid fa-plus"></i></button>
           </div>
         </div>
         <div style="margin-bottom: 10px;">
@@ -167,8 +166,8 @@
                   {{#if item.system.description}}<span class="cog-text" style="font-size: 11px; margin-left: 6px;">— {{plainText item.system.description}}</span>{{/if}}
                 </div>
                 <div>
-                  <a class="item-edit" data-action="editItem"><i class="fa-solid fa-edit"></i></a>
-                  <a class="item-delete cog-text-accent" data-action="deleteItem" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></a>
+                  <button type="button" class="cog-link-button item-edit" data-action="editItem" aria-label="{{localize 'COG.UI.Edit'}}"><i class="fa-solid fa-edit"></i></button>
+                  <button type="button" class="cog-link-button item-delete cog-text-accent" data-action="deleteItem" aria-label="{{localize 'COG.UI.Delete'}}" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></button>
                 </div>
               </div>
               {{> "systems/sprinter-rpg/templates/items/parts/feature-list.hbs" features=item.featureLines}}
@@ -182,7 +181,7 @@
         <div class="cog-banner-header" style="font-size: 11px; padding: 4px 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
           <span>CLASS FEATURES &amp; TALENTS</span>
           <div style="display: flex; align-items: center; gap: 6px;">
-            <a class="cog-text-on-fill" data-action="createItem" data-type="class" data-tooltip="Add Class" style="cursor: pointer;"><i class="fa-solid fa-plus"></i></a>
+            <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="class" data-tooltip="Add Class" style="cursor: pointer;"><i class="fa-solid fa-plus"></i></button>
           </div>
         </div>
         <div>
@@ -194,8 +193,8 @@
                   {{#if item.system.description}}<span class="cog-text" style="font-size: 11px; margin-left: 6px;">— {{plainText item.system.description}}</span>{{/if}}
                 </div>
                 <div>
-                  <a class="item-edit" data-action="editItem"><i class="fa-solid fa-edit"></i></a>
-                  <a class="item-delete cog-text-accent" data-action="deleteItem" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></a>
+                  <button type="button" class="cog-link-button item-edit" data-action="editItem" aria-label="{{localize 'COG.UI.Edit'}}"><i class="fa-solid fa-edit"></i></button>
+                  <button type="button" class="cog-link-button item-delete cog-text-accent" data-action="deleteItem" aria-label="{{localize 'COG.UI.Delete'}}" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></button>
                 </div>
               </div>
               {{> "systems/sprinter-rpg/templates/items/parts/feature-list.hbs" features=item.featureLines}}
@@ -210,20 +209,20 @@
       <div>
         <div class="cog-banner-header" style="font-size: 11px; padding: 4px 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
           <span>CORPORATE SPONSORS ({{localize 'COG.Sponsor.Limits.Max' limit=sponsorLimit}})</span>
-          <a class="cog-text-on-fill" data-action="createItem" data-type="sponsor" data-tooltip="Add Sponsor" style="cursor: pointer;"><i class="fa-solid fa-plus"></i></a>
+          <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="sponsor" data-tooltip="Add Sponsor" style="cursor: pointer;"><i class="fa-solid fa-plus"></i></button>
         </div>
         {{#if benefactor.lines.length}}
           <div class="cog-text" style="font-size: 11px; margin-bottom: 6px;">
             {{#each benefactor.lines as |line|}}<div>{{line}}</div>{{/each}}
-            {{#if benefactor.canClear}}<a class="cog-text-accent" data-action="clearBenefactorState" data-tooltip-text="{{benefactor.clearTip}}" style="cursor: pointer;">[{{benefactor.clearLabel}}]</a>{{/if}}
+            {{#if benefactor.canClear}}<button type="button" class="cog-link-button cog-text-accent" data-action="clearBenefactorState" data-tooltip-text="{{benefactor.clearTip}}" style="cursor: pointer;">[{{benefactor.clearLabel}}]</button>{{/if}}
           </div>
         {{/if}}
         {{#each sponsors as |item|}}
           <div class="cog-bg-surface-alt" style="display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; border: 1px solid var(--cog-divider); border-radius: 3px; margin-bottom: 4px;" data-item-id="{{item.id}}">
             <span style="font-weight: bold; font-size: 12px;">{{item.name}}</span>
             <div>
-              <a class="item-edit" data-action="editItem"><i class="fa-solid fa-edit"></i></a>
-              <a class="item-delete cog-text-accent" data-action="deleteItem" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></a>
+              <button type="button" class="cog-link-button item-edit" data-action="editItem" aria-label="{{localize 'COG.UI.Edit'}}"><i class="fa-solid fa-edit"></i></button>
+              <button type="button" class="cog-link-button item-delete cog-text-accent" data-action="deleteItem" aria-label="{{localize 'COG.UI.Delete'}}" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></button>
             </div>
           </div>
         {{/each}}

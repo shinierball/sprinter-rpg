@@ -17,7 +17,8 @@ import { emitsLight, igniteLight } from '../actor/light-source.mjs';
 import { cooldownLabel, hasCooldown } from '../../utils/time/cooldowns.mjs';
 import { gateItemCooldown } from '../actor/cooldown-gate.mjs';
 import { lifetimeKindsOf } from '../../data/rules/potion-rules.mjs';
-import { gatePotionUse, askPotionRecipient, pourThroughGm, POTION_GATE_CLEAR } from './potion-gate.mjs';
+import { gatePotionUse, gatePotionUseWasting, wastedPotionText, askPotionRecipient, pourThroughGm, POTION_GATE_CLEAR } from './potion-gate.mjs';
+import { liveFlag } from '../../utils/live-flags.mjs';
 import { gateActionBlock, actionBlockApplies, ACTION_BLOCK_CLEAR } from '../actor/action-block.mjs';
 import { gateZeroZone, zeroZoneApplies, ZERO_ZONE_CLEAR } from '../actor/zero-zone-gate.mjs';
 import { isActivatedGearAura, toggleGearAura } from '../actor/gear-aura.mjs';
@@ -59,7 +60,7 @@ const useText = langText(Object.freeze({
  * @param {*} outcomes `system.outcomes`
  * @returns {{ coatRows: object[], coatOnly: boolean }}
  */
-function coatRowsOf(outcomes) {
+export function coatRowsOf(outcomes) {
   const rows = Array.isArray(outcomes) ? outcomes : [];
   const coatRows = rows.filter((o) => String(o?.type || '').toLowerCase().trim() === COAT_WEAPON_OUTCOME);
   return { coatRows, coatOnly: coatRows.length > 0 && coatRows.length === rows.length };
@@ -171,15 +172,57 @@ async function runUseItem(item, options = {}) {
   const { coatRows, coatOnly } = coatRowsOf(sys.outcomes);
   // Potion rules (9.8): who takes it, then Potion Sickness and the lifetime limit ask before anything is spent.
   const recipient = actor && !coatOnly ? (options.recipient ?? await askPotionRecipient(actor, item, options)) : null;
+  const gatePotion = liveFlag('potion-sickness-waste') ? gatePotionUseWasting : gatePotionUse;
   const potionGate = actor && !coatOnly
-    ? await gatePotionUse(actor, item, { recipient, options, outcomes: Array.isArray(sys.outcomes) ? sys.outcomes : [] })
+    ? await gatePotion(actor, item, { recipient, options, outcomes: Array.isArray(sys.outcomes) ? sys.outcomes : [] })
     : POTION_GATE_CLEAR;
   if (!potionGate.proceed) return { error: 'potion_cancelled', message: `"${itemName}" was not used.` };
   // A pour into a crawler this user does not own is run by the GM from the two uuids.
-  const poured = coatOnly ? null : await pourThroughGm(item, recipient);
+  const poured = coatOnly ? null : await pourThroughGm(item, recipient, { sickness: potionGate.sickness ?? null });
   if (poured) return poured;
   // The lifetime kinds the use applied; a random outcome narrows it to the one rolled.
   let potionKinds = lifetimeKindsOf(sys.outcomes);
+  // False when nothing was spent: a light source could not be lit (no token on the viewed scene), or every enchantment
+  // the use tried was refused. The card's remaining count reads it.
+  let unitSpent = true;
+  const consumeItemUse = async () => {
+    // A used light (torch) burns on as its own token whether or not this use deletes the stack: light it first, flagged
+    // `consumed`, so the delete trigger leaves it alone (3.16c, Q128 a). Nothing lit, nothing taken.
+    if (actor && emitsLight(item) && !(await igniteLight(actor, item, { consumed: true }))) {
+      unitSpent = false;
+      return;
+    }
+    await cooldownGate.commit();
+    await potionGate.commit(potionKinds);
+    if (prayerDeity) await addKnownDeity(actor, prayerDeity, { via: 'scroll' });
+    // The last unit of a consumable leaves its used form; a consumed light leaves it when the light ends (3.76 B3).
+    const unit = { quantity: currentQty, leaveForm: !(actor && emitsLight(item)) };
+    if (coatOnly && usage === 'consumable') {
+      // A coat takes the whole potion (core p. 227): the unit goes whatever its charges, and units left start full.
+      await spendConsumableUnit(item, actor, { ...unit, refillCharges: hasCharges });
+    } else if (hasCharges) {
+      const next = Math.max(0, currentCharges - 1);
+      if (usage === 'consumable' && next === 0) {
+        // A multi-dose consumable took its last dose: one unit becomes its used form, and any units left start full.
+        await spendConsumableUnit(item, actor, { ...unit, refillCharges: true });
+      } else {
+        await item.update({ 'system.charges.value': next });
+      }
+    } else if (spendsQuantity && currentQty > 0) {
+      await spendConsumableUnit(item, actor, unit);
+    }
+  };
+
+  // A potion taken too soon (10.77): used up with no effect and Poisoned; no picker, outcome, roll or activation use.
+  if (potionGate.wasted) {
+    await consumeItemUse();
+    const message = wastedPotionText({ pourer: actor, consumer: potionGate.consumer, item: itemName });
+    await ChatMessage.create(withFlags({
+      speaker: ChatMessage.getSpeaker({ actor }),
+      content: `<div class="cog-chat-card cog-item-card"><p>${escapeAttr(message)}</p></div>`
+    }, { ...cooldownGate.flags, ...usageFlags, ...zeroZoneGate.flags, ...actionBlockGate.flags, ...potionGate.flags }), cardMessageOptions(actor));
+    return { wasted: true, message };
+  }
   // A `recharge` outcome refills one of the user's own items: the user picks it now, before anything is spent. A
   // cancelled pick ends the use; nothing able to take a recharge asks whether to use it anyway (no effect, no Rule Break).
   const rechargeRows = (Array.isArray(sys.outcomes) ? sys.outcomes : []).filter((o) => String(o?.type || '').toLowerCase().trim() === RECHARGE_OUTCOME);
@@ -239,37 +282,6 @@ async function runUseItem(item, options = {}) {
   const gateFlags = { ...cooldownGate.flags, ...usageFlags, ...(recharge?.ruleBreak ? { ruleBreak: true, rechargeRuleBreak: true } : {}), ...zeroZoneGate.flags, ...actionBlockGate.flags, ...potionGate.flags, ...targetGate.flags, ...(enchantRuleBreak ? { ruleBreak: true, enchantRuleBreak: true } : {}), ...(coat.coatRuleBreak ? { ruleBreak: true, coatRuleBreak: true } : {}) };
   // A confirmed Rule Break (no charges, used up, on cooldown) shows on the card like every other Rule Break card.
   const ruleBreakBadge = gateFlags.ruleBreak ? ` ${ruleBreakBadgeHtml()}` : '';
-
-  // False when nothing was spent: a light source could not be lit (no token on the viewed scene), or every enchantment
-  // the use tried was refused. The card's remaining count reads it.
-  let unitSpent = true;
-  const consumeItemUse = async () => {
-    // A used light (torch) burns on as its own token whether or not this use deletes the stack: light it first, flagged
-    // `consumed`, so the delete trigger leaves it alone (3.16c, Q128 a). Nothing lit, nothing taken.
-    if (actor && emitsLight(item) && !(await igniteLight(actor, item, { consumed: true }))) {
-      unitSpent = false;
-      return;
-    }
-    await cooldownGate.commit();
-    await potionGate.commit(potionKinds);
-    if (prayerDeity) await addKnownDeity(actor, prayerDeity, { via: 'scroll' });
-    // The last unit of a consumable leaves its used form; a consumed light leaves it when the light ends (3.76 B3).
-    const unit = { quantity: currentQty, leaveForm: !(actor && emitsLight(item)) };
-    if (coatOnly && usage === 'consumable') {
-      // A coat takes the whole potion (core p. 227): the unit goes whatever its charges, and units left start full.
-      await spendConsumableUnit(item, actor, { ...unit, refillCharges: hasCharges });
-    } else if (hasCharges) {
-      const next = Math.max(0, currentCharges - 1);
-      if (usage === 'consumable' && next === 0) {
-        // A multi-dose consumable took its last dose: one unit becomes its used form, and any units left start full.
-        await spendConsumableUnit(item, actor, { ...unit, refillCharges: true });
-      } else {
-        await item.update({ 'system.charges.value': next });
-      }
-    } else if (spendsQuantity && currentQty > 0) {
-      await spendConsumableUnit(item, actor, unit);
-    }
-  };
 
   // Nothing equipped to enchant: the unit is gone, nothing is applied, and the card says so.
   if (nothingEquipped) {

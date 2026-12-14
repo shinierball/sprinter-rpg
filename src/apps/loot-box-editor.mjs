@@ -39,7 +39,7 @@ export class COGLootBoxEditorApp extends COGToolApp {
   static DEFAULT_OPTIONS = {
     classes: ['cog-sheet-window', 'cog-loot-box-editor-window'],
     position: { width: 560, height: 'auto' },
-    window: { icon: 'fa-solid fa-box-open', resizable: true },
+    window: { title: 'COG.LootBoxHeld.EditorTitle', icon: 'fa-solid fa-box-open', resizable: true },
     actions: {
       ...BOX_ROW_ACTIONS,
       editLootBoxField: COGLootBoxEditorApp.#onEditField,
@@ -77,7 +77,6 @@ export class COGLootBoxEditorApp extends COGToolApp {
     super(options);
     this.actor = options.actor ?? null;
     this.entryId = String(options.entryId ?? '');
-    this.options.window.title = t('COG.LootBoxHeld.EditorTitle');
   }
 
   /** The held box this window edits, as stored; null once it was opened, moved or deleted. */

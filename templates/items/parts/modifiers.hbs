@@ -6,7 +6,7 @@
 <div class="cog-modifiers">
   <div class="cog-modifier-preview-bar">
     {{#if rowEditors.preview.available}}
-      <a class="cog-modifier-preview-toggle {{#if rowEditors.preview.on}}active{{/if}}" data-action="previewRows"><i class="fa-solid fa-flask"></i> {{localize "COG.Rows.Preview.Button"}}</a>
+      <button type="button" class="cog-link-button cog-modifier-preview-toggle {{#if rowEditors.preview.on}}active{{/if}}" data-action="previewRows"><i class="fa-solid fa-flask"></i> {{localize "COG.Rows.Preview.Button"}}</button>
       {{#if rowEditors.preview.on}}
         <span class="cog-modifier-hint">{{#if rowEditors.preview.noTarget}}{{localize "COG.Rows.Preview.NoTarget"}}{{else}}{{localize "COG.Rows.Preview.Against" value=rowEditors.preview.targetName}}{{/if}}</span>
       {{/if}}
@@ -21,7 +21,7 @@
     <div class="cog-modifier-addbar">
       <span class="cog-field-label">{{localize "COG.Rows.AddRow"}}</span>
       {{#each rowEditors.addBar as |b|}}
-        <a class="cog-modifier-add-chip" data-action="addRow" data-row-table="{{b.arrayKey}}"><i class="fa-solid {{b.icon}}"></i> {{localize b.labelKey}}</a>
+        <button type="button" class="cog-link-button cog-modifier-add-chip" data-action="addRow" data-row-table="{{b.arrayKey}}"><i class="fa-solid {{b.icon}}"></i> {{localize b.labelKey}}</button>
       {{/each}}
     </div>
   {{/if}}

@@ -92,29 +92,7 @@
 
     <!-- Action Buttons -->
     <div class="cog-receipt-actions">
-      {{#if targetActor}}
-        <button type="button" class="cog-btn cog-apply-crawler-btn" data-action="applyToCrawler" title="Embed {{builderType}} and apply stat bonuses to crawler">
-          <i class="fa-solid fa-bolt"></i> {{targetActor.applyLabel}}
-        </button>
-      {{/if}}
-
-      <button type="button" class="cog-btn cog-save-{{builderType}}-btn" data-action="saveItem" title="Create {{builderType}} item in Foundry Items directory">
-        <i class="fa-solid fa-floppy-disk"></i> Save as {{#if (eq builderType 'race')}}Race{{else}}Class{{/if}} Item
-      </button>
-
-      {{#if crawlers.length}}
-        <button type="button" class="cog-btn cog-apply-crawler-btn" data-action="applyToCrawler" title="Embed {{builderType}} and apply stat bonuses to crawler">
-          <i class="fa-solid fa-bolt"></i> Apply to Crawler
-        </button>
-      {{/if}}
-
-      <button type="button" class="cog-btn cog-export-json-btn" data-action="exportJson" title="Download JSON build specification">
-        <i class="fa-solid fa-file-export"></i> Export JSON
-      </button>
-
-      <button type="button" class="cog-btn cog-import-json-btn" data-action="importJson" title="Load a JSON build specification exported from this studio">
-        <i class="fa-solid fa-file-import"></i> Import JSON
-      </button>
+      {{> "systems/sprinter-rpg/templates/shared/creator-footer.hbs"}}
       <input type="file" class="cog-import-json-input" accept=".json,application/json" data-change-action="importJsonFile" hidden />
     </div>
   </div>

@@ -1,3 +1,3 @@
-<nav class="sheet-tabs tabs" data-group="primary">
-  {{#each tabs as |tab|}}<a class="item {{tab.cssClass}}" data-action="tab" data-group="{{tab.group}}" data-tab="{{tab.id}}">{{#if tab.icon}}<i class="{{tab.icon}}"></i> {{/if}}{{localize tab.label}}</a>{{/each}}
+<nav class="{{tabNav.cssClass}}" role="tablist" data-group="{{tabNav.group}}">
+  {{#each tabs as |tab|}}<button type="button" role="tab" id="{{@root.rootId}}-tab-{{tab.group}}-{{tab.id}}" class="{{@root.tabNav.itemClass}} {{tab.cssClass}}" data-action="tab" data-group="{{tab.group}}" data-tab="{{tab.id}}" aria-selected="{{tab.active}}"{{#if tab.tooltip}} title="{{tab.tooltip}}"{{/if}}>{{#if tab.icon}}<i class="{{tab.icon}}"></i> {{/if}}{{localize tab.label}}{{#if tab.badge}} <span class="cog-tab-badge">({{tab.badge}})</span>{{/if}}</button>{{/each}}
 </nav>

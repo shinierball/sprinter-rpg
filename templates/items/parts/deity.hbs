@@ -80,7 +80,7 @@
           <span class="cog-badge">[{{#if (eq e.type "debuff")}}DEBUFF{{else}}BUFF{{/if}}]</span>
           <span>{{e.name}}</span>
           <span class="cog-modifier-controls">
-            <a class="cog-modifier-delete" data-action="removeDeityEffect" data-list="signature" data-index="{{e.index}}" data-tooltip="{{localize 'COG.Deity.Sheet.Remove'}}"><i class="fa-solid fa-trash"></i></a>
+            <button type="button" class="cog-link-button cog-modifier-delete" data-action="removeDeityEffect" data-list="signature" data-index="{{e.index}}" data-tooltip="{{localize 'COG.Deity.Sheet.Remove'}}"><i class="fa-solid fa-trash"></i></button>
           </span>
         </div>
       {{else}}
@@ -105,9 +105,9 @@
             <span class="cog-badge">[{{#if (eq e.type "debuff")}}DEBUFF{{else}}BUFF{{/if}}]</span>
             <span>{{e.name}}</span>
             <span class="cog-modifier-controls">
-              {{#if e.canTierUp}}<a data-action="deityEffectTierUp" data-index="{{e.index}}" data-tooltip="{{localize 'COG.Deity.Sheet.TierUp'}}"><i class="fa-solid fa-arrow-up"></i></a>{{/if}}
-              {{#if e.canTierDown}}<a data-action="deityEffectTierDown" data-index="{{e.index}}" data-tooltip="{{localize 'COG.Deity.Sheet.TierDown'}}"><i class="fa-solid fa-arrow-down"></i></a>{{/if}}
-              <a class="cog-modifier-delete" data-action="removeDeityEffect" data-list="tier" data-index="{{e.index}}" data-tooltip="{{localize 'COG.Deity.Sheet.Remove'}}"><i class="fa-solid fa-trash"></i></a>
+              {{#if e.canTierUp}}<button type="button" class="cog-link-button" data-action="deityEffectTierUp" data-index="{{e.index}}" data-tooltip="{{localize 'COG.Deity.Sheet.TierUp'}}"><i class="fa-solid fa-arrow-up"></i></button>{{/if}}
+              {{#if e.canTierDown}}<button type="button" class="cog-link-button" data-action="deityEffectTierDown" data-index="{{e.index}}" data-tooltip="{{localize 'COG.Deity.Sheet.TierDown'}}"><i class="fa-solid fa-arrow-down"></i></button>{{/if}}
+              <button type="button" class="cog-link-button cog-modifier-delete" data-action="removeDeityEffect" data-list="tier" data-index="{{e.index}}" data-tooltip="{{localize 'COG.Deity.Sheet.Remove'}}"><i class="fa-solid fa-trash"></i></button>
             </span>
           </div>
         {{else}}

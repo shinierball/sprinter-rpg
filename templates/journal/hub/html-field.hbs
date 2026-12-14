@@ -1,0 +1,4 @@
+{{!-- One rich-text field of a list row (Question 5512 b). The editor has no name, so a form submit never reads it: the wrapper's data-* say which row field it writes, and the sheet's change handler (`setRowField`) reads the editor's value. `value` is the stored HTML, `enriched` the same text enriched, shown while the editor is closed. --}}
+<div class="cog-hub-html" data-hub-field="{{field}}" data-hub-html="1" data-list="{{rowList}}" data-row="{{row}}">
+  {{formInput @root.htmlField name="" value=value enriched=enriched toggled=true}}
+</div>

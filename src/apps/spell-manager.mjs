@@ -3,7 +3,7 @@
  * Centralized interface for browsing, filtering, and learning spells.
  */
 import { COGToolApp } from './tool-app.mjs';
-import { CatalogBrowserMixin, createBlankDocument } from './catalog-browser.mjs';
+import { CatalogBrowserMixin } from './catalog-browser.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { searchRows } from '../content/unified-catalog.mjs';
 import { SOURCE_INDEX_FIELD } from '../utils/content-source.mjs';
@@ -13,11 +13,14 @@ import { describeHealing } from '../utils/item-describer/blocks-spell-skill.mjs'
 import { getTagDefinition } from '../data/tag-definitions.mjs';
 import { spellRole, spellRoleLabel } from '../utils/tag/tag-mechanics.mjs';
 import { htmlSnippet } from '../utils/ui/html-snippet.mjs';
-import { itemDefinitionContext, definitionAccess } from '../utils/item-describer/definition-context.mjs';
 import { emptyLine } from '../utils/item-describer/index.mjs';
-import { resolveFullItemData } from '../content/catalog-source.mjs';
+import { localiseKey as t } from '../utils/lang-text.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('spell-library');
 
 const TPL = `${SYSTEM_PATH}/templates/apps/spell-manager`;
+const PARTIALS = `${SYSTEM_PATH}/templates/apps/partials`;
 
 /** The filter pill a spell role belongs to; the interrupt roles appear only under "all" (null). */
 export function spellRoleFilter(role) {
@@ -77,29 +80,29 @@ export class COGSpellManager extends CatalogBrowserMixin(COGToolApp) {
     fields: SPELL_MANAGER_INDEX_FIELDS,
     collection: 'spells',
     list: 'getUnifiedSpells',
+    library: 'spells',
+    sortColumns: [{ id: 'manaCost', labelKey: 'COG.Library.Sort.manaCost', firstDirection: 'asc', compare: (a, b) => (a.system?.manaCost ?? 0) - (b.system?.manaCost ?? 0) }],
     search: { input: '.spell-search-input', clear: '.spell-search-clear', parts: ['list'] }
   };
 
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-spell-manager',
     classes: ['cog-sheet-window', 'cog-spell-manager-window'],
     position: { width: 820, height: 760 },
-    window: { title: 'Sprinter RPG — Spell Library & Compendium', icon: 'fa-solid fa-wand-magic-sparkles', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     actions: {
       setSpellType: COGSpellManager.#onSetSpellType,
       setStat: COGSpellManager.#onSetStat,
       setDamageType: COGSpellManager.#onSetDamageType,
-      learnSpell: COGSpellManager.#onLearnSpell,
-      castSpell: COGSpellManager.#onCastSpell,
-      createCustomSpell: COGSpellManager.#onCreateCustomSpell,
-      toggleSpellDefinition: COGSpellManager.#onToggleSpellDefinition
+      learnSpell: COGSpellManager.#onLearnSpell
     }
   };
 
   // The search box lives in `controls`; typing re-renders only `list`, so the input keeps focus and caret.
   static PARTS = {
-    controls: { template: `${TPL}/controls.hbs` },
-    list: { template: `${TPL}/list.hbs`, scrollable: [''] }
+    controls: { template: `${TPL}/controls.hbs`, templates: [`${PARTIALS}/library-new.hbs`] },
+    list: { template: `${TPL}/list.hbs`, scrollable: [''], templates: [`${PARTIALS}/library-sort-strip.hbs`, `${PARTIALS}/library-sort-button.hbs`, `${PARTIALS}/library-pick.hbs`] }
   };
 
   constructor(options = {}) {
@@ -107,8 +110,6 @@ export class COGSpellManager extends CatalogBrowserMixin(COGToolApp) {
     this.activeSpellType = 'all';
     this.activeStat = 'all';
     this.activeDamageType = 'all';
-    /** Ids of the spell cards whose definition is open. */
-    this._openDefinitions = new Set();
   }
 
   /** @override */
@@ -137,9 +138,11 @@ export class COGSpellManager extends CatalogBrowserMixin(COGToolApp) {
     return [s.name, s.system.descriptionText, s.system.baseDamage?.damageType, s.system.damageText, s.system.quote, ...tags];
   }
 
-  /** @override */
-  async _prepareContext(options) {
-    const context = await super._prepareContext(options);
+  /**
+   * The spells the window's search and filters leave, with the type pills' counts and the damage types the select offers.
+   * @returns {Promise<{ counts: object, filteredSpells: object[], damageTypes: string[] }>}
+   */
+  async #filterSpells() {
     const allSpells = await this.getUnifiedSpells();
 
     // Compute type counts
@@ -184,12 +187,28 @@ export class COGSpellManager extends CatalogBrowserMixin(COGToolApp) {
       'Psychic', 'Slashing', 'Sonic'
     ];
 
-    await this.#attachDefinitions(filteredSpells);
+    return { counts, filteredSpells, damageTypes };
+  }
 
+  /** @override The rows ordered by the sort headers, with their definitions and the type pills the template draws. */
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const { counts, filteredSpells, damageTypes } = await this.#filterSpells();
+    this.sortRows(filteredSpells, context);
+    await this.attachDefinitions(filteredSpells);
+    const pills = [
+      ['all', t('COG.ItemCategory.All')],
+      ['attack', spellRoleLabel('attack')],
+      ['heal', spellRoleLabel('heal')],
+      ['utility', t('COG.SpellLibrary.Filter.utility')],
+      ['passive', spellRoleLabel('passive')],
+      ['world', t('COG.Library.World')]
+    ].map(([id, label]) => ({ id, label, count: counts[id], active: this.activeSpellType === id }));
     return Object.assign(context, {
       summaryEmptyText: emptyLine().text,
       spells: filteredSpells,
       counts,
+      pills,
       activeSpellType: this.activeSpellType,
       activeStat: this.activeStat,
       activeDamageType: this.activeDamageType,
@@ -197,29 +216,14 @@ export class COGSpellManager extends CatalogBrowserMixin(COGToolApp) {
     });
   }
 
-  /**
-   * Mark each listed spell's open state and build the open ones' definition from the full spell (the index row lacks rank
-   * breaks and notes). Open ids that are no longer listed are dropped.
-   */
-  async #attachDefinitions(spells) {
-    const listed = new Set(spells.map((s) => s.id));
-    for (const id of [...this._openDefinitions]) if (!listed.has(id)) this._openDefinitions.delete(id);
-    for (const spell of spells) {
-      spell.definitionOpen = this._openDefinitions.has(spell.id);
-      if (!spell.definitionOpen) continue;
-      const full = spell.isWorld ? globalThis.game.items.get(spell.id) : await resolveFullItemData(spell, 'spells');
-      // A world spell's Notes are for its owner and the GM (the chat card's definition follows the same rule).
-      const showNotes = !spell.isWorld || definitionAccess(full, globalThis.game?.user).showNotes;
-      spell.definition = await itemDefinitionContext(full ?? spell, { itemId: spell.id, canEdit: false, showNotes });
-    }
+  /** @override A new spell starts at one Mana (the model's own initial value is 0). */
+  newItemSeed() {
+    return { system: { manaCost: 1 } };
   }
 
-  /** Open or close one card's definition. */
-  static async #onToggleSpellDefinition(event, target) {
-    const id = String(target?.dataset?.spellId ?? '').trim();
-    if (!id) return;
-    if (!this._openDefinitions.delete(id)) this._openDefinitions.add(id);
-    await this.render({ parts: ['list'] });
+  /** @override A pick adds the spell to the actor, or hands it to `onPick`. */
+  pickRow(row) {
+    return this.addSpellToActor(row);
   }
 
   /**
@@ -272,34 +276,6 @@ export class COGSpellManager extends CatalogBrowserMixin(COGToolApp) {
     if (match) {
       await this.addSpellToActor(match);
     }
-  }
-
-  /** Cast / Post to Chat preview */
-  static async #onCastSpell(event, target) {
-    const match = await this.#spellForRow(target);
-    if (match) {
-      if (CONFIG.Item?.documentClass?.rollSpellCard) {
-        await CONFIG.Item.documentClass.rollSpellCard(match);
-      } else {
-        globalThis.ui?.notifications?.info(`Spell: ${match.name}`);
-      }
-    }
-  }
-
-  /** Create Custom Spell using Unified Item Builder (COGItemSheet) */
-  static async #onCreateCustomSpell() {
-    await createBlankDocument(this, {
-      name: 'New Custom Spell',
-      type: 'spell',
-      img: 'icons/svg/aura.svg',
-      system: {
-        checkType: 'attack',
-        manaCost: 1,
-        rank: 1,
-        critMultiplierR5: 1,
-        critMultiplierR15: 1
-      }
-    });
   }
 
   /** Fill the drag payload for the spell card under the pointer. */

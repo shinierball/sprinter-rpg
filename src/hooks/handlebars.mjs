@@ -70,6 +70,7 @@ import { COGItemDefinitionApp } from '../apps/item-definition-app.mjs';
 import { COGLootBoxEditorApp } from '../apps/loot-box-editor.mjs';
 import { COGDeityGiftDialog } from '../apps/deity-gift-dialog.mjs';
 import { COGOfferingDialog } from '../apps/offering-dialog.mjs';
+import { COGToolsTab } from '../apps/tools-tab.mjs';
 
 export function registerHandlebarsHelpers() {
   // Register Handlebars Helpers
@@ -106,8 +107,24 @@ export function registerHandlebarsHelpers() {
 }
 
 export const TEMPLATE_PATHS = Object.freeze([
+  `${SYSTEM_PATH}/templates/journal/hub/summary.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/link.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/ref-select.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/row-controls.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/html-field.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/edit-header.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/edit-tabs.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/edit-identity.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/list-rows.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/edit-scenes.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/edit-mobs.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/edit-people.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/edit-boss.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/edit-items.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/edit-grinding.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/edit-fights.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/companions.hbs`,
-  `${SYSTEM_PATH}/templates/shared/tab-nav.hbs`,
+  `${SYSTEM_PATH}/templates/shared/creator-footer.hbs`,
   `${SYSTEM_PATH}/templates/shared/content-hint.hbs`,
   `${SYSTEM_PATH}/templates/shared/source-badge.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/page1-core.hbs`,
@@ -198,7 +215,6 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/apps/partials/cooldown-badge.hbs`,
   `${SYSTEM_PATH}/templates/apps/attack-options.hbs`,
   `${SYSTEM_PATH}/templates/apps/item-setup/field.hbs`,
-  `${SYSTEM_PATH}/templates/apps/item-setup/kind-tiles.hbs`,
   `${SYSTEM_PATH}/templates/shared/attack-options-line.hbs`,
   // Combat tracker parts: its footer is a core template, so the class is not collected below.
   `${SYSTEM_PATH}/templates/apps/combat-tracker/header.hbs`,
@@ -305,21 +321,21 @@ COGItemBuilderApp.setupOpener = (options) => COGItemSetupApp.open(options);
 
 // The Workbench's "Start from one like it" opens a library in pick mode (a kind names its library; rows add theirs); the window cannot import the library (an import cycle), so it is wired here.
 COGWorkbenchApp.libraryOpeners = {
-  items: (options) => new COGItemManager(options).render({ force: true }),
-  buffs: (options) => new COGBuffDebuffManager(options).render({ force: true }),
-  debuffs: (options) => new COGBuffDebuffManager(options).render({ force: true }),
-  achievements: (options) => new COGAchievementManagerApp(options).render({ force: true }),
-  spells: (options) => new COGSpellManager(options).render({ force: true }),
-  skills: (options) => new COGSkillManager(options).render({ force: true }),
-  deities: (options) => new COGDeityPicker(options).render({ force: true }),
-  patrons: (options) => new COGPatronPicker(options).render({ force: true }),
-  mobAttacks: (options) => new COGMobAttackPicker(options).render({ force: true })
+  items: (options) => COGItemManager.open(options),
+  buffs: (options) => COGBuffDebuffManager.open(options),
+  debuffs: (options) => COGBuffDebuffManager.open(options),
+  achievements: (options) => COGAchievementManagerApp.open(options),
+  spells: (options) => COGSpellManager.open(options),
+  skills: (options) => COGSkillManager.open(options),
+  deities: (options) => COGDeityPicker.open(options),
+  patrons: (options) => COGPatronPicker.open(options),
+  mobAttacks: (options) => COGMobAttackPicker.open(options)
 };
 
 // The mob Workbench has its own libraries (10.62 review L1: `libraryOpeners` is per window class): the attacks of other mobs, and the mobs it starts from.
 COGMobWorkbenchApp.libraryOpeners = {
-  mobAttacks: (options) => new COGMobAttackPicker(options).render({ force: true }),
-  mobSpecs: (options) => new COGMobSpecPicker(options).render({ force: true })
+  mobAttacks: (options) => COGMobAttackPicker.open(options),
+  mobSpecs: (options) => COGMobSpecPicker.open(options)
 };
 // The Mob Creator's Workbench / Advanced switch reaches the mob Workbench through this hook: the Workbench imports the creator's stage modules, so the creator cannot import it back (an import cycle).
 COGMobCreatorV2App.workbenchOpener = (options) => COGMobWorkbenchApp.open(options);
@@ -335,7 +351,7 @@ export const TOOL_APP_CLASSES = [
   COGCombatArchiveApp, COGCombatMetricsApp, COGCombatSimulatorApp, COGSessionManagerApp, COGClassCreatorApp,
   COGRaceCreatorApp, COGCrawlerCreatorApp, COGMobCreatorV2App, COGPetCreatorApp, COGContestTrackerApp,
   COGFloorClockHUD, COGCrawlerClockHUD, COGEffectsPanel,
-  COGCrawlerHotbarHUD, COGCrawlerActionHUD, COGSourceryImporterApp, COGLootBoxShowApp, COGLootBoxEditorApp, COGAuthorshipApp, COGThemeCleanupApp, COGSpacePricesApp, COGItemPricesApp, COGItemFromWordsApp, COGDraftReviewApp, COGItemSetupApp, COGItemBuilderApp, COGRecipeApp, COGRecipeCreatorApp, COGPopularityChecklistApp, COGItemDefinitionApp, COGMerchantApp, COGWorkbenchApp, COGMobWorkbenchApp, COGGearSetsApp
+  COGCrawlerHotbarHUD, COGCrawlerActionHUD, COGSourceryImporterApp, COGLootBoxShowApp, COGLootBoxEditorApp, COGAuthorshipApp, COGThemeCleanupApp, COGSpacePricesApp, COGItemPricesApp, COGItemFromWordsApp, COGDraftReviewApp, COGItemSetupApp, COGItemBuilderApp, COGRecipeApp, COGRecipeCreatorApp, COGPopularityChecklistApp, COGItemDefinitionApp, COGMerchantApp, COGWorkbenchApp, COGMobWorkbenchApp, COGGearSetsApp, COGToolsTab
 ];
 
 export function preloadTemplates() {

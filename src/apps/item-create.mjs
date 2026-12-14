@@ -29,7 +29,7 @@ const itemClass = () => CONFIG.Item?.documentClass ?? globalThis.foundry?.docume
  * Whether the current user may create world Items (`userCanCreateItems`).
  * @returns {boolean}
  */
-export function canCreateItems() {
+function canCreateItems() {
   return userCanCreateItems(globalThis.game?.user);
 }
 

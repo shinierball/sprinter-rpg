@@ -13,6 +13,10 @@ import {
   findOffContent, summarizeFound, replaceWithPoop, deleteWholeDocuments, restoreAll, offThemeList, offContentList, typeCountsText, postCleanupSummary,
   THEME_CLEANUP_SEEN_SETTING
 } from '../content/theme-cleanup.mjs';
+import { launcher } from '../data/launchers.mjs';
+import { addCreatorFooter, cancelCreator, committing } from '../utils/ui/creator-footer.mjs';
+
+const LAUNCHER = launcher('theme-cleanup');
 
 const TPL = `${SYSTEM_PATH}/templates/apps/theme-cleanup`;
 
@@ -23,24 +27,41 @@ const t = (key, data) => {
 };
 
 export class COGThemeCleanupApp extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-theme-cleanup',
     classes: ['cog-sheet-window', 'cog-theme-cleanup-window'],
     position: { width: 640, height: 640 },
-    window: { icon: 'fa-solid fa-broom', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     actions: {
-      setCleanupTab: COGThemeCleanupApp.#onSetTab,
       toggleItem: COGThemeCleanupApp.#onToggle,
       toggleDelete: COGThemeCleanupApp.#onToggle,
-      replaceAll: COGThemeCleanupApp.#onReplace,
+      replaceAll: committing(COGThemeCleanupApp.#onReplace),
       notNow: COGThemeCleanupApp.#onNotNow,
-      restoreAllPoops: COGThemeCleanupApp.#onRestoreAll,
+      restoreAllPoops: committing(COGThemeCleanupApp.#onRestoreAll),
+      cancelCreator,
       restoreOnePoop: COGThemeCleanupApp.#onRestoreOne
     }
   };
 
+  static TABS = {
+    primary: {
+      initial: 'cleanup',
+      tabs: [
+        { id: 'cleanup', label: 'COG.ThemeCleanup.TabCleanup' },
+        { id: 'restore', label: 'COG.ThemeCleanup.TabRestore' }
+      ]
+    }
+  };
+
+  static TAB_NAV = { group: 'primary', cssClass: 'cog-theme-cleanup-tabs cog-tab-buttons', itemClass: 'cog-btn cog-btn-secondary' };
+
+  /** The list draws only the chosen tab's panel. */
+  static TABS_RERENDER = true;
+
   static PARTS = {
     header: { template: `${TPL}/header.hbs` },
+    tabs: { template: `${SYSTEM_PATH}/templates/shared/tab-nav.hbs` },
     list: { template: `${TPL}/list.hbs`, scrollable: [''] },
     footer: { template: `${TPL}/footer.hbs` }
   };
@@ -57,13 +78,11 @@ export class COGThemeCleanupApp extends COGToolApp {
     this.registry = options.registry ?? contentRegistry;
     this.gameData = options.game ?? globalThis.game;
     this.isOff = options.isOff;
-    /** Null until chosen: the first render picks Restore when nothing is off but poops can be restored. */
-    this.activeTab = options.tab ?? null;
+    if (options.tab) this.tabGroups.primary = options.tab;
     /** Keys the GM unticked (items start ticked). */
     this.unticked = new Set();
     /** Keys the GM ticked for deletion (whole documents start unticked). */
     this.deleteTicked = new Set();
-    this.options.window.title = t('COG.ThemeCleanup.Title');
     this.found = null;
   }
 
@@ -77,9 +96,11 @@ export class COGThemeCleanupApp extends COGToolApp {
 
   /** @override */
   async _prepareContext(options) {
-    const context = await super._prepareContext(options);
+    // Until a tab is chosen, the first render picks Restore when nothing is off but poops can be restored.
     const found = this.scan();
     const summary = summarizeFound(found);
+    if (!this.tabGroups.primary) this.tabGroups.primary = !summary.documents && !found.wholeActors.length && !found.worldItems.length && !found.worldTables.length && found.restorable.length ? 'restore' : 'cleanup';
+    const context = await super._prepareContext(options);
     const themes = this.registry.getThemes?.() ?? {};
     const off = offThemeList(this.registry).map((id) => themes[id]?.label || id);
     const aiLevel = this.registry.getAiContentLevel?.() ?? 'show';
@@ -103,10 +124,9 @@ export class COGThemeCleanupApp extends COGToolApp {
       ticked: this.deleteTicked.has(`${kind}:${doc.uuid ?? doc.id}`),
       sourceBadge: sourceBadge(doc)
     }));
-    if (!this.activeTab) this.activeTab = !summary.documents && !found.wholeActors.length && !found.worldItems.length && !found.worldTables.length && found.restorable.length ? 'restore' : 'cleanup';
-    context.tab = this.activeTab;
-    context.isCleanupTab = this.activeTab === 'cleanup';
-    context.isRestoreTab = this.activeTab === 'restore';
+    context.activeTab = this.tabGroups.primary;
+    context.isCleanupTab = this.tabGroups.primary === 'cleanup';
+    context.isRestoreTab = this.tabGroups.primary === 'restore';
     context.headline = !off.length
       ? t('COG.ThemeCleanup.HeadlineNothingOff', { owners: summary.owners, documents: summary.documents, types: typeCountsText(summary.byType) })
       : summary.documents
@@ -126,12 +146,18 @@ export class COGThemeCleanupApp extends COGToolApp {
       sourceBadge: sourceBadge(entry.record.data)
     }));
     context.restorableCount = context.restorable.length;
+    this._badgeTabs(context.tabs, { restore: context.restorableCount });
     context.hasOwners = owners.length > 0;
     context.hasWhole = context.wholeDocs.length > 0;
     context.hasRestorable = context.restorable.length > 0;
     context.tickedCount = owners.reduce((n, o) => n + o.items.filter((i) => i.ticked).length, 0);
     context.deleteCount = context.wholeDocs.filter((d) => d.ticked).length;
-    return context;
+    return addCreatorFooter(context, () => ({
+      extras: [{ action: 'notNow', label: t('COG.ThemeCleanup.NotNow') }],
+      primary: context.isRestoreTab
+        ? { action: 'restoreAllPoops', label: t('COG.ThemeCleanup.RestoreAll'), icon: 'fa-solid fa-rotate-left', disabled: !context.hasRestorable }
+        : { action: 'replaceAll', label: `${t('COG.ThemeCleanup.Replace')} (${context.tickedCount})`, icon: 'fa-solid fa-poo' }
+    }));
   }
 
   /** The off list is recorded so the prompt at ready does not ask again about it. */
@@ -175,11 +201,6 @@ export class COGThemeCleanupApp extends COGToolApp {
     return totals;
   }
 
-  static async #onSetTab(event, target) {
-    this.activeTab = target.dataset.tab === 'restore' ? 'restore' : 'cleanup';
-    await this.render();
-  }
-
   static async #onToggle(event, target) {
     const key = target.dataset.key;
     if (!key) return;
@@ -216,17 +237,5 @@ export class COGThemeCleanupApp extends COGToolApp {
     const restored = await restoreAll([entry], { registry: this.registry });
     await postCleanupSummary({ restored });
     await this.render();
-  }
-}
-
-/**
- * The Configure Settings menu type. Foundry makes a new instance of a menu type on every click and renders it; this one
- * renders nothing itself and hands over to the single cleanup window.
- */
-export class COGThemeCleanupLauncher extends COGToolApp {
-  /** @override */
-  async render() {
-    await COGThemeCleanupApp.open();
-    return this;
   }
 }

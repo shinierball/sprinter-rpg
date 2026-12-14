@@ -1,0 +1,125 @@
+<section class="cog-journal-page">
+  {{!-- In a journal entry Foundry drops this root's classes; the inner wrapper keeps the hub view's scope. --}}
+  <div class="cog-hub-view">
+    <header class="cog-hub-view-head">
+      <h1 class="cog-hub-view-name">{{name}}</h1>
+      <p class="cog-hub-view-meta">
+        <span class="cog-hub-badge">{{kindLabel}}</span>
+        <span class="cog-hub-badge">{{floorLabel}}</span>
+        {{#if theme}}<span class="cog-hub-theme cog-hub-prose">{{theme}}</span>{{/if}}
+      </p>
+    </header>
+
+    {{#if summary}}<div class="cog-hub-text">{{editor summary editable=false}}</div>{{/if}}
+    {{#if pitch}}<blockquote class="cog-hub-pitch">{{editor pitch editable=false}}</blockquote>{{/if}}
+
+    {{#if showQuest}}
+    <dl class="cog-hub-quest">
+      {{#if quest.scopeLabel}}<dt>{{localize "COG.Hub.View.ScopeLabel"}}</dt><dd>{{quest.scopeLabel}}</dd>{{/if}}
+      {{#if quest.goal}}<dt>{{localize "COG.Hub.View.Goal"}}</dt><dd class="cog-hub-prose">{{quest.goal}}</dd>{{/if}}
+      {{#if quest.reward}}<dt>{{localize "COG.Hub.View.Reward"}}</dt><dd class="cog-hub-prose">{{quest.reward}}</dd>{{/if}}
+    </dl>
+    {{/if}}
+
+    {{#if list.length}}
+    <h2>{{listLabel}}</h2>
+    <ol class="cog-hub-list">
+      {{#each list}}
+      <li><strong>{{name}}</strong>{{#if note}}<div class="cog-hub-html">{{editor note editable=false}}</div>{{/if}}</li>
+      {{/each}}
+    </ol>
+    {{/if}}
+
+    {{#if scenes.length}}
+    <h2>{{localize "COG.Hub.View.Scenes"}}</h2>
+    <ul class="cog-hub-list">
+      {{#each scenes}}
+      <li>{{> "systems/sprinter-rpg/templates/journal/hub/link.hbs"}}{{#if where}} <span class="cog-hub-where">({{where}})</span>{{/if}}{{#if note}}: <span class="cog-hub-prose">{{note}}</span>{{/if}}</li>
+      {{/each}}
+    </ul>
+    {{/if}}
+
+    {{#if hasQuery}}
+    <h2>{{localize "COG.Hub.View.Mobs"}}</h2>
+    <p class="cog-hub-chips">
+      {{#each queryChips.all}}<span class="cog-hub-chip" title="{{localize 'COG.Hub.View.QueryAll'}}">{{label}}</span>{{/each}}
+      {{#each queryChips.any}}<span class="cog-hub-chip" title="{{localize 'COG.Hub.View.QueryAny'}}">{{label}}</span>{{/each}}
+      {{#each queryChips.none}}<span class="cog-hub-chip cog-hub-chip-not" title="{{localize 'COG.Hub.View.QueryNone'}}">{{label}}</span>{{/each}}
+    </p>
+    {{else if mobs.length}}
+    <h2>{{localize "COG.Hub.View.Mobs"}}</h2>
+    {{/if}}
+    {{#if mobs.length}}
+    <ul class="cog-hub-list">
+      {{#each mobs}}
+      <li>{{> "systems/sprinter-rpg/templates/journal/hub/link.hbs"}}{{#if approach}}: {{approach}}{{/if}}</li>
+      {{/each}}
+    </ul>
+    {{/if}}
+
+    {{#if people.length}}
+    <h2>{{localize "COG.Hub.View.People"}}</h2>
+    <ul class="cog-hub-list">
+      {{#each people}}
+      <li>
+        {{> "systems/sprinter-rpg/templates/journal/hub/link.hbs"}}{{#if where}} <span class="cog-hub-where">({{where}})</span>{{/if}}
+        {{#if note}}<div class="cog-hub-html">{{editor note editable=false}}</div>{{/if}}
+        {{#if wants}}<div>{{localize "COG.Hub.View.Wants"}}: {{wants}}</div>{{/if}}
+        {{#if offers}}<div>{{localize "COG.Hub.View.Offers"}}: {{offers}}</div>{{/if}}
+        {{#if boon}}<div>{{localize "COG.Hub.View.Boon"}}: {{boon}}</div>{{/if}}
+      </li>
+      {{/each}}
+    </ul>
+    {{/if}}
+
+    {{#if bosses.length}}
+    <h2>{{localize "COG.Hub.View.Boss"}}</h2>
+    <ul class="cog-hub-list">
+      {{#each bosses}}
+      <li>
+        {{> "systems/sprinter-rpg/templates/journal/hub/link.hbs"}}{{#if where}} <span class="cog-hub-where">({{where}})</span>{{/if}}
+        {{#if note}}<div class="cog-hub-html">{{editor note editable=false}}</div>{{/if}}
+        {{#if wants}}<div>{{localize "COG.Hub.View.Wants"}}: {{wants}}</div>{{/if}}
+        {{#if clues.length}}
+        <div>{{localize "COG.Hub.View.Clues"}}:</div>
+        <ul>{{#each clues}}<li class="cog-hub-html">{{editor text editable=false}}</li>{{/each}}</ul>
+        {{/if}}
+      </li>
+      {{/each}}
+    </ul>
+    {{/if}}
+
+    {{#if items.length}}
+    <h2>{{localize "COG.Hub.View.Items"}}</h2>
+    {{#each items}}
+    <h3>{{label}}</h3>
+    <ul class="cog-hub-list">
+      {{#each rows}}
+      <li>{{> "systems/sprinter-rpg/templates/journal/hub/link.hbs"}}{{#if where}} <span class="cog-hub-where">({{where}})</span>{{/if}}{{#if note}}: <span class="cog-hub-prose">{{note}}</span>{{/if}}</li>
+      {{/each}}
+    </ul>
+    {{/each}}
+    {{/if}}
+
+    {{#if grind.ref}}
+    <h2>{{localize "COG.Hub.View.Grinding"}}</h2>
+    <p>{{> "systems/sprinter-rpg/templates/journal/hub/link.hbs" grind}}</p>
+    {{/if}}
+
+    {{#if scenarios.length}}
+    <h2>{{localize "COG.Hub.View.Scenarios"}}</h2>
+    <ul class="cog-hub-list">
+      {{#each scenarios}}
+      <li><strong>{{name}}</strong>{{#if where}} <span class="cog-hub-where">({{where}})</span>{{/if}}{{#if text}}: <span class="cog-hub-prose">{{text}}</span>{{/if}}</li>
+      {{/each}}
+    </ul>
+    {{/if}}
+
+    {{#if vocabulary.length}}
+    <h2>{{localize "COG.Hub.View.Vocabulary"}}</h2>
+    <p class="cog-hub-chips">
+      {{#each vocabulary}}<span class="cog-hub-chip" data-tooltip-text="{{id}}">{{label}}{{#unless defined}} ({{localize "COG.Hub.View.NotDefined"}}){{/unless}}</span>{{/each}}
+    </p>
+    {{/if}}
+  </div>
+</section>

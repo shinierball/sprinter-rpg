@@ -51,14 +51,14 @@ export const pageZeroActions = {
     const standing = roundStanding(this.actor);
     if (!standing?.guidance?.canGuide) return;
     await guidePet(standing.combat, standing.combatant, { round: standing.round });
-    this.render({ parts: ['page0'] });
+    this.render({ parts: ['play'] });
   },
 
   /** Pick an item up: 10 ft of this turn's Move (core p. 69), where page 0 offers it. */
   async pageZeroPickUp() {
     if (!this.isEditable || !pickUpOffered(this.actor)) return;
     await pickUp(this.actor);
-    this.render({ parts: ['page0'] });
+    this.render({ parts: ['play'] });
   },
 
   /** Command the minion: its controller's Action. Only where the standing offers it to this user. */
@@ -66,7 +66,7 @@ export const pageZeroActions = {
     const standing = roundStanding(this.actor);
     if (!standing?.minion?.canCommand) return;
     await commandMinion(standing.combat, standing.combatant, { round: standing.round });
-    this.render({ parts: ['page0'] });
+    this.render({ parts: ['play'] });
   },
 
   /** One Evade Check against the declared attack on the clicked row, where the view still offers it to this user. */
@@ -75,7 +75,7 @@ export const pageZeroActions = {
     const view = incomingAttacksView(this.actor, { tokenId: this.token?.id ?? null });
     if (!id || !view?.rows.some((row) => row.declarationId === id && row.canEvade)) return;
     await evadeDeclared(this.actor, id);
-    this.render({ parts: ['page0'] });
+    this.render({ parts: ['play'] });
   },
 
   /** Evade all: one Check per attack the view lists as rollable. A second click while it runs is ignored. */
@@ -89,7 +89,7 @@ export const pageZeroActions = {
     } finally {
       this._pageZeroEvading = false;
     }
-    this.render({ parts: ['page0'] });
+    this.render({ parts: ['play'] });
   },
 
   /** Confirm, then reroll the user's latest roll with AI Favor through the chat card's own path (`useCheckOffer`). */

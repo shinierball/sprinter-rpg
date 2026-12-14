@@ -10,18 +10,12 @@
         <span>ACTIVE CONDITIONS &amp; STATUS EFFECTS</span>
       </div>
       <div style="display: flex; gap: 8px; align-items: center;">
-        <a class="cog-dark cog-text-gold" data-action="openBuffPicker" data-tooltip="Browse Buffs Compendium" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none;">
-          <i class="fa-solid fa-sparkles"></i> Browse Buffs
-        </a>
-        <a class="cog-dark cog-text-gold" data-action="openDebuffPicker" data-tooltip="Browse Conditions Compendium" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none; margin-left: 6px;">
-          <i class="fa-solid fa-book-skull"></i> Browse Debuffs
-        </a>
-        <a class="cog-text-on-fill" data-action="createItem" data-type="buff" data-tooltip="Create Custom Buff" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none; margin-left: 10px;">
-          <i class="fa-solid fa-plus"></i> New Buff
-        </a>
-        <a class="cog-text-on-fill" data-action="createItem" data-type="debuff" data-tooltip="Add Custom Debuff" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none; margin-left: 6px;">
-          <i class="fa-solid fa-plus"></i> New Debuff
-        </a>
+        <button type="button" class="cog-link-button cog-dark cog-text-gold" data-action="openBuffPicker" data-tooltip="{{localize "COG.Actions.BrowseBuffsTip"}}" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none;">
+          <i class="fa-solid fa-angles-up"></i> {{localize "COG.Actions.BrowseBuffs"}}
+        </button>
+        <button type="button" class="cog-link-button cog-dark cog-text-gold" data-action="openDebuffPicker" data-tooltip="{{localize "COG.Actions.BrowseDebuffsTip"}}" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none; margin-left: 6px;">
+          <i class="fa-solid fa-angles-down"></i> {{localize "COG.Actions.BrowseDebuffs"}}
+        </button>
       </div>
     </div>
   </div>
@@ -43,12 +37,12 @@
   <div class="cog-stat-block" style="margin-bottom: 14px;">
     <div class="cog-banner-header cog-bg-success-fill" style="display: flex; justify-content: space-between; align-items: center;">
       <div style="display: flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-sparkles"></i>
-        <span>CHARACTER BUFFS &amp; ACTIVE EFFECTS ({{buffs.length}})</span>
+        <i class="fa-solid fa-angles-up"></i>
+        <span>BUFFS &amp; ACTIVE EFFECTS ({{buffs.length}})</span>
       </div>
-      <a class="cog-text-on-fill" data-action="createItem" data-type="buff" data-tooltip="Add Buff" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none;">
-        <i class="fa-solid fa-plus"></i> Add Buff
-      </a>
+      <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="buff" data-tooltip="{{localize "COG.Actions.NewBuffTip"}}" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none;">
+        <i class="fa-solid fa-plus"></i> {{localize "COG.Actions.NewBuff"}}
+      </button>
     </div>
     <table class="cog-attacks-table">
       <thead>
@@ -94,15 +88,15 @@
                 {{/unless}}
                 {{#if item.activation.canUse}}<button type="button" class="cog-btn" data-action="useBuffActivation" data-item-id="{{item.id}}">{{localize "COG.Activation.Sheet.Use"}}</button>{{/if}}
                 {{#if item.activation.canEnd}}<button type="button" class="cog-btn" data-action="endBuffActivation" data-item-id="{{item.id}}">{{localize "COG.Activation.Sheet.End"}}</button>{{/if}}
-                <a class="item-edit" data-action="editItem" data-tooltip="Edit Buff" style="margin-left: 4px;"><i class="fa-solid fa-edit"></i></a>
-                <a class="item-delete cog-text-accent" data-action="deleteItem" data-tooltip="Delete Buff" style="margin-left: 4px;"><i class="fa-solid fa-trash"></i></a>
+                <button type="button" class="cog-link-button item-edit" data-action="editItem" data-tooltip="Edit Buff" style="margin-left: 4px;"><i class="fa-solid fa-edit"></i></button>
+                <button type="button" class="cog-link-button item-delete cog-text-accent" data-action="deleteItem" data-tooltip="Delete Buff" style="margin-left: 4px;"><i class="fa-solid fa-trash"></i></button>
               </div>
             </td>
           </tr>
         {{else}}
           <tr>
             <td class="cog-text" colspan="5" style="text-align: center; padding: 14px; font-style: italic;">
-              No character buffs defined. Click <strong>Browse Buffs</strong> or <strong>Add Buff</strong> to grant bonuses.
+              No buffs defined. Click <strong>{{localize "COG.Actions.BrowseBuffs"}}</strong> or <strong>{{localize "COG.Actions.NewBuff"}}</strong> to grant bonuses.
             </td>
           </tr>
         {{/each}}
@@ -114,12 +108,12 @@
   <div class="cog-stat-block">
     <div class="cog-banner-header cog-bg-accent-strong-fill" style="display: flex; justify-content: space-between; align-items: center;">
       <div style="display: flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-skull"></i>
-        <span>CHARACTER DEBUFFS &amp; CONDITIONS ({{debuffs.length}})</span>
+        <i class="fa-solid fa-angles-down"></i>
+        <span>DEBUFFS &amp; CONDITIONS ({{debuffs.length}})</span>
       </div>
-      <a class="cog-text-on-fill" data-action="createItem" data-type="debuff" data-tooltip="Add Custom Debuff" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none;">
-        <i class="fa-solid fa-plus"></i> Add Debuff
-      </a>
+      <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="debuff" data-tooltip="{{localize "COG.Actions.NewDebuffTip"}}" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none;">
+        <i class="fa-solid fa-plus"></i> {{localize "COG.Actions.NewDebuff"}}
+      </button>
     </div>
     <table class="cog-attacks-table">
       <thead>
@@ -149,7 +143,7 @@
               {{#if item.transform}}
               <div class="cog-transform-controls">
                 {{#if item.transform.canChange}}
-                  <a class="cog-transform-change" data-action="changeAffliction" data-tooltip="{{localize "COG.Transform.ChangeTooltip"}}"><i class="fa-solid fa-masks-theater"></i> {{localize "COG.Transform.Change"}}</a>
+                  <button type="button" class="cog-link-button cog-transform-change" data-action="changeAffliction" data-tooltip="{{localize "COG.Transform.ChangeTooltip"}}"><i class="fa-solid fa-masks-theater"></i> {{localize "COG.Transform.Change"}}</button>
                 {{/if}}
                 {{#if item.transform.canSwitchForm}}
                   <select class="cog-field-input cog-transform-form" data-change-action="switchAfflictionForm" data-tooltip="{{localize "COG.Transform.ChangeForm"}}">
@@ -157,7 +151,7 @@
                   </select>
                 {{/if}}
                 {{#if item.transform.canRevert}}
-                  <a class="cog-transform-revert cog-text-accent" data-action="revertAffliction" data-tooltip="{{localize "COG.Transform.RevertTooltip"}}"><i class="fa-solid fa-rotate-left"></i> {{localize "COG.Transform.Revert"}}</a>
+                  <button type="button" class="cog-link-button cog-transform-revert cog-text-accent" data-action="revertAffliction" data-tooltip="{{localize "COG.Transform.RevertTooltip"}}"><i class="fa-solid fa-rotate-left"></i> {{localize "COG.Transform.Revert"}}</button>
                 {{/if}}
               </div>
               {{/if}}
@@ -176,18 +170,18 @@
               {{#unless item.mask.masked}}<span style="font-size: 11px;">{{item.system.duration}}</span>{{/unless}}
             </td>
             <td style="text-align: center;">
-              {{#if item.escape}}{{#unless item.mask.masked}}<a class="item-escape cog-text-gold" data-action="escapeDebuff" data-tooltip-text="{{item.escape.tooltip}}" style="margin-right: 6px; font-size: 11px;"><i class="fa-solid fa-person-running"></i> {{item.escape.label}}</a>{{/unless}}{{/if}}
-              {{#if item.canSwitch}}<a class="item-pause" data-action="toggleDebuffPaused" data-tooltip="{{#if item.system.paused}}Switch on{{else}}Pause{{/if}}" style="margin-right: 6px;"><i class="fa-solid {{#if item.system.paused}}fa-play{{else}}fa-pause{{/if}}"></i></a>{{/if}}
-              {{#if item.mask.canAsk}}<a class="item-ask-diagnosis" data-action="askDiagnosis" data-tooltip-text="{{item.mask.askLabel}}" style="margin-right: 6px;"><i class="fa-solid fa-stethoscope"></i></a>{{/if}}
-              {{#if item.mask.canToggle}}<a class="item-hide-debuff" data-action="toggleDebuffMask" data-tooltip-text="{{item.mask.toggleLabel}}" style="margin-right: 6px;"><i class="fa-solid {{#if item.mask.hidden}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></a>{{/if}}
-              <a class="item-edit" data-action="editItem" data-tooltip="Edit Condition"><i class="fa-solid fa-edit"></i></a>
-              <a class="item-delete cog-text-accent" data-action="deleteItem" data-tooltip="Delete Condition" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></a>
+              {{#if item.escape}}{{#unless item.mask.masked}}<button type="button" class="cog-link-button item-escape cog-text-gold" data-action="escapeDebuff" data-tooltip-text="{{item.escape.tooltip}}" style="margin-right: 6px; font-size: 11px;"><i class="fa-solid fa-person-running"></i> {{item.escape.label}}</button>{{/unless}}{{/if}}
+              {{#if item.canSwitch}}<button type="button" class="cog-link-button item-pause" data-action="toggleDebuffPaused" data-tooltip="{{#if item.system.paused}}Switch on{{else}}Pause{{/if}}" style="margin-right: 6px;"><i class="fa-solid {{#if item.system.paused}}fa-play{{else}}fa-pause{{/if}}"></i></button>{{/if}}
+              {{#if item.mask.canAsk}}<button type="button" class="cog-link-button item-ask-diagnosis" data-action="askDiagnosis" data-tooltip-text="{{item.mask.askLabel}}" style="margin-right: 6px;"><i class="fa-solid fa-stethoscope"></i></button>{{/if}}
+              {{#if item.mask.canToggle}}<button type="button" class="cog-link-button item-hide-debuff" data-action="toggleDebuffMask" data-tooltip-text="{{item.mask.toggleLabel}}" style="margin-right: 6px;"><i class="fa-solid {{#if item.mask.hidden}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}
+              <button type="button" class="cog-link-button item-edit" data-action="editItem" data-tooltip="Edit Condition"><i class="fa-solid fa-edit"></i></button>
+              <button type="button" class="cog-link-button item-delete cog-text-accent" data-action="deleteItem" data-tooltip="Delete Condition" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></button>
             </td>
           </tr>
         {{else}}
           <tr>
             <td class="cog-text" colspan="5" style="text-align: center; padding: 14px; font-style: italic;">
-              No active debuffs or negative conditions affecting this character.
+              No active debuffs or negative conditions.
             </td>
           </tr>
         {{/each}}

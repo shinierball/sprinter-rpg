@@ -488,7 +488,7 @@
   margin-right: 4px;
 }
 
-.cog-combatant-control,
+button.cog-combatant-control,
 .combatant-control.cog-target-btn,
 .combatant-control.cog-ping-btn {
   background: var(--cog-surface);
@@ -949,14 +949,6 @@
   align-items: center;
 }
 
-.cog-pill {
-  font-size: 9px;
-  font-weight: 700;
-  padding: 1px 4px;
-  border-radius: 2px;
-  text-transform: uppercase;
-}
-
 .cog-pill-trigger {
   background: var(--cog-info-tint);
   color: var(--cog-info);
@@ -1384,71 +1376,6 @@
   background: color-mix(in srgb, var(--cog-success-fill), var(--cog-ink) 15%);
 }
 
-/* Dual Navigation Buttons (AI Awards + Archived Battles) */
-.cog-combat-nav-buttons {
-  display: flex;
-  gap: 6px;
-  margin: 4px 4px 6px 4px;
-}
-
-.cog-combat-nav-buttons button {
-  flex: 1;
-  font-family: 'Oswald', sans-serif;
-  font-weight: bold;
-  font-size: 11px;
-  background: var(--cog-header-fill);
-  color: var(--cog-on-fill);
-  border: 1.5px solid var(--cog-panel-border);
-  border-radius: 3px;
-  padding: 5px 6px;
-  cursor: pointer;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--cog-ink) 20%, transparent);
-  transition: all 0.15s ease;
-}
-
-.cog-combat-nav-buttons .cog-combat-awards-btn:hover {
-  background: var(--cog-header-fill);
-  border-color: var(--cog-accent);
-}
-
-.cog-combat-nav-buttons .cog-combat-archive-btn:hover,
-.cog-combat-simulator-btn:hover {
-  background: var(--cog-accent-fill);
-  border-color: var(--cog-accent-strong-fill);
-}
-
-.cog-combat-archive-btn,
-.cog-combat-simulator-btn {
-  font-family: 'Oswald', sans-serif;
-  font-weight: bold;
-  font-size: 11px;
-  background: var(--cog-info-tint);
-  color: var(--cog-text-strong);
-  border: 1.5px solid var(--cog-panel-border);
-  border-radius: 3px;
-  padding: 5px 6px;
-  cursor: pointer;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--cog-ink) 20%, transparent);
-  transition: all 0.15s ease;
-}
-
-.cog-combat-archive-btn:hover {
-  background: var(--cog-accent-fill);
-  border-color: var(--cog-accent-strong-fill);
-}
-
 /* ========================================================
    Sprinter RPG — Archived Battles Application Window
    ======================================================== */
@@ -1466,8 +1393,9 @@
   padding: 0;
   overflow: hidden;
   background: var(--cog-surface-alt);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   flex: 1 1 0;
   min-height: 0;
   position: relative;
@@ -1580,7 +1508,6 @@
 }
 
 .cog-archive-combat-select:focus {
-  outline: none;
   border-color: var(--cog-accent);
 }
 
@@ -1876,6 +1803,7 @@
 /* Compact Encounter Hero */
 .cog-archive-encounter-hero {
   flex: 0 0 auto;
+  margin: 10px 14px 0;
   background: var(--cog-surface);
   border: 1.5px solid var(--cog-divider);
   border-radius: 4px;
@@ -2209,7 +2137,13 @@
   gap: 8px;
   border-bottom: 2px solid var(--cog-divider);
   padding-bottom: 6px;
+  margin: 10px 14px 0;
   flex: 0 0 auto;
+}
+
+/* No encounter selected: the strip has no tabs, so it draws nothing. */
+.cog-archive-tab-bar:not(:has(button)) {
+  display: none;
 }
 
 .cog-archive-tab-btn {

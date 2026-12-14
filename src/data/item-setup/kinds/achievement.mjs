@@ -5,4 +5,4 @@
  */
 import { registerSetupKind } from '../registry.mjs';
 
-registerSetupKind({ id: 'achievement', icon: 'fa-trophy', order: 120, createType: 'achievement' });
+registerSetupKind({ id: 'achievement', icon: 'fa-trophy', group: 'rewards', order: 10, createType: 'achievement', library: 'achievements' });

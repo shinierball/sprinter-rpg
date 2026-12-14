@@ -2,6 +2,7 @@
  * Sprinter RPG: the document-free half of a Workbench window (10.62b). See `WorkbenchMixin`.
  */
 import { localiseKey as t } from '../../utils/lang-text.mjs';
+import { addCreatorFooter, cancelCreator, committing } from '../../utils/ui/creator-footer.mjs';
 import { configuredDamageTypes } from '../../utils/ui/field-options.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { splitRoleTag } from '../../data/tag-vocabulary.mjs';
@@ -63,6 +64,9 @@ const NEUTRAL_WORDS = Object.freeze({
  */
 export function WorkbenchMixin(Base) {
   return class WorkbenchWindow extends Base {
+    /** The lang key of the "Advanced" switch's hint; a window whose draft is not an item names its own. */
+    static ADVANCED_HINT = 'COG.Workbench.Mode.AdvancedHint';
+
     static DEFAULT_OPTIONS = {
       actions: {
         addPart: WorkbenchWindow.#onAddPart,
@@ -76,8 +80,8 @@ export function WorkbenchMixin(Base) {
         startFrom: WorkbenchWindow.#onStartFrom,
         switchMode: WorkbenchWindow.#onSwitchMode,
         toggleAllGroups: WorkbenchWindow.#onToggleAllGroups,
-        cancel: WorkbenchWindow.#onCancel,
-        create: WorkbenchWindow.#onCreate
+        cancelCreator,
+        create: committing(WorkbenchWindow.#onCreate)
       }
     };
 
@@ -185,7 +189,7 @@ export function WorkbenchMixin(Base) {
       // The Workbench / Advanced switch, in the head of the bench (the footer has no other mode button).
       context.modes = [
         { id: 'workbench', label: t('COG.Workbench.Mode.Workbench'), pressed: true },
-        { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: false, hint: t('COG.Workbench.Mode.AdvancedHint') }
+        { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: false, hint: t(this.constructor.ADVANCED_HINT) }
       ];
       context.controlPartials = (this.controls?.partials ?? []).map((path) => ({ path }));
       const system = this._draftSystem();
@@ -250,7 +254,7 @@ export function WorkbenchMixin(Base) {
         ],
         marks
       };
-      return context;
+      return addCreatorFooter(context, () => ({ primary: { action: 'create', label: t('COG.Workbench.Create'), icon: 'fa-solid fa-check' } }));
     }
 
     /**
@@ -398,13 +402,20 @@ export function WorkbenchMixin(Base) {
       if (group) this.openGroups.add(group.id);
     }
 
+    /** The options "Start from" opens its library with: the kind's `optionsFor(draft system)` when it has one, else its fixed `options`. */
+    _startFromOptions() {
+      const { optionsFor, options } = this.kind.startFrom;
+      return optionsFor ? optionsFor(this._draftSystem()) : options;
+    }
+
     /** "Start from one like it": the item library in pick mode over weapons, the Weapon Bench set first; a pick starts the draft and closes the library. */
     static async #onStartFrom() {
       const open = this.constructor.libraryOpeners[this.kind.startFrom.library];
       if (!open) return;
       let picker = null;
       picker = await open({
-        ...this.kind.startFrom.options,
+        ...this._startFromOptions(),
+        pickLabel: t('COG.Library.StartFromThis'),
         onPick: async (data) => {
           if (await this.startFrom(data)) await picker?.close();
         }
@@ -520,10 +531,6 @@ export function WorkbenchMixin(Base) {
         ...(Number.isFinite(left) && Number.isFinite(top) ? { position: { left, top } } : {}),
         ...(this.openGroups ? { openGroups: [...this.openGroups] } : {})
       };
-    }
-
-    static async #onCancel() {
-      await this.close();
     }
 
     static async #onCreate() {

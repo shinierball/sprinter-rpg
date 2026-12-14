@@ -21,7 +21,7 @@ export class COGAwardLevelsApp extends COGToolApp {
   static DEFAULT_OPTIONS = {
     id: 'cog-award-levels',
     classes: ['cog-sheet-window', 'cog-award-levels-window'],
-    window: { title: 'Award Levels', icon: 'fa-solid fa-arrow-up-right-dots', resizable: false },
+    window: { title: 'COG.WindowTitle.AwardLevels', icon: 'fa-solid fa-arrow-up-right-dots', resizable: false },
     position: { width: 460, height: 'auto' },
     actions: {
       toggleCrawler: COGAwardLevelsApp.#onToggleCrawler,

@@ -7,18 +7,19 @@
  * buttons pass their folder or starting values (`seed`), the `actor` to embed on and the `createOptions` for Foundry's create call.
  */
 import { COGToolApp } from './tool-app.mjs';
-import { createFromSpec, canCreateItems } from './item-create.mjs';
+import { createFromSpec } from './item-create.mjs';
 import { COGItemBuilderApp } from './item-builder/item-builder-app.mjs';
 import { COGWorkbenchApp } from './workbench/workbench-app.mjs';
 import { STUDIO_APPS } from './item-setup/studio-apps.mjs';
 import { fieldView, readField, loadCatalogs, chipSelection } from './item-setup/field-views.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
-import { essentialsFor, setupKinds, visibleFields, kindSeed } from '../data/item-setup/essentials.mjs';
-import { PLAIN_GEAR_KIND } from '../data/item-setup/kinds/gear.mjs';
+import { essentialsFor, setupKindGroups, visibleFields, kindSeed, neutralSeed } from '../data/item-setup/essentials.mjs';
+import { setupKindLabel, setupKindHint, setupGroupLabel } from '../data/item-setup/words.mjs';
 import { idList } from '../data/item-setup/answers.mjs';
 import { worldSkillResolver } from '../utils/skill/weapon-skill-options.mjs';
 import { toStringList } from '../utils/first-scalar.mjs';
 import { hasWorkbench } from '../data/workbench/kinds.mjs';
+import { addCreatorFooter, cancelCreator, committing } from '../utils/ui/creator-footer.mjs';
 
 const t = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
 
@@ -33,21 +34,15 @@ function workbenchTypeFor(kind) {
   return !essentials.studio && hasWorkbench(essentials.createType) ? essentials.createType : '';
 }
 
-/** The Workbench's options for a setup window's (or `open`'s) own: the seed without its `type` key, the actor, create options and callback. */
-function workbenchOptions(createType, { seed, actor, createOptions, onCreated }) {
+/** The grouped picker's width and the width of a kind's page. */
+const PICKER_WIDTH = 720;
+const PAGE_WIDTH = 460;
+
+/** The Workbench's options for a setup window's (or `open`'s) own: the seed without its `type` key, under the kind's own seed, the actor, create options and callback. */
+function workbenchOptions(kind, createType, { seed, actor, createOptions, onCreated }) {
   const own = structuredClone(seed ?? {});
   delete own.type;
-  return { createType, seed: own, actor: actor ?? null, createOptions: createOptions ?? {}, onCreated: onCreated ?? null };
-}
-
-/**
- * What of a seed made for one kind another kind may keep: the folder. A name, icon or `system` made for gear is gear's, so a
- * weapon picked after Back starts from the weapon kind's own seed.
- * @param {object} [seed]
- * @returns {object}
- */
-function neutralSeed(seed) {
-  return seed?.folder === undefined ? {} : { folder: seed.folder };
+  return { createType, seed: kindSeed(kind, own), actor: actor ?? null, createOptions: createOptions ?? {}, onCreated: onCreated ?? null };
 }
 
 const lower = (v) => String(v ?? '').trim().toLowerCase();
@@ -60,7 +55,6 @@ export class COGItemSetupApp extends COGToolApp {
     window: { title: 'COG.ItemSetup.Title', icon: 'fa-solid fa-plus', resizable: true },
     actions: {
       pickKind: COGItemSetupApp.#onPickKind,
-      openItemBuilder: COGItemSetupApp.#onOpenItemBuilder,
       switchMode: COGItemSetupApp.#onSwitchMode,
       back: COGItemSetupApp.#onBack,
       setChoice: COGItemSetupApp.#onSetChoice,
@@ -68,26 +62,28 @@ export class COGItemSetupApp extends COGToolApp {
       removeListEntry: COGItemSetupApp.#onRemoveListEntry,
       moveListEntry: COGItemSetupApp.#onMoveListEntry,
       toggleChip: COGItemSetupApp.#onToggleChip,
-      createItem: COGItemSetupApp.#onCreate
+      createItem: committing(COGItemSetupApp.#onCreate),
+      cancelCreator
     }
   };
 
   static PARTS = {
-    body: { template: `${SYSTEM_PATH}/templates/apps/item-setup.hbs`, scrollable: [''], templates: [`${SYSTEM_PATH}/templates/apps/workbench/mode-switch.hbs`] }
+    body: { template: `${SYSTEM_PATH}/templates/apps/item-setup.hbs`, scrollable: [''], templates: [`${SYSTEM_PATH}/templates/apps/workbench/mode-switch.hbs`, `${SYSTEM_PATH}/templates/apps/item-setup/kind-groups.hbs`] }
   };
 
   /**
    * Open the window. With `kind` it starts on that kind's page (a fresh window, replacing one already open); a studio kind
    * opens its studio.
-   * @param {{ kind?: string, actor?: object|null, seed?: object, createOptions?: object, onCreated?: Function }} [options]
+   * @param {{ kind?: string, kinds?: string[], actor?: object|null, seed?: object, createOptions?: object, onCreated?: Function }} [options]
+   *   `kinds` narrows the type picker to those kinds (no `kind`)
    *   `actor` embeds the new item on it; `createOptions` go to Foundry's create call; `seed` is a partial spec laid under
    *   the answers (a folder, starting values); `onCreated(item)` runs once the item exists
    */
   static async open(options = {}) {
     const studio = options.kind ? essentialsFor(options.kind).studio : null;
-    if (studio) return new STUDIO_APPS[studio]({ actor: options.actor ?? null, createOptions: options.createOptions ?? {} }).render({ force: true });
+    if (studio) return STUDIO_APPS[studio].open({ actor: options.actor ?? null, createOptions: options.createOptions ?? {} });
     const createType = workbenchTypeFor(options.kind);
-    if (createType) return COGWorkbenchApp.open(workbenchOptions(createType, options));
+    if (createType) return COGWorkbenchApp.open(workbenchOptions(options.kind, createType, options));
     if (Object.keys(options).length) {
       const existing = foundry.applications.instances.get(this.DEFAULT_OPTIONS.id);
       if (existing instanceof this) await existing.close();
@@ -96,7 +92,8 @@ export class COGItemSetupApp extends COGToolApp {
   }
 
   constructor(options = {}) {
-    super(options);
+    const width = options.kind ? PAGE_WIDTH : PICKER_WIDTH;
+    super({ ...options, position: { width, ...options.position } });
     /** @type {string|null} the kind being set up; null is the type picker */
     this.kind = null;
     /** The answers drafted so far (`essentialsFor(kind).start()`), kept across re-renders; nothing is created until Create. */
@@ -109,9 +106,11 @@ export class COGItemSetupApp extends COGToolApp {
     this.catalogs = {};
     /** @type {object|null} the actor the item is embedded on */
     this.actor = options.actor ?? null;
+    /** The kind ids the type picker is narrowed to (a library's New on a filter of several kinds); null shows every kind. */
+    this.onlyKinds = Array.isArray(options.kinds) ? options.kinds.map(String) : null;
     /** A partial spec laid under the answers' spec, so a manager's folder or starting values reach the item. */
     this.seed = options.seed ?? {};
-    /** @type {string|null} the kind the window was opened on: the seed was made for it (a manager's "Custom Gear" seeds gear) */
+    /** @type {string|null} the kind the window was opened on: the seed was made for it (a manager's "New gear" seeds gear) */
     this.openedKind = options.kind ?? null;
     /** Options for Foundry's create call (`{ cogHomebrew: true }` from a crawler sheet). */
     this.createOptions = options.createOptions ?? {};
@@ -149,36 +148,41 @@ export class COGItemSetupApp extends COGToolApp {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     context.isPicker = this.kind === null;
-    if (context.isPicker) {
-      // 13.2: the Plain gear tile.
-      context.kinds = setupKinds({ include: [PLAIN_GEAR_KIND] }).map(({ id, icon }) => ({
-        id, icon, label: t(`COG.ItemSetup.Kind.${id}.Label`), hint: t(`COG.ItemSetup.Kind.${id}.Hint`)
-      }));
-      context.weaponBuilderLabel = t('COG.ItemBuilder.Entry.Tile.Label');
-      context.weaponBuilderHint = t('COG.ItemBuilder.Entry.Tile.Hint');
-      context.builderIcon = 'fa-sliders';
-      context.canBuild = canCreateItems();
-      return context;
-    }
+    if (context.isPicker) return addCreatorFooter(this.#groupedPicker(context), () => ({}));
     const fields = this.#visibleFields();
     await loadCatalogs(fields.map((f) => f.catalog).filter(Boolean), this.catalogs);
     const kind = essentialsFor(this.kind);
     Object.assign(context, {
       kindIcon: kind?.icon ?? 'fa-plus',
-      kindLabel: t(`COG.ItemSetup.Kind.${this.kind}.Label`),
-      kindHint: t(`COG.ItemSetup.Kind.${this.kind}.Hint`),
+      kindLabel: setupKindLabel(this.kind),
+      kindHint: setupKindHint(this.kind),
       fields: fields.map((field) => fieldView(this.kind, field, this.answers, this.#deps()))
     });
-    if (kind.createType === 'sponsor') {
-      // The sponsor's page is its Quick mode: the switch replaces the "Advanced builder" link (design section 11.3).
-      context.modes = [
-        { id: 'quick', label: t('COG.Workbench.Mode.Quick'), pressed: true, hint: t('COG.Workbench.Mode.QuickHint') },
-        { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: false, hint: t('COG.Workbench.Mode.AdvancedHint') }
-      ];
-    } else context.showBuilderLink = true;
-    context.weaponBuilderLink = t('COG.ItemBuilder.Entry.Link');
-    context.weaponBuilderLinkHint = t('COG.ItemBuilder.Entry.LinkHint');
-    context.canBuild = canCreateItems();
+    // A kind's page is its Quick mode: the switch reaches the builder.
+    context.modes = [
+      { id: 'quick', label: t('COG.Workbench.Mode.Quick'), pressed: true, hint: t('COG.Workbench.Mode.QuickHint') },
+      { id: 'advanced', label: t('COG.Workbench.Mode.Advanced'), pressed: false, hint: t('COG.Workbench.Mode.AdvancedHint') }
+    ];
+    return addCreatorFooter(context, () => ({
+      back: { action: 'back' },
+      primary: { action: 'createItem', label: t('COG.ItemSetup.Create'), icon: 'fa-solid fa-check' }
+    }));
+  }
+
+  /**
+   * The grouped picker's context: every group with a kind to show, each kind with its words.
+   * A module's own Item type (no registered kind covers it) is listed under Other, sorted by name.
+   */
+  #groupedPicker(context) {
+    const baseType = globalThis.CONST?.BASE_DOCUMENT_TYPE;
+    const types = (globalThis.game?.documentTypes?.Item ?? []).filter((type) => type !== baseType);
+    context.rootId = this.id;
+    context.groups = setupKindGroups({ actor: this.actor, types, only: this.onlyKinds }).map(({ id, kinds }) => {
+      const tiles = kinds.map((kind) => ({ id: kind.id, icon: kind.icon, label: setupKindLabel(kind.id), hint: setupKindHint(kind.id) }));
+      if (id === 'other') tiles.sort((a, b) => a.label.localeCompare(b.label));
+      return { id, label: setupGroupLabel(id), kinds: tiles };
+    });
+    if (context.groups[0]) context.groups[0].kinds[0].first = true;
     return context;
   }
 
@@ -208,26 +212,18 @@ export class COGItemSetupApp extends COGToolApp {
     if (createType) {
       await this.close();
       // A seed made for the kind the window opened on is not another kind's: the Workbench seeds itself from the picked kind.
-      const seed = kindSeed(kind, this.openedKind && this.openedKind !== kind ? neutralSeed(this.seed) : this.seed);
-      await COGWorkbenchApp.open(workbenchOptions(createType, { seed, actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated }));
+      const seed = this.openedKind && this.openedKind !== kind ? neutralSeed(this.seed) : this.seed;
+      await COGWorkbenchApp.open(workbenchOptions(kind, createType, { seed, actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated }));
       return;
     }
     if (essentials.studio) {
       await this.close();
-      await new STUDIO_APPS[essentials.studio]({ actor: this.actor, createOptions: this.createOptions }).render({ force: true });
+      await STUDIO_APPS[essentials.studio].open({ actor: this.actor, createOptions: this.createOptions });
       return;
     }
     this.#startKind(kind);
+    this.setPosition?.({ width: PAGE_WIDTH });
     await this.render();
-  }
-
-  /**
-   * Hand over to the advanced item builder: from a kind's page it opens on that kind, its seed the window's own seed
-   * with this page's answers laid over it (as Create merges them); from the picker it opens on the builder's picker.
-   * The actor, create options and `onCreated` go with it.
-   */
-  static async #onOpenItemBuilder() {
-    await this.#handOver();
   }
 
   /** The switch: Advanced is the hand-over, kept at this window's place; the pressed Quick does nothing. */
@@ -239,13 +235,7 @@ export class COGItemSetupApp extends COGToolApp {
 
   /** Close this window and open the item builder in its place. */
   async #handOver(extra = {}) {
-    const options = { ...extra, actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated };
-    if (this.kind !== null) {
-      options.kind = this.kind;
-      options.seed = this.#seedWithAnswers();
-    } else {
-      options.seed = this.seed;
-    }
+    const options = { ...extra, actor: this.actor, createOptions: this.createOptions, onCreated: this.onCreated, kind: this.kind, seed: this.#seedWithAnswers() };
     await this.close();
     await COGItemBuilderApp.open(options);
   }
@@ -260,6 +250,7 @@ export class COGItemSetupApp extends COGToolApp {
 
   static async #onBack() {
     this.kind = null;
+    this.setPosition?.({ width: PICKER_WIDTH });
     await this.render();
   }
 

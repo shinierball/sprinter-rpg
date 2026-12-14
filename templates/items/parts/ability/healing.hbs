@@ -48,7 +48,7 @@
             {{#each cleanseDebuffPills as |deb|}}
               <span class="cog-badge cog-bg-success-fill cog-text-on-fill" style="font-size: 11px; padding: 2px 6px; border-radius: 3px; display: inline-flex; align-items: center; gap: 4px;">
                 {{deb.label}}
-                <a class="cog-dark cog-text-gold" data-action="removeCleanseDebuff" data-debuff="{{deb.ref}}" title="{{localize "COG.AbilitySheet.Healing.RemoveDebuff"}}" style="cursor: pointer; font-weight: bold; text-decoration: none;">&times;</a>
+                <button type="button" class="cog-link-button cog-dark cog-text-gold" data-action="removeCleanseDebuff" data-debuff="{{deb.ref}}" title="{{localize "COG.AbilitySheet.Healing.RemoveDebuff"}}" style="cursor: pointer; font-weight: bold; text-decoration: none;">&times;</button>
               </span>
             {{/each}}
           {{else}}

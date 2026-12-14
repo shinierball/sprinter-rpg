@@ -1,14 +1,16 @@
 {{!-- PAGE 1: CORE CHARACTER SHEET --}}
-<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="page1">
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="core">
 <div class="cog-page1-container">
   {{!-- HEADER --}}
   <header class="cog-header-grid">
     <div class="cog-logo-box">
       <div class="cog-logo-title">Sprinter</div>
       <div class="cog-logo-subtitle">Roleplaying Game</div>
-      <button type="button" class="cog-btn-save-pdf" data-action="exportPdf" title="Save Crawler to Fillable PDF">
-        <i class="fa-solid fa-file-pdf"></i> Save to PDF
+      {{#if isCrawler}}
+      <button type="button" class="cog-btn-save-pdf" data-action="exportPdf" data-tooltip="{{localize 'COG.WindowTitle.SavePdfTooltip'}}">
+        <i class="fa-solid fa-file-pdf"></i> {{localize 'COG.WindowTitle.SavePdf'}}
       </button>
+      {{/if}}
     </div>
     
     <div class="cog-details-container">
@@ -277,7 +279,7 @@
     <div class="cog-attributes-column">
       {{!-- Strength --}}
       <div class="cog-attribute-card">
-        <div class="cog-attribute-title">Strength{{#if system.details.pendingStatPoints}} <a class="cog-stat-spend" data-action="spendStatPoint" data-stat="str" data-tooltip="Spend a pending Stat point on Strength"><i class="fa-solid fa-circle-plus"></i></a>{{/if}}</div>
+        <div class="cog-attribute-title">Strength{{#if system.details.pendingStatPoints}} <button type="button" class="cog-link-button cog-stat-spend" data-action="spendStatPoint" data-stat="str" data-tooltip="Spend a pending Stat point on Strength"><i class="fa-solid fa-circle-plus"></i></button>{{/if}}</div>
         <div class="cog-attribute-values">
           <div class="cog-stat-box">
             <input class="cog-stat-input" name="system.abilities.str.value" type="number" value="{{system.abilities.str.value}}" readonly title="{{offlineReadouts.stats.str}}" />
@@ -292,13 +294,13 @@
         </div>
         <div class="cog-attribute-mod-container">
           <span class="cog-mod-label">STR MOD</span>
-          <a class="cog-mod-value" data-action="rollStat" data-stat="str" data-tooltip="Roll Strength Check">{{numberFormat system.abilities.str.mod sign=true}}</a>
+          <button type="button" class="cog-link-button cog-mod-value" data-action="rollStat" data-stat="str" data-tooltip="Roll Strength Check">{{numberFormat system.abilities.str.mod sign=true}}</button>
         </div>
       </div>
 
       {{!-- Intelligence --}}
       <div class="cog-attribute-card">
-        <div class="cog-attribute-title">Intelligence{{#if system.details.pendingStatPoints}} <a class="cog-stat-spend" data-action="spendStatPoint" data-stat="int" data-tooltip="Spend a pending Stat point on Intelligence"><i class="fa-solid fa-circle-plus"></i></a>{{/if}}</div>
+        <div class="cog-attribute-title">Intelligence{{#if system.details.pendingStatPoints}} <button type="button" class="cog-link-button cog-stat-spend" data-action="spendStatPoint" data-stat="int" data-tooltip="Spend a pending Stat point on Intelligence"><i class="fa-solid fa-circle-plus"></i></button>{{/if}}</div>
         <div class="cog-attribute-values">
           <div class="cog-stat-box">
             <input class="cog-stat-input" name="system.abilities.int.value" type="number" value="{{system.abilities.int.value}}" readonly title="{{offlineReadouts.stats.int}}" />
@@ -313,13 +315,13 @@
         </div>
         <div class="cog-attribute-mod-container">
           <span class="cog-mod-label">INT MOD</span>
-          <a class="cog-mod-value" data-action="rollStat" data-stat="int" data-tooltip="Roll Intelligence Check">{{numberFormat system.abilities.int.mod sign=true}}</a>
+          <button type="button" class="cog-link-button cog-mod-value" data-action="rollStat" data-stat="int" data-tooltip="Roll Intelligence Check">{{numberFormat system.abilities.int.mod sign=true}}</button>
         </div>
       </div>
 
       {{!-- Constitution --}}
       <div class="cog-attribute-card">
-        <div class="cog-attribute-title">Constitution{{#if system.details.pendingStatPoints}} <a class="cog-stat-spend" data-action="spendStatPoint" data-stat="con" data-tooltip="Spend a pending Stat point on Constitution"><i class="fa-solid fa-circle-plus"></i></a>{{/if}}</div>
+        <div class="cog-attribute-title">Constitution{{#if system.details.pendingStatPoints}} <button type="button" class="cog-link-button cog-stat-spend" data-action="spendStatPoint" data-stat="con" data-tooltip="Spend a pending Stat point on Constitution"><i class="fa-solid fa-circle-plus"></i></button>{{/if}}</div>
         <div class="cog-attribute-values">
           <div class="cog-stat-box">
             <input class="cog-stat-input" name="system.abilities.con.value" type="number" value="{{system.abilities.con.value}}" readonly title="{{offlineReadouts.stats.con}}" />
@@ -334,13 +336,13 @@
         </div>
         <div class="cog-attribute-mod-container">
           <span class="cog-mod-label">CON MOD</span>
-          <a class="cog-mod-value" data-action="rollStat" data-stat="con" data-tooltip="Roll Constitution Check">{{numberFormat system.abilities.con.mod sign=true}}</a>
+          <button type="button" class="cog-link-button cog-mod-value" data-action="rollStat" data-stat="con" data-tooltip="Roll Constitution Check">{{numberFormat system.abilities.con.mod sign=true}}</button>
         </div>
       </div>
 
       {{!-- Dexterity --}}
       <div class="cog-attribute-card">
-        <div class="cog-attribute-title">Dexterity{{#if system.details.pendingStatPoints}} <a class="cog-stat-spend" data-action="spendStatPoint" data-stat="dex" data-tooltip="Spend a pending Stat point on Dexterity"><i class="fa-solid fa-circle-plus"></i></a>{{/if}}</div>
+        <div class="cog-attribute-title">Dexterity{{#if system.details.pendingStatPoints}} <button type="button" class="cog-link-button cog-stat-spend" data-action="spendStatPoint" data-stat="dex" data-tooltip="Spend a pending Stat point on Dexterity"><i class="fa-solid fa-circle-plus"></i></button>{{/if}}</div>
         <div class="cog-attribute-values">
           <div class="cog-stat-box">
             <input class="cog-stat-input" name="system.abilities.dex.value" type="number" value="{{system.abilities.dex.value}}" readonly title="{{offlineReadouts.stats.dex}}" />
@@ -355,13 +357,13 @@
         </div>
         <div class="cog-attribute-mod-container">
           <span class="cog-mod-label">DEX MOD</span>
-          <a class="cog-mod-value" data-action="rollStat" data-stat="dex" data-tooltip="Roll Dexterity Check">{{numberFormat system.abilities.dex.mod sign=true}}</a>
+          <button type="button" class="cog-link-button cog-mod-value" data-action="rollStat" data-stat="dex" data-tooltip="Roll Dexterity Check">{{numberFormat system.abilities.dex.mod sign=true}}</button>
         </div>
       </div>
 
       {{!-- Charisma --}}
       <div class="cog-attribute-card">
-        <div class="cog-attribute-title">Charisma{{#if system.details.pendingStatPoints}} <a class="cog-stat-spend" data-action="spendStatPoint" data-stat="cha" data-tooltip="Spend a pending Stat point on Charisma"><i class="fa-solid fa-circle-plus"></i></a>{{/if}}</div>
+        <div class="cog-attribute-title">Charisma{{#if system.details.pendingStatPoints}} <button type="button" class="cog-link-button cog-stat-spend" data-action="spendStatPoint" data-stat="cha" data-tooltip="Spend a pending Stat point on Charisma"><i class="fa-solid fa-circle-plus"></i></button>{{/if}}</div>
         <div class="cog-attribute-values">
           <div class="cog-stat-box">
             <input class="cog-stat-input" name="system.abilities.cha.value" type="number" value="{{system.abilities.cha.value}}" readonly title="{{offlineReadouts.stats.cha}}" />
@@ -376,7 +378,7 @@
         </div>
         <div class="cog-attribute-mod-container">
           <span class="cog-mod-label">CHA MOD</span>
-          <a class="cog-mod-value" data-action="rollStat" data-stat="cha" data-tooltip="Roll Charisma Check">{{numberFormat system.abilities.cha.mod sign=true}}</a>
+          <button type="button" class="cog-link-button cog-mod-value" data-action="rollStat" data-stat="cha" data-tooltip="Roll Charisma Check">{{numberFormat system.abilities.cha.mod sign=true}}</button>
         </div>
       </div>
     </div>
@@ -387,7 +389,7 @@
       <div class="cog-stat-block">
         <div class="cog-banner-header">
           <span>EVADE</span>
-          <a class="cog-text-on-fill" data-action="rollEvade" data-tooltip="Roll Evade Check" style="cursor: pointer;"><i class="fa-solid fa-dice-d20"></i></a>
+          <button type="button" class="cog-link-button cog-text-on-fill" data-action="rollEvade" data-tooltip="Roll Evade Check" style="cursor: pointer;"><i class="fa-solid fa-dice-d20"></i></button>
         </div>
         <div class="cog-formula-row">
           <span class="cog-formula-operator">d20 +</span>
@@ -450,6 +452,9 @@
       <div class="cog-sub-combat-grid">
         <div class="cog-stat-block">
           <div class="cog-banner-header">MOVEMENT</div>
+          {{#if vehicleChip}}
+          <button type="button" class="cog-vehicle-chip" data-action="openVehicle" data-vehicle-uuid="{{vehicleChip.uuid}}" title="Open vehicle"><i class="fa-solid fa-truck-monster"></i> Aboard {{vehicleChip.name}}</button>
+          {{/if}}
           <div class="cog-formula-row cog-centered-row">
             <div class="cog-formula-item">
               <input class="cog-box-input medium" name="system.attributes.speed.move" type="number" value="{{storedMove}}" placeholder="20" />
@@ -576,21 +581,21 @@
           <div class="cog-banner-header" style="display: flex; justify-content: space-between; align-items: center;">
             <span>DEBUFFS & CONDITIONS</span>
             <div style="display: flex; gap: 8px; align-items: center;">
-              <a class="cog-dark cog-text-gold" data-action="openDebuffPicker" data-tooltip="Browse Conditions Compendium" style="cursor: pointer; font-size: 10px; font-weight: normal; text-transform: none;">
-                <i class="fa-solid fa-book-skull"></i> Browse
-              </a>
-              <a class="cog-text-on-fill" data-action="createItem" data-type="debuff" data-tooltip="Add Custom Debuff" style="cursor: pointer; font-size: 10px; font-weight: normal; text-transform: none;">
-                <i class="fa-solid fa-plus"></i> Add
-              </a>
+              <button type="button" class="cog-link-button cog-dark cog-text-gold" data-action="openDebuffPicker" data-tooltip="{{localize "COG.Actions.BrowseDebuffsTip"}}" style="cursor: pointer; font-size: 10px; font-weight: normal; text-transform: none;">
+                <i class="fa-solid fa-angles-down"></i> {{localize "COG.Actions.BrowseDebuffs"}}
+              </button>
+              <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="debuff" data-tooltip="{{localize "COG.Actions.NewDebuffTip"}}" style="cursor: pointer; font-size: 10px; font-weight: normal; text-transform: none;">
+                <i class="fa-solid fa-plus"></i> {{localize "COG.Actions.NewDebuff"}}
+              </button>
             </div>
           </div>
           {{#if debuffs.length}}
             <div class="cog-debuff-chips-container cog-bg-danger-tint" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px; border: 1px solid var(--cog-danger); border-radius: 3px; margin-bottom: 4px;">
               {{#each debuffs as |deb|}}
                 <div class="cog-debuff-chip {{deb.severityClass}} {{#if (eq deb.severityClass 'is-major')}}cog-bg-accent-fill{{else}}cog-bg-warning-fill{{/if}} cog-text-on-fill" data-item-id="{{deb.id}}" style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 3px; font-size: 10px;" title="{{deb.displayName}}{{#if deb.system.duration}}{{#unless deb.mask.masked}} • {{deb.system.duration}}{{/unless}}{{/if}}">
-                  <span class="item-edit" data-action="editItem"{{#if deb.summaryTip}} data-tooltip-text="{{deb.summaryTip}}" data-tooltip-class="cog-tooltip-lines"{{/if}} style="cursor: pointer; font-weight: bold;">{{deb.displayName}}</span>
+                  <button type="button" class="cog-link-button item-edit" data-action="editItem"{{#if deb.summaryTip}} data-tooltip-text="{{deb.summaryTip}}" data-tooltip-class="cog-tooltip-lines"{{/if}} style="cursor: pointer; font-weight: bold;">{{deb.displayName}}</button>
                   {{#if deb.summary}}<span style="opacity: 0.85; font-size: 9px;">({{deb.summary}})</span>{{/if}}
-                  <a class="item-delete cog-text-strong" data-action="deleteItem" data-tooltip-text="Remove {{deb.displayName}}" style="cursor: pointer; margin-left: 2px;"><i class="fa-solid fa-xmark"></i></a>
+                  <button type="button" class="cog-link-button item-delete cog-text-strong" data-action="deleteItem" data-tooltip-text="Remove {{deb.displayName}}" style="cursor: pointer; margin-left: 2px;"><i class="fa-solid fa-xmark"></i></button>
                 </div>
               {{/each}}
             </div>
@@ -603,15 +608,15 @@
     {{!-- RIGHT COLUMN: PORTRAIT & BUFFS --}}
     <div class="cog-right-column">
       <div class="cog-portrait-box">
-        <img class="cog-bg-icon-box" src="{{actor.img}}" data-action="editImage" data-edit="img" title="{{actor.name}}" />
+        <img class="cog-bg-icon-box" src="{{actor.img}}" data-action="editImage" data-edit="img" tabindex="0" role="button" title="{{actor.name}}" />
       </div>
 
       <div class="cog-external-buffs-box">
         <div class="cog-banner-header" style="font-size: 11px; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
           <span>EXTERNAL BUFFS (MAX 3)</span>
           <div style="display: flex; align-items: center; gap: 8px;">
-            <a class="cog-dark cog-text-gold" data-action="openBuffPicker" data-tooltip="Browse Buffs Compendium" style="font-size: 10px; cursor: pointer;"><i class="fa-solid fa-sparkles"></i> Browse</a>
-            <a class="cog-text-on-fill" data-action="createItem" data-type="buff" data-tooltip="Create New Buff" style="font-size: 10px; cursor: pointer;"><i class="fa-solid fa-plus"></i> New Buff</a>
+            <button type="button" class="cog-link-button cog-dark cog-text-gold" data-action="openBuffPicker" data-tooltip="{{localize "COG.Actions.BrowseBuffsTip"}}" style="font-size: 10px; cursor: pointer;"><i class="fa-solid fa-angles-up"></i> {{localize "COG.Actions.BrowseBuffs"}}</button>
+            <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="buff" data-tooltip="{{localize "COG.Actions.NewBuffTip"}}" style="font-size: 10px; cursor: pointer;"><i class="fa-solid fa-plus"></i> {{localize "COG.Actions.NewBuff"}}</button>
             <span style="font-size: 9px; font-weight: normal; opacity: 0.85;">Active Effects</span>
           </div>
         </div>
@@ -628,7 +633,7 @@
                   {{#if slot.detail}}
                     <span class="cog-buff-detail">{{slot.detail}}</span>
                   {{/if}}
-                  <a class="external-buff-clear" data-action="clearExternalBuff" data-slot="{{slot.key}}" data-tooltip="Clear Buff"><i class="fa-solid fa-xmark"></i></a>
+                  <button type="button" class="cog-link-button external-buff-clear" data-action="clearExternalBuff" data-slot="{{slot.key}}" data-tooltip="Clear Buff"><i class="fa-solid fa-xmark"></i></button>
                 {{/unless}}
               </div>
               <div class="cog-buff-select-wrapper">
@@ -672,17 +677,17 @@
       </div>
       <div style="display: flex; align-items: center; gap: 8px;">
         {{#if stowedAttacksCount}}
-          <a class="cog-text-on-fill" data-action="toggleStowedAttacks" style="cursor: pointer; font-size: 11px; text-decoration: none;" data-tooltip="Toggle Stowed / Unequipped Attacks">
+          <button type="button" class="cog-link-button cog-text-on-fill" data-action="toggleStowedAttacks" style="cursor: pointer; font-size: 11px; text-decoration: none;" data-tooltip="Toggle Stowed / Unequipped Attacks">
             <i class="fa-solid {{#if showStowedAttacks}}fa-eye-slash{{else}}fa-box-archive{{/if}}"></i> Stowed ({{stowedAttacksCount}})
-          </a>
+          </button>
         {{/if}}
         {{#if improvisedCount}}
-          <a class="cog-text-on-fill" data-action="toggleImprovisedAttacks" style="cursor: pointer; font-size: 11px; text-decoration: none;" data-tooltip-text="{{improvisedToggleTip}}">
+          <button type="button" class="cog-link-button cog-text-on-fill" data-action="toggleImprovisedAttacks" style="cursor: pointer; font-size: 11px; text-decoration: none;" data-tooltip-text="{{improvisedToggleTip}}">
             <i class="fa-solid {{#if showImprovisedAttacks}}fa-eye-slash{{else}}fa-hand-fist{{/if}}"></i> {{improvisedToggle}}
-          </a>
+          </button>
         {{/if}}
-        <a class="cog-text-on-fill" data-action="openSkillPicker" data-category="combat" data-tooltip="Select Attack Skill from Library" style="cursor: pointer; text-decoration: none;"><i class="fa-solid fa-hand-fist"></i> Select Attack</a>
-        <a class="cog-text-on-fill" data-action="createItem" data-type="attack" data-tooltip="Add Custom Attack" style="cursor: pointer;"><i class="fa-solid fa-plus"></i> Add Attack</a>
+        <button type="button" class="cog-link-button cog-text-on-fill" data-action="openSkillPicker" data-category="combat" data-tooltip="{{localize "COG.Actions.BrowseAttacksTip"}}" style="cursor: pointer; text-decoration: none;"><i class="fa-solid fa-hand-fist"></i> {{localize "COG.Actions.BrowseAttacks"}}</button>
+        <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="attack" data-tooltip="{{localize "COG.Actions.NewAttackTip"}}" style="cursor: pointer;"><i class="fa-solid fa-plus"></i> {{localize "COG.Actions.NewAttack"}}</button>
       </div>
     </div>
     <table class="cog-attacks-table">
@@ -703,8 +708,8 @@
                   <i class="fa-solid fa-shield-halved cog-text-accent"></i>
                 </button>
                 <div>
-                  <a data-action="rollAttackHit" data-tooltip-text="Roll To Hit{{#if attack.summaryTip}}
-{{attack.summaryTip}}{{/if}}" data-tooltip-class="cog-tooltip-lines" style="font-weight: bold; cursor: pointer;">{{attack.name}}</a>
+                  <button type="button" class="cog-link-button" data-action="rollAttackHit" data-tooltip-text="Roll To Hit{{#if attack.summaryTip}}
+{{attack.summaryTip}}{{/if}}" data-tooltip-class="cog-tooltip-lines" style="font-weight: bold; cursor: pointer;">{{attack.name}}</button>
                   {{#if attack.isWeaponGear}}
                     <span class="cog-stat-sublabel" style="display: inline-block; margin-left: 2px; font-size: 9px; text-transform: uppercase;">[WEAPON]</span>
                   {{/if}}
@@ -736,14 +741,14 @@
               </button>
             </td>
             <td>
-              <a class="item-edit" data-action="editItem" data-tooltip="Edit Attack" style="margin-right: 4px;"><i class="fa-solid fa-edit"></i></a>
-              <a class="item-delete" data-action="deleteItem" data-tooltip="Delete Attack"><i class="fa-solid fa-trash"></i></a>
+              <button type="button" class="cog-link-button item-edit" data-action="editItem" data-tooltip="Edit Attack" style="margin-right: 4px;"><i class="fa-solid fa-edit"></i></button>
+              <button type="button" class="cog-link-button item-delete" data-action="deleteItem" data-tooltip="Delete Attack"><i class="fa-solid fa-trash"></i></button>
             </td>
           </tr>
         {{else}}
           <tr>
             <td class="cog-text" colspan="4" style="text-align: center; padding: 10px;">
-              No attacks or weapons equipped. Equip a weapon in <strong>Inventory</strong>, click <strong>Add Attack</strong> above, or expand Stowed Attacks.
+              No attacks or weapons equipped. Equip a weapon in <strong>Inventory</strong>, click <strong>{{localize "COG.Actions.NewAttack"}}</strong> above, or expand Stowed Attacks.
             </td>
           </tr>
         {{/each}}
@@ -821,9 +826,9 @@
     <div class="cog-banner-header cog-bg-grad-info" style="display: flex; justify-content: space-between; align-items: center;">
       <span><i class="fa-solid fa-wand-magic-sparkles"></i> SPELLS &amp; MAGIC</span>
       <div style="display: flex; gap: 12px; align-items: center;">
-        <a class="cog-text-on-fill" data-action="createItem" data-type="spell" data-tooltip="Add Spell" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none;">
-          <i class="fa-solid fa-plus"></i> Add Spell
-        </a>
+        <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="spell" data-tooltip="{{localize "COG.Actions.NewSpellTip"}}" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none;">
+          <i class="fa-solid fa-plus"></i> {{localize "COG.Actions.NewSpell"}}
+        </button>
         {{> "systems/sprinter-rpg/templates/actors/parts/tables/column-menu.hbs" table=@root.tables.quickSpells}}
       </div>
     </div>
@@ -837,9 +842,9 @@
   <div class="cog-stat-block mob-loot-block" style="margin-top: 8px;">
     <div class="cog-banner-header" style="display: flex; justify-content: space-between; align-items: center;">
       <span><i class="fa-solid fa-sack-dollar"></i> TREASURE &amp; LOOT DROPS</span>
-      <a class="cog-text-on-fill" data-action="createItem" data-type="loot" data-tooltip="Add Loot Item" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none;">
-        <i class="fa-solid fa-plus"></i> Add Loot
-      </a>
+      <button type="button" class="cog-link-button cog-text-on-fill" data-action="createItem" data-type="loot" data-tooltip="{{localize "COG.Actions.NewLootTip"}}" style="cursor: pointer; font-size: 11px; font-weight: normal; text-transform: none;">
+        <i class="fa-solid fa-plus"></i> {{localize "COG.Actions.NewLoot"}}
+      </button>
     </div>
     <table class="cog-attacks-table">
       <thead>
@@ -867,16 +872,16 @@
             </td>
             <td>
               {{#unless item.system.used}}
-              <a class="cog-text-info" data-action="useItem" data-tooltip="Use / Drop in Chat" style="cursor: pointer; margin-right: 6px;"><i class="fa-solid fa-box-open"></i></a>
+              <button type="button" class="cog-link-button cog-text-info" data-action="useItem" data-tooltip="Use / Drop in Chat" style="cursor: pointer; margin-right: 6px;"><i class="fa-solid fa-box-open"></i></button>
               {{/unless}}
-              <a class="item-edit" data-action="editItem" data-tooltip="Edit"><i class="fa-solid fa-edit"></i></a>
-              <a class="item-delete" data-action="deleteItem" data-tooltip="Delete" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></a>
+              <button type="button" class="cog-link-button item-edit" data-action="editItem" data-tooltip="Edit"><i class="fa-solid fa-edit"></i></button>
+              <button type="button" class="cog-link-button item-delete" data-action="deleteItem" data-tooltip="Delete" style="margin-left: 6px;"><i class="fa-solid fa-trash"></i></button>
             </td>
           </tr>
         {{else}}
           <tr>
             <td class="cog-text" colspan="4" style="text-align: center; padding: 10px;">
-              No loot items configured. Click <strong>Add Loot</strong> above or drop Loot items.
+              No loot items configured. Click <strong>{{localize "COG.Actions.NewLoot"}}</strong> above or drop Loot items.
             </td>
           </tr>
         {{/each}}

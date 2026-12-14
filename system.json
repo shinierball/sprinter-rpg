@@ -2,10 +2,10 @@
   "id": "sprinter-rpg",
   "title": "Sprinter RPG",
   "description": "A Foundry VTT system for crawler-style dungeon roleplaying games.",
-  "version": "8.9.0",
+  "version": "8.10.0",
   "url": "https://github.com/shinierball/sprinter-rpg",
   "manifest": "https://github.com/shinierball/sprinter-rpg/releases/latest/download/system.json",
-  "download": "https://github.com/shinierball/sprinter-rpg/releases/download/v8.9.0/sprinter-rpg.zip",
+  "download": "https://github.com/shinierball/sprinter-rpg/releases/download/v8.10.0/sprinter-rpg.zip",
   "socket": true,
   "relationships": {
     "requires": [
@@ -107,6 +107,14 @@
       "zeroZone": {},
       "trap": {},
       "cache": {}
+    },
+    "JournalEntryPage": {
+      "hub": {
+        "htmlFields": [
+          "summary",
+          "pitch"
+        ]
+      }
     }
   },
   "authors": [
@@ -298,6 +306,17 @@
         "PLAYER": "OBSERVER",
         "ASSISTANT": "OWNER"
       }
+    },
+    {
+      "name": "examples-journals",
+      "label": "Shiny Neighborhoods and Quests",
+      "path": "packs/examples-journals",
+      "type": "JournalEntry",
+      "system": "sprinter-rpg",
+      "ownership": {
+        "PLAYER": "NONE",
+        "ASSISTANT": "OWNER"
+      }
     }
   ],
   "packFolders": [
@@ -308,7 +327,8 @@
       "packs": [
         "examples-items",
         "examples-actors",
-        "examples-tables"
+        "examples-tables",
+        "examples-journals"
       ]
     },
     {

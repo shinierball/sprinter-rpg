@@ -4,54 +4,98 @@
  * and awarding achievements to Crawlers with official Dungeon AI announcements.
  */
 import { COGToolApp } from './tool-app.mjs';
-import { listFirstRank } from './catalog-browser.mjs';
+import { CatalogBrowserMixin } from './catalog-browser.mjs';
 import { catalogEntries } from '../content/catalog-lookup.mjs';
-import { unifiedCatalogSync } from '../content/unified-catalog.mjs';
+import { searchRows } from '../content/unified-catalog.mjs';
 import { COG_ACHIEVEMENT_TIERS } from '../data/rules/achievement-tiers.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
 import { awardAchievement } from '../documents/actor/achievement-award.mjs';
 import { refuseGmOnlyItem } from '../documents/actor/gm-only-items.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('achievement-library');
 
 const TPL = `${SYSTEM_PATH}/templates/apps/achievement-manager`;
+const PARTIALS = `${SYSTEM_PATH}/templates/apps/partials`;
 
 /** A library card as the creation data the Workbench starts a draft from. */
 const pickData = (row) => ({ type: 'achievement', name: row.name, img: row.img, system: structuredClone(row.system ?? {}) });
 
-export class COGAchievementManagerApp extends COGToolApp {
+/** The Tier sort column: bronze first through special, by the order of the tiers table; an unknown tier last. */
+const tierIndex = (row) => {
+  const at = Object.keys(COG_ACHIEVEMENT_TIERS).indexOf(String(row.system?.tier || 'bronze').toLowerCase());
+  return at < 0 ? Number.MAX_SAFE_INTEGER : at;
+};
+
+export class COGAchievementManagerApp extends CatalogBrowserMixin(COGToolApp) {
+  static CATALOG = {
+    kind: 'achievement',
+    collection: 'achievements',
+    library: 'achievements',
+    search: { input: '.cog-achievement-search', clear: '.cog-achievement-search-clear', parts: ['body'] },
+    sortColumns: [{ id: 'tier', labelKey: 'COG.Library.Sort.tier', firstDirection: 'asc', compare: (a, b) => tierIndex(a) - tierIndex(b) }]
+  };
+
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-achievement-manager',
     classes: ['cog-sheet-window', 'cog-achievement-manager-window'],
     position: { width: 860, height: 780 },
-    window: { title: 'Sprinter RPG — Achievement Library & Trophy Room', icon: 'fa-solid fa-trophy', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     actions: {
-      setTab: COGAchievementManagerApp.#onSetTab,
       setCrawler: COGAchievementManagerApp.#onSetCrawler,
       setTier: COGAchievementManagerApp.#onSetTier,
-      setSearch: COGAchievementManagerApp.#onSetSearch,
       awardAchievement: COGAchievementManagerApp.#onAward,
       announceAchievement: COGAchievementManagerApp.#onAnnounce,
       deleteAchievement: COGAchievementManagerApp.#onDelete
     }
   };
 
-  // The search box filters cards in place (no re-render), so it never loses focus.
+  static TABS = {
+    primary: {
+      initial: 'library',
+      tabs: [
+        { id: 'library', label: 'Achievement Library', icon: 'fa-solid fa-book-bookmark' },
+        { id: 'party', label: 'Party Trophy Room', icon: 'fa-solid fa-users' }
+      ]
+    }
+  };
+
+  static TAB_NAV = { group: 'primary', cssClass: 'cog-manager-nav cog-bg-surface-muted', itemClass: 'cog-nav-tab' };
+
+  /** Each tab draws its own controls and body, so a tab change re-renders the window. */
+  static TABS_RERENDER = true;
+
+  // The search box lives in `controls`; typing re-renders only `body`, so the input keeps focus and caret.
   static PARTS = {
     header: { template: `${TPL}/header.hbs` },
-    nav: { template: `${TPL}/nav.hbs` },
-    body: { template: `${TPL}/body.hbs`, scrollable: [''] }
+    tabs: { template: `${SYSTEM_PATH}/templates/shared/tab-nav.hbs` },
+    // The search, tier select and New button (the Library tab).
+    controls: { template: `${TPL}/controls.hbs`, templates: [`${PARTIALS}/library-new.hbs`] },
+    body: { template: `${TPL}/body.hbs`, scrollable: [''], templates: [`${PARTIALS}/library-sort-strip.hbs`, `${PARTIALS}/library-sort-button.hbs`, `${PARTIALS}/library-pick.hbs`] }
   };
 
   constructor(options = {}) {
     super(options);
     // The award target is always a deliberate pick: no crawler is pre-selected, whoever opened the manager.
     this.actor = null;
-    this.activeTab = options.activeTab || 'library';
+    if (options.activeTab) this.tabGroups.primary = options.activeTab;
     this.selectedTier = options.selectedTier || 'all';
     this.searchQuery = '';
     /** Pick mode (the Workbench's "Start from one like it"): `onPick(data, row)` receives a library card's data, and nothing is awarded. */
     this.onPick = typeof options.onPick === 'function' ? options.onPick : null;
     /** The id of an example set whose achievements are listed before the rest; '' lists in the library's own order. */
     this.listFirstSet = options.listFirstSet || '';
+  }
+
+  /** @override A world achievement opens its own sheet from the definition; a catalog row is its own source (it carries its whole `system`). */
+  definitionSource(row) {
+    return (row.isWorld && globalThis.game?.items?.get(row.id)) || row;
+  }
+
+  /** @override A pick hands the card's creation data to `onPick`; nothing is awarded. */
+  pickRow(row) {
+    return this.onPick(pickData(row), row);
   }
 
   /**
@@ -61,19 +105,6 @@ export class COGAchievementManagerApp extends COGToolApp {
   getPartyCrawlers() {
     if (typeof game === 'undefined' || !game.actors) return [];
     return game.actors.filter(a => a.type === 'crawler');
-  }
-
-  /**
-   * The achievement library: the registry's `achievements` catalog, then the world's achievement items.
-   * A world item whose `system.identifier` equals a catalog entry's identifier replaces that entry (the GM's copy wins);
-   * world items without an identifier are always listed. Names are never compared. Each entry carries `key`
-   * (`_id ?? id`), the handle the award button uses.
-   * @returns {Array<object>}
-   */
-  getUnifiedAchievements() {
-    const rows = unifiedCatalogSync('achievement').map(row => ({ ...row, key: row.id }));
-    // A stable sort: the set's rows move up, every other order is the library's own.
-    return this.listFirstSet ? rows.sort((a, b) => listFirstRank(this.listFirstSet, a) - listFirstRank(this.listFirstSet, b)) : rows;
   }
 
   /**
@@ -88,7 +119,7 @@ export class COGAchievementManagerApp extends COGToolApp {
     const crawlers = this.getPartyCrawlers();
     const currentActor = this.actor;
 
-    const allLibrary = this.getUnifiedAchievements();
+    const allLibrary = await this.catalogRows();
 
     // Prepare tier options for dropdown
     const tierOptions = [
@@ -104,23 +135,20 @@ export class COGAchievementManagerApp extends COGToolApp {
 
     // Filter library achievements
     const query = this.searchQuery.toLowerCase().trim();
-    const filteredLibrary = allLibrary.filter(ach => {
-      const t = (ach.system?.tier || 'bronze').toLowerCase();
-      const matchTier = this.selectedTier === 'all' || t === this.selectedTier;
-      const matchQuery = !query ||
-        ach.name.toLowerCase().includes(query) ||
-        (ach.system?.quote || '').toLowerCase().includes(query) ||
-        (ach.system?.reward || '').toLowerCase().includes(query) ||
-        (ach.system?.description || '').toLowerCase().includes(query);
-      return matchTier && matchQuery;
-    }).map(ach => {
+    const inTier = (ach) => this.selectedTier === 'all' || (ach.system?.tier || 'bronze').toLowerCase() === this.selectedTier;
+    const withTier = (ach) => {
       const tierKey = (ach.system?.tier || 'bronze').toLowerCase();
       const tierConfig = COG_ACHIEVEMENT_TIERS[tierKey] || COG_ACHIEVEMENT_TIERS.special;
       return {
         ...ach,
         tierConfig
       };
-    });
+    };
+    // The mixin's rows (with `key` for the Award button), search, definitions and sort headers.
+    const rows = allLibrary.map((row) => ({ ...row, key: row.id }));
+    const filteredLibrary = searchRows(rows, query, (ach) => [ach.name, ach.system?.quote, ach.system?.reward, ach.system?.description]).filter(inTier).map(withTier);
+    this.sortRows(filteredLibrary, context);
+    await this.attachDefinitions(filteredLibrary);
 
     // Party achievements: collect from all crawlers
     const partyData = crawlers.map(c => {
@@ -160,13 +188,14 @@ export class COGAchievementManagerApp extends COGToolApp {
 
     context.crawlers = crawlers;
     context.currentActor = currentActor;
-    context.activeTab = this.activeTab;
+    context.activeTab = this.tabGroups.primary;
     context.selectedTier = this.selectedTier;
     context.tierOptions = tierOptions;
     context.tiers = COG_ACHIEVEMENT_TIERS;
     context.libraryAchievements = filteredLibrary;
     context.partyData = partyData;
     context.totalLibraryCount = allLibrary.length;
+    this._badgeTabs(context.tabs, { library: context.totalLibraryCount, party: `${crawlers.length} Crawlers` });
     context.showLibraryHint = catalogEntries('achievements').length === 0;
 
     return context;
@@ -208,11 +237,6 @@ export class COGAchievementManagerApp extends COGToolApp {
     return createdItem;
   }
 
-  static async #onSetTab(event, target) {
-    this.activeTab = target.dataset.tab;
-    await this.render();
-  }
-
   static async #onSetCrawler(event, target) {
     const found = (typeof game !== 'undefined' && game.actors) ? game.actors.get(target.value) : null;
     this.actor = found ?? null;
@@ -224,21 +248,10 @@ export class COGAchievementManagerApp extends COGToolApp {
     await this.render();
   }
 
-  /** Fast client-side filtering of the library cards; nothing is re-rendered. */
-  static #onSetSearch(event, target) {
-    this.searchQuery = target.value ?? '';
-    const q = this.searchQuery.toLowerCase().trim();
-    for (const card of this.element.querySelectorAll('.cog-library-card')) {
-      const text = (card.textContent || '').toLowerCase();
-      card.style.display = (!q || text.includes(q)) ? '' : 'none';
-    }
-  }
-
   /** Grant Achievement to Selected Crawler */
   static async #onAward(event, target) {
     const achId = target.dataset.achId;
-    const all = this.getUnifiedAchievements();
-    const targetAch = all.find(a => a.key === achId);
+    const targetAch = await this.rowById(achId);
     if (!targetAch) return;
 
     if (this.onPick) {

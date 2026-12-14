@@ -47,13 +47,13 @@
   <div class="cog-space-shop-visitors" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px; font-size: 12px;">
     <span class="cog-text-secondary">{{localize "COG.Storefront.Shop.AlsoHere"}}</span>
     {{#each shop.visitors as |v|}}
-      <span class="cog-merchant-chip">{{v.name}} <a data-action="removeVisitor" data-uuid="{{v.uuid}}" data-tooltip="{{localize 'COG.Storefront.Shop.RemoveVisitor'}}"><i class="fa-solid fa-xmark"></i></a></span>
+      <span class="cog-merchant-chip">{{v.name}} <button type="button" class="cog-link-button" data-action="removeVisitor" data-uuid="{{v.uuid}}" data-tooltip="{{localize 'COG.Storefront.Shop.RemoveVisitor'}}"><i class="fa-solid fa-xmark"></i></button></span>
     {{/each}}
     <select class="cog-visitor-pick" style="width: auto; min-width: 0; height: 22px;">
       <option value="">{{localize "COG.Storefront.Shop.AddVisitor"}}</option>
       {{#each shop.visitorOptions as |o|}}<option value="{{o.uuid}}">{{o.name}}</option>{{/each}}
     </select>
-    <button type="button" class="cog-btn cog-btn-secondary" style="width: auto;" data-action="addVisitor"><i class="fa-solid fa-plus"></i></button>
+    <button type="button" class="cog-btn cog-btn-secondary" style="width: auto;" data-action="addVisitor" aria-label="{{localize 'COG.UI.Add'}}"><i class="fa-solid fa-plus"></i></button>
   </div>
   {{/if}}
   {{else}}

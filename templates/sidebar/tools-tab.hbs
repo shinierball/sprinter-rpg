@@ -1,0 +1,12 @@
+<div class="cog-tools-body">
+  {{#each groups}}
+    <h3 class="cog-tools-heading">{{label}}</h3>
+    <div class="cog-launcher-grid" data-tool-group="{{id}}">
+      {{#each cells}}
+        <button type="button" class="cog-launcher-btn cog-dark cog-bg-header-fill" data-action="openLauncher" data-launcher="{{id}}" data-tooltip-text="{{tooltip}}">
+          <i class="{{icon}}" aria-hidden="true"></i><span>{{label}}</span>
+        </button>
+      {{/each}}
+    </div>
+  {{/each}}
+</div>

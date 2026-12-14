@@ -4,5 +4,5 @@
  */
 import { registerSetupKind } from '../registry.mjs';
 
-registerSetupKind({ id: 'class', icon: 'fa-graduation-cap', order: 50, studio: 'class' });
-registerSetupKind({ id: 'race', icon: 'fa-dna', order: 60, studio: 'race' });
+registerSetupKind({ id: 'class', icon: 'fa-graduation-cap', group: 'identity', order: 20, studio: 'class' });
+registerSetupKind({ id: 'race', icon: 'fa-dna', group: 'identity', order: 10, studio: 'race' });

@@ -18,7 +18,7 @@
         </ul>
       {{/if}}
       {{#if @root.summary}}{{#if uuid}}
-        <a class="cog-lootbox-open-sheet" data-action="openPrize" data-uuid="{{uuid}}"><i class="fa-solid fa-up-right-from-square"></i> {{@root.summary.openSheet}}</a>
+        <button type="button" class="cog-link-button cog-lootbox-open-sheet" data-action="openPrize" data-uuid="{{uuid}}"><i class="fa-solid fa-up-right-from-square"></i> {{@root.summary.openSheet}}</button>
       {{/if}}{{/if}}
     </div>
   {{else if isGold}}

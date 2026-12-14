@@ -5,4 +5,4 @@
  */
 import { registerSetupKind } from '../registry.mjs';
 
-registerSetupKind({ id: 'loot', icon: 'fa-flask', order: 110, createType: 'loot' });
+registerSetupKind({ id: 'loot', icon: 'fa-flask', group: 'loot', order: 10, createType: 'loot', library: 'items' });

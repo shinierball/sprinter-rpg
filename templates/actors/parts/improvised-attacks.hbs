@@ -9,7 +9,7 @@
       {{#each improvisedAttacks as |swing|}}
         <tr data-item-id="{{swing.id}}">
           <td style="width: 40%;">
-            <a data-action="rollAttackHit"{{#if swing.summaryTip}} data-tooltip-text="{{swing.summaryTip}}" data-tooltip-class="cog-tooltip-lines"{{/if}} style="font-weight: bold; cursor: pointer;">{{swing.name}}</a>
+            <button type="button" class="cog-link-button" data-action="rollAttackHit"{{#if swing.summaryTip}} data-tooltip-text="{{swing.summaryTip}}" data-tooltip-class="cog-tooltip-lines"{{/if}} style="font-weight: bold; cursor: pointer;">{{swing.name}}</button>
             <span class="cog-stat-sublabel" style="font-size: 9px; text-transform: uppercase;">[{{../improvisedBadge}}]</span>
           </td>
           <td style="width: 30%;">

@@ -17,7 +17,7 @@
             {{#each phase.turns as |turn|}}
               <li class="combatant cog-combatant-row {{turn.css}} {{#if turn.isComplete}}turn-complete{{/if}} {{#if turn.isStepActive}}cog-step-active{{/if}}" data-combatant-id="{{turn.id}}">
                 
-                <div class="cog-combatant-main flexrow" data-action="activateCombatant" data-combatant-id="{{turn.id}}">
+                <div class="cog-combatant-main flexrow" data-action="activateCombatant" data-combatant-id="{{turn.id}}" tabindex="0" role="button" aria-label="{{turn.name}}">
                   <!-- Token Image -->
                   <img class="token-image cog-combatant-img" src="{{turn.img}}" alt="{{turn.name}}" />
 
@@ -35,20 +35,20 @@
                         <button type="button" class="inline-control combatant-control icon fa-solid fa-skull {{#if turn.isDefeated}}active{{/if}}"
                                 data-action="toggleDefeated" data-tooltip aria-label="{{#if turn.isDefeated}}{{localize 'COMBATANT.UnmarkDefeated'}}{{else}}{{localize 'COMBATANT.MarkDefeated'}}{{/if}}"></button>
                       {{/if}}
-                      <a class="combatant-control cog-combatant-control cog-target-btn {{#if turn.isTargeted}}is-targeted active{{/if}}"
+                      <button type="button" class="cog-link-button combatant-control cog-combatant-control cog-target-btn {{#if turn.isTargeted}}is-targeted active{{/if}}"
                          data-action="targetCombatant"
                          data-combatant-id="{{turn.id}}"
                          data-tooltip-text="{{#if turn.isTargeted}}Untarget (Hold Alt/Shift to Solo-Target){{else}}Target (Adds to targets){{/if}}"
                          aria-label="Target Combatant">
                         <i class="fa-solid fa-crosshairs"></i>
-                      </a>
-                      <a class="combatant-control cog-combatant-control cog-ping-btn {{#unless turn.canPing}}is-unavailable{{/unless}}"
+                      </button>
+                      <button type="button" class="cog-link-button combatant-control cog-combatant-control cog-ping-btn {{#unless turn.canPing}}is-unavailable{{/unless}}"
                          data-action="pingCombatant"
                          data-combatant-id="{{turn.id}}"
                          data-tooltip="Ping Token on Canvas"
                          aria-label="Ping Token">
                         <i class="fa-solid fa-bullseye-arrow"></i>
-                      </a>
+                      </button>
                       {{#unless @root.user.isGM}}
                         <button type="button" class="inline-control combatant-control icon fa-solid fa-arrows-to-eye"
                                 data-action="panToCombatant" data-tooltip aria-label="{{localize 'COMBATANT.PanTo'}}"></button>
@@ -79,7 +79,7 @@
                       {{/if}}
 
                       <!-- Action Budget Counter -->
-                      <span class="cog-action-budget-counter {{#if turn.isComplete}}budget-empty{{else}}budget-active{{/if}}{{#unless turn.canEditActions}} is-inert{{/unless}}" {{#if turn.canEditActions}}data-action="toggleBudget"{{/if}} data-combatant-id="{{turn.id}}">
+                      <span class="cog-action-budget-counter {{#if turn.isComplete}}budget-empty{{else}}budget-active{{/if}}{{#unless turn.canEditActions}} is-inert{{/unless}}" {{#if turn.canEditActions}}data-action="toggleBudget" tabindex="0" role="button"{{/if}} data-combatant-id="{{turn.id}}">
                         <i class="fa-solid fa-clock"></i> {{turn.actions.spent}}/{{turn.actions.max}} ACTIONS
                       </span>
 

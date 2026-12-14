@@ -25,7 +25,7 @@ export const DEITY_ACTIONS = {
   /** The header "+": open the picker bound to this crawler. */
   addDeity() {
     if (!this.isEditable) return;
-    new COGDeityPicker({ actor: this.actor }).render({ force: true });
+    COGDeityPicker.open({ actor: this.actor });
   },
 
   async worshipDeity(event, target) {

@@ -21,7 +21,7 @@ import { bestSalvageCheck } from './salvage-check.mjs';
 import { unopposedDifficulty } from '../../data/rules/difficulty-rules.mjs';
 import { enchantmentFactor, getEnchantmentCategory, imbuedSpellPrice } from '../../data/rules/crafting-rules.mjs';
 import { upgradeKindsOf } from '../../data/rules/vehicle-rules.mjs';
-import { VEHICLE_TAGS } from '../../data/tag-vocabulary.mjs';
+import { VEHICLE_TAGS, MOVING_PARTS_TAG, identityTag } from '../../data/tag-vocabulary.mjs';
 import { CHECK_TAGS, CRAFT_TAGS, ITEM_STATE_TAGS, MATERIAL_UNSALVAGEABLE_TAG } from '../tag/tag-mechanics.mjs';
 import { firstScalar } from '../first-scalar.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
@@ -143,6 +143,22 @@ export function vehicleUpgradeSkillQuery(bp, template = null) {
     for (const id of [...parts.any, ...parts.all]) if (!any.includes(id)) any.push(id);
   }
   return any.length ? { any } : null;
+}
+
+/**
+ * The Skill identifiers core p. 222 gives a mundane item: Fabricate, or Engineering for an item with moving parts
+ * (`MOVING_PARTS_TAG` on the output item).
+ */
+export const MUNDANE_DEFAULT_SKILL = Object.freeze({ plain: 'fabricate', movingParts: 'engineering' });
+
+/**
+ * The Skill a mundane step defaults to when neither the blueprint nor a vehicle upgrade kind names one (10.81).
+ * @param {object|null} template the output item of an item-mode blueprint
+ * @returns {{ any: string[] }}
+ */
+function mundaneDefaultSkillQuery(template) {
+  const id = template && itemTags(template).has(MOVING_PARTS_TAG) ? MUNDANE_DEFAULT_SKILL.movingParts : MUNDANE_DEFAULT_SKILL.plain;
+  return { any: [identityTag('skill', id)] };
 }
 
 // ---------------------------------------------------------------------------
@@ -718,6 +734,8 @@ export function planCraft(input = {}) {
   const blueprintSkills = upgradeSkills ?? bp.skills ?? null;
 
   const hasBase = mode === 'item' && sanitizeSizeId(bp.size) !== '';
+  // 10.81: only the mundane base step defaults to the book's Skill (core p. 222); an enchantment step does not.
+  const baseSkills = isEmptyQuery(blueprintSkills) ? mundaneDefaultSkillQuery(input.template ?? null) : blueprintSkills;
   if (hasBase) {
     const base = {
       kind: 'mundane',
@@ -731,7 +749,7 @@ export function planCraft(input = {}) {
       hours: round6(stepHours({ size: bp.size, timeMultiplier }) * unitHoursOf({})),
       materialLines: asArray(bp.materials),
       junkBase: (sizeJunk(bp.size) + nonNeg(bp.junk)) * quantity,
-      skillQuery: blueprintSkills,
+      skillQuery: baseSkills,
       tables: bp.tables ?? null,
       minSkillRank: minOf(bp.minSkillRank),
       minTableTier: minOf(bp.minTableTier)
@@ -867,7 +885,7 @@ export function planCraft(input = {}) {
       seenKeys.set(key, t);
     }
   }
-  if (clashes.length) warn('sameProperty', { list: [...new Set(clashes)].join(', ') });
+  if (clashes.length) { const list = [...new Set(clashes)]; warn('sameProperty', { list: list.join(', ') }, 'sameProperty', { clashes: list }); }
 
   const asTemplates = templates.filter((t) => propertyKeys(t.rows, t.property).includes(AS_KEY));
   const targetHasAs = mode === 'enchant' && !!target && hasAsTrigger(target);

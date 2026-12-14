@@ -191,12 +191,7 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
     // Containers (12.36): the vault lists roots only; what a container holds moves with it
     const vaultRoots = itemsList.filter(i => !containerOf(i));
 
-    context.stashedItems = {
-      all: vaultRoots,
-      weapons: itemsList.filter(i => i.type === 'attack' || i.system?.isWeapon),
-      gear: itemsList.filter(i => i.type === 'gear' && !i.system?.isWeapon),
-      loot: itemsList.filter(i => i.type === 'loot')
-    };
+    context.stashedItems = { all: vaultRoots };
 
     // Stash capacity status
     const currentCount = itemsList.length;
@@ -549,7 +544,7 @@ export class COGPersonalSpaceSheet extends COGActorSheetV2 {
 
   static async #onOpenStash(event, target) {
     const crawler = this.#owner();
-    if (crawler) new COGStashApp({ crawler, space: this.actor }).render({ force: true });
+    if (crawler) COGStashApp.open({ crawler, space: this.actor });
   }
 
   /** Craft in this space: the crafting app for the crawler this user owns here, with this space chosen. */

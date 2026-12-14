@@ -9,8 +9,8 @@
  * `groups` is the bin's order (each in `WORKBENCH_GROUPS`); `drawOptions` is what `benchView` hands the shape;
  * `nameNoun` is the suggested name's last word ('' for the fallback); `lines` returns describer-shaped lines
  * `{ text, badge, kind, rowPath }` laid before the describer's (one at a path the describer also fills is dropped);
- * `startFrom` is `{ library, options, accepts(data) }`: the name of the library "Start from" opens (a key of `COGWorkbenchApp.libraryOpeners`),
- * the options it opens with, and the rule for what may seed a draft.
+ * `startFrom` is `{ library, options, optionsFor?, accepts(data) }`: the name of the library "Start from" opens (a key of `COGWorkbenchApp.libraryOpeners`),
+ * the options it opens with, and the rule for what may seed a draft. `optionsFor(system)`, when given, computes those options from the draft's `system` (it replaces `options`).
  * Optional `documentName` (`'Item'` when absent, or `'Actor'`): the document the kind drafts, which decides the window that opens it.
  * Also required: `fallbackShape`, the drawing when no registered shape is picked. Optional: `setupKind` (the setup and builder kind the
  * mode switch hands the draft to; the create type when absent), `available()` (whether the Workbench is offered now; true when absent), `binGroups(viewer)` (the groups the bin
@@ -66,6 +66,7 @@ export function registerWorkbenchKind(def) {
   if (def.documentName !== undefined && !DOCUMENT_NAMES.includes(def.documentName)) throw new Error(name(`has a "documentName" that is not ${DOCUMENT_NAMES.map((word) => `"${word}"`).join(' or ')}`));
   if (def.lines !== undefined && typeof def.lines !== 'function') throw new Error(name('has "lines" that is not a function'));
   if (typeof def.startFrom?.accepts !== 'function') throw new Error(name('needs "startFrom.accepts", a function'));
+  if (def.startFrom.optionsFor !== undefined && typeof def.startFrom.optionsFor !== 'function') throw new Error(name('has "startFrom.optionsFor" that is not a function'));
   const kind = Object.freeze({ ...def, groups: Object.freeze([...def.groups]), ...(def.conditionArrays ? { conditionArrays: Object.freeze([...def.conditionArrays]) } : {}) });
   KINDS.set(kind.createType, kind);
   return kind;

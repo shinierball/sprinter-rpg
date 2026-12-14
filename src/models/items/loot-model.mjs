@@ -77,15 +77,15 @@ export const LOOT_TYPE_CHOICES = Object.freeze([
 const LOOT_TYPE_LABELS = Object.freeze({
   'COG.LootType.consumable': 'Consumable',
   'COG.LootType.potion': 'Potion',
-  'COG.LootType.scratch': 'Lottery ticket',
+  'COG.LootType.scratch': 'Lottery Ticket',
   'COG.LootType.wand': 'Wand',
-  'COG.LootType.scroll': 'Spell scroll',
+  'COG.LootType.scroll': 'Spell Scroll',
   'COG.LootType.treasure': 'Treasure',
-  'COG.LootType.crafting': 'Crafting material',
-  'COG.LootType.quest': 'Quest item',
+  'COG.LootType.crafting': 'Crafting Material',
+  'COG.LootType.quest': 'Quest Item',
   'COG.LootType.blueprint': 'Blueprint',
-  'COG.LootType.recipeBook': 'Recipe book',
-  'COG.LootType.box': 'Loot box',
+  'COG.LootType.recipeBook': 'Recipe Book',
+  'COG.LootType.box': 'Loot Box',
   'COG.LootType.trap': 'Trap'
 });
 

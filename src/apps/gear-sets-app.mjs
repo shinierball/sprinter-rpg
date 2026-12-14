@@ -17,6 +17,9 @@ import { userCanCreateItems } from '../documents/item/item-create-permission.mjs
 import { isNoGmReason } from '../utils/gm-relay.mjs';
 import { slugifyIdentifier } from '../utils/identifier.mjs';
 import { localiseKey as t } from '../utils/lang-text.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('gear-sets');
 
 /** The size a new set starts with (the smallest the picker allows). */
 const NEW_SET_SIZE = GEAR_SET_MIN_SIZE;
@@ -28,11 +31,12 @@ function buffName(ref) {
 }
 
 export class COGGearSetsApp extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-gear-sets',
     classes: ['cog-sheet-window', 'cog-gear-sets-window'],
     position: { width: 760, height: 'auto' },
-    window: { icon: 'fa-solid fa-shirt', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     actions: {
       newGearSet: COGGearSetsApp.#onNew,
       saveGearSetField: COGGearSetsApp.#onSaveField,
@@ -47,11 +51,6 @@ export class COGGearSetsApp extends COGToolApp {
   static PARTS = {
     body: { template: `${SYSTEM_PATH}/templates/apps/gear-sets/body.hbs`, scrollable: [''] }
   };
-
-  constructor(options = {}) {
-    super(options);
-    this.options.window.title = t('COG.GearSets.Window.Title');
-  }
 
   /** @override */
   async _prepareContext(options) {
@@ -139,12 +138,12 @@ export class COGGearSetsApp extends COGToolApp {
   static async #onPickBuff(event, target) {
     const def = this.#current(COGGearSetsApp.#rowOf(target).id);
     if (!def || def.source !== 'world') return;
-    new COGBuffDebuffManager({
+    COGBuffDebuffManager.open({
       onPick: async (data) => {
         const ref = String(data?.system?.identifier || data?._id || data?.id || '');
         if (ref) await this.#save({ ...def, buff: ref });
       }
-    }).render({ force: true });
+    });
   }
 
   static async #onClearBuff(event, target) {
@@ -167,14 +166,5 @@ export class COGGearSetsApp extends COGToolApp {
   static async #onDelete(event, target) {
     const { id } = COGGearSetsApp.#rowOf(target);
     if (id) await this.#write('delete', { id });
-  }
-}
-
-/** The Configure Settings menu type: renders nothing itself and hands over to the single Gear Sets window. */
-export class COGGearSetsLauncher extends COGToolApp {
-  /** @override */
-  async render() {
-    await COGGearSetsApp.open();
-    return this;
   }
 }

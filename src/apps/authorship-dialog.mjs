@@ -8,6 +8,7 @@ import { SYSTEM_PATH } from '../constants.mjs';
 import { contentRegistry } from '../content/registry.mjs';
 import { readSourceStamp, sourceStampUpdate } from '../utils/content-source.mjs';
 import { worldStamp } from '../hooks/stamp-new-documents.mjs';
+import { addCreatorFooter, cancelCreator, committing } from '../utils/ui/creator-footer.mjs';
 
 const t = (key, data) => {
   const i18n = globalThis.game?.i18n;
@@ -22,8 +23,8 @@ export class COGAuthorshipApp extends COGToolApp {
     position: { width: 380, height: 'auto' },
     actions: {
       pickAuthorship: COGAuthorshipApp.#onPick,
-      applyAuthorship: COGAuthorshipApp.#onApply,
-      cancelAuthorship: COGAuthorshipApp.#onCancel
+      applyAuthorship: committing(COGAuthorshipApp.#onApply),
+      cancelCreator
     }
   };
 
@@ -36,7 +37,11 @@ export class COGAuthorshipApp extends COGToolApp {
     super(options);
     this.document = options.document;
     this.choice = readSourceStamp(this.document)?.authorship ?? '';
-    this.options.window.title = t('COG.Authorship.DialogTitle', { name: this.document?.name ?? '' });
+  }
+
+  /** The window's title carries the document's name. */
+  get title() {
+    return t('COG.Authorship.DialogTitle', { name: this.document?.name ?? '' });
   }
 
   /** Open the dialog for a document. */
@@ -50,7 +55,7 @@ export class COGAuthorshipApp extends COGToolApp {
     context.choices = contentRegistry.listAuthorship().map((mark) => ({
       id: mark.id, icon: mark.icon, label: t(mark.label), checked: mark.id === this.choice
     }));
-    return context;
+    return addCreatorFooter(context, () => ({ primary: { action: 'applyAuthorship', label: t('COG.Authorship.Apply'), icon: 'fa-solid fa-check' } }));
   }
 
   /** The source stamp that writing `id` leaves on the document: its own with the new mark, or the world stamp when it has none. */
@@ -66,10 +71,6 @@ export class COGAuthorshipApp extends COGToolApp {
   static async #onApply() {
     if (!this.choice || !contentRegistry.getAuthorship(this.choice)) return this.close();
     await this.document.update(sourceStampUpdate(COGAuthorshipApp.stampWith(this.document, this.choice)), { cogAuthorship: false });
-    return this.close();
-  }
-
-  static async #onCancel() {
     return this.close();
   }
 }

@@ -80,6 +80,8 @@ export const TAG_NAMESPACES = {
   set:          { label: 'Gear Set', description: 'The gear set a piece belongs to, and (derived) how many pieces a wearer has on' },
   mark:         { label: 'Mark', description: 'A mark on a crawler\'s record: skull, boss star, Top Ten place (derived)' },
   faction:      { label: 'Faction', description: 'A group that is not a Race, on a Mob or NPC (descriptive)' },
+  neighborhood: { label: 'Neighborhood', description: 'Where a Mob, an NPC or a Scene belongs.' },
+  quest:        { label: 'Quest', description: 'A Quest a Mob, an NPC or a Scene takes part in.' },
   sense:        { label: 'Sense', description: 'Senses such as darkvision or water breathing (descriptive or derived)' },
   use:          { label: 'Row Use', description: 'A per-roll toggle that spends a limited roll row (use.<row key>, once per floor); set by the roll dialog, never carried by items' },
   usage:        { label: 'Item Usage', description: 'How an item is used up: reusable, rechargeable or consumable (read by the use gate)' },
@@ -307,6 +309,31 @@ export const MARK_EXTINCTION_PREFIX = `${MARK_PREFIX}extinction.`;
 
 /** The prefix of a faction tag (`faction.<id>`): a group that is not a Race, stored on a Mob or NPC. */
 export const FACTION_TAG_PREFIX = 'faction.';
+
+/** The prefix of a neighborhood's membership tag (`neighborhood.<key>`): where a Mob, an NPC or a Scene belongs (10.78). */
+export const NEIGHBORHOOD_TAG_PREFIX = 'neighborhood.';
+/** The prefix of a quest's membership tag (`quest.<key>`): a Quest a Mob, an NPC or a Scene takes part in (10.78). */
+export const QUEST_TAG_PREFIX = 'quest.';
+
+/** The longest hub key (a slug of `[a-z0-9-]`; 10.78 D3). */
+export const HUB_KEY_MAX = 32;
+const HUB_KEY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Read a hub's membership tag back: the prefix decides the kind. A bare prefix, another family or a key that is not a
+ * slug is `null`. Lives here, a leaf, because `getTagDefinition` reads it (tests/structural/tag-vocabulary-leaf).
+ * @param {*} tag
+ * @returns {{ kind: 'neighborhood'|'quest', key: string }|null}
+ */
+export function parseHubTag(tag) {
+  if (typeof tag !== 'string') return null;
+  for (const [kind, prefix] of [['neighborhood', NEIGHBORHOOD_TAG_PREFIX], ['quest', QUEST_TAG_PREFIX]]) {
+    if (!tag.startsWith(prefix)) continue;
+    const key = tag.slice(prefix.length);
+    return key.length <= HUB_KEY_MAX && HUB_KEY_PATTERN.test(key) ? { kind, key } : null;
+  }
+  return null;
+}
 
 /** A gear piece names its set with `set.<id>`; the engine derives `set.<id>.pieces_<n>` on the wearer (cumulative: "n or more"). */
 const GEAR_SET_TAG_PREFIX = 'set.';
@@ -621,6 +648,9 @@ export const SELF_TARGET_TAG = 'target.self';
 
 /** The loot type of a potion (9.8): a potion carries the derived tag `item.potion` and is limited by Potion Sickness and the lifetime Stat and Skill counts. */
 export const POTION_LOOT_TYPE = 'potion';
+
+/** On a blueprint's output item: its mundane craft step defaults to Engineering, not Fabricate, when no Skill is named (core p. 222, 10.81). */
+export const MOVING_PARTS_TAG = 'crafting.moving_parts';
 
 /** The tag a potion carries, derived from its loot type. */
 export const POTION_TAG = 'item.potion';

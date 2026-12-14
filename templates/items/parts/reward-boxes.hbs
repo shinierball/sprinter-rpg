@@ -25,12 +25,12 @@
       <span class="flex-1">
         {{#if row.hasTemplate}}
           <span class="cog-badge" title="{{localize 'COG.RewardBoxes.Template'}}">{{row.templateName}}</span>
-          <a class="cog-text-accent" data-action="clearRewardBoxTemplate" data-index="{{row.index}}" data-tooltip="{{localize 'COG.RewardBoxes.ClearTemplate'}}"><i class="fa-solid fa-link-slash"></i></a>
+          <button type="button" class="cog-link-button cog-text-accent" data-action="clearRewardBoxTemplate" data-index="{{row.index}}" data-tooltip="{{localize 'COG.RewardBoxes.ClearTemplate'}}"><i class="fa-solid fa-link-slash"></i></button>
         {{else}}
           <span class="cog-text-secondary">{{localize "COG.RewardBoxes.NoTemplate"}}</span>
         {{/if}}
       </span>
-      <a class="cog-text-accent" data-action="removeRewardBox" data-index="{{row.index}}" data-tooltip="{{localize 'COG.RewardBoxes.Remove'}}"><i class="fa-solid fa-xmark"></i></a>
+      <button type="button" class="cog-link-button cog-text-accent" data-action="removeRewardBox" data-index="{{row.index}}" data-tooltip="{{localize 'COG.RewardBoxes.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
     </div>
   {{else}}
     <div class="cog-text-secondary">{{localize "COG.RewardBoxes.None"}}</div>

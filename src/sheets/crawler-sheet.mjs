@@ -95,13 +95,13 @@ const REST_DESCRIPTIONS = {
   'fullDay': 'Complete 30-hour biological rest. Fully restores Health and Mana, clears fatigue, and recovers from all Injuries.'
 };
 
+/** The header control that exports a crawler to the fillable PDF; only a crawler's sheet lists it. */
+const SAVE_PDF_CONTROL = Object.freeze({ icon: 'fa-solid fa-file-pdf', label: 'COG.WindowTitle.SavePdf', action: 'exportPdf' });
+
 export class COGCrawlerSheet extends PageZeroHostMixin(COGActorSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ['actor', 'crawler'],
     position: { width: 860, height: 900 },
-    window: {
-      controls: [{ icon: 'fa-solid fa-file-pdf', label: 'Save to PDF', action: 'exportPdf' }]
-    },
     actions: {
       ...coreActions,
       ...combatActions,
@@ -127,11 +127,11 @@ export class COGCrawlerSheet extends PageZeroHostMixin(COGActorSheetV2) {
 
   static TABS = {
     primary: {
-      initial: 'page1',
+      initial: 'core',
       tabs: [
-        { id: 'page1', label: '1: Core & Combat', icon: 'fa-solid fa-address-card', cssClass: 'page1' },
-        { id: 'page4', label: '2: Equipment & Inventory', icon: 'fa-solid fa-shield-halved', cssClass: 'page4' },
-        { id: 'page3', label: '3: Skills & Spells', icon: 'fa-solid fa-bolt', cssClass: 'page3' },
+        { id: 'core', label: '1: Core & Combat', icon: 'fa-solid fa-address-card', cssClass: 'core' },
+        { id: 'inventory', label: '2: Equipment & Inventory', icon: 'fa-solid fa-shield-halved', cssClass: 'inventory' },
+        { id: 'skills', label: '3: Skills & Spells', icon: 'fa-solid fa-bolt', cssClass: 'skills' },
         { id: 'conditions', label: '4: Conditions & Effects', icon: 'fa-solid fa-shield-virus', cssClass: 'conditions' },
         { id: 'story', label: '5: Story & Sponsors', icon: 'fa-solid fa-book-open', cssClass: 'story' },
         { id: 'achievements', label: '6: Achievements', icon: 'fa-solid fa-trophy', cssClass: 'achievements' }
@@ -141,7 +141,7 @@ export class COGCrawlerSheet extends PageZeroHostMixin(COGActorSheetV2) {
 
   static PARTS = {
     tabs: { template: `${SYSTEM_PATH}/templates/shared/tab-nav.hbs` },
-    page1: {
+    core: {
       template: `${PARTS_PATH}/page1-core.hbs`,
       templates: [
         `${PARTS_PATH}/identity-pet.hbs`,
@@ -155,12 +155,12 @@ export class COGCrawlerSheet extends PageZeroHostMixin(COGActorSheetV2) {
       ],
       scrollable: ['']
     },
-    page4: {
+    inventory: {
       template: `${PARTS_PATH}/page4-inventory.hbs`,
       templates: [`${PARTS_PATH}/merchant-panel.hbs`, `${PARTS_PATH}/tables/inventory-table.hbs`, `${PARTS_PATH}/tables/inventory-row.hbs`, `${PARTS_PATH}/tables/item-history-table.hbs`, `${PARTS_PATH}/tables/column-menu.hbs`, `${PARTS_PATH}/tables/definition-row.hbs`, `${SYSTEM_PATH}/templates/shared/item-definition.hbs`],
       scrollable: ['']
     },
-    page3: {
+    skills: {
       template: `${PARTS_PATH}/page3-skills.hbs`,
       templates: [`${PARTS_PATH}/spells.hbs`, `${PARTS_PATH}/tables/skills-table.hbs`, `${PARTS_PATH}/tables/spells-table.hbs`, `${PARTS_PATH}/tables/column-menu.hbs`, `${PARTS_PATH}/tables/definition-row.hbs`, `${SYSTEM_PATH}/templates/shared/item-definition.hbs`],
       scrollable: ['']
@@ -247,8 +247,8 @@ export class COGCrawlerSheet extends PageZeroHostMixin(COGActorSheetV2) {
 
   /** Show page 1 and scroll its attacks section to the top of the tab. */
   _scrollToAttacksSection() {
-    this.changeTab('page1', 'primary');
-    const page = this.element?.querySelector?.('section.tab[data-tab="page1"]');
+    this.changeTab('core', 'primary');
+    const page = this.element?.querySelector?.('section.tab[data-tab="core"]');
     const target = page?.querySelector('[data-section="attacks"]');
     if (!target) return;
     if (typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'start' });
@@ -397,11 +397,11 @@ export class COGCrawlerSheet extends PageZeroHostMixin(COGActorSheetV2) {
 
   /** @param {string} [activeCategory] */
   _openSkillPicker(activeCategory = 'all') {
-    new COGSkillManager({ actor: this.actor, activeCategory }).render({ force: true });
+    COGSkillManager.open({ actor: this.actor, activeCategory });
   }
 
   _openSpellPicker() {
-    new COGSpellManager({ actor: this.actor }).render({ force: true });
+    COGSpellManager.open({ actor: this.actor });
   }
 
   /**
@@ -409,7 +409,7 @@ export class COGCrawlerSheet extends PageZeroHostMixin(COGActorSheetV2) {
    * @param {string} [activeSlot]
    */
   _openItemPicker(activeCategory = 'all', activeSlot = 'all') {
-    new COGItemManager({ actor: this.actor, activeCategory, activeSlot }).render({ force: true });
+    COGItemManager.open({ actor: this.actor, activeCategory, activeSlot });
   }
 
   /**
@@ -417,11 +417,18 @@ export class COGCrawlerSheet extends PageZeroHostMixin(COGActorSheetV2) {
    * @param {string} initialTab
    */
   _openBuffPicker(targetSlot = null, initialTab = 'all') {
-    new COGBuffDebuffManager({ actor: this.actor, targetSlot, activeTab: initialTab }).render({ force: true });
+    COGBuffDebuffManager.open({ actor: this.actor, targetSlot, activeTab: initialTab });
   }
 
   _openAchievementPicker() {
-    new COGAchievementManagerApp({ actor: this.actor }).render({ force: true });
+    COGAchievementManagerApp.open({ actor: this.actor });
+  }
+
+  /** @override Save to PDF is listed for a crawler only: the exporter fills a crawler's character sheet, and the pet, mercenary, mob and NPC sheets inherit this class. */
+  _getHeaderControls() {
+    const controls = super._getHeaderControls();
+    if (this.actor?.type === 'crawler') controls.push({ ...SAVE_PDF_CONTROL });
+    return controls;
   }
 
   /** Export the crawler to the fillable PDF character sheet. */

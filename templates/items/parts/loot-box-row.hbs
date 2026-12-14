@@ -50,7 +50,7 @@
       {{#if row.canChoose}}{{#unless @root.isDraft}}
         <button type="button" data-action="chooseBoxRow" data-index="{{row.index}}" data-tooltip="{{localize 'COG.LootBoxSheet.ChooseNowHint'}}"><i class="fa-solid fa-hand-pointer"></i> {{localize "COG.LootBoxSheet.ChooseNow"}}</button>
       {{/unless}}{{/if}}
-      <a class="cog-text-accent" data-action="removeBoxRow" data-index="{{row.index}}" data-tooltip="{{localize 'COG.LootBoxSheet.Remove'}}"><i class="fa-solid fa-xmark"></i></a>
+      <button type="button" class="cog-link-button cog-text-accent" data-action="removeBoxRow" data-index="{{row.index}}" data-tooltip="{{localize 'COG.LootBoxSheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="cog-field-row" title="{{localize 'COG.LootBoxSheet.PartyHint'}}">
       <span class="cog-text-secondary">{{localize "COG.LootBoxSheet.PartyFrom"}}</span>

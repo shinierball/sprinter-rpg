@@ -19,6 +19,7 @@
  */
 
 import { COGBasePointBuilderApp } from './base-point-builder.mjs';
+import { requestKeys } from './tool-app.mjs';
 import { pointBuildBenefits, pointBuildDetriments, pointBuildPresets, pickerEntries } from '../content/point-build.mjs';
 import { COG_BENEFIT_TIERS, COG_DETRIMENT_TIERS } from '../data/rules/point-build-tiers.mjs';
 import { findCatalogEntry } from '../content/catalog-lookup.mjs';
@@ -28,16 +29,20 @@ import { getHeritage, heritagePills, sanitizeHeritageId } from '../data/rules/he
 import { isFormRace } from '../utils/character/transform-rules.mjs';
 import { COGRaceClassApplier } from '../data/race-class-applier.mjs';
 import { SYSTEM_PATH } from '../constants.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('race-studio');
 
 /** A heritage id as a short capitalized word for the preset list ("Earth"). */
 const heritageName = (raw) => { const id = sanitizeHeritageId(raw); return id.charAt(0).toUpperCase() + id.slice(1); };
 
 export class COGRaceCreatorApp extends COGBasePointBuilderApp {
+  static LAUNCHER = LAUNCHER;
   // No fixed id: several race creators may be open at once.
   static DEFAULT_OPTIONS = {
     id: 'cog-race-creator-{id}',
     classes: ['cog-race-creator-app'],
-    window: { title: 'Sprinter RPG — Race Creator Studio', icon: 'fa-solid fa-dna', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     // Heritage and size are pills on the base `setProp` action (`data-prop`); the form checkbox has its own change action
     position: { width: 960, height: 840 },
     actions: { setFormRace: COGRaceCreatorApp.#onSetFormRace }
@@ -57,6 +62,8 @@ export class COGRaceCreatorApp extends COGBasePointBuilderApp {
       heritage: sanitizeHeritageId(options.heritage),
       size: sanitizeSizeId(options.size ?? DEFAULT_SIZE)
     });
+    // The race type, budget and sanitised defaults above are this window's own, not a request.
+    this.openedFor = requestKeys(options);
   }
 
   // =========================================================================

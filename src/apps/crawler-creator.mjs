@@ -24,7 +24,8 @@ import { SYSTEM_PATH } from '../constants.mjs';
 import { isGmOnlyItem } from '../documents/actor/gm-only-items.mjs';
 import { withFlags } from '../utils/flags.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
-import { langText } from '../utils/lang-text.mjs';
+import { langText, localiseKey } from '../utils/lang-text.mjs';
+import { addCreatorFooter, cancelCreator, committing } from '../utils/ui/creator-footer.mjs';
 import { rngPick } from '../utils/rng.mjs';
 import { requestRelay, registerRelayAction } from '../utils/gm-relay.mjs';
 import { confirmRuleBreak, isRuleBreak, withRuleBreak } from '../utils/rule-break.mjs';
@@ -39,6 +40,9 @@ import { CrawlerCreatorController, INDUCTION_STOP, RACE_CLASS_STOP, unsavedActor
 import { readControl, stageFooter, stagePanel, stagePreview, stageRail } from './crawler-creator/stage-context.mjs';
 // The builder module also registers the `crawler` payload delegate that `buildPayload('crawler')` reaches.
 import { missingCatalogRefOf, resolveCreatorSpecies, starterHotlist } from '../data/builders/crawler-payload.mjs';
+import { launcher } from '../data/launchers.mjs';
+
+const LAUNCHER = launcher('crawler-creator');
 
 /** A background's selection key: its `id` when the matrix row has one, else its name. */
 const bgKey = (bg) => bg?.id ?? bg?.name;
@@ -150,10 +154,11 @@ function creatorSpec(options = {}) {
 }
 
 export class COGCrawlerCreatorApp extends COGToolApp {
+  static LAUNCHER = LAUNCHER;
   static DEFAULT_OPTIONS = {
     id: 'cog-crawler-creator',
     classes: ['cog-sheet-window', 'cog-crawler-creator-window'],
-    window: { title: 'Sprinter RPG — Crawler Induction Terminal', icon: 'fa-solid fa-skull-crossbones', resizable: true },
+    window: { title: LAUNCHER.titleKey, icon: LAUNCHER.icon, resizable: true },
     position: { width: 960, height: 840 },
     actions: {
       setName: COGCrawlerCreatorApp.#onSetName,
@@ -182,7 +187,8 @@ export class COGCrawlerCreatorApp extends COGToolApp {
       rollAllTraits: COGCrawlerCreatorApp.#onRollAllTraits,
       randomize: COGCrawlerCreatorApp.#onRandomize,
       resetDefaults: COGCrawlerCreatorApp.#onResetDefaults,
-      createCrawler: COGCrawlerCreatorApp.#onCreateCrawler,
+      createCrawler: committing(COGCrawlerCreatorApp.#onCreateCrawler),
+      cancelCreator,
       // Floor-start stages (the floor templates' controls)
       goStep: COGCrawlerCreatorApp.#onGoStep,
       nextStep: COGCrawlerCreatorApp.#onNextStep,
@@ -473,7 +479,7 @@ export class COGCrawlerCreatorApp extends COGToolApp {
     });
     const backgroundTables = Object.fromEntries(storyTables.map(t => [t.key, t]));
 
-    return Object.assign(context, {
+    Object.assign(context, {
       name: this.spec.name,
       crawlerNumber: this.spec.crawlerNumber,
       species: this.spec.species,
@@ -549,6 +555,23 @@ export class COGCrawlerCreatorApp extends COGToolApp {
       stagePreview: this.staged ? stagePreview(this.controller) : { preview: { available: false } },
       stageFooter: stageFooter(this.controller)
     });
+    return addCreatorFooter(context, () => this.#footerSpec(context));
+  }
+
+  /** The one creator footer: Back and Next for a floor start, Randomize and Roll all beside them, and the Create button. */
+  #footerSpec({ staged, stageFooter: stage, canCreate }) {
+    return {
+      back: staged ? { action: 'prevStep', disabled: !stage.canBack } : undefined,
+      next: staged ? { action: 'nextStep', disabled: !stage.canNext } : undefined,
+      extras: staged ? [
+        { action: 'randomize', label: localiseKey('COG.FloorSim.RandomizeAll'), icon: 'fa-solid fa-dice-d20' },
+        { action: 'rollAll', label: `${localiseKey('COG.FloorSim.RollAll')}${stage.openAny ? ` (${stage.openAny})` : ''}`, icon: 'fa-solid fa-dice', disabled: !stage.openAny }
+      ] : [],
+      primary: {
+        action: 'createCrawler', label: localiseKey('COG.CrawlerCreator.Footer.Create'), icon: 'fa-solid fa-door-open',
+        classes: canCreate ? '' : 'rule-break', disabled: !stage.canFinish, title: stage.blocked.join(' ')
+      }
+    };
   }
 
   /** The floor templates read their own top-level keys (`steps`, `panel`, `preview`). @override */

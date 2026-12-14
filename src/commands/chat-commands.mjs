@@ -30,11 +30,7 @@ export function onChatMessageCommand(chatLog, message, chatData, apps) {
 
   // Theme cleanup window (GM): /themes
   if (lower === '/themes') {
-    if (!globalThis.game?.user?.isGM) {
-      globalThis.ui?.notifications?.warn?.(globalThis.game?.i18n?.localize?.('COG.ThemeCleanup.GMOnly') ?? 'COG.ThemeCleanup.GMOnly');
-    } else {
-      apps.openThemeCleanup();
-    }
+    apps.openThemeCleanup();
     return false;
   }
 

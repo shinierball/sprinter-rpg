@@ -21,3 +21,14 @@ export function langText(table) {
  * @returns {string}
  */
 export const localiseKey = (key, data) => (data ? globalThis.game?.i18n?.format?.(key, data) : globalThis.game?.i18n?.localize?.(key)) ?? key;
+
+/**
+ * An Item type's name: `TYPES.Item.<type>` when the catalogue has it, else the type id.
+ * @param {string} type
+ * @returns {string}
+ */
+export function itemTypeLabel(type) {
+  const key = `TYPES.Item.${type}`;
+  const i18n = globalThis.game?.i18n;
+  return i18n?.has?.(key) ? i18n.localize(key) : String(type);
+}

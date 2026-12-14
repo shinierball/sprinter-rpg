@@ -17,7 +17,7 @@ export const PATRON_ACTIONS = {
   /** The header "+": open the picker bound to this crawler. */
   addPatron() {
     if (!this.isEditable) return;
-    new COGPatronPicker({ actor: this.actor, mode: 'prospect' }).render({ force: true });
+    COGPatronPicker.open({ actor: this.actor, mode: 'prospect' });
   },
 
   async makePatron(event, target) {

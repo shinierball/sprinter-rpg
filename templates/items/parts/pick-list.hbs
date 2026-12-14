@@ -12,7 +12,7 @@
       <span class="cog-badge cog-pick-chip cog-pick-chip-{{chip.list}}{{#if chip.unknown}} cog-pick-chip-unknown{{/if}}" data-tooltip-text="{{chip.value}}">
         {{#if chip.badge}}<span class="cog-pick-chip-badge">[{{chip.badge}}]</span>{{/if}}
         <span class="cog-pick-chip-label">{{chip.label}}</span>
-        <a class="cog-pick-chip-remove" data-action="removePick" data-list="{{chip.list}}" data-effect-root="{{chip.root}}" data-value="{{chip.value}}" aria-label="Remove {{chip.label}}">&times;</a>
+        <button type="button" class="cog-link-button cog-pick-chip-remove" data-action="removePick" data-list="{{chip.list}}" data-effect-root="{{chip.root}}" data-value="{{chip.value}}" aria-label="Remove {{chip.label}}">&times;</button>
       </span>
     {{else}}
       <span class="cog-pick-empty cog-text-muted">{{picker.emptyText}}</span>

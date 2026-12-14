@@ -1,0 +1,27 @@
+<div class="cog-hub-edit" data-hub-tab="people">
+  <p class="cog-hub-hint">{{localize "COG.Hub.Edit.DropActor"}}</p>
+  <ul class="cog-hub-rows">
+    {{#each people}}
+    <li class="cog-hub-row cog-hub-row-block">
+      <input type="text" class="cog-field-input" data-hub-field="uuid" data-list="{{list}}" data-row="{{id}}" value="{{uuid}}" placeholder="{{localize 'COG.Hub.Edit.Uuid'}}" />
+      <input type="text" class="cog-field-input" data-hub-field="name" data-list="{{list}}" data-row="{{id}}" value="{{name}}" placeholder="{{localize 'COG.Hub.Edit.Name'}}" />
+      {{#if doc.label}}<span class="cog-hub-prose{{#if doc.broken}} cog-hub-unknown{{/if}}">{{doc.label}}</span>{{/if}}
+      {{> "systems/sprinter-rpg/templates/journal/hub/html-field.hbs" field="note" rowList=list row=id value=note enriched=noteHtml}}
+      {{> "systems/sprinter-rpg/templates/journal/hub/ref-select.hbs" ref}}
+      <input type="text" class="cog-field-input" data-hub-field="wants" data-list="{{list}}" data-row="{{id}}" value="{{wants}}" placeholder="{{localize 'COG.Hub.View.Wants'}}" />
+      <input type="text" class="cog-field-input" data-hub-field="offers" data-list="{{list}}" data-row="{{id}}" value="{{offers}}" placeholder="{{localize 'COG.Hub.View.Offers'}}" />
+      <input type="text" class="cog-field-input" data-hub-field="help.check" data-list="{{list}}" data-row="{{id}}" value="{{help.check}}" placeholder="{{localize 'COG.Hub.Edit.Check'}}" />
+      <input type="number" class="cog-field-input" data-hub-field="help.difficulty" data-type="number" data-list="{{list}}" data-row="{{id}}" value="{{help.difficulty}}" placeholder="{{localize 'COG.Hub.Edit.Difficulty'}}" />
+      <span class="cog-hub-boon">
+        <strong>{{localize "COG.Hub.View.Boon"}}</strong>
+        {{#if boon.name}}<span class="cog-hub-prose">{{boon.name}}</span>{{/if}}
+        <button type="button" class="cog-btn" data-action="hubChooseBoon" data-list="{{list}}" data-row="{{id}}">{{localize "COG.Hub.Edit.ChooseBuff"}}</button>
+        {{#if boon.id}}<button type="button" class="cog-btn" data-action="hubClearBoon" data-list="{{list}}" data-row="{{id}}">{{localize "COG.UI.Clear"}}</button>{{/if}}
+      </span>
+      {{#if status}}<span class="cog-hub-prose cog-hub-status">{{localize "COG.Hub.Edit.Status"}}: {{status}}</span>{{/if}}
+      {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
+    </li>
+    {{/each}}
+  </ul>
+  <button type="button" class="cog-btn" data-action="hubAddRow" data-list="npcs"><i class="fa-solid fa-plus"></i> {{localize "COG.Hub.Edit.AddRow"}}</button>
+</div>

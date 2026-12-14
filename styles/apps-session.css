@@ -111,6 +111,16 @@
   background: color-mix(in srgb, var(--cog-header-fill), var(--cog-ink) 15%);
 }
 
+/* A tab strip of buttons (`cog-tab-buttons` on the nav): the chosen tab takes the primary look. */
+.cog-tab-buttons > .active {
+  background: var(--cog-accent-fill);
+  color: var(--cog-on-fill);
+  border-color: var(--cog-accent-strong-fill);
+}
+.cog-tab-buttons > .active:hover {
+  background: color-mix(in srgb, var(--cog-accent-fill), var(--cog-ink) 15%);
+}
+
 .cog-btn-danger {
   background: var(--cog-accent-strong-fill);
   color: var(--cog-on-fill);
@@ -269,11 +279,13 @@
   gap: 12px;
 }
 
-.cog-crawler-card {
+.cog-session-manager-app .cog-crawler-card,
+.cog-combat-metrics-window .cog-crawler-card {
   background: var(--cog-surface);
   border: 1.5px solid var(--cog-panel-border);
   border-radius: 4px;
   padding: 10px;
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--cog-ink) 40%, transparent);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -281,23 +293,24 @@
   transition: all 0.15s ease;
 }
 
-.cog-crawler-card.untracked {
+.cog-session-manager-app .cog-crawler-card.untracked {
   opacity: 0.55;
   border: 1.5px dashed var(--cog-panel-border);
   background: var(--cog-window-bg);
 }
 
-.cog-crawler-card.untracked:hover {
+.cog-session-manager-app .cog-crawler-card.untracked:hover {
   opacity: 0.95;
   border-color: var(--cog-panel-border);
 }
 
-.cog-crawler-card:hover {
+.cog-session-manager-app .cog-crawler-card:hover,
+.cog-combat-metrics-window .cog-crawler-card:hover {
   border-color: var(--cog-accent);
   box-shadow: 0 4px 10px color-mix(in srgb, var(--cog-ink) 40%, transparent);
 }
 
-.cog-crawler-card.selected {
+.cog-session-manager-app .cog-crawler-card.selected {
   border-color: var(--cog-gold);
   background: var(--cog-surface-muted);
 }
@@ -321,7 +334,8 @@
   margin-bottom: 2px;
 }
 
-.cog-crawler-name {
+.cog-session-manager-app .cog-crawler-name,
+.cog-combat-metrics-window .cog-crawler-name {
   margin: 0;
   font-size: 15px;
   color: var(--cog-text-strong);
@@ -388,12 +402,14 @@
   margin-top: 2px;
 }
 
-.cog-badge-level {
+.cog-session-manager-app .cog-badge-level,
+.cog-combat-metrics-window .cog-badge-level {
   background: var(--cog-accent-fill);
   color: var(--cog-on-fill);
   padding: 1px 4px;
   border-radius: 2px;
   font-weight: bold;
+  text-transform: uppercase;
 }
 
 .cog-crawler-bars {
@@ -480,7 +496,9 @@
   border-radius: 2px;
   background: var(--cog-surface-muted);
   color: var(--cog-text-secondary);
+  font-size: 9px;
   font-weight: 600;
+  text-transform: uppercase;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -673,7 +691,12 @@
   color: var(--cog-danger);
 }
 
-.cog-empty-state {
+.cog-session-manager-app .cog-empty-state,
+.cog-combat-metrics-window .cog-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
   padding: 24px;
   color: var(--cog-text-muted);
@@ -1061,15 +1084,6 @@
   animation: pulse 1s infinite alternate;
 }
 
-.cog-stat-box {
-  background: var(--cog-window-bg);
-  border: 1px solid var(--cog-panel-border);
-  border-radius: 4px;
-  padding: 6px;
-  text-align: center;
-  align-items: center;
-}
-
 .cog-stat-box .stat-short {
   font-family: 'Oswald', sans-serif;
   font-size: 16px;
@@ -1232,6 +1246,8 @@
   border-radius: 3px;
   padding: 4px 6px;
   font-size: 11px;
+  color: var(--cog-text-secondary);
+  gap: 4px;
   cursor: pointer;
   transition: all 0.12s ease;
 }
@@ -1477,7 +1493,6 @@
   border-radius: 3px;
   padding: 6px 10px;
   font-size: 13px;
-  outline: none;
 }
 
 .cog-choice-perk-badge {
@@ -1632,7 +1647,6 @@
   border-radius: 3px;
   padding: 4px 6px;
   font-size: 11px;
-  outline: none;
 }
 
 .cog-trait-input {
@@ -1671,43 +1685,6 @@
 
 .status-not-ready {
   color: var(--cog-danger);
-}
-
-.cog-create-crawler-btn {
-  font-family: 'Oswald', sans-serif;
-  font-size: 14px;
-  font-weight: bold;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  background: var(--cog-accent-fill);
-  color: var(--cog-on-fill);
-  border: 1.5px solid var(--cog-ink);
-  border-radius: 4px;
-  padding: 8px 18px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--cog-ink) 40%, transparent);
-  transition: all 0.15s ease;
-}
-
-.cog-create-crawler-btn:hover:not(.disabled) {
-  background: var(--cog-danger-fill);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--cog-danger) 60%, transparent);
-}
-
-.cog-create-crawler-btn.disabled,
-.cog-create-crawler-btn:disabled {
-  background: var(--cog-surface-strong);
-  color: var(--cog-text-muted);
-  border-color: var(--cog-panel-border);
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-.cog-create-crawler-btn.rule-break {
-  border-style: dashed;
 }
 
 /* Sidebar "New Crawler" Button */
@@ -1770,9 +1747,27 @@
   color: var(--cog-on-fill);
 }
 
-/* Mercenary Guild nav: the active tab is underlined with the accent fill. */
-.guild-nav-tab.active {
+/* Mercenary Guild nav: one row of uppercase tabs; the chosen tab is underlined with the accent fill. */
+.cog-guild-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--cog-panel-border);
+  font-family: 'Oswald', sans-serif;
+  font-size: 12px;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+.cog-guild-tabs > .guild-nav-tab {
+  padding: 10px 18px;
+  border: none;
+  background: transparent;
+  color: var(--cog-text-muted);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cog-guild-tabs > .guild-nav-tab.active {
   border-bottom: 2px solid var(--cog-accent-fill);
+  color: var(--cog-on-fill);
 }
 
 /* Text fields in the kill dialogs (src/sheets/crawler/actions-achievements.mjs). */
@@ -1781,52 +1776,60 @@
   border: 1px solid var(--cog-panel-border);
 }
 
-/* Directory sidebar buttons injected by src/hooks/directory.mjs (colours come from role classes). */
-.cog-sidebar-btn {
-  font-family: 'Oswald', sans-serif;
-  font-weight: bold;
-  border: 1.5px solid var(--cog-ink);
-  border-radius: 3px;
-  cursor: pointer;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+/* Launcher grid of the Tools sidebar tab: one compact cell per window, named by its title. The cell's markup
+   carries cog-dark and cog-bg-header-fill (the header fill is a fixed dark background). */
+.cog-launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 4px 0 6px;
+}
+
+.cog-launcher-btn {
   display: flex;
   align-items: center;
-  justify-content: center;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--cog-ink) 20%, transparent);
-}
-
-.cog-sidebar-btn-wide {
-  width: 100%;
-  margin: 4px 0 6px 0;
-  font-size: 12px;
-  padding: 5px;
   gap: 6px;
+  min-height: 28px;
+  margin: 0;
+  padding: 3px 6px;
+  font-family: 'Oswald', sans-serif;
+  font-size: 12px;
+  line-height: 1.15;
+  text-align: left;
+  color: var(--cog-on-fill);
+  border: 1px solid var(--cog-panel-border);
+  border-radius: 3px;
+  cursor: pointer;
 }
 
-.cog-item-directory-actions .cog-sidebar-btn-wide {
-  margin-bottom: 3px;
+.cog-launcher-btn:hover,
+.cog-launcher-btn:focus-visible {
+  border-color: var(--cog-accent);
 }
 
-.cog-open-grind-hub-btn {
-  margin-top: 2px;
+.cog-launcher-btn > i {
+  flex: 0 0 14px;
+  text-align: center;
 }
 
-.cog-sidebar-btn-sub {
-  flex: 1;
-  font-size: 11px;
-  padding: 5px 2px;
-  gap: 4px;
+.cog-launcher-btn > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.cog-sidebar-btn-row {
-  display: flex;
-  gap: 4px;
-  margin: 2px 0 6px 0;
+.cog-tools-tab .cog-tools-body {
+  padding: 4px 8px 8px;
 }
 
-.cog-item-directory-actions {
-  margin-bottom: 4px;
+.cog-tools-heading {
+  margin: 6px 0 0;
+  font-family: 'Oswald', sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cog-text-muted);
+  border: 0;
 }
 
 .cog-sidebar-actions-row {
@@ -2049,6 +2052,29 @@
   background: var(--cog-window-bg);
 }
 
+/* Achievement Library nav: two equal tabs; the chosen one fills with the accent. */
+.cog-manager-nav {
+  display: flex;
+  border-bottom: 1px solid var(--cog-panel-border);
+}
+.cog-nav-tab {
+  flex: 1;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--cog-text-secondary);
+  font-family: 'Oswald', sans-serif;
+  font-weight: bold;
+  font-size: 13px;
+  text-align: center;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.cog-nav-tab.active {
+  background: var(--cog-accent-fill);
+  color: var(--cog-on-fill);
+}
+
 
 /* ==========================================================================
    POPULARITY CHECKLIST (window and Session Manager buttons)
@@ -2060,12 +2086,15 @@
   font-family: 'Oswald', sans-serif;
   padding: 0;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .cog-pc {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
 }
 
 .cog-pc-header {
@@ -2079,7 +2108,9 @@
 }
 
 .cog-pc-moments { display: flex; gap: 6px; }
+.cog-pc-header.cog-pc-moments { justify-content: flex-start; }
 .cog-pc-period { font-size: 13px; color: var(--cog-text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.cog-pc > .cog-pc-period { padding: 6px 14px 0; text-align: right; }
 
 .cog-pc-due {
   background: var(--cog-accent);

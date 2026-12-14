@@ -1,0 +1,31 @@
+<div class="cog-hub-edit" data-hub-tab="identity">
+  <label class="cog-hub-field"><span>{{localize "COG.Hub.Edit.Floor"}}</span>
+    <input type="number" class="cog-field-input" name="system.floor" value="{{floor}}" min="1" step="1" /></label>
+  <label class="cog-hub-field"><span>{{localize "COG.Hub.Edit.Theme"}}</span>
+    <input type="text" class="cog-field-input" name="system.theme" value="{{theme}}" /></label>
+  <label class="cog-hub-field"><span>{{localize "COG.Hub.Edit.Summary"}}</span>
+    {{formInput htmlField name="system.summary" value=summary enriched=summaryHtml toggled=true}}</label>
+  <label class="cog-hub-field"><span>{{localize "COG.Hub.Edit.Pitch"}}</span>
+    {{formInput htmlField name="system.pitch" value=pitch enriched=pitchHtml toggled=true}}</label>
+  {{#if showQuest}}
+  <fieldset class="cog-hub-quest-fields">
+    <label class="cog-hub-field"><span>{{localize "COG.Hub.View.ScopeLabel"}}</span>
+      <select class="cog-field-input" name="system.quest.scope">{{#each quest.scopes}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <label class="cog-hub-field"><span>{{localize "COG.Hub.View.Goal"}}</span>
+      <textarea class="cog-field-input cog-hub-prose" name="system.quest.goal" rows="2">{{quest.goal}}</textarea></label>
+    <label class="cog-hub-field"><span>{{localize "COG.Hub.View.Reward"}}</span>
+      <textarea class="cog-field-input cog-hub-prose" name="system.quest.reward" rows="2">{{quest.reward}}</textarea></label>
+  </fieldset>
+  {{/if}}
+  <section class="cog-hub-vocabulary">
+    <h3>{{localize "COG.Hub.View.Vocabulary"}}</h3>
+    {{> "systems/sprinter-rpg/templates/shared/tag-pills.hbs"}}
+    {{#each vocabulary}}
+    <p class="cog-hub-prose cog-hub-vocab-line">
+      <code>{{id}}</code>{{#if description}}: {{description}}{{/if}}
+      {{#unless defined}}<span class="cog-hub-unknown">({{localize "COG.Hub.View.NotDefined"}})</span>
+      <button type="button" class="cog-btn" data-action="hubDefineTag" data-tag-id="{{id}}">{{localize "COG.Hub.Edit.Define"}}</button>{{/unless}}
+    </p>
+    {{/each}}
+  </section>
+</div>
