@@ -33,6 +33,9 @@
       </div>
     </div>
     <div class="cog-modifier-hint cog-text-secondary" style="font-size: 10px; margin-bottom: 6px;">{{localize "COG.AttackProfile.HitDifficultyHint"}}</div>
+    <label class="cog-checkbox-label" style="margin-bottom: 6px;" data-tooltip-text="{{localize "COG.AttackProfile.AutoHitHint"}}">
+      <input class="cog-checkbox-lg" type="checkbox" name="system.autoHit" {{#if system.autoHit}}checked{{/if}} /> <span>{{localize "COG.AttackProfile.AutoHit"}}</span>
+    </label>
 
     <div class="cog-field-row" style="margin-bottom: 6px; align-items: center; gap: 8px; flex-wrap: wrap;">
       <label class="cog-text" style="display: flex; align-items: center; gap: 4px; font-weight: bold; font-size: 11px; cursor: pointer;">

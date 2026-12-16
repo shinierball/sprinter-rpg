@@ -39,6 +39,8 @@ export class AttackDataModel extends BaseItemDataModel {
       rankBreaks: rankBreaksField(fields, rankBreakTimingFields(fields)),
       onHit: onHitField(fields),
       hitDifficulty: new fields.NumberField({ integer: true, min: 0, nullable: true, initial: null }),
+      // The attack hits by itself (a mob's printed "None" to hit): its card offers the target no Evade
+      autoHit: new fields.BooleanField({ initial: false }),
       rangeFeet: new fields.NumberField({ min: 0, initial: 0 }),
       area: areaSchemaField(fields),
       contest: contestField(fields),

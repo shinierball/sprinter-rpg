@@ -8,13 +8,15 @@
 import { SYSTEM_PATH } from '../../constants.mjs';
 import { hubViewContext } from '../../utils/hub/view.mjs';
 import { hubEditContext } from '../../utils/hub/edit.mjs';
+import { enrichHubHtml } from '../../utils/hub/enrich.mjs';
 import { hubKind } from '../../data/hub/kinds.mjs';
 import { findConditionEntry } from '../../content/catalog-lookup.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { buildTagPills } from '../base/tag-editor.mjs';
 import { dropOnHub } from './hub/drops.mjs';
+import { COGHubApp } from '../../apps/hub/hub-app.mjs';
 import {
-  addQueryTag, addRow, addVocabulary, chooseBoon, clearBoon, defineTag, moveRow, removeQueryTag, removeRow, removeVocabulary,
+  addQueryTag, addRow, addVocabulary, chooseBoon, clearBoon, clearLink, defineTag, moveRow, removeQueryTag, removeRow, removeVocabulary,
   setRowField, unlinkRow
 } from './hub/actions.mjs';
 
@@ -32,15 +34,6 @@ async function resolveDocument(uuid) {
   } catch {
     return null;
   }
-}
-
-/**
- * Foundry's enrichment of one stored HTML field of a hub page (`summary`, `pitch`, a `note`, a clue `text`): it cleans the markup
- * and resolves links. Callers pass only values of fields `HubPageModel` declares as `HTMLField` (rail 14 lists this function in
- * `HTML_FIELD_ENRICHERS`, `scripts/lib/html-escaping.mjs`).
- */
-function enrichHubHtml(html, document) {
-  return globalThis.foundry.applications.ux.TextEditor.implementation.enrichHTML(html, { relativeTo: document, secrets: document?.isOwner });
 }
 
 export class COGHubPageSheet extends BaseSheet {
@@ -67,11 +60,13 @@ export class COGHubPageSheet extends BaseSheet {
   static DEFAULT_OPTIONS = {
     classes: ['cog-hub-sheet'],
     actions: {
+      hubOpenWindow() { return COGHubApp.open({ kind: this.document?.system?.kind, key: this.document?.system?.key }); },
       hubTab(event, target) { return this.showTab(target.dataset.tab); },
       hubAddRow(event, target) { return addRow(this.document, target.dataset.list); },
       hubRemoveRow(event, target) { return removeRow(this.document, target.dataset.list, target.dataset.row); },
       hubMoveRow(event, target) { return moveRow(this.document, target.dataset.list, target.dataset.row, Number(target.dataset.direction)); },
       hubUnlinkScene(event, target) { return unlinkRow(this.document, target.dataset.row); },
+      hubClearLink(event, target) { return clearLink(this.document, target.dataset.list, target.dataset.row); },
       hubChooseBoon(event, target) { return chooseBoon(this.document, target.dataset.list, target.dataset.row); },
       hubClearBoon(event, target) { return clearBoon(this.document, target.dataset.list, target.dataset.row); },
       hubAddQueryTag(event, target) {
@@ -111,7 +106,7 @@ export class COGHubPageSheet extends BaseSheet {
     const name = this.document?.name ?? '';
     if (this.isView) {
       const view = await hubViewContext(this.document?.system, { ...deps, showClues: globalThis.game?.user?.isGM === true });
-      return { ...context, ...view, name };
+      return { ...context, ...view, name, isGM: globalThis.game?.user?.isGM === true };
     }
     const edit = await hubEditContext(this.document?.system, deps);
     if (!edit.tabs.some((tab) => tab.id === this._tab)) this._tab = FIRST_TAB;

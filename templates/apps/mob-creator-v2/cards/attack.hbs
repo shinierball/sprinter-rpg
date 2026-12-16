@@ -44,6 +44,7 @@
         <label for="{{@root.rootId}}-attack-{{index}}-hit">{{localize 'COG.MobCreator.Attacks.HitDifficulty'}}</label>
         <input type="number" min="0" id="{{@root.rootId}}-attack-{{index}}-hit" data-change-action="setAttackField" data-path="hitDifficulty" data-type="int" value="{{hitDifficulty}}" placeholder="{{hitPlaceholder}}" />
         <p class="cog-rule-hint">{{localize 'COG.MobCreator.Attacks.HitHint'}}</p>
+        <label class="cog-checkbox-label"><input type="checkbox" data-change-action="setAttackField" data-path="autoHit" {{#if autoHit}}checked{{/if}} /> <span>{{localize 'COG.MobCreator.Attacks.AutoHit'}}</span></label>
       </div>
       <div class="cog-form-group">
         <label for="{{@root.rootId}}-attack-{{index}}-range">{{localize 'COG.MobCreator.Attacks.Range'}}</label>

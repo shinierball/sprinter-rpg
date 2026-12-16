@@ -1,0 +1,218 @@
+<div class="cog-hub-detail">
+{{#if packHub}}
+  <header class="cog-hub-view-head">
+    <h2>{{packHub.name}}</h2>
+    <p class="cog-hub-view-meta"><span class="cog-hub-badge">{{packHub.kindLabel}}</span></p>
+  </header>
+  <p>{{localize "COG.Hub.Window.PackHint"}}</p>
+  <button type="button" class="cog-btn" data-action="hubImport" data-uuid="{{packHub.uuid}}" data-kind="{{packHub.kind}}" data-key="{{packHub.key}}"><i class="fa-solid fa-file-import"></i> {{localize "COG.Hub.Window.Import"}}</button>
+{{else if detail}}
+  {{#with detail}}
+  <header class="cog-hub-view-head">
+    <h2 class="cog-hub-view-name">{{name}}</h2>
+    <p class="cog-hub-view-meta">
+      <span class="cog-hub-badge">{{kindLabel}}</span>
+      <span class="cog-hub-badge">{{floorLabel}}</span>
+      {{#if theme}}<span class="cog-hub-theme cog-hub-prose">{{theme}}</span>{{/if}}
+    </p>
+    <div class="cog-hub-head-actions">
+      <button type="button" class="cog-btn" data-action="hubEdit"><i class="fa-solid fa-pen-to-square"></i> {{localize "COG.Hub.Window.Edit"}}</button>
+      {{#if canHaveParty}}
+      <button type="button" class="cog-btn{{#if isCurrent}} active{{/if}}" data-action="hubPartyHere" aria-pressed="{{#if isCurrent}}true{{else}}false{{/if}}"><i class="fa-solid fa-location-dot"></i> {{#if isCurrent}}{{localize "COG.Hub.Window.PartyIsHere"}}{{else}}{{localize "COG.Hub.Window.SetPartyHere"}}{{/if}}</button>
+      {{/if}}
+    </div>
+  </header>
+
+  <nav class="cog-hub-tabs">
+    {{#each tabs}}<button type="button" class="cog-hub-tab{{#if active}} active{{/if}}" data-action="hubTab" data-tab="{{id}}">{{label}}</button>{{/each}}
+  </nav>
+
+  {{#if tabIs.overview}}
+  <section class="cog-hub-tabbody" data-hub-tab="overview">
+    {{#if summary}}<div class="cog-hub-text">{{editor summary editable=false}}</div>{{/if}}
+    {{#if pitch}}<blockquote class="cog-hub-pitch">{{editor pitch editable=false}}</blockquote>{{/if}}
+    {{#if showQuest}}
+    <dl class="cog-hub-quest">
+      {{#if quest.scopeLabel}}<dt>{{localize "COG.Hub.View.ScopeLabel"}}</dt><dd>{{quest.scopeLabel}}</dd>{{/if}}
+      {{#if quest.goal}}<dt>{{localize "COG.Hub.View.Goal"}}</dt><dd class="cog-hub-prose">{{quest.goal}}</dd>{{/if}}
+      {{#if quest.reward}}<dt>{{localize "COG.Hub.View.Reward"}}</dt><dd class="cog-hub-prose">{{quest.reward}}</dd>{{/if}}
+    </dl>
+    {{#if questStatus}}
+    <div class="cog-hub-actions cog-hub-quest-actions">
+      <label class="cog-hub-field">{{localize "COG.Hub.Window.QuestStatus"}}
+        <select data-change-action="hubQuestStatus">
+          {{#each questStatus.options}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <button type="button" class="cog-btn" data-action="hubAnnounceQuest"><i class="fa-solid fa-bullhorn"></i> {{localize "COG.Hub.Window.Announce"}}</button>
+      <button type="button" class="cog-btn" data-action="hubCompleteQuest"><i class="fa-solid fa-flag-checkered"></i> {{localize "COG.Hub.Window.Complete"}}</button>
+      <button type="button" class="cog-btn" data-action="hubFailQuest"><i class="fa-solid fa-circle-xmark"></i> {{localize "COG.Hub.Window.Fail"}}</button>
+      {{#if questStatus.canLog}}<button type="button" class="cog-btn" data-action="hubAddToQuestLogs"><i class="fa-solid fa-list-check"></i> {{localize "COG.Hub.Window.AddToQuestLogs"}}</button>{{/if}}
+    </div>
+    {{/if}}
+    {{/if}}
+    <h3>{{localize "COG.Hub.View.Scenes"}}</h3>
+    {{#if hasScenes}}
+    <ul class="cog-hub-rows">
+      {{#each scenes}}
+      <li class="cog-hub-row">
+        {{> "systems/sprinter-rpg/templates/journal/hub/link.hbs"}}
+        {{#if where}}<span class="cog-hub-where">({{where}})</span>{{/if}}
+        {{#unless listed}}<span class="cog-hub-badge">{{localize "COG.Hub.Window.TaggedNotListed"}}</span>{{/unless}}
+        {{#if note}}<span class="cog-hub-prose">{{note}}</span>{{/if}}
+        {{#if hasScene}}<button type="button" class="cog-btn" data-action="hubViewScene" data-uuid="{{uuid}}">{{localize "COG.Hub.Window.ViewScene"}}</button>{{/if}}
+        {{#unless listed}}<button type="button" class="cog-btn" data-action="hubAddScene" data-uuid="{{uuid}}">{{localize "COG.Hub.Window.AddToList"}}</button>{{/unless}}
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}<p class="cog-label-hint">{{localize "COG.Hub.Window.NoScenes"}}</p>{{/if}}
+  </section>
+  {{/if}}
+
+  {{#if showDivision}}
+  <section class="cog-hub-tabbody" data-hub-tab="{{divisionList}}">
+    <ol class="cog-hub-rows">
+      {{#each list}}
+      <li class="cog-hub-row">
+        <label class="cog-hub-check"><input type="checkbox" data-action="hubToggleDivision" data-list="{{../divisionList}}" data-id="{{id}}" {{#if done}}checked{{/if}} /> <strong>{{name}}</strong></label>
+        {{#if note}}<div class="cog-hub-html">{{editor note editable=false}}</div>{{/if}}
+      </li>
+      {{/each}}
+    </ol>
+  </section>
+  {{/if}}
+
+  {{#if tabIs.mobs}}
+  <section class="cog-hub-tabbody" data-hub-tab="mobs">
+    {{#if hasQuery}}
+    <p class="cog-hub-chips">
+      {{#each queryChips.all}}<span class="cog-hub-chip" title="{{localize 'COG.Hub.View.QueryAll'}}">{{label}}</span>{{/each}}
+      {{#each queryChips.any}}<span class="cog-hub-chip" title="{{localize 'COG.Hub.View.QueryAny'}}">{{label}}</span>{{/each}}
+      {{#each queryChips.none}}<span class="cog-hub-chip cog-hub-chip-not" title="{{localize 'COG.Hub.View.QueryNone'}}">{{label}}</span>{{/each}}
+    </p>
+    {{/if}}
+    {{#if hasMobs}}
+    <ul class="cog-hub-rows">
+      {{#each mobs}}
+      <li class="cog-hub-row">
+        {{> "systems/sprinter-rpg/templates/journal/hub/link.hbs"}}
+        {{#if missing}}<span class="cog-hub-badge">{{localize "COG.Hub.Window.Missing"}}</span>{{/if}}
+        {{#if pinned}}<span class="cog-hub-badge">{{localize "COG.Hub.Window.Pinned"}}</span>{{/if}}
+        {{#if level}}<span class="cog-hub-where">{{localize "COG.Hub.Window.Level"}} {{level}}</span>{{/if}}
+        {{#if approach}}<span class="cog-hub-prose">{{approach}}</span>{{/if}}
+        {{#if canSway}}
+        <div class="cog-hub-where">{{localize "COG.Hub.Window.CheckLabel"}}: {{swayLabel}}{{#if swayDifficulty}} ({{localize "COG.Hub.Window.DifficultyHint"}} {{swayDifficulty}}){{/if}}</div>
+        <button type="button" class="cog-btn" data-action="hubCallMobCheck" data-id="{{id}}"><i class="fa-solid fa-dice-d20"></i> {{localize "COG.Hub.Window.CallCheck"}}</button>
+        {{/if}}
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}<p class="cog-label-hint">{{localize "COG.Hub.Window.NoMobs"}}</p>{{/if}}
+  </section>
+  {{/if}}
+
+  {{#if tabIs.people}}
+  <section class="cog-hub-tabbody" data-hub-tab="people">
+    {{#if people.length}}
+    <ul class="cog-hub-rows">
+      {{#each people}}
+      <li class="cog-hub-row">
+        {{> "systems/sprinter-rpg/templates/journal/hub/link.hbs"}}{{#if where}} <span class="cog-hub-where">({{where}})</span>{{/if}}
+        {{#if note}}<div class="cog-hub-html">{{editor note editable=false}}</div>{{/if}}
+        {{#if wants}}<div>{{localize "COG.Hub.View.Wants"}}: {{wants}}</div>{{/if}}
+        {{#if offers}}<div>{{localize "COG.Hub.View.Offers"}}: {{offers}}</div>{{/if}}
+        {{#if boon}}<div class="cog-hub-boon">{{localize "COG.Hub.View.Boon"}}: {{boon}}{{#if boonHeld}} <span class="cog-hub-badge">{{boonOn}}</span>{{/if}}</div>{{/if}}
+        {{#if canCheck}}<div class="cog-hub-where">{{localize "COG.Hub.Window.CheckLabel"}}: {{checkLabel}} ({{localize "COG.Hub.Window.DifficultyHint"}} {{#if difficulty}}{{difficulty}}{{else}}{{difficultyPlaceholder}}{{/if}})</div>{{/if}}
+        <div class="cog-hub-actions" data-npc="{{id}}">
+          <label class="cog-hub-field">{{localize "COG.Hub.Window.NpcStatus"}}
+            <select data-change-action="hubNpcStatus" data-id="{{id}}">
+              {{#each statusOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+            </select>
+          </label>
+          {{#if canCheck}}<button type="button" class="cog-btn" data-action="hubCallCheck" data-id="{{id}}"><i class="fa-solid fa-dice-d20"></i> {{localize "COG.Hub.Window.CallCheck"}}</button>{{/if}}
+          {{#if canOpen}}<button type="button" class="cog-btn" data-action="hubOpenNpc" data-id="{{id}}"><i class="fa-solid fa-user"></i> {{localize "COG.Hub.Window.OpenSheet"}}</button>{{/if}}
+          {{#if canPlace}}<button type="button" class="cog-btn" data-action="hubPlaceNpc" data-id="{{id}}"><i class="fa-solid fa-location-dot"></i> {{localize "COG.Hub.Window.PlaceOnScene"}}</button>{{/if}}
+          {{#if canContract}}<button type="button" class="cog-btn" data-action="hubOfferContract" data-id="{{id}}">{{localize "COG.Hub.Window.OfferContract"}}</button>{{/if}}
+          {{#if canTrade}}<button type="button" class="cog-btn" data-action="hubTrade" data-id="{{id}}">{{localize "COG.Hub.Window.Trade"}}</button>{{/if}}
+          {{#if hasBoon}}<button type="button" class="cog-btn" data-action="hubGiveBoon" data-id="{{id}}"><i class="fa-solid fa-gift"></i> {{localize "COG.Hub.Window.GiveBoon"}}</button>{{/if}}
+          {{#if boonHeld}}<button type="button" class="cog-btn" data-action="hubEndBoon" data-id="{{id}}">{{localize "COG.Hub.Window.EndBoon"}}</button>{{/if}}
+        </div>
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}<p class="cog-label-hint">{{localize "COG.Hub.Window.NoPeople"}}</p>{{/if}}
+  </section>
+  {{/if}}
+
+  {{#if tabIs.boss}}
+  <section class="cog-hub-tabbody" data-hub-tab="boss">
+    {{#if bosses.length}}
+    <ul class="cog-hub-rows">
+      {{#each bosses}}
+      <li class="cog-hub-row">
+        <label class="cog-hub-check"><input type="checkbox" data-action="hubToggleBoss" data-id="{{id}}" {{#if defeated}}checked{{/if}} /> {{localize "COG.Hub.Window.Defeated"}}</label>
+        {{> "systems/sprinter-rpg/templates/journal/hub/link.hbs"}}{{#if where}} <span class="cog-hub-where">({{where}})</span>{{/if}}
+        {{#if tier}}<span class="cog-hub-badge">{{tier}}</span>{{/if}}
+        {{#if note}}<div class="cog-hub-html">{{editor note editable=false}}</div>{{/if}}
+        {{#if wants}}<div>{{localize "COG.Hub.View.Wants"}}: {{wants}}</div>{{/if}}
+        {{#if clues.length}}
+        <div>{{localize "COG.Hub.View.Clues"}}:</div>
+        <ul class="cog-hub-clues">{{#each clues}}<li class="cog-hub-html">{{editor text editable=false}}</li>{{/each}}</ul>
+        {{/if}}
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}<p class="cog-label-hint">{{localize "COG.Hub.Window.NoBoss"}}</p>{{/if}}
+  </section>
+  {{/if}}
+
+  {{#if tabIs.items}}
+  <section class="cog-hub-tabbody" data-hub-tab="items">
+    {{#if items.length}}
+    {{#each items}}
+    <h3>{{label}}</h3>
+    <ul class="cog-hub-rows">
+      {{#each rows}}
+      <li class="cog-hub-row">{{> "systems/sprinter-rpg/templates/journal/hub/link.hbs"}}{{#if where}} <span class="cog-hub-where">({{where}})</span>{{/if}}{{#if note}} <span class="cog-hub-prose">{{note}}</span>{{/if}}</li>
+      {{/each}}
+    </ul>
+    {{/each}}
+    {{else}}<p class="cog-label-hint">{{localize "COG.Hub.Window.NoItems"}}</p>{{/if}}
+  </section>
+  {{/if}}
+
+  {{#if tabIs.grinding}}
+  <section class="cog-hub-tabbody" data-hub-tab="grinding">
+    {{#if grind.ref}}<p>{{> "systems/sprinter-rpg/templates/journal/hub/link.hbs" grind}}</p>
+    {{else}}<p class="cog-label-hint">{{localize "COG.Hub.Window.NoGrind"}}</p>{{/if}}
+    {{#if grindUse}}
+    <p>
+      <button type="button" class="cog-btn" data-action="hubUseGrind"><i class="fa-solid fa-check"></i> {{localize "COG.Hub.Grind.Use"}}</button>
+      <button type="button" class="cog-btn" data-action="hubClearGrind"><i class="fa-solid fa-xmark"></i> {{localize "COG.Hub.Grind.Clear"}}</button>
+      <span class="cog-label-hint">{{#if grindUse.using}}{{localize "COG.Hub.Grind.Using"}}{{else}}{{localize "COG.Hub.Grind.NotUsing"}}{{/if}}</span>
+    </p>
+    {{/if}}
+    <button type="button" class="cog-btn" data-action="hubOpenGrind"><i class="fa-solid fa-dumbbell"></i> {{localize "COG.Hub.Window.OpenGrind"}}</button>
+  </section>
+  {{/if}}
+
+  {{#if tabIs.fights}}
+  <section class="cog-hub-tabbody" data-hub-tab="fights">
+    {{#if scenarios.length}}
+    <ul class="cog-hub-rows">
+      {{#each scenarios}}
+      <li class="cog-hub-row"><strong>{{name}}</strong>{{#if where}} <span class="cog-hub-where">({{where}})</span>{{/if}}{{#if text}} <span class="cog-hub-prose">{{text}}</span>{{/if}}
+        <div class="cog-hub-actions">
+          <button type="button" class="cog-btn" data-action="hubRunFight" data-id="{{id}}"><i class="fa-solid fa-skull"></i> {{localize "COG.Hub.Window.RunFight"}}</button>
+          {{#if hasPlaced}}<button type="button" class="cog-btn" data-action="hubRemoveFight" data-id="{{id}}"><i class="fa-solid fa-trash"></i> {{localize "COG.Hub.Window.RemoveFight"}} <span class="cog-hub-badge">{{placedLabel}}</span></button>{{/if}}
+        </div></li>
+      {{/each}}
+    </ul>
+    {{else}}<p class="cog-label-hint">{{localize "COG.Hub.Window.NoFights"}}</p>{{/if}}
+  </section>
+  {{/if}}
+  {{/with}}
+{{else}}
+  <p class="cog-label-hint">{{#if hasHubs}}{{localize "COG.Hub.Window.Pick"}}{{else}}{{localize "COG.Hub.Window.Empty"}}{{/if}}</p>
+{{/if}}
+</div>

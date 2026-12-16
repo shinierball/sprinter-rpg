@@ -1,12 +1,12 @@
 /**
  * src/sourcery/schema-kind.mjs
- * What kind of field a spec path is, read from the document's real DataModel schema (`CONFIG.Item` / `CONFIG.Actor`
- * `.dataModels`, walked by Foundry's `SchemaField#getField`), not from a list of field names. The hydrator renders by it: an `HTMLField` takes escaped
+ * What kind of field a spec path is, read from the document's real DataModel schema (`CONFIG.Item` / `CONFIG.Actor` /
+ * `CONFIG.JournalEntryPage` `.dataModels`, walked by Foundry's `SchemaField#getField`), not from a list of field names. The hydrator renders by it: an `HTMLField` takes escaped
  * paragraphs, every other field takes the book's characters as they are.
  */
 
 const documentModel = type => (typeof type === 'string' && type
-  ? globalThis.CONFIG?.Item?.dataModels?.[type] ?? globalThis.CONFIG?.Actor?.dataModels?.[type] ?? null
+  ? globalThis.CONFIG?.Item?.dataModels?.[type] ?? globalThis.CONFIG?.Actor?.dataModels?.[type] ?? globalThis.CONFIG?.JournalEntryPage?.dataModels?.[type] ?? null
   : null);
 
 /**

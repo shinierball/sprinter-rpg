@@ -56,6 +56,7 @@ How it works, from our code:
 - **Compendiums.** `CompendiumCollection.createCompendium({ packageType: 'world' })` creates world packs named `world.sourcery-*`; documents are created with `keepId`. A Gamemaster must run it (Foundry documents GM-only for deleting world packs; it does not state the creation rule, **Unverified**) ([CompendiumCollection](https://foundryvtt.com/api/v14/classes/foundry.documents.collections.CompendiumCollection.html)).
 - **Catalog.** A world setting `sourceryCatalog` records the packs; the content provider registers them at start-up.
 - **Importing again.** A later import adds to the packs: a book you pick again replaces what was read from it before, and what came from books you leave out stays; the importer says which before it writes. (`commitImport` in `src/sourcery/commit.mjs`)
+- **What an import fills.** Beyond names and text, a mob takes its creature words from its printed type line, an NPC row in a hub links its stat-block mob, a word set in small capitals reads in its typed case, and an attack takes its printed rider text. (`src/sourcery/import-plan.mjs`, `src/sourcery/hydrator.mjs`)
 - **After an import.** The importer offers to update the world items and the actors' items that came from the imported entries, and to make Rulebook Content the primary theme (a reload). Each is a confirm; declining changes nothing. (`src/apps/sourcery-importer.mjs`)
 
 What The Forge says that matters here:

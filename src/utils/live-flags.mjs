@@ -15,8 +15,6 @@ import { SYSTEM_ID } from '../constants.mjs';
 
 /** @type {readonly { id: string, row: string, sentence: string, since: string, reload?: boolean }[]} */
 export const LIVE_FLAGS = Object.freeze([
-  { id: 'potion-sickness-waste', row: '10.77', sentence: 'A potion taken too soon in combat is used up with no effect and causes Potion Sickness.', since: '2026-12-14' },
-  { id: 'blueprint-checks', row: '10.79', sentence: 'Blueprints and recipe books list what a craft would trip over under "What\'s missing".', since: '2026-12-14' }
 ]);
 
 /** The world setting key of a flag. Only this module spells it; the test helper reads it back from a registration. */

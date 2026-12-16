@@ -1,9 +1,9 @@
 /**
- * The potion gate, same shape as the cooldown gate: `gatePotionUse` runs before anything is spent and asks at most one
- * Rule Break listing every reason that applies, never a block (Directive 2).
- *  - Potion Sickness (core book p. 99): a second potion inside two rounds of the last, in combat, by the one who consumes it.
- *  - The lifetime limit (core book p. 226): a third Stat potion or a third Skill potion.
- * `commit(kinds)` runs once the use goes ahead: it records the consumer's last potion, lands Poisoned for the Sickness
+ * The potion gate, same shape as the cooldown gate: `gatePotionUse` runs before anything is spent and never blocks (Directive 2).
+ *  - Potion Sickness (core book p. 99): a second potion inside two rounds of the last, in combat, by the one who consumes it,
+ *    is wasted (used up with no effect) and lands Poisoned; the GM may choose a Rule Break instead and the potion works.
+ *  - The lifetime limit (core book p. 226): a third Stat potion or a third Skill potion asks one Rule Break.
+ * `commit(kinds)` runs once the use goes ahead: it records the consumer's last potion, lands Poisoned for a wasted potion
  * and adds to the lifetime counts. The consumer is the recipient when one is poured into, else the user. A player
  * pouring into a crawler they do not own never reaches `commit`: the GM runs that pour (`pourThroughGm`).
  */
@@ -37,7 +37,6 @@ export const POTION_GATE_CLEAR = Object.freeze({ proceed: true, consumer: null, 
 
 /** English fallbacks for a client that has not loaded the language file. */
 const TEXT = {
-  'COG.PotionGate.Sickness': '{name} took a potion within two rounds of this one (round {round}). Another so soon causes Potion Sickness (Poisoned).',
   'COG.PotionGate.Lifetime': '{name} has already taken {taken} / {limit} {kind} potions in a lifetime.',
   'COG.PotionGate.Title': 'Potion Rules',
   'COG.PotionGate.Prompt': 'Take it anyway as a Rule Break?',
@@ -66,29 +65,19 @@ function combatPosition(actor) {
 }
 
 /**
- * Ask before a potion is taken, and hand back what to write once it is.
- * @param {Actor} actor who uses the potion (the pourer when there is a recipient)
- * @param {Item} item
- * @param {{ recipient?: Actor|null, options?: object, outcomes?: object[] }} [params]
- *   `outcomes`: every outcome the use could apply (a random one asks when any could count)
+ * The lifetime-limit gate: asks one Rule Break when the potion would pass a limit (core book p. 226), and hands back what
+ * to write once the potion is taken. Potion Sickness is `gatePotionUse`'s, before it calls this.
  * @returns {Promise<{ proceed: boolean, consumer: Actor|null, flags: object, commit: (appliedKinds?: Iterable<string>) => Promise<void> }>}
  */
-export async function gatePotionUse(actor, item, { recipient = null, options = {}, outcomes = [] } = {}) {
+async function gateLifetime(actor, item, { recipient = null, options = {}, outcomes = [] } = {}) {
   const consumer = recipient ?? actor;
   if (!isPotion(item) || consumer?.type !== 'crawler') return POTION_GATE_CLEAR;
 
   const position = combatPosition(consumer);
-  const sickness = Boolean(position) && potionSicknessDue({ last: readFlag(consumer, LAST_POTION_FLAG), ...position });
   const taken = potionsTakenOf(consumer);
   const over = lifetimeOver(taken, lifetimeKindsOf(outcomes));
 
-  const lines = [];
-  if (sickness) {
-    lines.push(text('COG.PotionGate.Sickness', { name: consumer.name, round: position.round }));
-  }
-  for (const kind of over) {
-    lines.push(text('COG.PotionGate.Lifetime', { name: consumer.name, kind, taken: taken[kind], limit: LIFETIME_POTION_LIMIT[kind] }));
-  }
+  const lines = over.map((kind) => text('COG.PotionGate.Lifetime', { name: consumer.name, kind, taken: taken[kind], limit: LIFETIME_POTION_LIMIT[kind] }));
 
   let flags = NO_FLAGS;
   if (lines.length) {
@@ -99,7 +88,7 @@ export async function gatePotionUse(actor, item, { recipient = null, options = {
       options
     });
     if (!verdict.confirmed) return { proceed: false, consumer, flags: NO_FLAGS, commit: async () => {} };
-    flags = { ruleBreak: true, ...(sickness ? { potionSickness: true } : {}), ...(over.length ? { potionLifetime: true } : {}) };
+    flags = { ruleBreak: true, potionLifetime: true };
   }
 
   let committed = false;
@@ -107,7 +96,7 @@ export async function gatePotionUse(actor, item, { recipient = null, options = {
     if (committed) return;
     committed = true;
     const kinds = [...appliedKinds].filter((k) => k in LIFETIME_POTION_LIMIT);
-    await recordPotion(consumer, { ...(position ?? {}), sickness, kinds });
+    await recordPotion(consumer, { ...(position ?? {}), kinds });
   };
   return { proceed: true, consumer, flags, commit };
 }
@@ -143,20 +132,24 @@ async function askSicknessChoice(consumer, { last, over, taken }) {
 }
 
 /**
- * The potion gate with the wasted potion (10.77): the same contract as `gatePotionUse`, plus `wasted` and `sickness`.
+ * Ask before a potion is taken, and hand back what to write once it is (10.77).
  * A potion taken inside the two rounds (p. 99) is used up with no effect and the consumer gains Poisoned; the Rule Break
  * is the potion working anyway. A wasted potion leaves the last-potion record where it was.
+ * @param {Actor} actor who uses the potion (the pourer when there is a recipient)
+ * @param {Item} item
+ * @param {{ recipient?: Actor|null, options?: object, outcomes?: object[] }} [params]
+ *   `outcomes`: every outcome the use could apply (a random one asks when any could count)
  * @returns {Promise<{ proceed: boolean, consumer: Actor|null, flags: object, wasted: boolean,
  *   sickness: 'waste'|'ruleBreak'|null, commit: (appliedKinds?: Iterable<string>) => Promise<void> }>}
  */
-export async function gatePotionUseWasting(actor, item, { recipient = null, options = {}, outcomes = [] } = {}) {
+export async function gatePotionUse(actor, item, { recipient = null, options = {}, outcomes = [] } = {}) {
   const consumer = recipient ?? actor;
   if (!isPotion(item) || consumer?.type !== 'crawler') return { ...POTION_GATE_CLEAR, wasted: false, sickness: null };
 
   const position = combatPosition(consumer);
   const last = readFlag(consumer, LAST_POTION_FLAG);
   if (!position || !potionSicknessDue({ last, ...position })) {
-    return { ...(await gatePotionUse(actor, item, { recipient, options, outcomes })), wasted: false, sickness: null };
+    return { ...(await gateLifetime(actor, item, { recipient, options, outcomes })), wasted: false, sickness: null };
   }
 
   const taken = potionsTakenOf(consumer);
@@ -181,7 +174,7 @@ export async function gatePotionUseWasting(actor, item, { recipient = null, opti
     if (committed) return;
     committed = true;
     const kinds = [...appliedKinds].filter((k) => k in LIFETIME_POTION_LIMIT);
-    await recordPotion(consumer, { ...position, sickness: false, kinds });
+    await recordPotion(consumer, { ...position, kinds });
   };
   const flags = { ruleBreak: true, potionSicknessWaived: true, ...(over.length ? { potionLifetime: true } : {}) };
   return { proceed: true, consumer, flags, wasted: false, sickness: choice, commit };
@@ -216,10 +209,9 @@ export function wastedPotionText({ pourer, consumer, item }) {
 /** Potion Sickness: the Poisoned debuff for 15 seconds, rounded up to whole rounds. */
 const landSickness = (consumer) => applyCondition(consumer, POISONED_TAG, { source: SICKNESS_SOURCE, durationRounds: POTION_SICKNESS_ROUNDS });
 
-/** Write a taken potion on its consumer: the last potion, Potion Sickness, the lifetime counts. */
-async function recordPotion(consumer, { combatId, round, sickness, kinds }) {
+/** Write a taken potion on its consumer: the last potion and the lifetime counts. */
+async function recordPotion(consumer, { combatId, round, kinds }) {
   if (combatId) await writeFlag(consumer, LAST_POTION_FLAG, { combatId, round });
-  if (sickness) await landSickness(consumer);
   const update = {};
   const taken = potionsTakenOf(consumer);
   for (const kind of kinds) {

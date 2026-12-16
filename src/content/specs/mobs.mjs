@@ -87,7 +87,8 @@ export const COG_MOBS = [
       },
       "tags": [
         "mob.tier.neighborhood",
-        "mob.unique"
+        "mob.unique",
+        "creature.monstrous"
       ]
     },
     "items": [
@@ -418,7 +419,8 @@ export const COG_MOBS = [
         "special": "Its slime trail adds +2 Difficulty to DEX Skill Checks made in it. Ice damage and Fire damage each ignore its DR and are doubled. It regains 1 Health Bar slot each round."
       },
       "tags": [
-        "mob.unique"
+        "mob.unique",
+        "creature.ooze"
       ]
     },
     "items": [
@@ -576,7 +578,8 @@ export const COG_MOBS = [
         "special": ""
       },
       "tags": [
-        "creature.rat_kin"
+        "creature.rat_kin",
+        "creature.humanoid"
       ]
     },
     "items": [
@@ -759,7 +762,8 @@ export const COG_MOBS = [
         "special": "Stays at the back and casts. If caught in melee it tries to retreat."
       },
       "tags": [
-        "creature.rat_kin"
+        "creature.rat_kin",
+        "creature.humanoid"
       ]
     },
     "items": [
@@ -1535,7 +1539,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": "Crawlers who meet it are Fascinated and act with Disadvantage in the first round. It never leaves its patrol route or orders."
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -1716,7 +1722,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": "The first time one is killed in a combat, it splits into two at full health."
       },
-      "tags": []
+      "tags": [
+        "creature.ooze"
+      ]
     },
     "items": [
       {
@@ -1906,7 +1914,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": "It looks like a harmless Sprite until it strikes. Being exposed to a mirror breaks the disguise and forces its natural form."
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -2093,7 +2103,8 @@ export const COG_MOBS = [
       },
       "tags": [
         "mob.tier.neighborhood",
-        "mob.unique"
+        "mob.unique",
+        "creature.humanoid"
       ]
     },
     "items": [
@@ -3060,7 +3071,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": "Whoever kills one is afflicted with the Fatigued Debuff."
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -3494,7 +3507,8 @@ export const COG_MOBS = [
       },
       "tags": [
         "mob.tier.neighborhood",
-        "mob.unique"
+        "mob.unique",
+        "creature.humanoid"
       ]
     },
     "items": [
@@ -4186,7 +4200,8 @@ export const COG_MOBS = [
         "special": "Its sneeze spreads Diseased, a taint debuff or Stiff Legs. It gurgles like a pig when it speaks."
       },
       "tags": [
-        "creature.fairy"
+        "creature.fairy",
+        "creature.humanoid"
       ]
     },
     "items": [
@@ -4408,7 +4423,8 @@ export const COG_MOBS = [
         "special": "Immune to every Debuff that deals damage. Flies at 45 ft and can hover."
       },
       "tags": [
-        "creature.fairy"
+        "creature.fairy",
+        "creature.humanoid"
       ]
     },
     "items": [
@@ -5303,7 +5319,8 @@ export const COG_MOBS = [
       },
       "tags": [
         "mob.tier.neighborhood",
-        "mob.unique"
+        "mob.unique",
+        "creature.humanoid"
       ]
     },
     "items": [
@@ -5491,7 +5508,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -5672,7 +5691,8 @@ export const COG_MOBS = [
         "special": ""
       },
       "tags": [
-        "mob.tier.city"
+        "mob.tier.city",
+        "creature.aberration"
       ]
     },
     "items": [
@@ -5923,7 +5943,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -6216,7 +6238,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -6398,7 +6422,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -6762,7 +6788,8 @@ export const COG_MOBS = [
         "special": ""
       },
       "tags": [
-        "mob.tier.neighborhood"
+        "mob.tier.neighborhood",
+        "creature.monstrous"
       ]
     },
     "items": [
@@ -8285,7 +8312,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -8432,7 +8461,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -8637,7 +8668,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -8816,7 +8849,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -9047,7 +9082,8 @@ export const COG_MOBS = [
         "special": ""
       },
       "tags": [
-        "mob.tier.neighborhood"
+        "mob.tier.neighborhood",
+        "creature.humanoid"
       ]
     },
     "items": [
@@ -9472,7 +9508,8 @@ export const COG_MOBS = [
       },
       "tags": [
         "mob.tier.neighborhood",
-        "mob.unique"
+        "mob.unique",
+        "creature.humanoid"
       ]
     },
     "items": [
@@ -9694,7 +9731,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.aberration"
+      ]
     },
     "items": [
       {
@@ -9852,7 +9891,8 @@ export const COG_MOBS = [
       },
       "tags": [
         "mob.tier.neighborhood",
-        "mob.unique"
+        "mob.unique",
+        "creature.humanoid"
       ]
     },
     "items": [
@@ -10038,7 +10078,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -10235,7 +10277,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -10438,7 +10482,8 @@ export const COG_MOBS = [
         "special": ""
       },
       "tags": [
-        "mob.tier.neighborhood"
+        "mob.tier.neighborhood",
+        "creature.aberration"
       ]
     },
     "items": [
@@ -11109,7 +11154,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -11291,7 +11338,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.aberration"
+      ]
     },
     "items": [
       {
@@ -11951,7 +12000,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.aberration"
+      ]
     },
     "items": [
       {
@@ -12599,7 +12650,8 @@ export const COG_MOBS = [
         "special": ""
       },
       "tags": [
-        "mob.tier.borough"
+        "mob.tier.borough",
+        "creature.humanoid"
       ]
     },
     "items": [
@@ -13826,7 +13878,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -14854,7 +14908,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -15024,7 +15080,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -15367,7 +15425,8 @@ export const COG_MOBS = [
       },
       "tags": [
         "mob.tier.borough",
-        "mob.unique"
+        "mob.unique",
+        "creature.humanoid"
       ]
     },
     "items": [
@@ -15546,7 +15605,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {
@@ -15787,7 +15848,9 @@ export const COG_MOBS = [
         "notes": "",
         "special": ""
       },
-      "tags": []
+      "tags": [
+        "creature.humanoid"
+      ]
     },
     "items": [
       {

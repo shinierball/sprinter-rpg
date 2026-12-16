@@ -282,7 +282,8 @@ export function resolveAttackTargets(actor, roll, options = {}) {
       const driver = target.type === 'mount_vehicle' ? driverOf(target) : null;
       const own = options.mobDifficulty ? mobTargetDifficulty(options.mobDifficulty, target, actor, attackTags) : null;
       // Core p. 83: an NPC on both sides compares the Attack with the Evade instead of hitting automatically.
-      if (!driver && target.type !== 'mount_vehicle' && !isPlayerControlled(target)) {
+      // An attack marked "hits automatically" (10.85b) is never compared: the book gives it no Evade to compare.
+      if (!options.sureHit && !driver && target.type !== 'mount_vehicle' && !isPlayerControlled(target)) {
         const attack = own?.dc ?? mobEvadeDC;
         const evade = typeof target.getEvadeTargetDC === 'function'
           ? target.getEvadeTargetDC(currentFloor, { attacker: actor, headOn })
@@ -309,7 +310,8 @@ export function resolveAttackTargets(actor, roll, options = {}) {
         isHit: true,
         diff: 0,
         outcome: 'Auto-Hit',
-        ...(driver ? { vehicleEvade: { vehicleUuid: target.uuid, driverUuid: driver.uuid } } : {})
+        ...(options.sureHit ? { sure: true } : {}),
+        ...(driver && !options.sureHit ? { vehicleEvade: { vehicleUuid: target.uuid, driverUuid: driver.uuid } } : {})
       };
     }
 
@@ -394,7 +396,7 @@ export function resolveAttackTargets(actor, roll, options = {}) {
           <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
             <img class="cog-bg-icon-box" src="${escapeAttr(img)}" style="width: 20px; height: 20px; border-radius: 2px; border: 1px solid var(--cog-border-muted); object-fit: cover;" />
             <span class="cog-text" style="font-size: 11px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeAttr(tr.actorName)}</span>
-            ${tr.outOfRange ? '' : `<span class="cog-text-secondary" style="font-size: 10px;">(DC ${escapeAttr(tr.targetDC)})</span>`}
+            ${tr.outOfRange || tr.sure ? '' : `<span class="cog-text-secondary" style="font-size: 10px;">(DC ${escapeAttr(tr.targetDC)})</span>`}
           </div>
           <div class="cog-bg-dyn cog-text-on-fill" style="--cog-bg-dyn: ${badgeBg}; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 2px; text-transform: uppercase; white-space: nowrap;">
             ${escapeAttr(outcomeBadge)}

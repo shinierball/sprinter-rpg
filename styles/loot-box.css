@@ -605,6 +605,18 @@ body.cog-small-screen .cog-hideable-hud {
   letter-spacing: 0.05em;
 }
 
+/* 10.78d: the GM-only chip naming the neighborhood the party is in on the floor clock; clicking it opens its window. */
+.cog-hud-neighborhood-chip {
+  background: var(--cog-accent-fill);
+  border: 1px solid var(--cog-accent-strong-fill);
+  border-radius: 3px;
+  font-size: 10px;
+  padding: 1px 6px;
+  cursor: pointer;
+  font-family: 'Oswald', sans-serif;
+  letter-spacing: 0.05em;
+}
+
 /* 7.16e authorship mark: the glyph inside the source chip, and the "Authorship…" dialog */
 .cog-authorship-glyph {
   font-size: 9px;

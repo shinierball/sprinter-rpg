@@ -48,6 +48,7 @@ import {
 } from '../../utils/attack/attack-options.mjs';
 import { attackOptionsLineHtml, damageButtonLabel } from '../../utils/attack/attack-options-line.mjs';
 import { attackText } from '../../utils/attack/attack-text.mjs';
+import { mobAttackText } from '../../utils/combat/declared-attacks.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 import { cardItemNameHtml } from '../../utils/card/item-name.mjs';
 import { resolveWeaponSkills } from './weapon-skills.mjs';
@@ -189,6 +190,8 @@ async function rollMobAttackAutoHit(actor, attackItem, options = {}, picked = nu
   // The mob's Difficulty and its net Advantage shift (E6.10): the attack's own context, fixed when the card posts.
   const diff = getAttackDifficultyState(actor, attackItem, currentFloor, { context: picked?.context ?? null, options });
   const evadeDC = diff.dc;
+  // An attack marked "hits automatically" gives the target no Evade (10.85b): no Difficulty is shown and no Evade is offered.
+  const sure = attackItem.system?.autoHit === true;
 
   const isArea = isAreaAttack(attackItem, options);
   let effectTag = '';
@@ -202,13 +205,14 @@ async function rollMobAttackAutoHit(actor, attackItem, options = {}, picked = nu
     isArea,
     targetDC: evadeDC,
     isAutoHit: true,
+    ...(sure ? { sureHit: true } : {}),
     mobDifficulty: diff,
     attackContext: picked?.context ?? null,
     outOfRange: picked?.outOfRange ?? []
   });
   // Vehicles do not Evade (V9): when every target is a vehicle, the card offers only the driver's Driving Evade (545).
   const onlyVehicles = targetResults.length > 0 && targetResults.every(t => t.actor?.type === 'mount_vehicle');
-  const evadeBtnHtml = onlyVehicles ? '' : evadeButtonHtml(actor, roll, currentFloor, { isArea, targetDC: evadeDC, item: attackItem, freeEvade: diff.mode === 'disadvantage' });
+  const evadeBtnHtml = onlyVehicles || sure ? '' : evadeButtonHtml(actor, roll, currentFloor, { isArea, targetDC: evadeDC, item: attackItem, freeEvade: diff.mode === 'disadvantage' });
 
   let dmgBtnHtml = '';
   let dmgFormula = '';
@@ -249,13 +253,13 @@ async function rollMobAttackAutoHit(actor, attackItem, options = {}, picked = nu
     `;
   }
 
-  const autoHitBannerHtml = mobDeclarationBannerHtml({ variant: 'attack', evadeDC, floor: currentFloor, isArea, base: diff.base, shift: diff.shift, flat: diff.flat, label: diff.label, compared: targetResults.some(r => r.npcVsNpc) });
+  const autoHitBannerHtml = mobDeclarationBannerHtml({ variant: 'attack', evadeDC, floor: currentFloor, isArea, base: diff.base, shift: diff.shift, flat: diff.flat, label: diff.label, compared: targetResults.some(r => r.npcVsNpc), sure });
   const controlsHtml = mobDeclarationControlsHtml({ isArea, targetCount: targetResults.length, inCombat: Boolean(activeCombatFor(actor)) });
 
   const optionsLineHtml = await attackOptionsLineHtml(attackChoicesFlag);
   const contestHtml = attackItem.type === 'attack' && !allOutOfRange(targetResults) ? await renderAttackContestBlock(actor, attackItem, inRangeRows(targetResults), evadeDC, { shift: diff.shift + diff.flat, label: diff.label }) : '';
   const content = [autoHitBannerHtml, optionsLineHtml, targetResultsHtml, dmgBtnHtml, evadeBtnHtml, attackPlaceAreaHtml(actor, attackItem), contestHtml, interruptPromptsHtml, controlsHtml].filter(Boolean).join('');
-  const flavorText = `<strong>${escapeAttr(actor.name)}</strong>: ${cardItemNameHtml(attackItem)} (Auto-Hit vs Target Evade DC ${escapeAttr(evadeDC)})${effectTag}`;
+  const flavorText = `<strong>${escapeAttr(actor.name)}</strong>: ${cardItemNameHtml(attackItem)} (${sure ? escapeAttr(mobAttackText('COG.MobAttack.SureFlavor')) : `Auto-Hit vs Target Evade DC ${escapeAttr(evadeDC)}`})${effectTag}`;
 
   COGSessionEngine.recordRoll({
     actor: actor,
@@ -272,6 +276,7 @@ async function rollMobAttackAutoHit(actor, attackItem, options = {}, picked = nu
   }, {
     isAttackRoll: true,
     isAutoHit: true,
+    ...(sure ? { sureHit: true } : {}),
     attackerId: actor.id,
     attackerType: actor.type,
     attackTotal: evadeDC,

@@ -93,9 +93,29 @@ export async function loadActors(uuids) {
   return out;
 }
 
+/** The world actor made from a compendium document (`_stats.compendiumSource` is its uuid), or null. */
+const worldCopyOf = (doc) => (doc.uuid ? Array.from(globalThis.game.actors ?? []).find((a) => a?._stats?.compendiumSource === doc.uuid) ?? null : null);
+
+/** A compendium actor imported into the world. */
+async function importedCopy(doc) {
+  return (await globalThis.game.actors.importFromCompendium(globalThis.game.packs.get(doc.pack), doc.id)) ?? null;
+}
+
+/**
+ * The world actor of a loaded document: a world actor as it is, a compendium actor as the world copy already made from it (10.84b,
+ * Question 5800 a: edits the GM made carry into the next fight), imported only when there is none (the caller imports a uuid once and keeps the result).
+ * @param {object} doc an Actor, world or compendium
+ * @returns {Promise<object|null>}
+ */
+export async function worldActorOf(doc) {
+  if (!doc) return null;
+  if (!doc.pack) return doc;
+  return worldCopyOf(doc) ?? importedCopy(doc);
+}
+
 /**
  * "Add to combat" (D10 a): each mob kind of the group goes into the Combat `count` times. A compendium mob is imported into the
- * world first (once); a combatant takes the scene's token of the actor when there is one, else none and the GM places it.
+ * world first (once); a combatant takes the scene's token of the actor when there is one (hidden when the token is, as Foundry's own "toggle combat" does, or the tracker names the mob to every player), else none and the GM places it.
  * @param {object} combat
  * @param {Record<string, number>} counts
  * @returns {Promise<number>} the combatants created
@@ -106,10 +126,10 @@ export async function addMobsToCombat(combat, counts) {
   for (const [uuid, count] of Object.entries(counts)) {
     const doc = await globalThis.fromUuid?.(uuid);
     if (!doc || !(count > 0)) continue;
-    const actor = doc.pack ? await globalThis.game.actors.importFromCompendium(globalThis.game.packs.get(doc.pack), doc.id) : doc;
+    const actor = await worldActorOf(doc);
     if (!actor) continue;
     const token = scene?.tokens?.find?.((t) => t.actorId === actor.id) ?? null;
-    for (let n = 0; n < count; n += 1) rows.push({ actorId: actor.id, ...(token ? { tokenId: token.id, sceneId: scene.id } : {}) });
+    for (let n = 0; n < count; n += 1) rows.push({ actorId: actor.id, ...(token ? { tokenId: token.id, sceneId: scene.id, hidden: token.hidden === true } : {}) });
   }
   if (!rows.length) return 0;
   const created = await combat.createEmbeddedDocuments('Combatant', rows);

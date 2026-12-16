@@ -40,6 +40,8 @@ import { buildPetLevelLines } from '../../chat/advancement-card.mjs';
 import { settleHealed } from './healing.mjs';
 import { mapFindOf, mapFindOffers, postMapFindCard } from './grind-map-find.mjs';
 import { postFloorTimeCard } from './grind-floor-time.mjs';
+import { currentNeighborhoodGrindRef, grindScenarioOffers } from '../hub/grind-link.mjs';
+import { runScenarioButtonHtml } from '../../chat/hub-card.mjs';
 import { fireUseTriggers } from './event-triggers.mjs';
 import { expireRestEffects } from './duration-expiry.mjs';
 import { confirmMagicGain, confirmGrindAllocation } from './advancement-gates.mjs';
@@ -611,7 +613,10 @@ export async function executePartyGrindSession(partyActors, options = {}) {
   // The map bonus depends on the grind's length only, so every crawler has the same one.
   const { safeHours, mapBonus } = planGrindHours({ hours, mapType, floor: floorNumber });
 
-  const complication = await rollGrindTables({ ...options, floor: floorNumber });
+  // 10.78d: the current neighborhood's table is the neighborhood slot's default.
+  const neighborhoodDefault = currentNeighborhoodGrindRef();
+  const complication = await rollGrindTables({ ...options, floor: floorNumber, ...(neighborhoodDefault ? { neighborhoodDefault } : {}) });
+  if (complication?.scenarioOffers?.length) complication.scenarioButtons = grindScenarioOffers(complication.scenarioOffers);
   const eventBonusHours = complication?.bonusHours ?? 0;
   const totalBonusHours = eventBonusHours + mapBonus;
   const nonBonusHours = hours;
@@ -735,6 +740,7 @@ export async function executePartyGrindSession(partyActors, options = {}) {
     mapType,
     mapBonus,
     complication,
+    neighborhood: complication?.neighborhood ?? null,
     crawlerResults,
     mapFinds
   };
@@ -748,6 +754,7 @@ async function postPartyGrindChatCard(data) {
   if (data.complication) {
     compHtml = `
       <div class="cog-bg-surface-muted" style="border-left: 3px solid ${escapeAttr(data.complication.color)}; border-radius: 2px; padding: 6px 10px; margin-top: 8px;">
+        ${data.complication.neighborhood ? `<div class="cog-text-secondary" style="font-size: 11px;">${escapeAttr(globalThis.game?.i18n?.format?.('COG.Hub.Grind.In', { name: data.complication.neighborhood.name }) ?? data.complication.neighborhood.name)}</div>` : ''}
         <div class="cog-tier-chip cog-fg-dyn" style="--cog-fg-dyn: ${escapeAttr(data.complication.color)}; font-weight: bold; font-size: 11px; text-transform: uppercase;">
           <i class="${escapeAttr(data.complication.icon)}"></i> Party Event (${escapeAttr(data.complication.formula)}: ${escapeAttr(data.complication.roll)}): ${escapeAttr(data.complication.title)}
         </div>
@@ -755,6 +762,7 @@ async function postPartyGrindChatCard(data) {
           ${escapeAttr(data.complication.description)}${data.complication.html ? trustedHtml(data.complication.html) : ''}
         </div>
         ${(data.complication.lines ?? []).map(line => `<div class="cog-text-secondary" style="font-size: 11px;">${escapeAttr(line)}</div>`).join('')}
+        ${(data.complication.scenarioButtons ?? []).map(offer => runScenarioButtonHtml({ hub: offer.hub, scenarioId: offer.scenarioId, name: offer.label })).join('')}
       </div>
     `;
   }

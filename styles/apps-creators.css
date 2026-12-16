@@ -1655,3 +1655,37 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* The Neighborhood or Quest creator (10.78b2). */
+/* Foundry's `.application .window-content` is `overflow: hidden`; the window is clamped to the screen, so without this the Create footer can be out of reach. */
+.application.cog-hub-creator-window .window-content { overflow-y: auto; }
+
+.cog-hub-creator .cog-hub-creator-kinds {
+  display: flex;
+  gap: 0.35em;
+  margin-bottom: 0.5em;
+}
+
+.cog-hub-creator .cog-hub-creator-kinds .cog-btn.active {
+  border-color: var(--cog-accent);
+  color: var(--cog-accent-strong);
+}
+
+.cog-hub-creator .cog-hub-creator-rows {
+  list-style: none;
+  margin: 0 0 0.3em;
+  padding: 0;
+}
+
+.cog-hub-creator .cog-hub-creator-row {
+  display: flex;
+  gap: 0.3em;
+  align-items: center;
+  margin-bottom: 0.2em;
+}
+
+.cog-hub-creator .cog-hub-html {
+  min-height: 2.2em;
+  border: 1px solid var(--cog-divider);
+  padding: 0.15em 0.4em;
+}

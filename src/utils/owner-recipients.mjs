@@ -15,3 +15,7 @@ export function ownerAndGmIds(actors) {
   const users = Array.from(globalThis.game?.users?.contents ?? globalThis.game?.users ?? []);
   return users.filter((u) => u?.isGM || list.some((a) => a?.testUserPermission?.(u, 'OWNER'))).map((u) => u.id);
 }
+
+/** Whether a player (not a GM) owns the actor. */
+export const hasPlayerOwner = (actor) => Array.from(globalThis.game?.users?.values?.() ?? [])
+  .some((u) => !u.isGM && actor?.testUserPermission?.(u, 'OWNER'));

@@ -23,7 +23,7 @@
  *    `generated` and `emptied` paths it did not fill.
  *  - `generators`: `{ [path]: (spec) => string }` fills mechanics-in-disguise text from the spec's own numbers (rule 3).
  */
-import { fieldMapFor, fieldClass, askedPaths, FIELD_CLASS } from './field-maps.mjs';
+import { fieldMapFor, fieldClass, askedPaths, classPathOf, itemEffectsPath, STAT_LINE_TEXT_PATHS, FIELD_CLASS } from './field-maps.mjs';
 import { isSourceKey, readTargetPath } from './anchors.mjs';
 import { displayName, paragraphsHtml, stripControls, titleCaseHeading } from './text.mjs';
 import { schemaFieldKind } from './schema-kind.mjs';
@@ -82,6 +82,8 @@ const checkOf = text => textCheck(stripControls(text));
  * @param {object} block `{ name, quote, body, fields }` from the slicer
  * @param {{ kind: string, casing?: string, nameEdits?: Array, map?: object, provided?: string[], source?: string, resolved?: boolean, generators?: object }} options
  *   `provided`: the source keys the entry lends (its `fields` plus its `more[]` keys); omitted means all of them
+ *   an embedded item's text the redaction emptied (`items.<id>.system.effects` of an attack) takes the text after its
+ *   stat-block paragraph's head, as printed, and is checked like any filled path
  * @returns {{ spec: object, filled: string[], emptiedNow: string[], itemNames: string[], itemsKept: string[], skipped: {path:string, reason:string}[], verified: string[], unverified: string[] }}
  */
 export function hydrateWithReport(spec, block, options = {}) {
@@ -154,7 +156,14 @@ export function hydrateWithReport(spec, block, options = {}) {
       const item = embedded.find(i => i && typeof i === 'object' && i._id === id);
       if (!item) continue;
       const name = r.name ? stripControls(r.name) : '';
-      if (name) { item.name = name; itemNames.push(id); continue; }
+      if (name) { item.name = name; itemNames.push(id); }
+      const effectsPath = itemEffectsPath(id);
+      if (r.effects && STAT_LINE_TEXT_PATHS[kind]?.includes(classPathOf(out, effectsPath)) && emptiedPaths(spec).includes(effectsPath) && item.system && typeof item.system.effects === 'string') {
+        item.system.effects = stripControls(r.effects);
+        checks[effectsPath] = checkOf(r.effects);
+        filled.push(effectsPath);
+      }
+      if (name) continue;
       item.flags = withSourcery(item, { kept: r.missed ? 'missed' : 'unprinted' }).flags;
       itemsKept.push(id);
     }

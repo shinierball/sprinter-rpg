@@ -1,0 +1,22 @@
+<nav class="cog-hub-list-pane">
+  <div class="cog-hub-list-head">
+    <button type="button" class="cog-btn" data-action="hubNew"><i class="fa-solid fa-plus"></i> {{localize "COG.Hub.Window.New"}}</button>
+  </div>
+  {{#each groups}}
+  <section class="cog-hub-list-kind" data-kind="{{kind}}">
+    <h3>{{label}}</h3>
+    {{#if empty}}<p class="cog-label-hint">{{localize "COG.Hub.Window.None"}}</p>{{/if}}
+    {{#each groups}}
+    <h4>{{label}}</h4>
+    <ul>
+      {{#each hubs}}
+      <li class="cog-hub-list-item{{#if selected}} active{{/if}}">
+        <button type="button" class="cog-hub-list-pick" data-action="hubSelect" data-kind="{{kind}}" data-key="{{key}}">{{name}}{{#if current}} <i class="fa-solid fa-location-dot" data-tooltip-text="{{localize 'COG.Hub.Window.PartyIsHere'}}"></i>{{/if}}</button>
+        {{#if isPack}}<button type="button" class="cog-btn" data-action="hubImport" data-uuid="{{uuid}}" data-kind="{{kind}}" data-key="{{key}}">{{localize "COG.Hub.Window.Import"}}</button>{{/if}}
+      </li>
+      {{/each}}
+    </ul>
+    {{/each}}
+  </section>
+  {{/each}}
+</nav>

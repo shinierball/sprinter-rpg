@@ -20,6 +20,7 @@
  *   { kind: 'grindHours', formula, label? }                grinding table: a signed change to the credited hours (`1d4`, `-2`)
  *   { kind: 'floorTime', formula, per: 'hours'|'percent', label? }   grinding table: floor time lost (`1d4*10` percent)
  *   { kind: 'seeTable', label? }                           grinding floor table: this row is the neighborhood table's row for the same roll
+ *   { kind: 'scenario', id, label? }                       grinding neighborhood table: the GM may start the current neighborhood's fight with this scenario row id (10.78f)
  * A table may carry `grind: { scope: 'floor'|'neighborhood', floors: number[] }` (flags.sprinter-rpg.grindTable; no floors = any floor).
  * Every result of a row shares that row's range, so Foundry's own multi-result draw returns the whole row.
  * Written in the v14 TableResult shape: `type`, `name`, `description`, `documentUuid`, `range`, `weight`, `flags`.

@@ -36,6 +36,8 @@ const LAUNCHERS = Object.freeze([
   entry({ id: 'mob-workbench', titleKey: 'COG.Workbench.Mob.Title', icon: 'fa-solid fa-dragon', gmOnly: true, sidebar: sidebar(20, 'COG.Directory.NewMob'), tools: tools('create', 20), api: 'window.cog.openMobWorkbench' }),
   entry({ id: 'mob-creator', titleKey: 'COG.MobCreator.Title', icon: 'fa-solid fa-dragon', gmOnly: true, api: 'game.cog.openMobCreator' }),
   entry({ id: 'pet-creator', titleKey: 'COG.WindowTitle.PetCreator', icon: 'fa-solid fa-paw', gmOnly: true, sidebar: sidebar(30, 'COG.Launcher.NewPet'), tools: tools('create', 30), api: 'window.cog.openPetCreator' }),
+  entry({ id: 'hub-creator', titleKey: 'COG.HubCreator.Title', icon: 'fa-solid fa-map-location-dot', gmOnly: true, sidebar: sidebar(40, 'COG.Launcher.NewHub'), tools: tools('create', 60) }),
+  entry({ id: 'hubs', titleKey: 'COG.Hub.Window.Title', icon: 'fa-solid fa-map', gmOnly: true, sidebar: sidebar(50, 'COG.Hub.Window.Launcher'), macroKey: 'hubs', api: 'window.cog.openHubs' }),
   entry({ id: 'session-manager', titleKey: 'COG.WindowTitle.SessionManager', icon: 'fa-solid fa-calendar-days', tools: tools('table', 10), macroKey: 'session-manager', api: 'window.cog.openSessionManager' }),
   entry({ id: 'grind-manager', titleKey: 'COG.WindowTitle.GrindManager', icon: 'fa-solid fa-dumbbell', tools: tools('table', 20), macroKey: 'grind-hub', api: 'window.cog.openGrindApp' }),
   entry({ id: 'contest-tracker', titleKey: 'COG.Contest.Tracker.Title', icon: 'fa-solid fa-flag-checkered', gmOnly: true, tools: tools('table', 30), api: 'window.cog.openContestTracker' }),

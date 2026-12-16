@@ -213,6 +213,7 @@ export function buildAttackItem(atkSpec = {}, { mobLevel = 1, isBoss = false, de
       effects,
       ignoreDR,
       hitDifficulty,
+      autoHit: atkSpec.autoHit === true,
       rangeFeet: Math.max(0, Math.trunc(sanitizeNumber(atkSpec.rangeFeet, 0))),
       ...(area ? { area } : {}),
       ...(cooldown ? { cooldown } : {}),

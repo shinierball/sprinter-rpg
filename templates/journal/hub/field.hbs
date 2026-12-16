@@ -1,0 +1,3 @@
+{{!-- One labelled input of a list row: a compact tile (`cog-field-group`). Hash: `field` (the row key), `label`, `value`; `number=true` for a number, `size="small"` for a narrow tile. The row's `list` and `id` come from the context. --}}
+<label class="cog-field-group{{#if size}} {{size}}{{/if}}"><span class="cog-field-label">{{label}}</span>
+  <input type="{{#if number}}number{{else}}text{{/if}}" class="cog-field-input" data-hub-field="{{field}}"{{#if number}} data-type="number"{{/if}} data-list="{{list}}" data-row="{{id}}" value="{{value}}" /></label>

@@ -101,7 +101,7 @@ const ATTACK = {
   ...rows('damageModifiers', 'asTriggers'),
   ...book(
     'wieldMode', 'associatedSkills', 'requires', 'usableWhile', 'toHitStat', 'toHitRank', 'baseDamage', 'aiFavorRatings', 'effects',
-    'critMultiplier', 'optionalEffects', 'ignoreDR', 'interrupt', 'rankBreaks', 'onHit', 'hitDifficulty', 'rangeFeet', 'area',
+    'critMultiplier', 'optionalEffects', 'ignoreDR', 'interrupt', 'rankBreaks', 'onHit', 'hitDifficulty', 'autoHit', 'rangeFeet', 'area',
     'contest', 'cooldown'
   )
 };

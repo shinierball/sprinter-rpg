@@ -1,9 +1,9 @@
 /**
  * src/utils/grind/grind-effects.mjs
  * The effect vocabulary of a grinding table row (core pp. 170, 259; toolkit p. 13), shared by the catalog tables, the
- * RollTable builder and the grind-table reader. Three kinds: `grindHours` (a signed change to the hours credited this
+ * RollTable builder and the grind-table reader. Four kinds: `grindHours` (a signed change to the hours credited this
  * session), `floorTime` (floor time lost, in hours or as a percent of the time left) and `seeTable` (on a floor table's row: this
- * row is the neighborhood table's row for the same roll; one direction). Pure: parses and labels, never rolls.
+ * row is the neighborhood table's row for the same roll; one direction) and `scenario` (the GM is offered one of the current neighborhood's fights; `id` is the scenario row's id). Pure: parses and labels, never rolls.
  *
  * Formula grammar (parsed, never evaluated as code): an optional `-`, then a whole number (`2`) or one dice term (`1d4`),
  * then optionally `*` and a whole number (`1d4*10`). Anything else is dropped with a warning.
@@ -11,7 +11,7 @@
 import { firstScalar, proseText } from '../first-scalar.mjs';
 
 /** The effect kinds a row may carry. */
-export const GRIND_EFFECT_KINDS = Object.freeze(['grindHours', 'floorTime', 'seeTable']);
+export const GRIND_EFFECT_KINDS = Object.freeze(['grindHours', 'floorTime', 'seeTable', 'scenario']);
 
 /** Bounds of the formula grammar. */
 const FORMULA_DICE_COUNT = Object.freeze({ min: 1, max: 9 });
@@ -64,7 +64,7 @@ function effectFormulaText(raw) {
 /**
  * One effect, cleaned; null (with a console warning) when it is not a known kind or its fields do not parse.
  * @param {*} raw
- * @returns {{ kind: string, formula?: string, per?: string, label?: string }|null}
+ * @returns {{ kind: string, formula?: string, per?: string, id?: string, label?: string }|null}
  */
 export function normalizeEffect(raw) {
   if (!isPlainObject(raw)) return null;
@@ -74,6 +74,15 @@ export function normalizeEffect(raw) {
     return null;
   }
   if (kind === 'seeTable') return { kind };
+  if (kind === 'scenario') {
+    const id = proseText(raw.id);
+    if (!id) {
+      console.warn('Sprinter RPG | grind effect: a scenario effect names no scenario id; dropped');
+      return null;
+    }
+    const named = proseText(raw.label);
+    return { kind, id, ...(named ? { label: named } : {}) };
+  }
   const formula = effectFormulaText(raw.formula);
   if (!formula) {
     console.warn(`Sprinter RPG | grind effect: formula "${String(raw.formula)}" is outside the grammar; dropped`);
@@ -120,6 +129,7 @@ export function effectLabel(effect) {
       return `Lose ${formula} ${isOneHour(formula) ? 'hour' : 'hours'} of floor time`;
     }
     case 'seeTable': return 'See the neighborhood table';
+    case 'scenario': return 'A fight is on offer';
     default: return '';
   }
 }

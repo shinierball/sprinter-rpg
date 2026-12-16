@@ -9,14 +9,17 @@ import { planCraft } from '../../crafting/crafting-engine.mjs';
 import { isEmptyQuery } from '../../crafting/craft-materials.mjs';
 import { recipeAsBlueprint, recipeKeyOf } from '../../crafting/recipe-book.mjs';
 
-/** The finding groups this file raises; the UI gate reads them while `blueprint-checks` is live. */
-export const BLUEPRINT_FINDING_GROUPS = Object.freeze(['blueprintItem', 'recipeBookItem']);
-
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
+
+/** A blueprint finding for one fault; a fault about several steps reads its plural string (`<code>-many`). */
+function faultFinding(group, f, path, extra = {}) {
+  const found = finding(`${group}.${f.what}`, f.severity, path, { ...f.data, ...extra });
+  return f.many ? { ...found, messageKey: `${found.messageKey}-many` } : found;
+}
 
 /**
  * @param {object} view an item-shaped blueprint (an item's data, or `recipeAsBlueprint(null, entry)`)
- * @returns {Array<{ what: string, severity: 'broken'|'warning', data: object }>}
+ * @returns {Array<{ what: string, severity: 'broken'|'warning', data: object, many?: boolean }>}
  */
 function craftFaults(view) {
   const plan = planCraft({ blueprint: view, crawler: {}, quantity: 1 });
@@ -27,7 +30,7 @@ function craftFaults(view) {
     // An item-mode blueprint that names its output may get its Skills from a vehicle upgrade kind, which only the output shows.
     const bp = view?.system?.blueprint ?? {};
     const unsure = bp.mode === 'item' && Boolean(text(bp.output?.uuid) || text(bp.output?.identifier));
-    faults.push({ what: unsure ? 'no-skill-unless-upgrade' : 'no-skill', severity: unsure ? 'warning' : 'broken', data: { steps: bare.join(', ') } });
+    faults.push({ what: unsure ? 'no-skill-unless-upgrade' : 'no-skill', severity: unsure ? 'warning' : 'broken', data: { steps: bare.join(', ') }, many: bare.length > 1 });
   }
   const same = plan.warnings.find((w) => w.code === 'sameProperty');
   if (same) faults.push({ what: 'same-property', severity: 'warning', data: { list: (same.clashes ?? []).join(', ') } });
@@ -35,11 +38,11 @@ function craftFaults(view) {
   return faults;
 }
 
-registerItemRule('blueprint', (item) => craftFaults(item).map((f) => finding(`blueprintItem.${f.what}`, f.severity, 'system.blueprint', f.data)));
+registerItemRule('blueprint', (item) => craftFaults(item).map((f) => faultFinding('blueprintItem', f, 'system.blueprint')));
 
 registerItemRule('recipeBook', (item) => {
   const recipes = Array.isArray(item.system?.book?.recipes) ? item.system.book.recipes : [];
   return recipes.flatMap((entry, i) => craftFaults(recipeAsBlueprint(null, entry)).map((f) => (
-    finding(`recipeBookItem.${f.what}`, f.severity, `system.book.recipes[${i}].blueprint`, { ...f.data, recipe: text(entry?.name) || recipeKeyOf(entry, i) })
+    faultFinding('recipeBookItem', f, `system.book.recipes[${i}].blueprint`, { recipe: text(entry?.name) || recipeKeyOf(entry, i) })
   )));
 });

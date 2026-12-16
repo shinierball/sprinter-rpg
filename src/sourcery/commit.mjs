@@ -7,10 +7,11 @@
  */
 import { buildPayload } from '../data/builders/item-payload.mjs';
 import { bookTableSpecs, defaultDocUuid } from './table-builders.mjs';
-import { BOOKS, IMPORT_PACKS, TABLE_PACK, JOURNAL_PACK, VEHICLE_PACK, worldPackId, worldPackName } from './canon.mjs';
+import { bookHubSpecs } from './hub-specs.mjs';
+import { BOOKS, IMPORT_PACKS, TABLE_PACK, JOURNAL_PACK, VEHICLE_PACK, HUB_PACK, worldPackId, worldPackName } from './canon.mjs';
 import { isLeftOut } from './import-plan.mjs';
 import { setSourceStamp } from '../utils/content-source.mjs';
-import { sourceryOf } from './redacted.mjs';
+import { sourceryOf, withSourcery } from './redacted.mjs';
 import { fieldMapFor } from './field-maps.mjs';
 import { isHiddenId } from '../content/visibility.mjs';
 import { plainText } from './text.mjs';
@@ -101,7 +102,44 @@ export function buildCommitSet(plan, { canon, warnings = [] }) {
   if (rollTables.length) packs.push({ ...TABLE_PACK, packId: worldPackId(TABLE_PACK.pack), docs: rollTables });
   if (journals.length) packs.push({ ...JOURNAL_PACK, packId: worldPackId(JOURNAL_PACK.pack), docs: journals });
   if (vehicles.length) packs.push({ ...VEHICLE_PACK, packId: worldPackId(VEHICLE_PACK.pack), docs: vehicles });
-  return { packs, warnings, keepable, borrowed, tableBooks: new Set(Object.keys(plan.tableResults ?? {})), loadouts: buildWordStore(plan, 'kit'), boxKinds: buildWordStore(plan, 'boxKind') };
+  const hubBooks = plan.hubs ? writeHubs(plan, packs, { warnings, tableUuid }) : null;
+  return { packs, warnings, keepable, borrowed, tableBooks: new Set(Object.keys(plan.tableResults ?? {})), ...(hubBooks ? { hubBooks } : {}), loadouts: buildWordStore(plan, 'kit'), boxKinds: buildWordStore(plan, 'boxKind') };
+}
+
+/**
+ * The hubs of the provided books (10.80; `plan.hubs` is present when the window planned them): one JournalEntry per
+ * hub whose span resolved, built by `buildPayload` from `bookHubSpecs`; every mob a hub links gains the hub's membership tag in
+ * the mobs pack written by this run. Pushes the hubs pack onto `packs` when any hub was built.
+ * @returns {Set<string>} the books whose hubs this run writes (`keptIds` keeps the hubs of the others)
+ */
+function writeHubs(plan, packs, { warnings, tableUuid }) {
+  const docsOf = pack => packs.find(p => p.pack === pack)?.docs ?? [];
+  const mobDocs = docsOf('mobs');
+  const mobIds = new Set(mobDocs.map(d => d._id));
+  const itemPacks = new Map(IMPORT_PACKS.filter(def => def.documentName === 'Item').map(def => [def.pack, new Set(docsOf(def.pack).map(d => d._id))]));
+  const links = {
+    mobUuid: id => (mobIds.has(id) ? `Compendium.${worldPackId('mobs')}.Actor.${id}` : ''),
+    itemUuid: item => (itemPacks.get(item.pack)?.has(item.id) ? `Compendium.${worldPackId(item.pack)}.Item.${item.id}` : ''),
+    tableUuid
+  };
+  const tagsByMob = new Map();
+  const docs = [];
+  const books = new Set();
+  for (const [bookId, file] of Object.entries(plan.hubFiles ?? {})) {
+    if (plan.books?.[bookId]?.own !== true) continue;
+    books.add(bookId);
+    const built = bookHubSpecs(file, plan.hubResults ?? new Map(), links);
+    for (const { sourcery, ...spec } of built.specs) {
+      docs.push(stampedWithBook(withSourcery(buildPayload(spec.type, spec, { warnings }), { resolved: true, source: 'pdf', book: bookId, ...sourcery }), bookId));
+    }
+    for (const [id, tags] of built.tagsByMob) tagsByMob.set(id, [...(tagsByMob.get(id) ?? []), ...tags]);
+  }
+  for (const doc of mobDocs) {
+    const tags = tagsByMob.get(doc._id);
+    if (tags) doc.system.tags = [...new Set([...(doc.system.tags ?? []), ...tags])];
+  }
+  if (docs.length) packs.push({ ...HUB_PACK, packId: worldPackId(HUB_PACK.pack), docs });
+  return books;
 }
 
 const WORD_STORE_VERSION = 1;
@@ -197,7 +235,9 @@ export function readCatalog(raw) {
  */
 export function buildCatalog(plan, set, { now = new Date().toISOString() } = {}) {
   const entries = {};
-  for (const e of [...plan.entities, ...plan.tables]) if (e.state !== 'complete') entries[e.id] = { k: e.kind, s: e.state, b: e.book ?? '' };
+  // Hubs of a book that was not provided are listed for the summary only (as the waiting tables are), never stored.
+  const hubs = (plan.hubs ?? []).filter(e => e.reason !== 'no-book');
+  for (const e of [...plan.entities, ...plan.tables, ...hubs]) if (e.state !== 'complete') entries[e.id] = { k: e.kind, s: e.state, b: e.book ?? '' };
   return readCatalog({
     importedAt: now,
     books: Object.values(plan.books).map(b => ({ id: b.id, file: b.file, fraction: b.fraction, own: b.own === true })),
@@ -217,12 +257,14 @@ const readBetter = (before, now) => !!before && !now?.own && (before.own || befo
  */
 function keptIds(def, docs, set, betterBefore) {
   const tables = def.pack === TABLE_PACK.pack || def.pack === JOURNAL_PACK.pack || def.pack === VEHICLE_PACK.pack;
+  const hubs = def.pack === HUB_PACK.pack;
   const keep = new Set();
   for (const doc of docs) {
     const flag = sourceryOf(doc);
     const book = set.borrowed?.get(doc._id);
     const canon = flag.resolved === true && (set.keepable?.has(doc._id) || (!!book && betterBefore(book)));
-    if (tables ? typeof flag.book === 'string' && !set.tableBooks?.has(flag.book) : canon) keep.add(doc._id);
+    // Hubs go by book, as tables do: a run that provides a book rewrites its hubs. A run with no hub plan keeps none.
+    if (hubs ? !!set.hubBooks && typeof flag.book === 'string' && !set.hubBooks.has(flag.book) : tables ? typeof flag.book === 'string' && !set.tableBooks?.has(flag.book) : canon) keep.add(doc._id);
   }
   return keep;
 }
@@ -264,7 +306,7 @@ export function mergeCatalog(previous, catalog, { kept, tableBooks, keptPacks = 
 /**
  * Write the commit set. A run adds to an earlier import: a book this run provides replaces its own documents and tables,
  * and what came from books it does not provide stays (`keptIds`).
- * @param {{ packs: object[], keepable?: Set<string>, borrowed?: Map<string, string>, tableBooks?: Set<string> }} set
+ * @param {{ packs: object[], keepable?: Set<string>, borrowed?: Map<string, string>, tableBooks?: Set<string>, hubBooks?: Set<string> }} set
  * @param {object} catalog from `buildCatalog`
  * @param {object} io Foundry side: `{ hasPack(id), createPack({ name, label, documentName }) -> pack, getPack(id) -> pack,
  *   clearPack(pack, { keep }) (deletes every document whose id is not in `keep`), createDocuments(pack, documentName, docs),

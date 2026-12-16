@@ -10,7 +10,6 @@ import { attackDamageDisplay } from '../../utils/damage/damage-parts.mjs';
 import { classifyBuff } from '../../utils/effects/buff-classify.mjs';
 import { describeItem, summaryText } from '../../utils/item-describer/index.mjs';
 import { spellRole, spellRoleLabel, isPotion } from '../../utils/tag/tag-mechanics.mjs';
-import { liveFlag } from '../../utils/live-flags.mjs';
 import { potionStandingOf, sicknessBadgeText } from '../../documents/item/potion-gate.mjs';
 import { coatRowsOf } from '../../documents/item/use-item.mjs';
 
@@ -99,7 +98,7 @@ function hotlistGroups(context, valStr, resolved, actor) {
 export function prepareHotlist(context, actor) {
   const hotlist = context.system.hotlist || {};
   context.hotlistSlots = [];
-  const standing = liveFlag('potion-sickness-waste') ? potionStandingOf(actor) : null;
+  const standing = potionStandingOf(actor);
   for (let i = 1; i <= HOTLIST_SLOT_COUNT; i++) {
     const key = `slot${i}`;
     const valStr = hotlistSlotId(hotlist[key]);

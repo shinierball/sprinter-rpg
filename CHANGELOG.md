@@ -1,5 +1,29 @@
 # Changelog
 
+## 8.11.0
+
+Worlds from 8.0.0 or later open on this release with their data as it was: this release converts nothing, so the GM's first load has no upgrade to run.
+
+Worlds that imported the books: re-run the import on this release to get the books' neighborhoods and quests as hubs, and the core book's floor 3-5 mobs.
+
+What plays differently after the upgrade: two rules that 8.10.0 shipped switched off now play. A second potion taken too soon in combat is wasted and causes Potion Sickness, after a warning that offers to keep it. Blueprints and recipe books list what a craft would trip over under "What's missing".
+
+- **Neighborhoods and quests in play.** The **Neighborhoods & Quests** window (Tools tab, or the `hubs` macro) runs a hub at the table, as well as editing it.
+  - **Party is here** marks the neighborhood the party is in. The clock shows and opens it.
+  - People rows have a status (Not met, Met, Helping, Refused, Gone). **Call for the check** posts a party check card. **Give boon** lands an NPC's buff on the crawlers you tick, and **End boon** takes it off.
+  - A quest can be **Announce**d (a public card with the pitch and reward), **Complete**d or **Fail**ed, and added to crawlers' quest logs. Players get a handout of what they know.
+  - A neighborhood's grinding table becomes the Grind window's default while the party is there.
+- **Fights on a scene.** A hub's **Fights** tab holds scenarios.
+  - **Run** rolls the groups for the party's size and lets you set each group's side. **Place the fight** puts the tokens on the scene, optionally hidden and in a new combat. A fight uses the world's copy of a compendium mob when there is one, instead of importing it again.
+  - Two new Region behaviors: a **Spawn Zone**, where a group lands with no click, and an **Encounter**, which whispers the GMs a card with **Run scenario** when a player's token walks in (optionally only once).
+  - See [the neighborhoods guide](docs/neighborhoods-and-quests.md).
+- **The books' neighborhoods and mobs.** With your own PDFs, the Sourcery import now also makes the books' neighborhoods and quests as hubs in a **Neighborhoods and Quests** compendium. Each links its mobs, boss and grinding table. The import also makes the core book's floor 3-5 mobs, with their creature types, attack texts and on-hit debuffs.
+- **Hits automatically.** An attack can be set to hit with no Evade (attack sheet and Mob Creator). Its card has no Difficulty and no Evade button. New example set: Sure Thing.
+- **Pick-one debuffs.** An attack's on-hit debuffs can be one of a list. Applying the hit asks which one lands.
+- **Creature words.** New example set: Casting Call, three mobs carrying the new creature tags.
+- **Fixes.** A hidden fight's mobs no longer show in the players' combat tracker. A once-only encounter posts one card when several tokens enter together. A second **Complete** or **Fail** asks first. An NPC is added to the handout once.
+- **Being tested.** Nothing ships switched off in this release.
+
 ## 8.10.0
 
 Worlds from 8.0.0 or later open on this release and convert one thing at the GM's first load. The six macros the system makes in a world take their window's new name ("Character Creator" becomes **Crawler Induction Terminal**, "Open Combat Metrics" becomes **Combat Metrics**, "Party Progression and Session Hub" becomes **Session Manager**, "Start Party Grinding & Downtime" becomes **Grind Manager**, "Class Creator Studio" becomes **Class Studio**, "Race Creator Studio" becomes **Race Studio**). A macro the GM renamed, and the GM's own macros, keep their names. Everything else is stored as it was.

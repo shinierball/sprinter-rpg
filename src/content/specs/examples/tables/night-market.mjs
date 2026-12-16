@@ -22,7 +22,7 @@ export const SPECS = Object.freeze([
       { roll: 3, name: 'Wrong Turn at the Noodle Row', narrative: 'A queue that does not end swallows the party for a while. The GM picks how much floor time goes.', options: [{ kind: 'floorTime', formula: '1', per: 'hours' }, { kind: 'floorTime', formula: '1d2', per: 'hours' }] },
       { roll: 4, name: 'A Quiet Night', narrative: 'The lanterns hum and nobody bothers the party. The hours pass without incident.' },
       { roll: 5, name: 'Lantern Salvage', narrative: 'A string of lanterns comes down in the alley. The party finds a few worth keeping.' },
-      { roll: 6, name: 'The Queue Gets Ideas', narrative: 'Someone at the front of the line points at the party and the whole line turns. Another fight is coming, if the GM wants one.' }
+      { roll: 6, name: 'The Queue Gets Ideas', narrative: 'Someone at the front of the line points at the party and the whole line turns. Another fight is coming, if the GM wants one.', options: [{ kind: 'scenario', id: 's2' }] }
     ]
   }
 ]);

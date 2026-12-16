@@ -16,7 +16,7 @@ import { GRIND_MAP_TAGS, getRequiredGrindingHours, getAdvancementTarget, planGri
 import { grindLogOf } from '../documents/actor/grind-log.mjs';
 import { grindHoursWithin } from '../utils/skill/grind-log.mjs';
 import { DAY_HOURS, SECONDS_PER_HOUR } from '../utils/time/timing.mjs';
-import { GRIND_TABLES_SETTING, honouredGrindPick, listGrindTables } from '../content/grind-tables.mjs';
+import { GRIND_TABLES_SETTING, honouredGrindPick, listGrindTables, setGrindTablePick, grindTableName } from '../content/grind-tables.mjs';
 import { SYSTEM_ID, SYSTEM_PATH } from '../constants.mjs';
 import { getItemAllTags } from '../documents/active-tags.mjs';
 import { getCurrentFloor } from '../utils/floor/current-floor.mjs';
@@ -27,6 +27,7 @@ import { ADVANCEMENT_ROUTES, routeAllowsGain } from '../utils/skill/advancement-
 import { ruleSkillRank } from '../utils/skill/rule-skills.mjs';
 import { patronGrindOptions } from '../documents/actor/patron-benefits.mjs';
 import { advancingItemsOf } from '../utils/skill/advancing-items.mjs';
+import { currentNeighborhoodGrindRef } from '../documents/hub/grind-link.mjs';
 import { launcher } from '../data/launchers.mjs';
 
 const LAUNCHER = launcher('grind-manager');
@@ -305,26 +306,27 @@ export class COGGrindApp extends COGToolApp {
     const stored = storedGrindPicks();
     const canEdit = Boolean(game.user?.isGM);
     const lang = (key) => game.i18n?.localize?.(`COG.Content.GrindTables.${key}`) ?? key;
+    // 10.78d: the neighborhood slot's default is the current neighborhood's table.
+    const here = currentNeighborhoodGrindRef();
+    const hereTable = here ? await grindTableName(here.ref) : '';
     const slot = (key, list, groupKey, action) => {
       const pick = honouredGrindPick(stored[key], list, lists.other, this.floorNumber);
       const option = (ref, label) => ({ ref, label, selected: ref === pick });
       const group = (label, tables) => ({ label, options: tables.map((tb) => option(tb.ref, tb.label)) });
       return {
         key, action, label: lang(groupKey), disabled: !canEdit,
-        leading: [option('', lang('Default')), option('none', lang('None'))],
+        leading: [option('', key === 'neighborhood' && here && hereTable ? `${here.name}: ${hereTable}` : lang('Default')), option('none', lang('None'))],
         groups: [group(lang(groupKey), list), group(lang('GroupOther'), lists.other)].filter((g) => g.options.length)
       };
     };
     const floor = slot('floor', lists.floor, 'GroupFloor', 'setGrindFloorTable');
     const neighborhood = slot('neighborhood', lists.neighborhood, 'GroupNeighborhood', 'setGrindNeighborhoodTable');
-    context.grindTables = { canEdit, selects: [floor, neighborhood] };
+    context.grindTables = { canEdit, selects: [floor, neighborhood], neighborhoodName: here && hereTable ? here.name : '' };
   }
 
   /** The GM's pick for one slot goes into the `grindTables` world setting; a player's change writes nothing. */
   static async #setGrindTable(slot, target) {
-    if (!game.user?.isGM) return;
-    await game.settings.set(SYSTEM_ID, GRIND_TABLES_SETTING, { floor: '', neighborhood: '', ...storedGrindPicks(), [slot]: String(target.value ?? '') });
-    await this.render();
+    if (await setGrindTablePick(slot, String(target.value ?? ''))) await this.render();
   }
 
   static async #onSetGrindFloorTable(event, target) {

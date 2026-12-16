@@ -1,6 +1,146 @@
 {
   "COG": {
     "Hub": {
+      "Grind": {
+        "In": "Grinding in {name}",
+        "Chip": "Party is in {name}. Click to open it.",
+        "Use": "Use this table for grinding",
+        "Clear": "Clear",
+        "Using": "The Grind window's neighborhood table is set to this table.",
+        "NotUsing": "The Grind window's neighborhood table is not set to this table."
+      },
+      "Window": {
+        "Title": "Neighborhoods & Quests",
+        "Launcher": "Neighborhoods",
+        "New": "New...",
+        "None": "None yet.",
+        "Compendium": "Compendium",
+        "Import": "Import",
+        "PackHint": "This one is in a compendium. Import it to run it: play state is kept on the world's copy.",
+        "Edit": "Edit",
+        "Overview": "Overview",
+        "SetPartyHere": "Party is here",
+        "PartyIsHere": "Party is here (click to clear)",
+        "TaggedNotListed": "tagged, not listed",
+        "AddToList": "Add to the list",
+        "ViewScene": "View scene",
+        "NoScenes": "No scenes yet.",
+        "NoMobs": "No mobs yet.",
+        "NoPeople": "No people yet.",
+        "NoBoss": "No boss yet.",
+        "NoItems": "No items yet.",
+        "NoGrind": "No grinding table is set.",
+        "NoFights": "No fights yet.",
+        "OpenGrind": "Open the Grind window",
+        "OpenFromPage": "Open in the Neighborhoods & Quests window",
+        "Missing": "Missing",
+        "Pinned": "Pinned",
+        "Level": "Level",
+        "Defeated": "Defeated",
+        "Pick": "Pick a neighborhood or a quest.",
+        "Empty": "No neighborhoods or quests yet. Create one, or import an example from the Compendium.",
+        "NpcStatus": "Status",
+        "CallCheck": "Call for the check",
+        "CheckLabel": "Check",
+        "DifficultyHint": "Difficulty",
+        "OpenSheet": "Open sheet",
+        "OfferContract": "Offer a contract",
+        "Trade": "Trade",
+        "GiveBoon": "Give boon",
+        "EndBoon": "End boon",
+        "BoonOn": "On {count} crawlers",
+        "GiveBoonTitle": "Give boon: {npc}",
+        "GiveBoonHint": "Tick the crawlers who receive {buff}.",
+        "GiveBoonNobody": "No crawlers to choose from. Target a token, or give a player a crawler.",
+        "QuestStatus": "Status",
+        "Announce": "Announce",
+        "AddToQuestLogs": "Add to quest logs",
+        "QuestLogTitle": "Add to quest logs",
+        "QuestLogHint": "Tick the crawlers whose personal space gets this quest in its terminal.",
+        "QuestLogNobody": "No player's crawler has a personal space to hold a quest.",
+        "QuestLogNoSpace": "No personal space, so no entry: {names}.",
+        "Complete": "Complete",
+        "Fail": "Fail",
+        "RunFight": "Run",
+        "RemoveFight": "Remove tokens",
+        "FightPlaced": "{count} on this scene",
+        "PlaceOnScene": "Place on scene"
+      },
+      "Fight": {
+        "RunTitle": "Run: {name}",
+        "RunHint": "A party of {size}. Choose the side each group stands on, then click the scene to place them.",
+        "Run": "Place the fight",
+        "Group": "Group {n}",
+        "Warnings": "Not placed",
+        "OtherSceneTitle": "Another scene",
+        "OtherScene": "This fight is set on {scene}. View it, or place it here?",
+        "ViewIt": "View it",
+        "PlaceHere": "Place it here",
+        "LostTitle": "Missing actors",
+        "Lost": "{lost} of {all} could not be found. Place the rest?",
+        "ScenarioGone": "That fight is no longer on its hub, so nothing was placed.",
+        "HubGone": "That hub is gone, so its fight cannot run.",
+        "NoTokens": "{name} plans no tokens, so nothing was placed.",
+        "PlanWarnings": "{name}: {warnings}",
+        "AgainTitle": "Already on the scene",
+        "Again": "{name} is already on the scene. Place it again?",
+        "Side": {
+          "hostile": "Hostile",
+          "neutral": "Neutral",
+          "friendly": "Friendly"
+        }
+      },
+      "Status": {
+        "unmet": "Not met",
+        "met": "Met",
+        "helping": "Helping",
+        "refused": "Refused",
+        "gone": "Gone"
+      },
+      "QuestStatus": {
+        "unannounced": "Not announced",
+        "active": "Active",
+        "completed": "Completed",
+        "failed": "Failed"
+      },
+      "Handout": {
+        "Name": "{name}: what you know",
+        "Page": "What you know",
+        "Completed": "Quest complete: {name}.",
+        "Failed": "Quest failed: {name}."
+      },
+      "QuestLog": {
+        "Source": "Quest",
+        "NoReward": "Ask the GM"
+      },
+      "Card": {
+        "Quest": {
+          "announce": "New Quest",
+          "complete": "Quest Complete",
+          "fail": "Quest Failed"
+        },
+        "Boon": {
+          "give": "{npc} lends {buff} to {names}.",
+          "end": "{npc}'s help, {buff}, ends for {names}."
+        },
+        "Encounter": {
+          "Title": "Encounter",
+          "Line": "{token} walked into {scenario} ({hub}).",
+          "Unknown": "an encounter whose scenario is gone",
+          "Run": "Run scenario",
+          "Start": "Start the fight: {name}"
+        },
+        "Again": {
+          "announce": { "Title": "Already announced", "Body": "{name} was already announced. Announce it again?" },
+          "complete": { "Title": "Already completed", "Body": "{name} was already completed. Post the completion again?" },
+          "fail": { "Title": "Already failed", "Body": "{name} was already failed. Post the failure again?" }
+        }
+      },
+      "Scene": {
+        "Neighborhood": "Neighborhood",
+        "NoNeighborhood": "None",
+        "NeighborhoodHint": "The neighborhood this scene is in. Quests are linked from the quest."
+      },
       "Edit": {
         "Name": "Name",
         "KeyHint": "The key names this hub in tags and links; it is set when the hub is created.",
@@ -32,6 +172,9 @@
         "Count": "Count",
         "Band": "Band",
         "Zone": "Zone",
+        "ClearLink": "Clear the link",
+        "Role": "Role",
+        "SideLabel": "Side",
         "DropScene": "Drop a Scene here to add it to this hub; the hub's tag is written on the scene.",
         "DropActor": "Drop an Actor here to add it.",
         "DropBoss": "Drop an Actor here to add it as a boss.",
@@ -98,6 +241,7 @@
         "Vocabulary": "Tags this brings",
         "NotDefined": "not defined here",
         "Unknown": "Unknown ({id})",
+        "UnknownBuff": "Unknown buff ({id})",
         "UnknownQuarter": "Unknown quarter",
         "UnknownStage": "Unknown stage"
       }
@@ -131,6 +275,7 @@
       "GmOnly": "Only the GM can open {title}.",
       "NewCrawler": "New Crawler",
       "NewPet": "New Pet",
+      "NewHub": "New Neighborhood or Quest",
       "Open": "Open",
       "MenuHint": {
         "themeCleanup": "List the documents of a turned-off theme on actors and in the world, replace them with Celestial AI Poop, or restore them.",
@@ -1895,14 +2040,18 @@
       "blueprintItem": {
         "nothing-to-craft": "Nothing to craft: it has no size and no enchantment, so there is nothing to roll for.",
         "no-skill": "Step {steps} names no Skill, so crafting it asks for a Rule Break to roll with no Skill.",
+        "no-skill-many": "Steps {steps} name no Skill, so crafting them asks for a Rule Break to roll with no Skill.",
         "no-skill-unless-upgrade": "Step {steps} names no Skill. Unless it makes a vehicle upgrade, which uses its kind's Skills, crafting it asks for a Rule Break to roll with no Skill.",
+        "no-skill-unless-upgrade-many": "Steps {steps} name no Skill. Unless it makes a vehicle upgrade, which uses its kind's Skills, crafting them asks for a Rule Break to roll with no Skill.",
         "same-property": "Two steps add the same property: {list}. An item takes a property only once.",
         "second-as-trigger": "Two steps add an Amazing Success trigger. An item gets one."
       },
       "recipeBookItem": {
         "nothing-to-craft": "Recipe \"{recipe}\": Nothing to craft: it has no size and no enchantment, so there is nothing to roll for.",
         "no-skill": "Recipe \"{recipe}\": Step {steps} names no Skill, so crafting it asks for a Rule Break to roll with no Skill.",
+        "no-skill-many": "Recipe \"{recipe}\": Steps {steps} name no Skill, so crafting them asks for a Rule Break to roll with no Skill.",
         "no-skill-unless-upgrade": "Recipe \"{recipe}\": Step {steps} names no Skill. Unless it makes a vehicle upgrade, which uses its kind's Skills, crafting it asks for a Rule Break to roll with no Skill.",
+        "no-skill-unless-upgrade-many": "Recipe \"{recipe}\": Steps {steps} name no Skill. Unless it makes a vehicle upgrade, which uses its kind's Skills, crafting them asks for a Rule Break to roll with no Skill.",
         "same-property": "Recipe \"{recipe}\": Two steps add the same property: {list}. An item takes a property only once.",
         "second-as-trigger": "Recipe \"{recipe}\": Two steps add an Amazing Success trigger. An item gets one."
       }
@@ -2912,6 +3061,20 @@
       "TipPartNote": "{label}: {gold} ({note})",
       "TipLasting": "Lasting effects together (D {d}): {gold}",
       "TipNotPriced": "Not priced: {list}"
+    },
+    "HubCreator": {
+      "Title": "Neighborhood or Quest",
+      "Heading": "New Neighborhood or Quest",
+      "Kind": "Kind",
+      "Key": "Key",
+      "Create": "Create",
+      "NeedName": "Name the neighborhood or quest first.",
+      "Hint": "Scenes, mobs, people, the boss, items, fights and tags are added on the page after it is created, where documents can be dropped in.",
+      "Grind": {
+        "floor": "Floor tables",
+        "neighborhood": "Neighborhood tables",
+        "other": "Other tables"
+      }
     },
     "PetCreator": {
       "Create": "Create Pet",
@@ -6083,6 +6246,7 @@
         "DamageType": "Damage type",
         "HitDifficulty": "Hit Difficulty (before the Floor)",
         "HitHint": "Blank uses the mob's Evade.",
+        "AutoHit": "Hits automatically (no Evade)",
         "Range": "Range (ft)",
         "Cooldown": "Cooldown",
         "CooldownUnit": "Cooldown unit",
@@ -6896,6 +7060,8 @@
       "HitDifficulty": "Hit Difficulty",
       "HitDifficultyPlaceholder": "Mob's Evade",
       "HitDifficultyHint": "Used when a mob makes this attack; the Floor is added. Leave blank to use the mob's Evade.",
+      "AutoHit": "Hits automatically",
+      "AutoHitHint": "When a mob makes this attack its card gives the target no Evade and goes straight to damage.",
       "RangeFeet": "Range (ft)",
       "HasArea": "Area attack",
       "ReadsAs": "Reads as:",
@@ -7077,6 +7243,7 @@
     },
     "AttackMechanics": {
       "ToHit":"{n}+F to hit",
+      "AutoHit": "Hits automatically",
       "Range": "{n}ft range",
       "AreaRadius": "{n}ft {label} radius",
       "AreaSized": "{n}ft {label}",
@@ -7567,6 +7734,9 @@
       "HeaderCompared": "Mob Attack Declared",
       "SpellHeaderCompared": "Mob Spell Declared",
       "EvadeLabel": "Target Evade Difficulty:",
+      "SureHeader": "Mob Attack Declared \u2014 No Evade",
+      "SureLine": "Hits automatically: this attack gives the target no Evade.",
+      "SureFlavor": "Hits automatically",
       "EvadeDC": "Evade DC {dc}",
       "EvadeBreakdown": "Base {base} + Floor {floor}",
       "EvadeShift": "{sign}{n} ({label})",
@@ -9054,6 +9224,32 @@
   },
   "BEHAVIOR": {
     "TYPES": {
+      "spawnZone": {
+        "FIELDS": {
+          "key": {
+            "label": "Zone key",
+            "hint": "A fight group whose zone is this key stands inside this Region."
+          }
+        }
+      },
+      "encounter": {
+        "FIELDS": {
+          "hub": {
+            "label": "Hub tag",
+            "hint": "The neighborhood or quest, as its tag (neighborhood.<key> or quest.<key>)."
+          },
+          "scenario": {
+            "label": "Scenario id",
+            "hint": "The id of one of that hub's fight scenarios (s1, s2, ...)."
+          },
+          "once": {
+            "label": "Only once"
+          },
+          "firedAt": {
+            "label": "Last fired"
+          }
+        }
+      },
       "trap": {
         "FIELDS": {
           "name": {
@@ -9335,7 +9531,9 @@
     "RegionBehavior": {
       "zeroZone": "Zero Zone",
       "trap": "Trap",
-      "cache": "Cache"
+      "cache": "Cache",
+      "spawnZone": "Spawn Zone",
+      "encounter": "Encounter"
     },
     "Item": {
       "skill": "Skill",

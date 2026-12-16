@@ -31,6 +31,7 @@ import { COGRapidTextParser } from '../apps/rapid-text-parser.mjs';
 import { COGCrawlerCreatorApp } from '../apps/crawler-creator.mjs';
 import { COGClassCreatorApp } from '../apps/class-creator.mjs';
 import { COGRaceCreatorApp } from '../apps/race-creator.mjs';
+import { COGHubApp } from '../apps/hub/hub-app.mjs';
 import { COGAchievementManagerApp } from '../apps/achievement-manager.mjs';
 import { COGGrindApp } from '../apps/grind-app.mjs';
 import { COGContestTrackerApp } from '../apps/contest-tracker.mjs';
@@ -80,6 +81,9 @@ export function buildDevApi() {
     },
     openAchievementManager(options = {}) {
       return COGAchievementManagerApp.open(options);
+    },
+    openHubs(options = {}) {
+      return COGHubApp.open(options);
     },
     openBuffManager(options = {}) {
       return COGBuffDebuffManager.open(options);

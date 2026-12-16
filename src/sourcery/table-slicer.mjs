@@ -111,6 +111,27 @@ export function isLayoutHint(h) {
   return (columns || skip || continues) && (h.columnsX === undefined || columns);
 }
 
+/** The hit's `j` indexes the default runs; the same label among the table runs is found by number and style. */
+function labelRun(index, hit, runs) {
+  const number = tableLabelNumber(runOf(index, hit)?.text);
+  return (number !== null && runs.find(r => isTableLabel(index, r) && tableLabelNumber(r.text) === number)) || null;
+}
+
+/**
+ * Where the cells of the table whose label the hit points at end: the page and the lowest baseline of any cell (the
+ * block slicer's `after: 'table'` resumes below it). Null when the table has no cells.
+ * @returns {{ page: number, y: number }|null}
+ */
+export function tableCellsEnd(index, hit) {
+  const rec = index?.byNumber?.get(hit?.page);
+  if (!rec?.items) return null;
+  const runs = runsOfPage(rec);
+  const label = labelRun(index, hit, runs);
+  if (!label) return null;
+  const { cells } = collectCells(runs, runs.indexOf(label), index, rec.height);
+  return cells.length ? { page: hit.page, y: Math.min(...cells.map(c => c.y2 ?? c.y)) } : null;
+}
+
 /**
  * Slice the table whose label the hit points at.
  * @param {object} index a BookIndex built with `keepItems`
@@ -124,9 +145,7 @@ export function sliceTable(index, hit, { layoutHint } = {}) {
   const rec = index?.byNumber?.get(hit?.page);
   if (!rec?.items) return { ok: false, reason: 'page items were not kept (build the index with keepItems)' };
   const runs = runsOfPage(rec);
-  // The hit's `j` indexes the default runs; find the same label among the table runs by number and style.
-  const number = tableLabelNumber(runOf(index, hit)?.text);
-  const label = number !== null && runs.find(r => isTableLabel(index, r) && tableLabelNumber(r.text) === number);
+  const label = labelRun(index, hit, runs);
   if (!label) return { ok: false, reason: 'label run not found on the page' };
   const j = runs.indexOf(label);
   const { cells, header } = collectCells(runs, j, index, rec.height);

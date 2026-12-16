@@ -3,8 +3,6 @@
  * finding with its ready fix when it has one, and the action that applies that fix.
  */
 import { checkItem } from '../../utils/item-check/check-item.mjs';
-import { BLUEPRINT_FINDING_GROUPS } from '../../utils/item-check/rules/blueprint.mjs';
-import { liveFlag } from '../../utils/live-flags.mjs';
 import { worldSkillResolver } from '../../utils/skill/weapon-skill-options.mjs';
 import { WEAPON_ACTIONS } from './actions-weapon.mjs';
 
@@ -13,10 +11,7 @@ const SEVERITY_ORDER = Object.freeze({ broken: 0, warning: 1, note: 2 });
 /** The findings for an item's current data, read against this world's catalogs. */
 function liveFindings(item, resolve = worldSkillResolver()) {
   const data = typeof item.toObject === 'function' ? item.toObject() : { type: item.type, name: item.name, system: item.system };
-  const found = checkItem(data, { resolve });
-  // While `blueprint-checks` is being tested the blueprint groups stay off every sheet and creator list.
-  if (liveFlag('blueprint-checks')) return found;
-  return found.filter((f) => !BLUEPRINT_FINDING_GROUPS.includes(f.code.split('.')[0]));
+  return checkItem(data, { resolve });
 }
 
 /**

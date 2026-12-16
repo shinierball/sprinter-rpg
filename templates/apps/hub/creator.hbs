@@ -1,0 +1,73 @@
+<div class="cog-hub-creator">
+  <section class="cog-builder-section">
+    <div class="cog-section-title"><i class="fa-solid fa-map-location-dot"></i> {{localize "COG.HubCreator.Heading"}}</div>
+    <div class="cog-hub-creator-kinds" role="group" aria-label="{{localize 'COG.HubCreator.Kind'}}">
+      {{#each kinds}}
+      <button type="button" class="cog-btn{{#if active}} active{{/if}}" data-action="setKind" data-kind="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>
+      {{/each}}
+    </div>
+    <div class="cog-form-grid">
+      <div class="cog-form-group cog-span-2">
+        <label>{{localize "COG.Hub.Edit.Name"}}</label>
+        <input type="text" class="cog-field-input" data-change-action="setField" data-prop="name" value="{{draft.name}}" />
+      </div>
+      <div class="cog-form-group">
+        <label>{{localize "COG.HubCreator.Key"}}</label>
+        <input type="text" class="cog-field-input" data-change-action="setField" data-prop="key" value="{{draft.key}}" placeholder="{{keyPlaceholder}}" />
+      </div>
+      <div class="cog-form-group">
+        <label>{{localize "COG.Hub.Edit.Floor"}}</label>
+        <input type="number" class="cog-field-input" min="1" step="1" data-change-action="setField" data-prop="floor" data-type="number" value="{{draft.floor}}" />
+      </div>
+      <div class="cog-form-group cog-span-2">
+        <label>{{localize "COG.Hub.Edit.Theme"}}</label>
+        <input type="text" class="cog-field-input" data-change-action="setField" data-prop="theme" value="{{draft.theme}}" />
+      </div>
+      <div class="cog-form-group cog-span-2">
+        <label>{{localize "COG.Hub.Edit.Summary"}}</label>
+        <div class="cog-hub-html" data-change-action="setHtmlField" data-prop="summary">{{formInput htmlField name="" value=draft.summary enriched=draft.summary toggled=true}}</div>
+      </div>
+      <div class="cog-form-group cog-span-2">
+        <label>{{localize "COG.Hub.Edit.Pitch"}}</label>
+        <div class="cog-hub-html" data-change-action="setHtmlField" data-prop="pitch">{{formInput htmlField name="" value=draft.pitch enriched=draft.pitch toggled=true}}</div>
+      </div>
+      <div class="cog-form-group cog-span-2">
+        <label>{{division.label}}</label>
+        <ol class="cog-hub-creator-rows">
+          {{#each division.rows}}
+          <li class="cog-hub-creator-row" data-index="{{index}}">
+            <input type="text" class="cog-field-input" data-change-action="setRowName" data-list="{{../division.list}}" data-index="{{index}}" data-field="name" value="{{name}}" aria-label="{{../division.label}}" />
+            <button type="button" class="cog-btn" data-action="{{../division.removeAction}}" data-list="{{../division.list}}" data-index="{{index}}" aria-label="{{localize 'COG.Hub.Edit.Remove'}}"><i class="fa-solid fa-trash"></i></button>
+          </li>
+          {{/each}}
+        </ol>
+        <button type="button" class="cog-btn" data-action="{{division.addAction}}" data-list="{{division.list}}"><i class="fa-solid fa-plus"></i> {{localize "COG.Hub.Edit.AddRow"}}</button>
+      </div>
+      {{#if isQuest}}
+      <div class="cog-form-group">
+        <label>{{localize "COG.Hub.View.ScopeLabel"}}</label>
+        <select class="cog-field-input" data-change-action="setField" data-prop="quest.scope">
+          {{#each scopes}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-form-group cog-span-2">
+        <label>{{localize "COG.Hub.View.Goal"}}</label>
+        <textarea class="cog-field-input" rows="2" data-change-action="setField" data-prop="quest.goal">{{draft.quest.goal}}</textarea>
+      </div>
+      <div class="cog-form-group cog-span-2">
+        <label>{{localize "COG.Hub.View.Reward"}}</label>
+        <textarea class="cog-field-input" rows="2" data-change-action="setField" data-prop="quest.reward">{{draft.quest.reward}}</textarea>
+      </div>
+      {{/if}}
+      <div class="cog-form-group cog-span-2">
+        <label>{{localize "COG.Hub.Edit.GrindTable"}}</label>
+        <select class="cog-field-input" data-change-action="setField" data-prop="grind.table">
+          <option value="" {{#if noTable}}selected{{/if}}></option>
+          {{#each tableGroups}}<optgroup label="{{label}}">{{#each options}}<option value="{{ref}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</optgroup>{{/each}}
+        </select>
+      </div>
+    </div>
+    <p class="cog-label-hint">{{localize "COG.HubCreator.Hint"}}</p>
+    <div class="cog-form-actions">{{> "systems/sprinter-rpg/templates/shared/creator-footer.hbs"}}</div>
+  </section>
+</div>

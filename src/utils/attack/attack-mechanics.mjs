@@ -48,7 +48,7 @@ const wholeFeet = (v) => {
 };
 
 /** Parts printed together as one comma-joined sentence. */
-const FIRST_SENTENCE = new Set(['toHit', 'range', 'area']);
+const FIRST_SENTENCE = new Set(['toHit', 'autoHit', 'range', 'area']);
 
 /** The "around you" wording of a Burst by whom it affects (any other filter reads as everyone). */
 const AROUND_YOU_KEYS = Object.freeze({
@@ -143,7 +143,7 @@ function saveText(contest, labelOf) {
  * @param {object} system attack `system` (an item is accepted too)
  * @param {{ tags?: Set<string>, labelOf?: (ref: string) => string, extraSplash?: number }} [opts] labelOf names a debuff ref (callers pass
  *   `conditionLabel`); the default title-cases the identifier; `extraSplash` is the feet the owner's gear adds (`collectAreaBonus`)
- * @returns {{ parts: Array<{ key: 'toHit'|'range'|'area'|'cooldown'|'save'|'onHit'|'evadeFail'|'slotLoss'|'crit'|'lethal', text: string }>, text: string }}
+ * @returns {{ parts: Array<{ key: 'toHit'|'autoHit'|'range'|'area'|'cooldown'|'save'|'onHit'|'evadeFail'|'slotLoss'|'crit'|'lethal', text: string }>, text: string }}
  */
 export function describeAttackMechanics(system, opts = {}) {
   const sys = system?.system && typeof system.system === 'object' ? system.system : (system ?? {});
@@ -154,6 +154,7 @@ export function describeAttackMechanics(system, opts = {}) {
   if (hit !== null && hit !== undefined && hit !== '' && Number.isFinite(Number(hit))) {
     push('toHit', mechText('COG.AttackMechanics.ToHit', { n: Math.max(0, Math.floor(Number(hit))) }));
   }
+  if (sys.autoHit === true) push('autoHit', mechText('COG.AttackMechanics.AutoHit'));
   const range = wholeFeet(sys.rangeFeet);
   if (range) push('range', mechText('COG.AttackMechanics.Range', { n: range }));
   push('area', areaText(sys.area, opts?.extraSplash));

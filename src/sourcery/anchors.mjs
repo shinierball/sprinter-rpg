@@ -47,8 +47,9 @@
  *               a Class prerequisite names), anchored at that Class's heading
  *               With `head` (only into `name`, with `last: k` and `skip: j`) the selector keeps the k words that start j words after the
  *               START of the picked line: a list bullet that opens with its name and runs on in a long parenthesis
- *               With `word` (only into `name`, `word: n` 1-40, with `last: k`) the selector keeps the k words that start at the nth
- *               word of the picked line: a name the book prints mid-paragraph. A name pick drops a trailing comma or colon
+ *               With `word` (into `name`, `word: n` 1-40, with `last: k`) the selector keeps the k words that start at the nth
+ *               word of the picked line: a name the book prints mid-paragraph. With `word` and no `last` (into a text key, never
+ *               `name`) it keeps the line from its nth word to its end (10.80f). A name pick drops a trailing comma or colon
  *   as          the kind whose grammar slices this entry's anchor, when it is not the document's own (a debuff anchored at a
  *               mob's heading)
  *   items       embedded items of an actor (a mob's attacks and spells): [{ id, hash, words? } | { id, none: true }]. `id` is the
@@ -176,6 +177,15 @@ export function readPicks(raw) {
     // of a fixed-length ending: a prerequisite naming an achievement).
     // `word` (only into `name`, with `last`): the `last` words that start at the `word`th word of the line (1-based): a name the
     // book prints mid-paragraph, in front of a comma or a clause. Never beside `skip`, `head`, `tail` or another selector.
+    // `word` with no `last` (into a text key, never `name`): the line from its `word`th word to its end: a paragraph whose
+    // first words are another target's (a quest box's title line set in one run with the box's first paragraph, 10.80f).
+    if (p.word !== undefined && p.last === undefined && into !== 'name') {
+      const word = readInt(p.word, 40);
+      if (!word || p.skip !== undefined || p.tail === true || p.head === true || p.stat === true || p.after !== undefined || p.label === true || p.other === true || p.lead === true) { bad++; continue; }
+      pick.word = word;
+      picks.push(pick);
+      continue;
+    }
     if (p.word !== undefined) {
       const word = readInt(p.word, 40);
       const last = readInt(p.last, 8);
@@ -227,7 +237,9 @@ export function readItems(raw) {
     const hash = scalarString(r.hash).toLowerCase();
     const words = r.words !== undefined ? readInt(r.words, MAX_LINE_WORDS) : LINE_WORDS;
     if (!LINE_HASH.test(hash) || !words) { bad++; continue; }
-    items.push(words === LINE_WORDS ? { id, hash } : { id, hash, words });
+    // `stat`: the paragraph is found by the hash of its first words as printed, not by its label (it prints none, or another item
+    // names the same label); the item keeps its own name.
+    items.push({ id, hash, ...(words === LINE_WORDS ? {} : { words }), ...(r.stat === true ? { stat: true } : {}) });
   }
   if (list.length > MAX_ITEMS) bad += list.length - MAX_ITEMS;
   return { items, bad };

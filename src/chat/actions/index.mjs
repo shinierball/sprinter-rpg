@@ -29,6 +29,7 @@ import { handleApplyEvadeInjury } from './evade-injuries.mjs';
 import { handleGrindMapFind } from './grind-map-find.mjs';
 import { handleForcedMove } from './forced-move.mjs';
 import { handleGrindFloorTime } from './grind-floor-time.mjs';
+import { handleHubRunScenario } from './hub-run-scenario.mjs';
 import { handleFloorCollapseOffer } from './floor-collapse-offer.mjs';
 import { handleTradeInterestPay } from './trade-interest.mjs';
 import { handleUseAssist, handleApplyAssist, handleResolveCalledPlay } from './use-assist.mjs';
@@ -155,6 +156,7 @@ export const CHAT_ACTIONS = Object.freeze({
   crawlerGrindMapFind: handleGrindMapFind,
   crawlerForcedMove: handleForcedMove,
   crawlerGrindFloorTime: handleGrindFloorTime,
+  crawlerHubRunScenario: handleHubRunScenario,
   crawlerFloorCollapseOffer: handleFloorCollapseOffer,
   crawlerTradeInterestPay: handleTradeInterestPay,
   crawlerPopularityChecklistUndo: handlePopularityChecklistUndo,

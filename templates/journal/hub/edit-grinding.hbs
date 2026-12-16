@@ -1,5 +1,6 @@
 <div class="cog-hub-edit" data-hub-tab="grinding">
-  <label class="cog-hub-field"><span>{{localize "COG.Hub.Edit.GrindTable"}}</span>
+  <label class="cog-hub-field"><span class="cog-field-label">{{localize "COG.Hub.Edit.GrindTable"}}</span>
     <input type="text" class="cog-field-input" name="system.grind.table" value="{{grind.ref}}" placeholder="{{localize 'COG.Hub.Edit.Uuid'}}" /></label>
-  {{#if grind.label}}<p class="cog-hub-prose{{#if grind.broken}} cog-hub-unknown{{/if}}">{{grind.label}}</p>{{/if}}
+  {{#if grind.uuid}}<p class="cog-hub-prose">{{> "systems/sprinter-rpg/templates/journal/hub/link.hbs" grind}}</p>
+  {{else if grind.label}}<p class="cog-hub-prose{{#if grind.broken}} cog-hub-unknown{{/if}}">{{grind.label}}</p>{{/if}}
 </div>

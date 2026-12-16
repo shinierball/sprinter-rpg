@@ -768,8 +768,49 @@
   padding: 0.3em 0;
 }
 
+/* A row with several parts: a head line (linked document, name, controls), the note editor across the full width, then labelled field tiles (`cog-field-group`). */
 .cog-hub-edit .cog-hub-row-block > * {
-  flex: 1 1 12em;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.cog-hub-edit .cog-hub-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  align-items: flex-end;
+}
+
+.cog-hub-edit .cog-hub-row-head > .cog-field-group {
+  flex: 1 1 10em;
+}
+
+.cog-hub-edit .cog-hub-row-doc {
+  display: inline-flex;
+  gap: 0.3em;
+  align-items: center;
+  flex: 1 1 10em;
+}
+
+.cog-hub-edit .cog-hub-row-doc > .cog-field-group {
+  flex: 1 1 auto;
+}
+
+.cog-hub-edit .cog-hub-clear-link {
+  padding: 0 0.4em;
+  line-height: 1.4;
+}
+
+.cog-hub-edit .cog-hub-row-block .cog-field-row > .cog-field-group {
+  flex: 1 1 8em;
+}
+
+.cog-hub-edit .cog-hub-row-block .cog-field-row > .cog-field-group.small {
+  flex: 0 0 5.5em;
+}
+
+.cog-hub-edit .cog-hub-row-block > .cog-hub-html {
+  flex: 1 1 100%;
 }
 
 .cog-hub-edit .cog-hub-row-controls {
@@ -801,4 +842,129 @@
   min-height: 2.2em;
   border: 1px solid var(--cog-divider);
   padding: 0.15em 0.4em;
+}
+
+/* =======================================================
+   NEIGHBORHOODS & QUESTS WINDOW (10.78c1)
+   ======================================================= */
+
+/* Foundry's `.application .window-content` is `overflow: hidden`; the panes scroll on their own. */
+.application.cog-hub-window .window-content {
+  overflow-y: auto;
+  flex-direction: row;
+  gap: 0.75em;
+}
+
+.cog-hub-window .cog-hub-list-pane {
+  flex: 0 0 15em;
+  border-right: 1px solid var(--cog-divider);
+  padding-right: 0.5em;
+  overflow-y: auto;
+}
+
+.cog-hub-window .cog-hub-list-pane h3,
+.cog-hub-window .cog-hub-list-pane h4,
+.cog-hub-window .cog-hub-detail h2,
+.cog-hub-window .cog-hub-detail h3 {
+  font-family: 'Oswald', sans-serif;
+  color: var(--cog-text-strong);
+}
+
+/* The list pane's kind and floor headings are labels, not page titles: Foundry's default h3/h4 sizes crowd the column. */
+.cog-hub-window .cog-hub-list-pane h3 {
+  font-size: 1.1em;
+  margin: 0.6em 0 0.2em;
+  border-bottom: 1px solid var(--cog-divider);
+}
+
+.cog-hub-window .cog-hub-list-pane h4 {
+  font-size: 0.9em;
+  margin: 0.3em 0 0.15em;
+  color: var(--cog-text-muted);
+}
+
+.cog-hub-window .cog-hub-list-pane ul {
+  list-style: none;
+  margin: 0 0 0.5em;
+  padding: 0;
+}
+
+.cog-hub-window .cog-hub-list-item {
+  display: flex;
+  gap: 0.25em;
+  align-items: center;
+}
+
+.cog-hub-window .cog-hub-list-item.active .cog-hub-list-pick {
+  border-color: var(--cog-accent);
+  color: var(--cog-accent-strong);
+}
+
+.cog-hub-window .cog-hub-list-pick {
+  flex: 1;
+  text-align: left;
+}
+
+.cog-hub-window .cog-hub-detail {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.cog-hub-window .cog-hub-view-meta,
+.cog-hub-window .cog-hub-tabs,
+.cog-hub-window .cog-hub-head-actions,
+.cog-hub-window .cog-hub-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  align-items: center;
+}
+
+.cog-hub-window .cog-hub-badge,
+.cog-hub-window .cog-hub-chip {
+  border: 1px solid var(--cog-divider);
+  background: var(--cog-surface-alt);
+  border-radius: 3px;
+  padding: 0 0.5em;
+  font-size: 0.85em;
+}
+
+.cog-hub-window .cog-hub-chip-not { text-decoration: line-through; }
+.cog-hub-window .cog-hub-prose { white-space: pre-line; }
+.cog-hub-window .cog-hub-where { color: var(--cog-text-muted); }
+
+/* A group's approach under its side select in the Run dialog (10.78g): prose the GM reads at the table. */
+.cog-hub-approach { margin: -0.25em 0 0.5em; font-size: 0.9em; color: var(--cog-text-muted); white-space: pre-line; }
+
+.cog-hub-window .cog-hub-tab.active,
+.cog-hub-window .cog-btn.active {
+  border-color: var(--cog-accent);
+  color: var(--cog-accent-strong);
+}
+
+.cog-hub-window .cog-hub-rows {
+  list-style-position: inside;
+  margin: 0 0 0.5em;
+  padding: 0;
+}
+
+.cog-hub-window ul.cog-hub-rows { list-style: none; }
+
+.cog-hub-window .cog-hub-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  align-items: center;
+  border-bottom: 1px solid var(--cog-divider);
+  padding: 0.3em 0;
+}
+
+.cog-hub-window .cog-hub-row > .cog-hub-html,
+.cog-hub-window .cog-hub-row > div { flex: 1 1 100%; }
+
+.cog-hub-window .cog-hub-pitch {
+  border-left: 3px solid var(--cog-accent);
+  margin-left: 0;
+  padding-left: 0.75em;
 }

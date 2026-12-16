@@ -27,6 +27,8 @@ import { COGMobCreatorV2App } from './mob-creator-v2/app.mjs';
 import { COGCrawlerCreatorApp } from './crawler-creator.mjs';
 import { COGCombatSimulatorApp } from './combat-simulator/combat-simulator-app.mjs';
 import { COGMobWorkbenchApp } from './workbench/mob-workbench-app.mjs';
+import { COGHubCreatorApp } from './hub/creator-app.mjs';
+import { COGHubApp } from './hub/hub-app.mjs';
 import { menuLauncher } from './tool-app.mjs';
 import { menuLaunchers } from '../data/launchers.mjs';
 
@@ -35,7 +37,7 @@ const WINDOW_CLASSES = [
   COGThemeCleanupApp, COGClassCreatorApp, COGContestTrackerApp, COGAchievementManagerApp, COGSpellManager,
   COGMercenaryGuildApp, COGRaceCreatorApp, COGCombatArchiveApp, COGGearSetsApp, COGSkillManager, COGTagManager,
   COGItemPricesApp, COGSpacePricesApp, COGItemManager, COGSessionManagerApp, COGPetCreatorApp, COGMobCreatorV2App,
-  COGCrawlerCreatorApp, COGCombatSimulatorApp, COGMobWorkbenchApp
+  COGCrawlerCreatorApp, COGCombatSimulatorApp, COGMobWorkbenchApp, COGHubCreatorApp, COGHubApp
 ];
 
 /** Launcher id to window class, built from each class's own `static LAUNCHER.id`. */

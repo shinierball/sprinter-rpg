@@ -21,7 +21,6 @@ import { requirementSubject } from '../../utils/character/requirements.mjs';
 import { noteRecipesSeen } from '../../documents/item/recipe-seen.mjs';
 import { watchRecipeReader } from './reader-watch.mjs';
 import { bookKey } from './book-key.mjs';
-import { liveFlag } from '../../utils/live-flags.mjs';
 
 const TPL = `${SYSTEM_PATH}/templates/apps/recipe-app`;
 
@@ -125,8 +124,7 @@ export class COGRecipeApp extends COGDraftFormApp {
     if (host.stale) host.reseed();
     Object.assign(context, { item: host, document: host, system: host.system, owner: true, editable: host.isOwner, isDraft: true });
     await prepareItemContext(context, host, { rowPreview: this._rowPreview, requirementsOpen: this._requirementsOpen, rankBreaksOpen: this._rankBreaksOpen });
-    // "What's missing" for this recipe: the item sheet's own findings (a recipe has no fixes, so no action). Off, the part renders hidden.
-    if (!liveFlag('blueprint-checks')) Object.assign(context, { findings: [], hasFindings: false });
+    // "What's missing" for this recipe is the item sheet's own findings (a recipe has no fixes, so no action).
     context.bookName = this.book?.name ?? '';
     context.canCraft = Boolean(craftingContextFor(this.book).crawler);
     // The GM's chips: why a player may not see this recipe, and who has read it

@@ -6,6 +6,7 @@
 import { SYSTEM_PATH } from '../constants.mjs';
 import { readAnchorsFile } from './anchors.mjs';
 import { readTablesFile } from './table-recipes.mjs';
+import { readHubsFile } from './hub-recipes.mjs';
 import { BOOKS } from './canon.mjs';
 
 /** The recipe folder as Foundry serves it. */
@@ -33,4 +34,24 @@ export async function loadRecipes(fetchJson) {
     recipes[id] = { entries: read.entries, tables };
   }
   return { recipes, problems };
+}
+
+/**
+ * The books' hub recipes (`<book>.hubs.json`), fetched only for a book marked `hubs: true` in `BOOKS`, so an import asks the
+ * server for no file that does not ship.
+ * @param {(path: string) => Promise<object|null>} fetchJson as for `loadRecipes`
+ * @returns {Promise<{ hubs: Record<string, { book: string, hubs: object[], problems: string[] }>, problems: string[] }>}
+ */
+export async function loadHubRecipes(fetchJson) {
+  const hubs = {};
+  const problems = [];
+  for (const { id } of BOOKS.filter((book) => book.hubs)) {
+    let raw = null;
+    try { raw = await fetchJson(`${RECIPE_DIR}/${id}.hubs.json`); } catch (err) { problems.push(`${id}.hubs.json: ${err?.message ?? err}`); }
+    if (!raw) continue;
+    const read = readHubsFile(raw);
+    problems.push(...read.problems.map(p => `${id}: ${p}`));
+    hubs[id] = read;
+  }
+  return { hubs, problems };
 }

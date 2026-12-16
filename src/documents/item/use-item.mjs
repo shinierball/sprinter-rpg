@@ -17,8 +17,7 @@ import { emitsLight, igniteLight } from '../actor/light-source.mjs';
 import { cooldownLabel, hasCooldown } from '../../utils/time/cooldowns.mjs';
 import { gateItemCooldown } from '../actor/cooldown-gate.mjs';
 import { lifetimeKindsOf } from '../../data/rules/potion-rules.mjs';
-import { gatePotionUse, gatePotionUseWasting, wastedPotionText, askPotionRecipient, pourThroughGm, POTION_GATE_CLEAR } from './potion-gate.mjs';
-import { liveFlag } from '../../utils/live-flags.mjs';
+import { gatePotionUse, wastedPotionText, askPotionRecipient, pourThroughGm, POTION_GATE_CLEAR } from './potion-gate.mjs';
 import { gateActionBlock, actionBlockApplies, ACTION_BLOCK_CLEAR } from '../actor/action-block.mjs';
 import { gateZeroZone, zeroZoneApplies, ZERO_ZONE_CLEAR } from '../actor/zero-zone-gate.mjs';
 import { isActivatedGearAura, toggleGearAura } from '../actor/gear-aura.mjs';
@@ -172,9 +171,8 @@ async function runUseItem(item, options = {}) {
   const { coatRows, coatOnly } = coatRowsOf(sys.outcomes);
   // Potion rules (9.8): who takes it, then Potion Sickness and the lifetime limit ask before anything is spent.
   const recipient = actor && !coatOnly ? (options.recipient ?? await askPotionRecipient(actor, item, options)) : null;
-  const gatePotion = liveFlag('potion-sickness-waste') ? gatePotionUseWasting : gatePotionUse;
   const potionGate = actor && !coatOnly
-    ? await gatePotion(actor, item, { recipient, options, outcomes: Array.isArray(sys.outcomes) ? sys.outcomes : [] })
+    ? await gatePotionUse(actor, item, { recipient, options, outcomes: Array.isArray(sys.outcomes) ? sys.outcomes : [] })
     : POTION_GATE_CLEAR;
   if (!potionGate.proceed) return { error: 'potion_cancelled', message: `"${itemName}" was not used.` };
   // A pour into a crawler this user does not own is run by the GM from the two uuids.

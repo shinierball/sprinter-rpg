@@ -60,6 +60,8 @@ import { COGCrawlerCreatorApp } from '../apps/crawler-creator.mjs';
 import { COGContestTrackerApp } from '../apps/contest-tracker.mjs';
 import { COGMobCreatorV2App } from '../apps/mob-creator-v2/app.mjs';
 import { COGPetCreatorApp } from '../apps/pet-creator.mjs';
+import { COGHubCreatorApp } from '../apps/hub/creator-app.mjs';
+import { COGHubApp } from '../apps/hub/hub-app.mjs';
 import { COGFloorClockHUD } from '../apps/floor-clock-hud.mjs';
 import { COGCrawlerClockHUD } from '../apps/crawler-clock-hud.mjs';
 import { COGEffectsPanel } from '../apps/effects-panel.mjs';
@@ -112,6 +114,8 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/journal/hub/ref-select.hbs`,
   `${SYSTEM_PATH}/templates/journal/hub/row-controls.hbs`,
   `${SYSTEM_PATH}/templates/journal/hub/html-field.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/field.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/row-doc.hbs`,
   `${SYSTEM_PATH}/templates/journal/hub/edit-header.hbs`,
   `${SYSTEM_PATH}/templates/journal/hub/edit-tabs.hbs`,
   `${SYSTEM_PATH}/templates/journal/hub/edit-identity.hbs`,
@@ -349,7 +353,7 @@ export const TOOL_APP_CLASSES = [
   COGStashApp, COGBuffDebuffManager, COGTagManager, COGAchievementManagerApp, COGSkillManager,
   COGSpellManager, COGItemManager, COGDeityPicker, COGMobAttackPicker, COGMobSpecPicker, COGPatronPicker, COGDeityGiftDialog, COGOfferingDialog, COGGrindApp, COGCraftingApp, COGAwardLevelsApp, COGTransformDialog, COGAttackSituationsApp, COGObstacleSearchApp, COGObstaclesApp, COGRapidBatchImportApp, COGMercenaryGuildApp,
   COGCombatArchiveApp, COGCombatMetricsApp, COGCombatSimulatorApp, COGSessionManagerApp, COGClassCreatorApp,
-  COGRaceCreatorApp, COGCrawlerCreatorApp, COGMobCreatorV2App, COGPetCreatorApp, COGContestTrackerApp,
+  COGRaceCreatorApp, COGCrawlerCreatorApp, COGMobCreatorV2App, COGPetCreatorApp, COGHubCreatorApp, COGHubApp, COGContestTrackerApp,
   COGFloorClockHUD, COGCrawlerClockHUD, COGEffectsPanel,
   COGCrawlerHotbarHUD, COGCrawlerActionHUD, COGSourceryImporterApp, COGLootBoxShowApp, COGLootBoxEditorApp, COGAuthorshipApp, COGThemeCleanupApp, COGSpacePricesApp, COGItemPricesApp, COGItemFromWordsApp, COGDraftReviewApp, COGItemSetupApp, COGItemBuilderApp, COGRecipeApp, COGRecipeCreatorApp, COGPopularityChecklistApp, COGItemDefinitionApp, COGMerchantApp, COGWorkbenchApp, COGMobWorkbenchApp, COGGearSetsApp, COGToolsTab
 ];

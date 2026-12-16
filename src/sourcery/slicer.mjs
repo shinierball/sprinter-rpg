@@ -30,20 +30,46 @@
  *      reader's rows (`table-slicer.mjs`), not from the runs after the label: the cell whose heading hash is the row's is the
  *      name, and the cells after it fill the grammar's `cells` in order (with no `cells`, the body). The reader keeps apart
  *      cells that the block runs merge (a name set less than a cell gutter before its effect, the next row's roll number).
+ *  11. Hub parts (10.80; each off unless an entry asks): `stop: 'heading'` also ends the block at the first heading-sized run
+ *      (`isHeadingSized`); `before: true` reads the runs before the hit instead of after it; `after: 'table'` reads the body
+ *      after a numbered table's cells; `sliceJoined` pastes the blocks of several hits that share a target and paragraphs
+ *      them once, so a sentence a floated table cut rejoins.
  */
 import { inMargin, inEdge, MAX_HEADING_CHARS, MAX_HEADING_LINES, runOf, isTableLabel } from './indexer.mjs';
 import { styleOf } from './runs.mjs';
 import { headingKeys, normalizeHeading, unwrap } from './normalize.mjs';
 import { sha256 } from './hash.mjs';
 import { resolveRun, endVerdict, EMPTY_VOCABULARY } from './hyphens.mjs';
-import { tableRowCells } from './table-slicer.mjs';
+import { readTypeLine } from './type-line.mjs';
+import { tableRowCells, tableCellsEnd } from './table-slicer.mjs';
+import { splitAttackHead, NEXT_HEAD } from './attack-head.mjs';
 
 const MAX_PAGES = 3;
 const LABEL_MAX = 40;
 
+/** A heading-sized run is at least this many times the body size (a hub part's `stop: 'heading'`). */
+const HEADING_STOP_EM = 1.1;
+/** A run of this many characters or fewer (a decorative glyph, a side tab) is never a heading. */
+const GLYPH_MAX_CHARS = 2;
+/** Float slack so an 11 pt run against a 10 pt body meets 1.1 times the body size. */
+const SIZE_SLACK = 1e-6;
+
 /** The chapter tab on a page edge: a number of up to 3 digits set at 3 times the body size or more. */
 const TAB_NUMERAL = /^\d{1,3}$/;
 const TAB_NUMERAL_EM = 3;
+
+/** A side tab's rotated text (the core book's `FLOOR n`) is a few characters a line, so it wraps over more lines than a heading may. */
+const SIDE_TAB_MAX_CHARS = 40;
+const sideTabStyles = new WeakMap();
+/** Whether a run is part of a page's side tab: the rotated floor name, or the digits set in its style. Never text of an entry. */
+function isSideTab(index, r) {
+  let styles = sideTabStyles.get(index);
+  if (!styles) {
+    styles = new Set(index.pages.flatMap(p => p.runs).filter(q => styleOf(q) !== index.body && q.lines > MAX_HEADING_LINES && q.text.length <= SIDE_TAB_MAX_CHARS).map(styleOf));
+    sideTabStyles.set(index, styles);
+  }
+  return styles.has(styleOf(r)) && (r.lines > MAX_HEADING_LINES || /^\d{1,3}$/.test(r.text.trim()));
+}
 
 const isCandidate = (index, r) => styleOf(r) !== index.body && r.text.length <= MAX_HEADING_CHARS && r.lines <= MAX_HEADING_LINES;
 
@@ -58,7 +84,9 @@ export function collectBlock(index, hit, options = {}) {
   // A piece that ends on a hyphen or dash is joined to the line that follows it by the verdict of hyphens.mjs.
   const vocab = index.vocab ?? EMPTY_VOCABULARY;
   pieces.forEach((p, i) => {
-    const verdict = endVerdict({ text: p.raw, endBreak: p.endBreak }, pieces[i + 1] && { text: pieces[i + 1].raw }, vocab);
+    // A hyphen set as a piece of its own takes its word from the piece just before it on the line.
+    const before = i > 0 && pieces[i - 1].page === p.page && Math.abs(pieces[i - 1].y2 - p.y) < p.size * 0.4 ? pieces[i - 1].raw : '';
+    const verdict = endVerdict({ text: p.raw, endBreak: p.endBreak }, pieces[i + 1] && { text: pieces[i + 1].raw }, vocab, before);
     if (verdict) p.endJoin = verdict;
   });
   return pieces;
@@ -89,27 +117,79 @@ function dropFigureNumerals(pieces) {
  */
 const runsOnInLine = (r, next) => /^\p{Ll}/u.test(r.text) || (!!next && Math.abs(next.y - r.y2) < r.size * 0.4 && next.x >= r.x2 - 1);
 
-function gatherPieces(index, hit, { reflow = true } = {}) {
+/**
+ * Whether a run is heading-sized: not body style, not furniture, at `HEADING_STOP_EM` times the body size or more, starting
+ * its own line, not running on into the next run, not all digits and more than a glyph. `prev` / `next` are the runs beside it.
+ */
+function isHeadingSized(index, r, prev, next, height) {
+  const style = styleOf(r);
+  if (style === index.body || (index.furniture.has(style) && inMargin(r, height)) || inEdge(r, height) || isSideTab(index, r)) return false;
+  if (r.size < HEADING_STOP_EM * index.bodySize - SIZE_SLACK) return false;
+  const text = r.text.trim();
+  if (/^\d+$/.test(text) || text.length <= GLYPH_MAX_CHARS) return false;
+  const startsLine = !prev || Math.abs(prev.y2 - r.y) > r.size * 0.3;
+  return startsLine && !runsOnInLine(r, next);
+}
+
+const furnitureRun = (index, r, height) => (index.furniture.has(styleOf(r)) && inMargin(r, height)) || inEdge(r, height) || isSideTab(index, r);
+
+/** `before: true`: the runs before the hit on its page, read backwards to the first heading-sized run, in content order. */
+function gatherBefore(index, hit, vocab, reflow) {
+  const pieces = [];
+  pieces.openers = [];
+  const rec = index.byNumber.get(hit.page);
+  if (!rec) return pieces;
+  const { runs, height } = rec;
+  for (let j = hit.j - 1; j >= 0; j--) {
+    const r = runs[j];
+    if (furnitureRun(index, r, height)) continue;
+    if (reflow && TAB_NUMERAL.test(r.text) && r.size >= index.bodySize * TAB_NUMERAL_EM) continue;
+    if (isTableLabel(index, r) || isHeadingSized(index, r, runs[j - 1], runs[j + 1], height)) break;
+    pieces.push({ ...r, raw: r.text, text: resolveRun(r, vocab), page: hit.page, segment: 0 });
+  }
+  return pieces.reverse();
+}
+
+/** `after: 'table'`: where the body after the table's cells starts, as `{ page, j }`, or null when the table has no cells. */
+function afterTableStart(index, hit) {
+  const end = tableCellsEnd(index, hit);
+  const runs = end && index.byNumber.get(end.page)?.runs;
+  if (!runs) return null;
+  // Cells all sit at or above the last cell's baseline; the first run that starts below it is the text that follows.
+  for (let j = end.page === hit.page ? hit.j + 1 : 0; j < runs.length; j++) if (runs[j].y < end.y - 1 && !isSideTab(index, runs[j])) return { page: end.page, j };
+  return null;
+}
+
+function gatherPieces(index, hit, { reflow = true, stop, before, after } = {}) {
   const vocab = index.vocab ?? EMPTY_VOCABULARY;
   const pieces = [];
   pieces.openers = [];
   const anchor = runOf(index, hit);
   if (!anchor) return pieces;
+  if (before) return gatherBefore(index, hit, vocab, reflow);
+  let start = { page: hit.page, j: hit.j + 1 };
+  if (after === 'table') {
+    start = afterTableStart(index, hit);
+    if (!start) return pieces;
+  }
+  const headingStop = stop === 'heading' || after === 'table';
   let segment = 0;
-  for (let page = hit.page; page < hit.page + MAX_PAGES; page++) {
+  for (let page = start.page; page < start.page + MAX_PAGES; page++) {
     const rec = index.byNumber.get(page);
     if (!rec) continue;
     const { runs, height } = rec;
-    for (let j = page === hit.page ? hit.j + 1 : 0; j < runs.length; j++) {
+    for (let j = page === start.page ? start.j : 0; j < runs.length; j++) {
       const r = runs[j];
       // Furniture: a furniture style in the margin, or anything at all in the page's edge band (the watermark and the
       // imprint line are not always in the furniture style).
-      if ((index.furniture.has(styleOf(r)) && inMargin(r, height)) || inEdge(r, height)) continue;
+      if (furnitureRun(index, r, height)) continue;
       if (reflow && TAB_NUMERAL.test(r.text) && r.size >= index.bodySize * TAB_NUMERAL_EM) continue;
       // A numbered table's label ends the block; a table is never part of an entry's text.
       if (isTableLabel(index, r)) return pieces;
+      if (headingStop && isHeadingSized(index, r, runs[j - 1], runs[j + 1], height)) return pieces;
       const sameStyle = styleOf(r) === styleOf(anchor);
-      const bigger = isCandidate(index, r) && r.size > Math.max(anchor.size, index.bodySize) + 0.4 && !/^\d+$/.test(r.text);
+      // With `stop: 'heading'` a larger run ends the block only when it is heading-sized (checked above): a glyph is not.
+      const bigger = !headingStop && isCandidate(index, r) && r.size > Math.max(anchor.size, index.bodySize) + 0.4 && !/^\d+$/.test(r.text);
       if (!hit.inline && isCandidate(index, r) && hit.hash) {
         const h = headingKeys(r.text);
         if (sha256(h.key) === hit.hash || (h.alias && sha256(h.alias) === hit.hash)) { segment++; pieces.openers.push({ page, j }); continue; }
@@ -129,11 +209,13 @@ function gatherPieces(index, hit, { reflow = true } = {}) {
 
 /** A stat block's type line: `Tier; Size (n), Kind`. Layout shape of the book, read while slicing, never from system data. */
 export const STAT_TYPE_LINE = /^[^;\n]{1,60};\s*[^;\n(]{1,40}\(\d+\),\s/;
+/** The same line with a comma after the category (`Tier, Size (n), Kind`), which one block prints. */
+const STAT_TYPE_LINE_COMMA = /^[\p{L} ]{1,40}[;,]\s*\p{L}+\s*\(\d+\)(?:\s+to\s+\p{L}+\s*\(\d+\))?,\s/u;
 const STAT_NAME_MAX = 90;
 
 /** Index of the first paragraph of a stat block (its name line, else the type line), or -1. */
 export function statBlockStart(paras) {
-  const i = paras.findIndex(p => STAT_TYPE_LINE.test(unwrap(p.text)));
+  const i = paras.findIndex(p => STAT_TYPE_LINE.test(unwrap(p.text)) || STAT_TYPE_LINE_COMMA.test(unwrap(p.text)));
   if (i < 0) return -1;
   const prev = paras[i - 1];
   return prev && prev.segment === paras[i].segment && unwrap(prev.text).length <= STAT_NAME_MAX && !/[.!?]\s*$/.test(prev.text) ? i - 1 : i;
@@ -199,12 +281,17 @@ export function paragraphs(pieces, { joinPageBreaks = DEFAULT_JOIN_PAGE_BREAKS, 
     const unfinished = reflow && !!prev && prev.segment === p.segment && !heading && !TERMINAL.test(cur.text) && !LABEL_SHAPE.test(p.text);
     // A lead-in label ending the line before (`Example:`) stays with the text that follows it, whatever its style.
     const leadIn = !!prev && reflow && LABEL_SHAPE.test(prev.text) && prev.text.length <= LABEL_MAX && prev.segment === p.segment;
-    const styleBreak = prev && !sameLine && !continues && !unfinished && styleOf(p) !== styleOf(prev) && p.text.length > 3 && !loneLabel(cur) && !leadIn;
+    // A line that ends on an em dash goes on in the next line whatever its style: a label's own dash at the line end.
+    const dashBreak = !!prev && !sameLine && prev.endJoin === 'dash' && prev.page === p.page && prev.segment === p.segment;
+    const styleBreak = prev && !sameLine && !continues && !unfinished && !dashBreak && styleOf(p) !== styleOf(prev) && p.text.length > 3 && !loneLabel(cur) && !leadIn;
     const pageBreak = !!prev && prev.page !== p.page;
     const joins = pageBreak && joinPageBreaks && prev.segment === p.segment && !styleBreak
       && (reflow ? continues : !TERMINAL.test(cur.text) && !loneLabel(cur));
-    const newPara = !prev || (pageBreak && !joins) || prev.segment !== p.segment || styleBreak
-      || (!sameLine && !pageBreak && (prev.y2 - p.y > Math.max(prev.size, p.size) * 1.45 || (p.y > prev.y2 + 2 && !continues)));
+    // The first run of a part pasted after another (`sliceJoined`) is a new paragraph unless the reflow rule continues the
+    // sentence: a float (a table, a sidebar) between them is not a paragraph break.
+    const boundary = !!prev && p.joinStart === true && prev.segment === p.segment;
+    const newPara = !prev || (boundary ? !continues : ((pageBreak && !joins) || prev.segment !== p.segment || styleBreak
+      || (!sameLine && !pageBreak && (prev.y2 - p.y > Math.max(prev.size, p.size) * 1.45 || (p.y > prev.y2 + 2 && !continues)))));
     if (newPara) {
       cur = { pieces: [p], text: p.text, segment: p.segment };
       paras.push(cur);
@@ -286,13 +373,53 @@ function sliceRow(index, hit, grammar, out) {
  *   the grammar, only by a selector with `label` (anchors.mjs), and only into a text key.
  */
 export function sliceBlock(index, hit, grammar, options = {}) {
-  const anchor = runOf(index, hit);
-  const out = { name: '', quote: '', typeLine: '', body: '', fields: {}, labels: [], mechanics: 0, page: hit.page, pages: [hit.page], lines: [], labelLines: [], statLines: [] };
+  return sliceJoined(index, [hit], grammar, [options]);
+}
+
+/** A hit read with `before` or `after` has no heading of its own: its block carries no name. */
+const headless = (options = {}) => !!options.before || options.after === 'table';
+
+/**
+ * A stat paragraph that opens with a label and runs a second attack on (its label printed with no colon, 10.83 D2) is two
+ * paragraphs, cut at that attack's head; the second reads `<label>: <text from its to-hit on>`. Repeats while the remainder
+ * holds another head. A paragraph with no label, or none after its own head, is returned whole.
+ * @returns {string[]}
+ */
+function splitRunOnHeads(line) {
+  const at = line.indexOf(':');
+  if (at <= 0 || at > 80) return [line];
+  const rest = splitAttackHead(line.slice(at + 1)).rest;
+  const cut = NEXT_HEAD.exec(rest);
+  if (!cut || !line.endsWith(rest)) return [line];
+  const start = line.length - rest.length + cut.index;
+  const next = rest.slice(cut.index + cut[0].length);
+  const label = cut[0].trim();
+  return [line.slice(0, start).trim(), ...splitRunOnHeads(`${label}: ${next}`)];
+}
+
+/**
+ * Slice the blocks of several hits that share a target as one block (10.80 D3): each hit's pieces are collected with its own
+ * options, pasted in order and paragraphed once, so a sentence a floated table cut rejoins under the reflow rule. `name` is the
+ * first hit's heading that has one; `pages` is the union. `sliceBlock` is this with one hit.
+ * @param {object[]} hits in recipe order, each carrying its anchor hash
+ * @param {object[]} [optionsList] one options object per hit (`stop`, `before`, `after`, `reflow`, `joinPageBreaks`)
+ */
+export function sliceJoined(index, hits, grammar, optionsList = []) {
+  const hit = hits[0];
+  const options = optionsList[0] ?? {};
+  const anchor = hit ? runOf(index, hit) : null;
+  const out = { name: '', quote: '', typeLine: '', body: '', fields: {}, labels: [], mechanics: 0, page: hit?.page ?? 0, pages: hit ? [hit.page] : [], lines: [], labelLines: [], statLines: [] };
   if (!anchor || !grammar) return out;
-  if (hit.via === 'table' && hit.hash) return sliceRow(index, hit, grammar, out);
-  out.name = headingName(anchor, hit, index.vocab);
-  const pieces = collectBlock(index, hit, options);
-  out.pages = [...new Set([hit.page, ...pieces.map(p => p.page)])];
+  if (hits.length === 1 && hit.via === 'table' && hit.hash) return sliceRow(index, hit, grammar, out);
+  const named = hits.findIndex((h, k) => !headless(optionsList[k]) && runOf(index, h));
+  if (named >= 0) out.name = headingName(runOf(index, hits[named]), hits[named], index.vocab);
+  const pieces = [];
+  hits.forEach((h, k) => {
+    const part = collectBlock(index, h, optionsList[k] ?? {});
+    if (k > 0 && part.length) part[0].joinStart = true;
+    pieces.push(...part);
+  });
+  out.pages = [...new Set([hit.page, ...hits.map(h => h.page), ...pieces.map(p => p.page)])];
   const paras = paragraphs(pieces, options);
   const line = (text) => {
     const l = cleanLine(text);
@@ -310,12 +437,14 @@ export function sliceBlock(index, hit, grammar, options = {}) {
   Object.defineProperty(out, 'otherLines', { value: otherLines, enumerable: false });
   const statLine = (text) => {
     const l = cleanLine(text);
-    const at = l.indexOf(':');
     if (!l) return;
-    out.statLines.push(at > 0 && at <= 80 ? l.slice(0, at + 1) : '');
-    statText.push(l);
+    for (const part of splitRunOnHeads(l)) {
+      const at = part.indexOf(':');
+      out.statLines.push(at > 0 && at <= 80 ? part.slice(0, at + 1) : '');
+      statText.push(part);
+    }
   };
-  line(resolveRun(anchor, index.vocab));
+  if (!headless(options)) line(resolveRun(anchor, index.vocab));
   if (grammar.cells) {
     out.fields = sliceCells(anchor, hit, pieces, grammar.cells, options);
     out.labels = grammar.cells.map(c => `cell:${c}`);
@@ -339,7 +468,7 @@ export function sliceBlock(index, hit, grammar, options = {}) {
     const key = normalizeHeading(first.text.replace(/^upgrades\s+/i, '').replace(/:\s*$/, ''));
     const shaped = styleOf(first) !== dominant && first.text.length <= LABEL_MAX;
     // A body label (`Example:`) is text with its label word, never a field of its own; under a labelled field it is that field's tail.
-    const bodyLabel = shaped && !!grammar.bodyLabels?.includes(key);
+    const bodyLabel = shaped && (!!grammar.bodyLabels?.includes(key) || grammar.anyLabelIsBody === true);
     const labelled = shaped && !bodyLabel;
     const value = () => unwrap(para.text.slice(para.text.indexOf(first.text) + first.text.length).replace(/^\s*:\s*/, ''));
     if (labelled && hasOwn(grammar.labels, key)) {
@@ -379,8 +508,15 @@ export function sliceBlock(index, hit, grammar, options = {}) {
       return;
     }
     open = null;
-    if (grammar.mechanicSegment !== undefined && para.segment >= grammar.mechanicSegment) { out.mechanics++; statLine(para.text); return; }
-    if (statFrom >= 0 && i >= statFrom) { out.mechanics++; statLine(para.text); return; }
+    if ((grammar.mechanicSegment !== undefined && para.segment >= grammar.mechanicSegment) || (statFrom >= 0 && i >= statFrom)) {
+      out.mechanics++;
+      if (grammar.typeWords && !hasOwn(out.fields, grammar.typeWords)) {
+        const typeLine = readTypeLine(unwrap(para.text));
+        if (typeLine) out.fields[grammar.typeWords] = typeLine.wordsText;
+      }
+      statLine(para.text);
+      return;
+    }
     if (grammar.quote && i === 0 && (/^[\u201C"]/.test(para.text) || (grammar.typeLine && unmarkedQuote(paras)))) {
       out.quote = unwrap(para.text);
       line(para.text);

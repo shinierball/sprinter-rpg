@@ -25,6 +25,7 @@ import { hydrateWithReport } from './hydrator.mjs';
 import { fieldMapFor, fieldClass, FIELD_CLASS, providedKeys } from './field-maps.mjs';
 import { isRedacted, generatedPaths, emptiedPaths } from './redacted.mjs';
 import { hydrateBookTables } from './tables.mjs';
+import { hydrateBookHubs } from './hubs.mjs';
 import { BOOKS } from './canon.mjs';
 
 /** A recipe book is matched to a PDF only when this share of its anchors resolved (booklike, not an edition gate). */
@@ -301,6 +302,39 @@ export function planImport({ loaded, recognition, canon }) {
 }
 
 /**
+ * Plan the hubs of the books that print them (10.80 6.4). Kept beside `planImport`, which it does not change: the window adds
+ * the result to the plan.
+ * @param {object} input
+ * @param {{ books: Record<string, object> }} input.recognition from `recognise`
+ * @param {Record<string, { hubs: object[] }>} input.hubFiles `readHubsFile` results by book id
+ * @returns {{ hubs: object[], hubResults: Map<string, object> }}
+ *   `hubs`: one entry `{ id, kind: 'hub', pack: 'hubs', book, hubKind, state, reason, filled, emptyPaths, needsText, verified, unverified }`
+ *   per recipe hub: `resolved` (its span was found), `unresolved` with `reason: 'not-found'`, or for a book that was not provided
+ *   `unresolved` with `reason: 'no-book'` (listed for the summary only, as the waiting tables are); `hubResults`: `hydrateBookHubs`'
+ *   results of the provided books, by hub id
+ */
+export function planHubs({ loaded, recognition, hubFiles }) {
+  const hubs = [];
+  const hubResults = new Map();
+  for (const [bookId, file] of Object.entries(hubFiles ?? {})) {
+    const book = recognition.books?.[bookId];
+    const results = book?.own === true ? hydrateBookHubs(loaded[book.fileIndex].index, file, { shift: book.shift }) : null;
+    for (const hub of file.hubs ?? []) {
+      const result = results?.get(hub.id);
+      if (result) hubResults.set(hub.id, result);
+      const resolved = result?.resolution?.status === 'resolved';
+      hubs.push({
+        id: hub.id, kind: 'hub', pack: 'hubs', book: bookId, hubKind: hub.kind,
+        state: resolved ? 'resolved' : 'unresolved', reason: resolved ? null : (results ? 'not-found' : 'no-book'),
+        filled: result?.filled.length ?? 0, emptyPaths: resolved ? [...result.emptied] : [], needsText: !resolved || result.emptied.length > 0,
+        verified: result?.verified.length ?? 0, unverified: result?.unverified.length ?? 0
+      });
+    }
+  }
+  return { hubs, hubResults };
+}
+
+/**
  * The read-only summary the window shows before it writes (design 312 a): no inputs, a go or no-go.
  *  - per book: whether a file for it was provided, the share of its entries that matched, and a note when that share is
  *    low (316 a: the file may be another printing; what resolves is used, the rest stays empty and flagged)
@@ -325,7 +359,7 @@ export function summarizePlan(plan) {
     const tablesNote = tablesWaiting ? `${tablesWaiting} ${tablesWaiting === 1 ? 'table waits' : 'tables wait'} for this book.` : '';
     return { id, label, provided, file: provided ? b.file : '', pct, low, tablesWaiting, tablesNote, note: low ? `Matched ${pct}% of this book. It may be another printing.` : '', differs, differsNote };
   });
-  const all = [...plan.entities, ...plan.tables, ...(plan.waitingTableList ?? [])];
+  const all = [...plan.entities, ...plan.tables, ...(plan.waitingTableList ?? []), ...(plan.hubs ?? [])];
   const order = [...new Set(all.map(e => e.kind))];
   const kinds = order.map((kind) => {
     // A hidden document the import found nothing for is left out, not written empty: counted apart, not as asked.

@@ -18,10 +18,10 @@ export const KIND_OF_TYPE = Object.freeze({
   patron: 'patron', kit: 'kit', boxKind: 'boxKind'
 });
 
-/** The books that have committed recipes (`src/content/sourcery/<id>.anchors.json`), in tie-break order. */
+/** The books the importer knows. `hubs: true` marks a book that ships a `<book>.hubs.json` (10.80): only those are fetched. */
 export const BOOKS = Object.freeze([
-  { id: 'core', label: 'Core' },
-  { id: 'toolkit', label: 'Toolkit' },
+  { id: 'core', label: 'Core', hubs: true },
+  { id: 'toolkit', label: 'Toolkit', hubs: true },
   { id: 'crawlers', label: 'Crawlers' },
   { id: 'survival', label: 'Survival' },
   { id: 'atlas', label: 'Atlas' }
@@ -54,6 +54,9 @@ const BOX_KIND_CANON = Object.freeze({ pack: 'boxKinds', documentName: null });
 /** The world compendiums holding the imported tables and the per-book table journals. */
 export const TABLE_PACK = Object.freeze({ pack: 'tables', documentName: 'RollTable', category: 'sourceryTables', kind: kindTag('rolltable'), label: 'Tables' });
 export const JOURNAL_PACK = Object.freeze({ pack: 'journals', documentName: 'JournalEntry', category: 'sourceryJournals', kind: kindTag('journal'), label: 'Table Journals' });
+
+/** The world compendium holding the neighborhoods and quests a book prints (10.80): one JournalEntry per hub. */
+export const HUB_PACK = Object.freeze({ pack: 'hubs', documentName: 'JournalEntry', category: 'sourceryHubs', kind: kindTag('hub'), label: 'Neighborhoods and Quests' });
 
 /** The world compendium holding the vehicles built from a book's vehicle table (3.44j). */
 export const VEHICLE_PACK = Object.freeze({ pack: 'vehicles', documentName: 'Actor', category: 'sourceryVehicles', kind: kindTag('vehicle'), label: 'Vehicles' });

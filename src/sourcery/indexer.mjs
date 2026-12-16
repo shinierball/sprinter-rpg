@@ -11,6 +11,7 @@ import { buildRuns, styleOf } from './runs.mjs';
 import { headingKeys } from './normalize.mjs';
 import { sha256 } from './hash.mjs';
 import { buildVocabulary } from './hyphens.mjs';
+import { repairSmallCaps } from './small-caps.mjs';
 
 export const MAX_HEADING_CHARS = 100;
 export const MAX_HEADING_LINES = 3;
@@ -63,7 +64,8 @@ export function inMargin(run, pageHeight) {
 /**
  * Build the book index.
  * @param {{ pages(): AsyncIterable<object> }} source a TextSource
- * @param {{ keepItems?: boolean, onProgress?: (page:number)=>void }} [options] `keepItems` retains each page's items (for 5.4's tables)
+ * @param {{ keepItems?: boolean, onProgress?: (page:number)=>void }} [options] `keepItems` retains each page's items (for 5.4's tables);
+ *   small capitals are read in their typed case (`repairSmallCaps`) on every page
  * @returns {Promise<BookIndex>}
  */
 export async function buildIndex(source, { keepItems = false, onProgress } = {}) {
@@ -72,6 +74,7 @@ export async function buildIndex(source, { keepItems = false, onProgress } = {})
   let ordinal = 0;
   for await (const raw of source.pages()) {
     const p = sanitizePage(raw, ++ordinal);
+    p.items = repairSmallCaps(p.items);
     const runs = buildRuns(p.items);
     const rec = { page: p.page, height: p.height, runs, items: keepItems ? p.items : undefined };
     pages.push(rec);

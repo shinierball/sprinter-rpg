@@ -14,10 +14,26 @@ import { DIFFICULTY_MODES, wholeOrZero } from '../data/rules/difficulty-rules.mj
 import { difficultyLineText, difficultyText } from '../utils/roll/check-difficulty.mjs';
 import { ruleBreakBadgeHtml } from '../utils/rule-break-visibility.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { STAT_KEYS, ABILITIES } from '../utils/ui/field-options.mjs';
 
 const PARTY_CHECK_FLAG = 'partyCheck';
 const PARTY_CHECK_ACTIONS = Object.freeze({ roll: 'crawlerPartyCheckRoll', remove: 'crawlerPartyCheckRemove', difficulty: 'crawlerPartyCheckDifficulty' });
 const STATE_VERSION = 1;
+/** The Stat id a check identifier names (`str`, `dex`, `con`, `int`, `cha`), or '' when it is not a Stat (it is a Skill). */
+export function partyStatId(identifier) {
+  const id = String(identifier ?? '').trim().toLowerCase();
+  return STAT_KEYS.includes(id) ? id : '';
+}
+
+/** A Stat's localised name ("Charisma"); the id itself when it is not a Stat. */
+export function partyStatLabel(identifier) {
+  const id = partyStatId(identifier);
+  if (!id) return String(identifier ?? '');
+  const key = `COG.Ability.${id[0].toUpperCase()}${id.slice(1)}`;
+  const i18n = globalThis.game?.i18n;
+  return i18n?.has?.(key) ? i18n.localize(key) : ABILITIES[id];
+}
+
 const OUTCOME_IDS = Object.freeze(Object.values(COG_ROLL_OUTCOMES));
 
 /** English fallbacks of the `COG.PartyCheck.*` keys in lang/en.json (the headless test world has no i18n). */
@@ -111,8 +127,10 @@ function sanitizePartyCheck(raw) {
   }
   const skill = isPlain(src.skill) ? src.skill : {};
   const difficulty = sanitizeDifficulty(src.difficulty);
+  // `stat` is new and optional: a card without it (every card posted before) is a Skill card.
   return {
     v: STATE_VERSION,
+    stat: partyStatId(text(src.stat, 8)),
     skill: { identifier: text(skill.identifier), name: text(skill.name) },
     difficulty,
     dc: difficulty ? difficulty.value : null,
@@ -191,7 +209,7 @@ function partyCheckCardHtml(rawState) {
     : '';
   const anyBreak = state.participants.some((p) => p.ruleBreak);
   return `<div class="cog-chat-card cog-party-card" data-party-verdict="${escapeAttr(tally.verdict)}">
-    <div class="cog-party-title"><i class="fa-solid fa-people-group"></i> ${escapeAttr(partyText('Title', { skill: state.skill.name || state.skill.identifier }))}${anyBreak ? ` ${ruleBreakBadgeHtml()}` : ''}</div>
+    <div class="cog-party-title"><i class="fa-solid fa-people-group"></i> ${escapeAttr(partyText('Title', { skill: state.stat ? partyStatLabel(state.stat) : (state.skill.name || state.skill.identifier) }))}${anyBreak ? ` ${ruleBreakBadgeHtml()}` : ''}</div>
     <div class="cog-party-difficulty">${escapeAttr(line)}</div>
     ${difficultyControlsHtml(state)}
     <table class="cog-party-table"><tbody>${rows}</tbody></table>
@@ -202,7 +220,7 @@ function partyCheckCardHtml(rawState) {
 
 /**
  * Post a new party check card (GM only).
- * @param {{ skill: { identifier: string, name: string }, difficulty?: object|null, participants: Array<{ actorUuid: string, name: string }> }} spec
+ * @param {{ stat?: string, skill: { identifier: string, name: string }, difficulty?: object|null, participants: Array<{ actorUuid: string, name: string }> }} spec
  * @returns {Promise<object|null>} the message; null for a non-GM, or when the card could not be created
  */
 export async function postPartyCheckCard(spec) {

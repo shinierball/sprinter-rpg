@@ -68,7 +68,6 @@ export async function listHubs({ kind } = {}) {
  * @param {string} key
  * @returns {{ journal: JournalEntry, page: object }|null}
  */
-// staged: 10.78
 export function findHub(kind, key) {
   const tag = `${kind}.${key}`;
   for (const journal of listOf(globalThis.game?.journal)) {
@@ -85,4 +84,17 @@ export async function refreshHubLabels() {
   for (const hub of await listHubs()) labels.set(`${hub.kind}.${hub.key}`, hub.name);
   setHubLabels(labels);
   notifyTagDefinitionsChanged();
+}
+
+/**
+ * Copy a compendium hub into the world (GM only), so its play state can be written. The pack entry then hides behind the copy.
+ * @param {string} packUuid the uuid of a JournalEntry in a compendium
+ * @returns {Promise<JournalEntry|null>} the world copy, or null when the uuid names no compendium journal or the user is not a GM
+ */
+export async function importHub(packUuid) {
+  if (globalThis.game?.user?.isGM !== true) return null;
+  const source = await globalThis.fromUuid(String(packUuid ?? ''));
+  const pack = source?.compendium ?? globalThis.game.packs?.get?.(source?.pack);
+  if (!source || !pack) return null;
+  return globalThis.game.journal.importFromCompendium(pack, source.id);
 }

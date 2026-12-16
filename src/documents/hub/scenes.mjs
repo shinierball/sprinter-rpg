@@ -18,6 +18,38 @@ const t = (key, data) => (data ? globalThis.game.i18n.format(key, data) : global
 /** The hub's own tag, from its page. */
 const tagOf = (page) => hubTag(hubKind(page?.system?.kind).id, page?.system?.key ?? '');
 
+/** Every document of a Foundry collection, array or Map. */
+const listOf = (collection) => (collection ? Array.from(typeof collection.values === 'function' ? collection.values() : collection) : []);
+
+/**
+ * The hub's scenes (D18): its `scenes[]` rows in the GM's order, each with the scene its uuid names, then the world's scenes
+ * that carry the hub's tag and have no row (`listed: false`, offered with "Add to the list"). A row whose scene lost its tag
+ * still counts; a row with a blank uuid is a map to build (no scene, not missing); a dead uuid is `missing`.
+ * @param {object} hub a hub page, or its `system`
+ * @returns {Promise<Array<{ row: object|null, scene: object|null, listed: boolean, missing: boolean }>>}
+ */
+export async function hubScenes(hub) {
+  const system = hub?.system ?? hub ?? {};
+  const tag = hubTag(hubKind(system.kind).id, system.key ?? '');
+  const out = [];
+  const seen = new Set();
+  for (const row of listAt(system, 'scenes')) {
+    const uuid = String(row.uuid ?? '').trim();
+    let scene = null;
+    if (uuid) {
+      seen.add(uuid);
+      try { scene = (await globalThis.fromUuid(uuid)) ?? null; } catch { scene = null; }
+    }
+    out.push({ row, scene, listed: true, missing: Boolean(uuid) && !scene });
+  }
+  for (const scene of listOf(globalThis.game?.scenes)) {
+    const uuid = String(scene.uuid ?? `Scene.${scene.id}`);
+    if (seen.has(uuid) || !sceneTags(scene).includes(tag)) continue;
+    out.push({ row: null, scene, listed: false, missing: false });
+  }
+  return out;
+}
+
 /**
  * Add a scene to the hub: one `scenes[]` row (not twice for one uuid) and, for a world scene, the hub's tag.
  * @param {object} page the hub page

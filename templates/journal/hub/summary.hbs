@@ -8,6 +8,7 @@
         <span class="cog-hub-badge">{{floorLabel}}</span>
         {{#if theme}}<span class="cog-hub-theme cog-hub-prose">{{theme}}</span>{{/if}}
       </p>
+      {{#if isGM}}<button type="button" class="cog-btn cog-hub-open-window" data-action="hubOpenWindow"><i class="fa-solid fa-map"></i> {{localize "COG.Hub.Window.OpenFromPage"}}</button>{{/if}}
     </header>
 
     {{#if summary}}<div class="cog-hub-text">{{editor summary editable=false}}</div>{{/if}}

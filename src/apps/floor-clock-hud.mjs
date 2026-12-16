@@ -23,6 +23,8 @@ import { TRAVEL_PACES, travelPaceLine } from '../data/rules/travel-pace.mjs';
 import { langText } from '../utils/lang-text.mjs';
 import { SYSTEM_ID } from '../constants.mjs';
 import { openHarshConditionsDialog } from './harsh-conditions.mjs';
+import { currentNeighborhood } from '../documents/hub/grind-link.mjs';
+import { COGHubApp } from './hub/hub-app.mjs';
 import { travelHours, longTravelText } from '../documents/actor/travel.mjs';
 
 const PACE_TEXT = Object.freeze({
@@ -60,7 +62,8 @@ export class COGFloorClockHUD extends COGToolApp {
       toggleZeroZone: COGFloorClockHUD.#onToggleZeroZone,
       harshConditions: COGFloorClockHUD.#onHarshConditions,
       setTravelPace: COGFloorClockHUD.#onSetTravelPace,
-      travelHours: COGFloorClockHUD.#onTravelHours
+      travelHours: COGFloorClockHUD.#onTravelHours,
+      openNeighborhood: COGFloorClockHUD.#onOpenNeighborhood
     }
   };
 
@@ -97,6 +100,9 @@ export class COGFloorClockHUD extends COGToolApp {
     context.showHarshConditions = Boolean(context.isGM) && exploringHazardsOn();
     context.harshConditionsLabel = globalThis.game?.i18n?.localize?.('COG.HarshConditions.Button') ?? 'Harsh Conditions';
     context.harshConditionsHint = globalThis.game?.i18n?.localize?.('COG.HarshConditions.ButtonHint') ?? 'Falling and other hazards the GM triggers';
+    // 10.78d: the neighborhood the party is in, a chip that opens its window.
+    const here = context.isGM ? currentNeighborhood() : null;
+    context.neighborhood = here ? { key: here.key, name: here.name, tooltip: globalThis.game?.i18n?.format?.('COG.Hub.Grind.Chip', { name: here.name }) ?? here.name } : null;
     Object.assign(context, this.#travelPaceContext(Boolean(context.isGM)));
     Object.assign(context, this.#longTravelContext(Boolean(context.isGM)));
     return context;
@@ -186,6 +192,11 @@ export class COGFloorClockHUD extends COGToolApp {
     if (typeof crawlerHUD?.get === 'function') {
       crawlerHUD.get().updatePosition();
     }
+  }
+
+  static async #onOpenNeighborhood(event, target) {
+    if (!globalThis.game?.user?.isGM) return;
+    await COGHubApp.open({ kind: 'neighborhood', key: String(target.dataset.key ?? '') });
   }
 
   static async #onToggleCollapsed() {

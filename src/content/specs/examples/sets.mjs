@@ -478,6 +478,16 @@ export const EXAMPLE_SET_META = Object.freeze([
     id: 'night-market', symbol: 'NM', code: 'nm', label: 'Night Market', release: '8.10.0',
     authorship: 'ai',
     premise: 'A first-floor neighborhood of four quarters (two kinds of local mob, a boss with three clue notes, a stallkeeper who owes favours, a six-row grinding table) and a third-floor Group Quest set in it, as two journals each holding one neighborhood or quest page.'
+  }),
+  Object.freeze({
+    id: 'casting-call', symbol: 'CL', code: 'cl', label: 'Casting Call', release: '8.11.0',
+    authorship: 'ai',
+    premise: 'Three mobs between them carrying the six creature tags the Mob Creator\'s type select now offers: a shapeshifter that is also monstrous, a construct that is also a mimic, and an aberration that is also an insectoid.'
+  }),
+  Object.freeze({
+    id: 'sure-thing', symbol: 'AH', code: 'ah', label: 'Sure Thing', release: '8.11.0',
+    authorship: 'ai',
+    premise: 'A mob with two attacks, one that must be dodged and one that hits automatically, so the card with no Evade can be set beside the card with one.'
   })
 ]);
 

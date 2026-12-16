@@ -15,6 +15,7 @@ import { COG_ITEMS } from './items.mjs';
 import { COG_RACES } from './races.mjs';
 import { COG_CLASSES } from './classes.mjs';
 import { COG_MOBS } from './mobs.mjs';
+import { COG_CORE_MOBS } from './mobs-core.mjs';
 import { COG_PETS } from './pets.mjs';
 import { COG_MERCENARIES } from './mercenaries.mjs';
 import { COG_ACHIEVEMENTS } from './achievements.mjs';
@@ -41,7 +42,7 @@ export const PACK_SPECS = Object.freeze([
   { pack: 'items', documentName: 'Item', delegate: false, specs: bundled(COG_ITEMS) },
   { pack: 'races', documentName: 'Item', specs: typed('race', COG_RACES) },
   { pack: 'classes', documentName: 'Item', specs: typed('class', COG_CLASSES) },
-  { pack: 'mobs', documentName: 'Actor', delegate: false, specs: typed('mob', COG_MOBS) },
+  { pack: 'mobs', documentName: 'Actor', delegate: false, specs: typed('mob', [...COG_MOBS, ...COG_CORE_MOBS]) },
   { pack: 'pets', documentName: 'Actor', specs: typed('pet', COG_PETS) },
   { pack: 'mercenaries', documentName: 'Actor', delegate: false, specs: typed('mercenary', COG_MERCENARIES) },
   // Built by build:packs but not declared in system.json: the manager reads the registry catalog.

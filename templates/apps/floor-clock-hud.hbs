@@ -7,6 +7,7 @@
         <span class="cog-hud-collapsed-val cog-dark cog-text-warning" style="font-weight: bold;">{{floorTimerShort}}</span>
       </button>
       {{#if zeroZone}}<button type="button" class="cog-hud-zero-zone-pill cog-text-on-fill" data-action="toggleZeroZone" title="{{zeroZoneLabel}}: click to end">{{zeroZoneLabel}}</button>{{/if}}
+      {{#if neighborhood}}<button type="button" class="cog-hud-neighborhood-chip cog-text-on-fill" data-action="openNeighborhood" data-key="{{neighborhood.key}}" data-tooltip-text="{{neighborhood.tooltip}}"><i class="fa-solid fa-location-dot"></i> {{neighborhood.name}}</button>{{/if}}
     </div>
   {{else}}
     <div class="cog-floor-hud-inner">
@@ -17,6 +18,7 @@
         <div class="cog-floor-hud-title">
           <span class="cog-hud-floor-badge">Floor {{currentFloor}}</span>
           <span class="cog-hud-label">Collapse Clock</span>
+          {{#if neighborhood}}<button type="button" class="cog-hud-neighborhood-chip cog-text-on-fill" data-action="openNeighborhood" data-key="{{neighborhood.key}}" data-tooltip-text="{{neighborhood.tooltip}}"><i class="fa-solid fa-location-dot"></i> {{neighborhood.name}}</button>{{/if}}
           {{#if zeroZone}}<button type="button" class="cog-hud-zero-zone-pill cog-text-on-fill" data-action="toggleZeroZone" title="{{zeroZoneLabel}}: click to end">{{zeroZoneLabel}}</button>{{/if}}
         </div>
         <div class="cog-floor-hud-time-row">

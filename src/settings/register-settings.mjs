@@ -27,6 +27,7 @@ import { PENDING_SECRETS_SETTING } from '../documents/pending-secrets.mjs';
 import { ACTIVE_SESSION_SETTING, SESSIONS_SETTING } from '../documents/session/session-store.mjs';
 import { ARCHIVED_COMBATS_SETTING } from '../documents/combat/archive.mjs';
 import { CURRENT_FLOOR_SETTING } from '../utils/floor/current-floor.mjs';
+import { CURRENT_NEIGHBORHOOD_SETTING } from '../utils/hub/current-neighborhood.mjs';
 import { SCENE_EPOCH_SETTING } from '../documents/actor/dungeon-time.mjs';
 import { SHOW_GM_RULE_BREAKS_SETTING } from '../utils/rule-break-visibility.mjs';
 import { CUSTOM_TAGS_SETTING } from '../data/tag-definitions.mjs';
@@ -238,6 +239,15 @@ export function registerSettings({ launchers, onAiContentChange }) {
     config: true,
     type: Number,
     default: 1
+  });
+
+  // The neighborhood the party is in (the key of a hub; '' = none). Open windows and the clock redraw, as for the floor.
+  game.settings.register(SYSTEM_ID, CURRENT_NEIGHBORHOOD_SETTING, {
+    onChange: refreshEnvironmentDisplays,
+    scope: 'world',
+    config: false,
+    type: String,
+    default: ''
   });
 
   game.settings.register(SYSTEM_ID, STANDING_DIFFICULTY_SETTING, {

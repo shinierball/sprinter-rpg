@@ -27,6 +27,9 @@ const NAME = { path: 'name', from: 'name', as: 'text' };
 // count it as a tag.
 const KIT_WEAPON_NAME_PATH = ['weapon', 'name'].join('.');
 
+/** A mob's creature words: filled from the printed type line. */
+const CREATURE_TYPE_PATH = 'system.details.creatureType';
+
 export const FIELD_MAPS = Object.freeze({
   skill: [
     NAME,
@@ -75,7 +78,9 @@ export const FIELD_MAPS = Object.freeze({
     { path: 'prototypeToken.name', from: 'name', as: 'text' },
     { path: 'system.details.description', from: 'body', as: 'text' },
     { path: 'system.details.aiDescription', from: 'fields.sidebar', as: 'text' },
-    { path: 'system.details.notes', from: 'fields.notes', as: 'text' }
+    { path: 'system.details.notes', from: 'fields.notes', as: 'text' },
+    // 10.82e (D12): the printed creature words, filled from the type line.
+    { path: CREATURE_TYPE_PATH, from: 'fields.creature', as: 'text' }
   ],
   gear: [
     NAME,
@@ -278,6 +283,30 @@ export function classPathOf(doc, leafPath) {
   if (!m || !items) return String(leafPath);
   const item = items.find(i => i && typeof i === 'object' && i._id === m[1]) ?? (/^\d+$/.test(m[1]) ? items[Number(m[1])] : null);
   return item && typeof item.type === 'string' && item.type ? `items.${item.type}.${m[2]}` : String(leafPath);
+}
+
+/**
+ * The embedded text the importer fills from the rest of a stat-block paragraph its entry's `items` selector finds (an attack's
+ * `effects`), by kind, as the class path of the leaf. Not in the field map: its path holds the embedded item's own id.
+ */
+export const STAT_LINE_TEXT_PATHS = Object.freeze({ mob: Object.freeze(['items.attack.system.effects']) });
+
+/** The leaf path of an embedded item's `effects`, `items.<id>.system.effects`: what the redaction lists when it empties it. */
+export const itemEffectsPath = id => `items.${id}.system.effects`;
+
+/**
+ * The embedded item a leaf path names when the importer can fill it from a stat line: the item's `_id`, else null. True only for a
+ * leaf in {@link STAT_LINE_TEXT_PATHS} of an item the entry's `items` selects (not a `none` one).
+ * @param {string} kind
+ * @param {object} doc the document holding the item
+ * @param {string} leafPath `items.<_id>.system.effects`
+ * @param {{ items?: { id: string, none?: boolean }[] }|null|undefined} entry the anchors entry
+ * @returns {string|null}
+ */
+export function statLineItemOf(kind, doc, leafPath, entry) {
+  if (!(STAT_LINE_TEXT_PATHS[kind] ?? []).includes(classPathOf(doc, leafPath))) return null;
+  const id = /^items\.([^.]+)\./.exec(String(leafPath))?.[1];
+  return id && (entry?.items ?? []).some(it => it.id === id && !it.none) ? id : null;
 }
 
 /** The source keys an entry lends: its `fields` plus the keys of its `more[]` extras; null when it lends them all. */

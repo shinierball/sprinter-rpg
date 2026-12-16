@@ -15,6 +15,8 @@ import { attackTargetEntries, standingFoeEffectFor } from './attack-targets.mjs'
 import { getRollAdvantageState } from './combat-rolls.mjs';
 import { gateActionBlock, actionBlockApplies, ACTION_BLOCK_CLEAR } from './action-block.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
+import { sanitizePartyCheckRef } from '../../utils/roll/party-ref.mjs';
+import { CHECK_TAGS } from '../../utils/tag/tag-mechanics.mjs';
 
 /**
  * Roll a stat check
@@ -39,11 +41,13 @@ export async function rollStat(actor, statKey, options = {}) {
   const contest = sanitizeContestRef(options.contest);
   // A check made to board, brake or ram a vehicle (3.44d): the same context, sources and Advantage as a skill check
   const vehicleRef = sanitizeVehicleRef(options.vehicle);
+  // A check made as a member of a party check card (pp. 59-60): its context carries `check.party`, and the card's ingest reads the record.
+  const party = sanitizePartyCheckRef(options.partyCheck);
   const vehicleSetup = vehicleRef ? vehicleCheckSetup(actor, vehicleRef) : null;
   const vehicle = vehicleRef ? { ...vehicleRef, stat: vehicleRef.stat || statKey, advantage: Boolean(vehicleSetup?.advantage) } : null;
   const baseContext = withVehicleSources(buildRollContext({
     actor: actor, phase: 'check', check: vehicleCheckKeys(options.resist === true ? ['stat', 'resist'] : 'stat', vehicleRef), stat: statKey, other: targetActors[0],
-    tags: [...(contest ? [contest.tag] : []), ...(vehicleSetup?.tags ?? [])]
+    tags: [...(contest ? [contest.tag] : []), ...(vehicleSetup?.tags ?? []), ...(party ? [CHECK_TAGS.party] : [])]
   }), vehicleSetup);
   const toggles = await resolveRollToggles(actor, baseContext, options, { cameras: true });
   const situationContext = extendContext(baseContext, { situations: toggles.situations });
@@ -90,7 +94,7 @@ export async function rollStat(actor, statKey, options = {}) {
   // A plain check card with no Difficulty of its own takes the standing one, when the GM put it up.
   const floor = getCurrentFloor();
   // A roll asked to be born with a Difficulty (an obstacle check) takes it before the standing one
-  const stamp = (vehicle || contest ? null : requestedStampFor(options.difficulty, { floor }))
+  const stamp = ((vehicle || contest) && !party ? null : requestedStampFor(options.difficulty, { floor }))
     ?? standingStampFor({ kind: 'stat', rollerType: actor.type, hasOwnDc: Boolean(vehicle || contest), floor, foeEffect: standingFoeEffectFor(actor) });
   const rerollStamp = checkRerollStamp(rollContext);
   const message = await roll.toMessage(withFlags({
@@ -119,6 +123,7 @@ export async function rollStat(actor, statKey, options = {}) {
       stat: statKey,
       floor,
       contest,
+      party,
       vehicle,
       obstacle: options.obstacle
     })

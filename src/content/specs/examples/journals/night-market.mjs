@@ -4,7 +4,7 @@
  * `exampleId('nm', 'j', 2)`, each a `buildPayload('neighborhood' | 'quest', spec)` input (one JournalEntry holding one `hub` page).
  *
  * The neighborhood has four quarters (core p. 262), two kinds of local mob joined by the `neighborhood.night-market` tag, a boss with
- * three clue notes, the set's stallkeeper with a boon, a found item and a reward item, two tags of its own and a six-row grinding table.
+ * three clue notes, the set's stallkeeper with a boon, a found item and a reward item, two tags of its own and a six-row grinding table and, from 10.78e, two fight scenarios.
  * The quest has three stages and no quarters (no official quests before the Third Floor, core p. 20; stages stand where quarters do, p. 262),
  * the same stallkeeper as its giver and a name-only walk-on, one pinned mob kind, the boss, a key item and a reward item.
  * Documents are named by their compendium uuids, built from `exampleId`, so every `_id` stays what the release shipped.
@@ -77,7 +77,26 @@ export const SPECS = Object.freeze([
       { uuid: item(2), quarter: 'q2', role: 'found', note: 'Hung from a hook above the third stall. Free to anyone tall enough.' },
       { uuid: item(3), role: 'reward', note: 'Given by the stallkeeper once the Night Auditor stops counting.' }
     ],
-    grind: { table: NIGHT_MARKET_GRIND }
+    grind: { table: NIGHT_MARKET_GRIND },
+    scenarios: [
+      {
+        name: 'The Count',
+        text: 'The Night Auditor finishes the evening tally and finds the party missing from it. He corrects this at once, with two Queue Jumpers he has hired as witnesses.',
+        quarter: 'q4', scene: 'v2', boss: true, startCombat: true, side: 'hostile',
+        groups: [
+          { uuid: NIGHT_AUDITOR, count: '1', zone: 'gate' },
+          { uuid: QUEUE_JUMPER, count: '1d2', zone: 'gate' }
+        ]
+      },
+      {
+        name: 'Last Orders',
+        text: 'Every stall in the alley runs out of stock at the same moment and the staff turn to face the customers. A draw from the market\'s own mobs, sized to the party.',
+        quarter: 'q2', scene: 'v1', side: 'hostile',
+        groups: [
+          { roster: true, band: 'moderate' }
+        ]
+      }
+    ]
   },
   {
     type: 'quest',
@@ -131,6 +150,17 @@ export const SPECS = Object.freeze([
       { uuid: item(5), role: 'reward', note: 'Handed over with the prop, a little late.' }
     ],
     grind: { table: NIGHT_MARKET_GRIND },
+    scenarios: [
+      {
+        name: 'Do Not Interrupt',
+        text: 'The Night Auditor will not stop counting for the party, so the party has to stop him. The Queue Jumpers in the line behind the counter are on nobody\'s side and will say so loudly.',
+        stage: 't3', scene: 'v1', boss: true, startCombat: true, side: 'hostile',
+        groups: [
+          { uuid: NIGHT_AUDITOR, count: '1' },
+          { uuid: QUEUE_JUMPER, count: '1d4', side: 'neutral' }
+        ]
+      }
+    ],
     quest: {
       scope: 'group',
       goal: 'Bring the claim tag to the closed counter and leave with the prop.',

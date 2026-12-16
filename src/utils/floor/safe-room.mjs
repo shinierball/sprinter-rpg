@@ -10,6 +10,7 @@
  */
 import { flagPath, readFlag } from '../flags.mjs';
 import { SAFE_ROOM_TAG } from '../tag/tag-mechanics.mjs';
+import { NEIGHBORHOOD_TAG_PREFIX } from '../../data/tag-vocabulary.mjs';
 import { crawlerDoc } from '../../documents/actor/personal-space-links.mjs';
 
 /** Values of an array, Map, Foundry collection or plain object. */
@@ -54,6 +55,18 @@ export function isSafeRoomScene(scene) {
 export function sceneTagsWithSafeRoom(scene, on) {
   const tags = sceneTags(scene).filter((t) => t !== SAFE_ROOM_TAG);
   return on ? [...tags, SAFE_ROOM_TAG] : tags;
+}
+
+/**
+ * The tag list a scene gets when it is put in a neighborhood (10.78 D18): exactly one `neighborhood.*` tag, any other of that
+ * family removed; every other tag (`scene.safe_room`, `quest.*`) is kept. A blank tag clears the neighborhood.
+ * @param {object|null} scene
+ * @param {string} neighborhoodTag `neighborhood.<key>`, or '' for none
+ * @returns {string[]}
+ */
+export function sceneTagsWithNeighborhood(scene, neighborhoodTag) {
+  const tags = sceneTags(scene).filter((t) => !t.startsWith(NEIGHBORHOOD_TAG_PREFIX));
+  return neighborhoodTag ? [...tags, neighborhoodTag] : tags;
 }
 
 /** Whether a token (document or placeable) stands for this crawler: its actor id, or a synthetic actor of it. */

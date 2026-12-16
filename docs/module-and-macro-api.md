@@ -194,6 +194,7 @@ else ui.notifications?.warn('Crawler Induction Terminal is not available.');
 | `window.cog.openAchievementManager` | Opens the Achievement Library. |
 | `window.cog.openActionHUD` | Opens the Action HUD. |
 | `window.cog.openBuffManager` | Opens the Buff and Debuff Library. |
+| `window.cog.openHubs` | Opens the Neighborhoods & Quests window. |
 | `window.cog.openMercenaryGuild` | Opens the Mercenary Guild. |
 | `window.cog.openMobWorkbench` | Opens the Mob Workbench. |
 | `window.cog.openPetCreator` | Opens the Pet Creator. |

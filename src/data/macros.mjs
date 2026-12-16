@@ -91,5 +91,19 @@ else ui.notifications?.warn('Race Studio is not available.');`,
       default: 2 // Observer: available to all users to view and execute
     },
     flags: macroFlags(launcher('race-studio').macroKey)
+  },
+  {
+    _id: "dccmacro00000007",
+    name: "Neighborhoods & Quests",
+    type: "script",
+    img: "icons/svg/castle.svg",
+    scope: "global",
+    command: `// Open the Neighborhoods & Quests window
+if (typeof window.cog?.openHubs === 'function') window.cog.openHubs();
+else ui.notifications?.warn('Neighborhoods & Quests is not available.');`,
+    ownership: {
+      default: 2 // Observer: available to all users to view and execute (the window itself is GM-only)
+    },
+    flags: macroFlags(launcher('hubs').macroKey)
   }
 ];

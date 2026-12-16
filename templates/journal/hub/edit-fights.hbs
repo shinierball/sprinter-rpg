@@ -2,31 +2,44 @@
   <ul class="cog-hub-rows">
     {{#each scenarios}}
     <li class="cog-hub-row cog-hub-row-block">
-      <input type="text" class="cog-field-input" data-hub-field="name" data-list="{{list}}" data-row="{{id}}" value="{{name}}" placeholder="{{localize 'COG.Hub.Edit.Name'}}" />
-      <textarea class="cog-field-input cog-hub-prose" data-hub-field="text" data-list="{{list}}" data-row="{{id}}" rows="2" placeholder="{{localize 'COG.Hub.Edit.Note'}}">{{text}}</textarea>
-      {{> "systems/sprinter-rpg/templates/journal/hub/ref-select.hbs" ref}}
-      <label class="cog-hub-field"><span>{{localize "COG.Hub.View.Scenes"}}</span>
-        <select class="cog-field-input" data-hub-field="scene" data-list="{{list}}" data-row="{{id}}">{{#each sceneOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-      <select class="cog-field-input" data-hub-field="side" data-list="{{list}}" data-row="{{id}}">{{#each sides}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
-      <label><input type="checkbox" data-hub-field="boss" data-list="{{list}}" data-row="{{id}}" {{#if boss}}checked{{/if}} /> {{localize "COG.Hub.Edit.Boss"}}</label>
-      <label><input type="checkbox" data-hub-field="startCombat" data-list="{{list}}" data-row="{{id}}" {{#if startCombat}}checked{{/if}} /> {{localize "COG.Hub.Edit.StartCombat"}}</label>
-      <label><input type="checkbox" data-hub-field="hidden" data-list="{{list}}" data-row="{{id}}" {{#if hidden}}checked{{/if}} /> {{localize "COG.Hub.Edit.Hidden"}}</label>
+      <div class="cog-hub-row-head">
+        {{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="name" label=(localize "COG.Hub.Edit.Name") value=name}}
+        {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
+      </div>
+      <label class="cog-field-group"><span class="cog-field-label">{{localize "COG.Hub.Edit.Note"}}</span>
+        <textarea class="cog-field-input cog-hub-prose" data-hub-field="text" data-list="{{list}}" data-row="{{id}}" rows="2">{{text}}</textarea></label>
+      <div class="cog-field-row">
+        {{> "systems/sprinter-rpg/templates/journal/hub/ref-select.hbs" ref}}
+        <label class="cog-field-group"><span class="cog-field-label">{{localize "COG.Hub.View.Scenes"}}</span>
+          <select class="cog-field-input" data-hub-field="scene" data-list="{{list}}" data-row="{{id}}">{{#each sceneOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+        <label class="cog-field-group"><span class="cog-field-label">{{localize "COG.Hub.Edit.SideLabel"}}</span>
+          <select class="cog-field-input" data-hub-field="side" data-list="{{list}}" data-row="{{id}}">{{#each sides}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      </div>
+      <div class="cog-field-row">
+        <label><input type="checkbox" data-hub-field="boss" data-list="{{list}}" data-row="{{id}}" {{#if boss}}checked{{/if}} /> {{localize "COG.Hub.Edit.Boss"}}</label>
+        <label><input type="checkbox" data-hub-field="startCombat" data-list="{{list}}" data-row="{{id}}" {{#if startCombat}}checked{{/if}} /> {{localize "COG.Hub.Edit.StartCombat"}}</label>
+        <label><input type="checkbox" data-hub-field="hidden" data-list="{{list}}" data-row="{{id}}" {{#if hidden}}checked{{/if}} /> {{localize "COG.Hub.Edit.Hidden"}}</label>
+      </div>
       <div class="cog-hub-groups">
         <strong>{{localize "COG.Hub.Edit.Groups"}}</strong>
         {{#each groups}}
-        <div class="cog-hub-row">
-          <input type="text" class="cog-field-input" data-hub-field="uuid" data-list="{{list}}" data-row="{{id}}" value="{{uuid}}" placeholder="{{localize 'COG.Hub.Edit.Uuid'}}" />
-          <label><input type="checkbox" data-hub-field="roster" data-list="{{list}}" data-row="{{id}}" {{#if roster}}checked{{/if}} /> {{localize "COG.Hub.Edit.Roster"}}</label>
-          <input type="text" class="cog-field-input" data-hub-field="count" data-list="{{list}}" data-row="{{id}}" value="{{count}}" placeholder="{{localize 'COG.Hub.Edit.Count'}}" />
-          <input type="text" class="cog-field-input" data-hub-field="band" data-list="{{list}}" data-row="{{id}}" value="{{band}}" placeholder="{{localize 'COG.Hub.Edit.Band'}}" />
-          <select class="cog-field-input" data-hub-field="side" data-list="{{list}}" data-row="{{id}}">{{#each sides}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
-          <input type="text" class="cog-field-input" data-hub-field="zone" data-list="{{list}}" data-row="{{id}}" value="{{zone}}" placeholder="{{localize 'COG.Hub.Edit.Zone'}}" />
-          {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
+        <div class="cog-hub-row cog-hub-row-block">
+          <div class="cog-hub-row-head">
+            {{> "systems/sprinter-rpg/templates/journal/hub/row-doc.hbs" clearable=true}}
+            <label><input type="checkbox" data-hub-field="roster" data-list="{{list}}" data-row="{{id}}" {{#if roster}}checked{{/if}} /> {{localize "COG.Hub.Edit.Roster"}}</label>
+            {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
+          </div>
+          <div class="cog-field-row">
+            {{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="count" label=(localize "COG.Hub.Edit.Count") value=count size="small"}}
+            {{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="band" label=(localize "COG.Hub.Edit.Band") value=band size="small"}}
+            {{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="zone" label=(localize "COG.Hub.Edit.Zone") value=zone}}
+            <label class="cog-field-group"><span class="cog-field-label">{{localize "COG.Hub.Edit.SideLabel"}}</span>
+              <select class="cog-field-input" data-hub-field="side" data-list="{{list}}" data-row="{{id}}">{{#each sides}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+          </div>
         </div>
         {{/each}}
         <button type="button" class="cog-btn" data-action="hubAddRow" data-list="{{groupsList}}"><i class="fa-solid fa-plus"></i> {{localize "COG.Hub.Edit.AddGroup"}}</button>
       </div>
-      {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
     </li>
     {{/each}}
   </ul>

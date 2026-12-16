@@ -8,6 +8,7 @@
 
     {{#if grindTables}}
     <div class="cog-grind-table-picker" style="display: flex; gap: 10px;">
+      {{#if grindTables.neighborhoodName}}<span class="cog-text-secondary cog-grind-here" style="font-size: 11px; align-self: center;"><i class="fa-solid fa-location-dot"></i> {{localize "COG.Hub.Grind.In" name=grindTables.neighborhoodName}}</span>{{/if}}
       {{#each grindTables.selects}}
       <label class="cog-text-secondary" style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; text-transform: uppercase;">
         {{label}}

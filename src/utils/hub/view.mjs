@@ -10,7 +10,7 @@ import { HUB_ITEM_ROLES, QUEST_SCOPES } from '../../data/hub/states.mjs';
 import { proseText } from '../first-scalar.mjs';
 
 /** The characters a Foundry uuid is made of; anything else is shown as text and never put in a link. */
-const SAFE_UUID = /^[\w.-]+$/;
+export const SAFE_UUID = /^[\w.-]+$/;
 
 const rowsOf = (value) => (Array.isArray(value) ? value.filter((row) => row && typeof row === 'object') : []);
 /** Every value the view reads is text: a comma is part of it, never a list delimiter (`proseText`, not `firstScalar`). */
@@ -82,7 +82,7 @@ export async function hubViewContext(system, deps) {
     const boonId = str(row.boon?.buff);
     people.push(await named(row, {
       wants: str(row.wants), offers: str(row.offers), note: await html(row.note),
-      boon: boonId ? (buffName(boonId) || unknown(boonId)) : ''
+      boon: boonId ? (buffName(boonId) || t('COG.Hub.View.UnknownBuff', { id: boonId })) : ''
     }));
   }
 

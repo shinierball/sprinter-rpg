@@ -130,15 +130,20 @@ export function resolveRun(run, vocab = EMPTY_VOCABULARY) {
   return fold(out + text.slice(pos));
 }
 
+/** The word a text ends on (letters and digits), or ''. */
+const trailingWord = text => HEAD.exec(String(text ?? ''))?.[1] ?? '';
+
 /**
  * What a piece (a run in a block) does at its end when the next line is joined to it: `{ verdict }` for a piece whose
- * text ends on a hyphen or dash, decided against the first word of the piece that follows.
+ * text ends on a hyphen or dash, decided against the first word of the piece that follows. `lead` is the text of the piece
+ * set just before on the same baseline: a piece that is only the hyphen (set in another style than its word) takes its
+ * word from there.
  */
-export function endVerdict(run, next, vocab = EMPTY_VOCABULARY) {
+export function endVerdict(run, next, vocab = EMPTY_VOCABULARY, lead = '') {
   const text = run.text;
   if (!run.endBreak || !endsOnBreakChar(text) || !next) return null;
   const char = text[text.length - 1];
-  const head = HEAD.exec(text.slice(0, -1))?.[1] ?? '';
+  const head = trailingWord(text.slice(0, -1)) || (text.length === 1 ? trailingWord(lead) : '');
   const tail = TAIL.exec(next.text)?.[1] ?? '';
   const verdict = decide(char, run.endBreak.lone, head, tail, vocab);
   return verdict === 'none' ? null : verdict;

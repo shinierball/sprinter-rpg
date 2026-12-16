@@ -12,6 +12,7 @@ import { isChecked } from '../../utils/roll/roll-context.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { MAX_PARTY_PARTICIPANTS } from '../../data/rules/party-check-rules.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
+import { hasPlayerOwner } from '../../utils/owner-recipients.mjs';
 import { foeEntryFor, presetFoeEntryFor, askOpposed, setCheckDifficulty } from './check-difficulty.mjs';
 import { readPartyCheck, findPartyMessage, updatePartyCheck, postPartyCheckCard, difficultySpecOf, partyText } from '../party-check-card.mjs';
 
@@ -20,9 +21,6 @@ const notify = (level, text) => globalThis.ui?.notifications?.[level]?.(`Sprinte
 const UNROLLED_CHECK_TYPES = Object.freeze(['statOnly', 'passive', 'none']);
 
 const worldCrawlers = () => Array.from(globalThis.game?.actors?.filter?.((a) => a.type === 'crawler') ?? []);
-
-const hasPlayerOwner = (actor) => Array.from(globalThis.game?.users?.values?.() ?? [])
-  .some((u) => !u.isGM && actor.testUserPermission?.(u, 'OWNER'));
 
 /** The crawlers a party check starts with ticked: the active session's tracked ones, else the selected tokens', else every crawler a player owns. */
 function defaultParticipants(crawlers) {
@@ -131,10 +129,10 @@ export async function handlePartyCheckRoll(event, button, message) {
     const res = await confirmRuleBreak({ title: partyText('RollAgainTitle'), message: text, reason: text });
     if (!res.confirmed) return;
   }
-  await actor.rollSkill(skillStandIn(actor, state.skill.identifier), {
-    partyCheck: { messageId: message.id, participantId: participant.id },
-    difficulty: difficultySpecOf(state)
-  });
+  const options = { partyCheck: { messageId: message.id, participantId: participant.id }, difficulty: difficultySpecOf(state) };
+  // A Stat card (an NPC's help check naming a Stat) is a Stat Check; every other card is a Skill Check.
+  if (state.stat) await actor.rollStat(state.stat, options);
+  else await actor.rollSkill(skillStandIn(actor, state.skill.identifier), options);
 }
 
 const gmOnly = () => {
@@ -165,7 +163,8 @@ async function specFromButton(button, message, state) {
     return box && box.value !== '' && Number.isFinite(Number(box.value)) ? { mode, value: box.value } : null;
   }
   if (mode !== 'opposed') return null;
-  const stat = rollableSkills(worldCrawlers()).find((s) => s.identifier === state.skill.identifier)?.stat ?? '';
+  // A Stat card is opposed on its own Stat: the foe rolls the same Stat.
+  const stat = state.stat || (rollableSkills(worldCrawlers()).find((s) => s.identifier === state.skill.identifier)?.stat ?? '');
   const foe = targetedFoe();
   if (foe) return { mode, stat, foe: foeEntryFor(foe, stat, null) };
   return askOpposed(message, { targets: [], stat, rollerUuid: '' });

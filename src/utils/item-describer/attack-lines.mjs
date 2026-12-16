@@ -16,6 +16,7 @@ const unperiod = (text) => String(text).replace(/\.$/, '');
 /** Part key to line kind and the field the part reads. */
 const PART_LINES = Object.freeze({
   toHit: { kind: 'attack', path: 'system.hitDifficulty' },
+  autoHit: { kind: 'attack', path: 'system.autoHit' },
   range: { kind: 'attack', path: 'system.rangeFeet' },
   area: { kind: 'area', path: 'system.area' },
   cooldown: { kind: 'timing', path: 'system.cooldown' },

@@ -9,6 +9,7 @@
 import { hubKind } from '../../data/hub/kinds.mjs';
 import { HUB_ITEM_ROLES, QUEST_SCOPES, SCENARIO_SIDES } from '../../data/hub/states.mjs';
 import { proseText } from '../first-scalar.mjs';
+import { SAFE_UUID } from './view.mjs';
 
 const rowsOf = (value) => (Array.isArray(value) ? value.filter((row) => row && typeof row === 'object') : []);
 const str = (value) => proseText(value);
@@ -43,12 +44,13 @@ export async function hubEditContext(system, deps) {
     if (!known) options.push({ id: current, name: unknownRef, selected: true });
     return { field: kind.ref, label: refLabel, options, unknown: !known, list, row: str(row?.id) };
   };
-  /** A document readout: the name a uuid resolves to, '' for none, marked broken when it resolves to nothing. */
+  /** A row's linked document: what `link.hbs` prints (a content link, `uuid` blank when the text is not a safe uuid), '' label for none, `broken` when it resolves to nothing. */
   const docOf = async (uuid) => {
     const id = str(uuid);
-    if (!id) return { label: '', broken: false };
+    if (!id) return { uuid: '', label: '', broken: false, icon: '' };
+    if (!SAFE_UUID.test(id)) return { uuid: '', label: id, broken: true, icon: '' };
     const doc = await resolve(id);
-    return { label: str(doc?.name) || id, broken: !doc };
+    return { uuid: id, label: str(doc?.name) || id, broken: !doc, icon: str(doc?.icon) };
   };
   const options = (ids, current, labelOf) => {
     const list = ids.includes(current) || !current ? ids : [...ids, current];

@@ -18,8 +18,8 @@ import { COG_BOX_KINDS } from '../content/specs/box-kinds.mjs';
 import { buildIndex } from '../sourcery/indexer.mjs';
 import { PdfJsTextSource, openPdfJsDocument } from '../sourcery/pdfjs-source.mjs';
 import { compileCanon, WORLD_PACK_PREFIX, BOOKS } from '../sourcery/canon.mjs';
-import { loadRecipes } from '../sourcery/recipes.mjs';
-import { recognise, planImport, summarizePlan } from '../sourcery/import-plan.mjs';
+import { loadRecipes, loadHubRecipes } from '../sourcery/recipes.mjs';
+import { recognise, planImport, planHubs, summarizePlan } from '../sourcery/import-plan.mjs';
 import { buildReport } from '../sourcery/report.mjs';
 import { buildCommitSet, buildCatalog, commitImport } from '../sourcery/commit.mjs';
 import { syncCompendiumItemToWorld } from '../data/compendium-sync.mjs';
@@ -35,7 +35,7 @@ import { launcher } from '../data/launchers.mjs';
 const LAUNCHER = launcher('sourcery-importer');
 
 const TPL = `${SYSTEM_PATH}/templates/apps/sourcery-importer`;
-const KIND_LABELS = { skill: 'Skills', spell: 'Spells', race: 'Races', class: 'Classes', mob: 'Mobs', gear: 'Items', buff: 'Buffs', debuff: 'Debuffs', achievement: 'Achievements', space: 'Space upgrades', table: 'Tables', deity: 'Deities', patron: 'Patrons' };
+const KIND_LABELS = { skill: 'Skills', spell: 'Spells', race: 'Races', class: 'Classes', mob: 'Mobs', gear: 'Items', buff: 'Buffs', debuff: 'Debuffs', achievement: 'Achievements', space: 'Space upgrades', table: 'Tables', deity: 'Deities', patron: 'Patrons', hub: 'Neighborhoods and Quests' };
 const RENDER_INTERVAL_MS = 250;
 const ALL_PARTS = ['header', 'files', 'preview', 'footer'];
 const STEP_OF_PHASE = { pick: 'choose', indexing: 'reading', preview: 'check', committing: 'writing', done: 'done' };
@@ -280,6 +280,8 @@ export class COGSourceryImporterApp extends COGToolApp {
       }
       this.recognition = recognise(this.loaded, this.recipes, this.canon);
       this.plan = planImport({ loaded: this.loaded, recognition: this.recognition, canon: this.canon });
+      const { hubs: hubFiles } = await loadHubRecipes(this.services.fetchJson);
+      Object.assign(this.plan, { hubFiles, ...planHubs({ loaded: this.loaded, recognition: this.recognition, hubFiles }) });
       this.phase = 'preview';
     } catch (err) {
       // Show the failure (header) and mark the rows, instead of leaving them on "queued".

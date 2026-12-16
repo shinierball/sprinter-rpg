@@ -1,5 +1,5 @@
-<label class="cog-hub-field cog-hub-ref{{#if unknown}} cog-hub-unknown{{/if}}">
-  <span>{{label}}</span>
+<label class="cog-field-group cog-hub-ref{{#if unknown}} cog-hub-unknown{{/if}}">
+  <span class="cog-field-label">{{label}}</span>
   <select class="cog-field-input" data-hub-field="{{field}}" data-list="{{list}}" data-row="{{row}}">
     {{#each options}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
   </select>

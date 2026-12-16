@@ -14,11 +14,11 @@ const VARIANTS = Object.freeze({
 /**
  * The card's banner: header, Floor badge, Evade DC with its breakdown, and the area note.
  * @param {{ variant?: 'attack'|'spell', evadeDC: number, floor: number, isArea?: boolean, base?: number,
- *   shift?: number, flat?: number, label?: string|null, compared?: boolean }} p `compared`: a row is an NPC against NPC comparison, so the header does not claim a hit; `base` is the stat-block number, `shift` the mob's +/-5 (E6.10) and `flat` its Check rows; the
+ *   shift?: number, flat?: number, label?: string|null, compared?: boolean }} p `sure`: the attack hits by itself, so the card shows no Evade Difficulty; `compared`: a row is an NPC against NPC comparison, so the header does not claim a hit; `base` is the stat-block number, `shift` the mob's +/-5 (E6.10) and `flat` its Check rows; the
  *   breakdown never derives the base from the DC once a shift exists
  * @returns {string}
  */
-export function mobDeclarationBannerHtml({ variant = 'attack', evadeDC, floor, isArea = false, base, shift = 0, flat = 0, label = null, compared = false }) {
+export function mobDeclarationBannerHtml({ variant = 'attack', evadeDC, floor, isArea = false, base, shift = 0, flat = 0, label = null, compared = false, sure = false }) {
   const v = VARIANTS[variant] ?? VARIANTS.attack;
   const shiftNum = Number(shift) || 0;
   const flatNum = Number(flat) || 0;
@@ -26,6 +26,16 @@ export function mobDeclarationBannerHtml({ variant = 'attack', evadeDC, floor, i
   const breakdown = mobAttackText('COG.MobAttack.EvadeBreakdown', { base: baseNum, floor })
     + (shiftNum !== 0 ? ` ${mobAttackText('COG.MobAttack.EvadeShift', { sign: shiftNum > 0 ? '+' : '\u2212', n: Math.abs(shiftNum), label: label ?? '' })}` : '')
     + (flatNum !== 0 ? ` ${mobAttackText('COG.MobAttack.EvadeShift', { sign: flatNum > 0 ? '+' : '\u2212', n: Math.abs(flatNum), label: mobAttackText('COG.MobAttack.FlatLabel') })}` : '');
+  if (sure) {
+    return `
+      <div class="cog-mob-autohit-card cog-mob-declaration-card" style="font-family: var(--font-primary, 'Oswald', sans-serif); margin-bottom: 6px;">
+        <div class="${escapeAttr(v.fill)}" style="padding: 6px 10px; border-radius: 4px; font-weight: bold; text-transform: uppercase; display: flex; align-items: center; justify-content: space-between;">
+          <span><i class="fa-solid ${escapeAttr(v.icon)}"></i> ${escapeAttr(mobAttackText('COG.MobAttack.SureHeader'))}</span>
+        </div>
+        <div class="cog-bg-surface-alt cog-mob-sure-hit-line" style="border: 1px solid var(--cog-divider); border-radius: 4px; padding: 6px 8px; margin-top: 4px; font-size: 12px;">${escapeAttr(mobAttackText('COG.MobAttack.SureLine'))}</div>
+      </div>
+    `;
+  }
   const areaBadge = isArea
     ? `<div class="cog-area-badge cog-bg-warning-tint cog-text-warning" style="margin-top: 4px; padding: 3px 6px; border: 1px solid var(--cog-warning); border-radius: 3px; font-size: 10px; font-weight: bold;"><i class="fa-solid fa-burst"></i> ${escapeAttr(mobAttackText('COG.MobAttack.AreaBadge'))}</div>`
     : '';

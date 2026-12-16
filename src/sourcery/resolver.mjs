@@ -13,10 +13,11 @@
  * prefix hash from another source key (`prefixFrom`), select lines of its block (`pick`, which also narrows the
  * candidates to the blocks that hold every picked line) and lend only some source keys (`fields`).
  */
-import { grammarFor } from './grammars.mjs';
+import { grammarFor, TYPE_WORD_FIELDS } from './grammars.mjs';
 import { collectBlock, sliceBlock } from './slicer.mjs';
 import { tableRowCells } from './table-slicer.mjs';
 import { bodyPrefixHash, lineHash, LINE_WORDS } from './normalize.mjs';
+import { attackTail, attackEffects, splitAttackHead } from './attack-head.mjs';
 
 const median = values => {
   const s = [...values].sort((a, b) => a - b);
@@ -26,7 +27,7 @@ const median = values => {
 /** The text a prefix hash is taken from: the body, or for a table row the first filled cell. */
 export function prefixSource(block) {
   if (block.body) return block.body;
-  return Object.values(block.fields).find(v => typeof v === 'string' && v) ?? '';
+  return Object.entries(block.fields).find(([k, v]) => !TYPE_WORD_FIELDS.has(k) && typeof v === 'string' && v)?.[1] ?? '';
 }
 
 /** The value of a source key in a block (`name`, `quote`, `body`, `fields.<name>`); '' when absent. */
@@ -50,19 +51,20 @@ export function blockPrefixHash(block, prefixFrom) {
 }
 
 /**
- * Index of the stat-block paragraph (`block.statLines`) an embedded-item selector `{ hash, words? }` names, or -1.
- * Same hashing as `findLine`, over the stat block's paragraphs.
+ * Index of the stat-block paragraph an embedded-item selector `{ hash, words?, stat? }` names, or -1. Same hashing as `findLine`:
+ * over the paragraph labels (`block.statLines`), or with `stat` over the whole paragraphs (`block.statText`), for one that prints no
+ * label or whose label another item names too (such an item keeps its own name).
  */
 function findStatLine(block, sel) {
-  const key = `S${sel.words ?? LINE_WORDS}`;
+  const key = `${sel.stat ? 'T' : 'S'}${sel.words ?? LINE_WORDS}`;
   if (!Object.hasOwn(block, 'lineHashCache')) Object.defineProperty(block, 'lineHashCache', { value: new Map() });
-  if (!block.lineHashCache.has(key)) block.lineHashCache.set(key, (block.statLines ?? []).map(l => lineHash(l, sel.words ?? LINE_WORDS)));
+  if (!block.lineHashCache.has(key)) block.lineHashCache.set(key, (sel.stat ? (block.statText ?? []) : (block.statLines ?? [])).map(l => lineHash(l, sel.words ?? LINE_WORDS)));
   return block.lineHashCache.get(key).indexOf(sel.hash);
 }
 
 /**
  * Resolve an entry's embedded-item selectors against a block: `block.items[id] = { name, missed }`. `name` is the printed
- * label of the selected stat-block paragraph (the text before its colon); `missed` is true when the line was not found
+ * label of the selected stat-block paragraph (the text before its colon) and `effects` (not enumerable) the text after its head; `missed` is true when the line was not found
  * (another printing) and `none` entries are the ones the compiler found the book does not print. Mutates the block.
  */
 export function applyItems(block, items = []) {
@@ -70,7 +72,11 @@ export function applyItems(block, items = []) {
   for (const it of items) {
     if (it.none) { block.items[it.id] = { name: '', none: true }; continue; }
     const i = findStatLine(block, it);
-    block.items[it.id] = i >= 0 ? { name: leadLabel(block.statLines[i]), missed: false } : { name: '', missed: true };
+    // `stat`: the item keeps its own name (a paragraph with no label, or one another item names too); only its text is read.
+    block.items[it.id] = i >= 0 ? { name: it.stat ? '' : leadLabel(block.statLines[i]), missed: false } : { name: '', missed: true };
+    // The text after the paragraph's head, as printed. Not enumerable (like `statText`, it holds the stat block's numbers' neighbours
+    // and never reaches a serialised block); the hydrator reads it only when asked to fill an attack's effects.
+    if (i >= 0) Object.defineProperty(block.items[it.id], 'effects', { value: block.statLines[i] ? attackTail(block.statText?.[i]) : attackEffects(splitAttackHead(block.statText?.[i])) });
   }
   return block;
 }
@@ -119,6 +125,15 @@ const wordsFromStart = (line, last, skip = 0) => {
  */
 const wordsFrom = (line, word, last) => wordsFromStart(line, last, word - 1);
 
+/**
+ * The words of a line from word `word` (1-based) to its end ('' when the line has fewer words). What a `word` selector with no
+ * `last` keeps: a paragraph whose first words belong to another target (10.80f). Lines are single-spaced, so the words join as printed.
+ */
+const restFrom = (line, word) => {
+  const words = String(line ?? '').trim().split(/\s+/).filter(Boolean);
+  return words.length >= word ? words.slice(word - 1).join(' ') : '';
+};
+
 /** A name pick's text without its trailing comma or colon (the book prints a mid-line name in front of one). */
 const dropTrailingMark = text => text.replace(/[,:]+$/, '');
 
@@ -165,7 +180,7 @@ export function applyPicks(block, picks = []) {
     const k = byKey.get(p.into) ?? { lines: [], append: false };
     if (i >= 0) {
       const line = linesFor(block, listOf(p))[i];
-      const picked = p.lead ? leadLabel(line) : p.word ? wordsFrom(line, p.word, p.last) : p.tail ? wordsBeforeEnd(line, p.last, p.skip) : p.head ? wordsFromStart(line, p.last, p.skip) : p.last ? wordsBeforeColon(line, p.after, p.last, p.skip) : p.after ? afterColon(line, p.after) : line;
+      const picked = p.lead ? leadLabel(line) : p.word ? (p.last ? wordsFrom(line, p.word, p.last) : restFrom(line, p.word)) : p.tail ? wordsBeforeEnd(line, p.last, p.skip) : p.head ? wordsFromStart(line, p.last, p.skip) : p.last ? wordsBeforeColon(line, p.after, p.last, p.skip) : p.after ? afterColon(line, p.after) : line;
       const text = p.into === 'name' ? dropTrailingMark(picked) : picked;
       // A `stat` line whose colon is missing yields nothing: the field stays empty and flagged, never the whole stat line.
       if (text) k.lines.push(text); else report[report.length - 1].matched = false;
@@ -217,6 +232,13 @@ export function candidatesFor(index, anchor) {
   return [];
 }
 
+/** The hits `withoutSegmentOpeners` dropped from a candidate pool (same class as the candidates), in content order. */
+export function droppedOpeners(index, anchor, candidates = candidatesFor(index, anchor)) {
+  if (!candidates.length || anchor.kind === 'table' || anchor.kind === 'row') return [];
+  const kept = new Set(candidates.map(h => `${h.page}:${h.j}`));
+  return (index.hashes.get(anchor.hash) ?? []).filter(h => h.via === candidates[0].via && !kept.has(`${h.page}:${h.j}`));
+}
+
 /**
  * Choose among candidates (replace this function to change the policy).
  * @param {object[]} candidates hits, in index order
@@ -266,17 +288,18 @@ export function estimateShift(index, entries) {
  * @param {object} index  from `buildIndex`
  * @param {{ anchor, pageHint?, prefixHash?, prefixFrom?, pick? }} entry (or an extra anchor from `more[]`); `entry.pick`
  *   holds line selectors, unrelated to the `pick` option below
- * @param {{ kind?: string, shift?: number }} [options] `kind` selects the grammar used to slice candidates
+ * @param {{ kind?: string, shift?: number, slice?: object }} [options] `kind` selects the grammar used to slice candidates;
+ *   `slice` the slicer options the tie-break reads the candidates' blocks with (a hub part's `stop`, `before`, `after`)
  * @returns {{ status, via, hit, candidates, tie, prefixMatch, shift }}
  */
-export function resolveAnchor(index, entry, { kind, shift = 0 } = {}) {
+export function resolveAnchor(index, entry, { kind, shift = 0, slice = {} } = {}) {
   const candidates = candidatesFor(index, entry.anchor);
   if (!candidates.length) return { status: 'unresolved', via: null, hit: null, candidates: 0, tie: null, prefixMatch: null, shift };
   const grammar = grammarFor(entry.as ?? kind);
   const withHash = h => (entry.anchor.hash ? { ...h, hash: entry.anchor.hash } : h);
   const blocks = new Map();
   const blockOf = (hit) => {
-    if (!blocks.has(hit)) blocks.set(hit, sliceBlock(index, withHash(hit), grammar));
+    if (!blocks.has(hit)) blocks.set(hit, sliceBlock(index, withHash(hit), grammar, slice));
     return blocks.get(hit);
   };
   const prefixOf = hit => (grammar ? blockPrefixHash(blockOf(hit), entry.prefixFrom) : null);
@@ -287,6 +310,21 @@ export function resolveAnchor(index, entry, { kind, shift = 0 } = {}) {
     ? hit => (entry.pick ?? []).every(p => findLine(blockOf(hit), p) >= 0) && selectedItems.every(it => findStatLine(blockOf(hit), it) >= 0)
     : undefined;
   const auto = pickCandidate(candidates, { pageHint: entry.pageHint ?? 0, shift, prefixHash: entry.prefixHash, prefixOf, holdsPicks });
+  // 10.83 D1: when no candidate holds the selected lines, a heading `withoutSegmentOpeners` dropped that does hold them is offered.
+  const held = holdsPicks && !candidates.some(holdsPicks) ? droppedOpeners(index, entry.anchor, candidates).filter(holdsPicks) : [];
+  if (held.length) {
+    const chosen = pickCandidate(held, { pageHint: entry.pageHint ?? 0, shift, prefixHash: entry.prefixHash, prefixOf });
+    const all = [...candidates, ...held];
+    return {
+      status: 'resolved',
+      via: chosen.hit.via,
+      hit: withHash(chosen.hit),
+      candidates: all.length,
+      tie: { count: all.length, brokenBy: 'opener', pages: all.map(h => h.page) },
+      prefixMatch: chosen.prefixMatch ?? (entry.prefixHash ? prefixOf(chosen.hit) === entry.prefixHash : null),
+      shift
+    };
+  }
   const { hit, brokenBy, prefixMatch } = auto;
   // A lone candidate still gets the advisory check when the entry carries a prefix hash.
   const advisory = prefixMatch ?? (entry.prefixHash && grammar ? prefixOf(hit) === entry.prefixHash : null);

@@ -13,13 +13,16 @@
   {{/each}}
   <ul class="cog-hub-rows">
     {{#each mobRows}}
-    <li class="cog-hub-row">
-      <input type="text" class="cog-field-input" data-hub-field="uuid" data-list="{{list}}" data-row="{{id}}" value="{{uuid}}" placeholder="{{localize 'COG.Hub.Edit.Uuid'}}" />
-      {{#if doc.label}}<span class="cog-hub-prose{{#if doc.broken}} cog-hub-unknown{{/if}}">{{doc.label}}</span>{{/if}}
-      <input type="text" class="cog-field-input" data-hub-field="approach" data-list="{{list}}" data-row="{{id}}" value="{{approach}}" placeholder="{{localize 'COG.Hub.Edit.Approach'}}" />
-      <input type="text" class="cog-field-input" data-hub-field="sway.check" data-list="{{list}}" data-row="{{id}}" value="{{sway.check}}" placeholder="{{localize 'COG.Hub.Edit.Check'}}" />
-      <input type="number" class="cog-field-input" data-hub-field="sway.difficulty" data-type="number" data-list="{{list}}" data-row="{{id}}" value="{{sway.difficulty}}" placeholder="{{localize 'COG.Hub.Edit.Difficulty'}}" />
-      {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
+    <li class="cog-hub-row cog-hub-row-block">
+      <div class="cog-hub-row-head">
+        {{> "systems/sprinter-rpg/templates/journal/hub/row-doc.hbs" clearable=true}}
+        {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
+      </div>
+      <div class="cog-field-row">
+        {{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="approach" label=(localize "COG.Hub.Edit.Approach") value=approach}}
+        {{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="sway.check" label=(localize "COG.Hub.Edit.Check") value=sway.check}}
+        {{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="sway.difficulty" label=(localize "COG.Hub.Edit.Difficulty") value=sway.difficulty number=true size="small"}}
+      </div>
     </li>
     {{/each}}
   </ul>

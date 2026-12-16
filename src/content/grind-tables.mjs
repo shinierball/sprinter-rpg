@@ -17,7 +17,7 @@ import { tableSnapshotFromRollTable } from '../data/floor-simulator/tables.mjs';
 import { TABLE_PACK, worldPackId } from '../sourcery/canon.mjs';
 import { contentRegistry } from './registry.mjs';
 import {
-  DEFAULT_GRIND_SCOPE, effectLabel, normalizeEffects, normalizeGrindScope, parseEffectFormula
+  DEFAULT_GRIND_SCOPE, GRIND_EFFECT_KINDS, effectLabel, normalizeEffects, normalizeGrindScope, parseEffectFormula
 } from '../utils/grind/grind-effects.mjs';
 import {
   DEFAULT_COMPLICATION_COLOR, DEFAULT_COMPLICATION_ICON, complicationForRoll, complicationFormula, complicationTables
@@ -29,7 +29,7 @@ export const GRIND_TABLES_SETTING = 'grindTables';
 const CATALOG_PREFIX = 'catalog:';
 const COMPENDIUM_PREFIX = 'Compendium.';
 const TABLE_PREFIX = 'RollTable.';
-const PICKER_EFFECT_KINDS = new Set(['grindHours', 'floorTime', 'seeTable']);
+const PICKER_EFFECT_KINDS = new Set(GRIND_EFFECT_KINDS);
 
 const text = (raw) => String(firstScalar(raw, '') ?? '').trim();
 const listOf = (collection) => (collection ? Array.from(typeof collection.values === 'function' ? collection.values() : collection) : []);
@@ -202,6 +202,11 @@ async function loadSnapshot(ref) {
   }
 }
 
+/** @param {string} ref a table ref @returns {Promise<string>} its name, '' when it does not resolve */
+export async function grindTableName(ref) {
+  return (await loadSnapshot(text(ref)))?.name ?? '';
+}
+
 /**
  * What a stored pick means for one slot: 'none', the ref when it is listed for the slot (or an unflagged "other" table) and
  * fits the floor (its `floors` holds it, or is empty), else '' (the default).
@@ -221,18 +226,22 @@ export function honouredGrindPick(stored, list, other, floor) {
 /**
  * The two tables a grind uses (D4). A stored pick is '' (the default), 'none' (no table) or a ref; a ref is honoured only
  * when it is listed and fits the floor (its `floors` holds it, or is empty, or it is an unflagged "other" table), else it
- * reads as ''. The floor default is the table for the floor; the neighborhood default is none (C1).
- * @param {{ floorRef?: string, neighborhoodRef?: string, floor?: number }} [options]
- * @returns {Promise<{ floorTable: object|null, neighborhoodTable: object|null }>} snapshots
+ * reads as ''. The floor default is the table for the floor; the neighborhood default is none (C1), or the table the current
+ * neighborhood names when `neighborhoodDefault` is passed.
+ * @param {{ floorRef?: string, neighborhoodRef?: string, floor?: number, neighborhoodDefault?: { ref: string } }} [options]
+ * @returns {Promise<{ floorTable: object|null, neighborhoodTable: object|null, usedDefault: boolean }>} snapshots
  */
-async function resolveGrindTables({ floorRef, neighborhoodRef, floor } = {}) {
+async function resolveGrindTables({ floorRef, neighborhoodRef, floor, neighborhoodDefault } = {}) {
   const current = Number(floor) || getCurrentFloor();
   const lists = await listGrindTables({ floor: current });
   // Each slot takes its own scope's tables that fit the floor, and the unflagged "other" tables.
   const floorPick = honouredGrindPick(floorRef, lists.floor, lists.other, current) || defaultFloorRef(lists.floor, current);
   const neighborhoodPick = honouredGrindPick(neighborhoodRef, lists.neighborhood, lists.other, current);
   const load = (ref) => (ref && ref !== 'none' ? loadSnapshot(ref) : null);
-  return { floorTable: await load(floorPick), neighborhoodTable: await load(neighborhoodPick) };
+  // The pick '' is the default: the current neighborhood's own table when one is passed (10.78d), else none (C1).
+  const fallback = neighborhoodPick === '' ? text(neighborhoodDefault?.ref) : '';
+  const neighborhoodTable = await load(neighborhoodPick || fallback);
+  return { floorTable: await load(floorPick), neighborhoodTable, usedDefault: Boolean(fallback) && Boolean(neighborhoodTable) };
 }
 
 // ---- Rolling ----
@@ -252,6 +261,27 @@ export async function rollEffectFormula(formula) {
   return { total: (p.negative ? -1 : 1) * (roll ? roll.total : p.constant) * p.multiplier, roll };
 }
 
+/**
+ * The GM's pick for one slot (`floor` or `neighborhood`) into the `grindTables` world setting: '' is the default, 'none' no
+ * table, else a ref. The one writer (the Grind window's selects and the Neighborhoods window's "Use this table" call it).
+ * @param {'floor'|'neighborhood'} slot
+ * @param {string} ref
+ * @returns {Promise<boolean>} false when nothing was written (not a GM)
+ */
+export async function setGrindTablePick(slot, ref) {
+  if (!globalThis.game?.user?.isGM) return false;
+  let stored = {};
+  try { stored = globalThis.game.settings.get(SYSTEM_ID, GRIND_TABLES_SETTING) ?? {}; } catch { /* unreadable: no picks */ }
+  await globalThis.game.settings.set(SYSTEM_ID, GRIND_TABLES_SETTING, { floor: '', neighborhood: '', ...stored, [slot]: text(ref) });
+  return true;
+}
+
+/** @param {'floor'|'neighborhood'} slot @returns {string} the GM's stored pick for the slot ('' default, 'none', or a ref) */
+export function getGrindTablePick(slot) {
+  const { floorRef, neighborhoodRef } = storedRefs();
+  return slot === 'floor' ? floorRef : neighborhoodRef;
+}
+
 function storedRefs() {
   try {
     const raw = globalThis.game?.settings?.get?.(SYSTEM_ID, GRIND_TABLES_SETTING);
@@ -268,13 +298,14 @@ function storedRefs() {
  * @param {boolean} [options.rollComplication]
  * @param {number} [options.floor]
  * @param {{ floorRef?: string, neighborhoodRef?: string }} [options.grindTables] the picked tables (else the world setting)
+ * @param {{ ref: string, key: string, name: string }} [options.neighborhoodDefault] the current neighborhood's table, used where the neighborhood pick is the default ('')
  * @returns {Promise<object|null>} { roll, formula (the rolled table's dice), tableName, title, description, html (the row's HTML), icon, color, severity, bonusHours,
- *   grindHoursRolls, rolls (the dice Rolls for the card), via?: { tableName }, seeTableMissing?: true, floorTimeOffers, lines }
+ *   grindHoursRolls, rolls (the dice Rolls for the card), via?: { tableName }, seeTableMissing?: true, floorTimeOffers, scenarioOffers (the scenario rows a `scenario` effect names), lines }
  */
 export async function rollGrindTables(options = {}) {
   if (options.rollComplication === false) return null;
   const refs = options.grindTables ?? storedRefs();
-  const { floorTable, neighborhoodTable } = await resolveGrindTables({ ...refs, floor: options.floor });
+  const { floorTable, neighborhoodTable, usedDefault } = await resolveGrindTables({ ...refs, floor: options.floor, neighborhoodDefault: options.neighborhoodDefault });
   const primary = floorTable ?? neighborhoodTable;
   if (!primary) return null;
 
@@ -306,6 +337,7 @@ export async function rollGrindTables(options = {}) {
   }
   const floorTimeOffers = effects.filter((e) => e.kind === 'floorTime')
     .map((e, i) => ({ id: `floorTime${i}`, formula: e.formula, per: e.per, label: effectLabel(e) }));
+  const scenarioOffers = effects.filter((e) => e.kind === 'scenario').map((e) => ({ id: e.id }));
 
   const lines = [];
   if (via) lines.push(t('COG.Content.GrindTables.Via', { floor: via.tableName, neighborhood: table.name }));
@@ -325,10 +357,12 @@ export async function rollGrindTables(options = {}) {
     severity: row?.severity,
     bonusHours: grindHoursRolls.reduce((sum, r) => sum + r.total, 0),
     grindHoursRolls,
+    ...(usedDefault ? { neighborhood: { key: options.neighborhoodDefault.key, name: options.neighborhoodDefault.name } } : {}),
     ...(via ? { via } : {}),
     ...(seeTableMissing ? { seeTableMissing } : {}),
     rolls,
     floorTimeOffers,
+    scenarioOffers,
     lines
   };
 }

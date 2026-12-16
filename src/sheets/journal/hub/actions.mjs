@@ -26,6 +26,8 @@ async function write(page, edit) {
 export const addRow = (page, list) => write(page, addListRow(systemOf(page), list));
 export const removeRow = (page, list, rowId) => write(page, removeListRow(systemOf(page), list, rowId));
 export const moveRow = (page, list, rowId, direction) => write(page, moveListRow(systemOf(page), list, rowId, direction));
+/** Blank a row's document link (the row stays; a dropped document links it again). */
+export const clearLink = (page, list, rowId) => write(page, setListRowField(systemOf(page), list, rowId, 'uuid', ''));
 export const unlinkRow = (page, rowId) => unlinkScene(page, rowId);
 
 /**

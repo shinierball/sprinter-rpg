@@ -1,0 +1,6 @@
+{{!-- A row's linked document: its name as a content link with a small control to clear the link (`clearable`), or, when the row has no link, a labelled uuid input to paste one (a dropped document fills it too). Context: the row (`doc`, `uuid`, `list`, `id`). --}}
+<span class="cog-hub-row-doc">
+  {{#if doc.uuid}}{{> "systems/sprinter-rpg/templates/journal/hub/link.hbs" doc}}{{#if clearable}}
+  <button type="button" class="cog-btn cog-hub-clear-link" data-action="hubClearLink" data-list="{{list}}" data-row="{{id}}" data-tooltip-text="{{localize 'COG.Hub.Edit.ClearLink'}}" aria-label="{{localize 'COG.Hub.Edit.ClearLink'}}"><i class="fa-solid fa-link-slash"></i></button>{{/if}}
+  {{else}}{{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="uuid" label=(localize "COG.Hub.Edit.Uuid") value=uuid}}{{/if}}
+</span>

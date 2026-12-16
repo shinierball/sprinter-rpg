@@ -163,6 +163,7 @@ export const PUBLIC_API = Object.freeze({
   'window.cog.openAchievementManager': { kind: 'function' },
   'window.cog.openActionHUD': { kind: 'function' },
   'window.cog.openBuffManager': { kind: 'function' },
+  'window.cog.openHubs': { kind: 'function' },
   'window.cog.openMercenaryGuild': { kind: 'function' },
   'window.cog.openMobWorkbench': { kind: 'function' },
   'window.cog.openPetCreator': { kind: 'function' },

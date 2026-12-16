@@ -105,6 +105,7 @@ export function attackCard(draft, row, index, { debuffs, evadeBase, rootId }) {
     dice: { ...dice, hint: tr(`${WORDS}.DiceHint`, { count: dice.recommended }) },
     hitDifficulty: row.hitDifficulty ?? '',
     hitPlaceholder: evadeBase,
+    autoHit: row.autoHit,
     rangeFeet: row.rangeFeet,
     cooldownValue: row.cooldown.value,
     cooldownUnits: unitOptions('cooldown', String(row.cooldown.unit ?? '')),
