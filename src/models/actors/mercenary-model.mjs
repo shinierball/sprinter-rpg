@@ -79,6 +79,7 @@ export class MercenaryDataModel extends BaseActorDataModel {
     const embeddedRace = effectiveRace(this.parent?.items);
     // A blank race size means "no change" (D10): it is never looked up, so it never reads as Medium.
     let raceSize = sanitizeSizeId(embeddedRace?.system?.size);
+    this.sizeFromRace = Boolean(raceSize);
     if (!raceSize) raceSize = sanitizeSizeId(this.details?.size);
     if (!raceSize && !embeddedRace && this.details?.race) {
       // The race definition the reference resolves to (exact); a free-text race is medium unless details.size says

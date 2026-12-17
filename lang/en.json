@@ -78,6 +78,8 @@
         "PlaceHere": "Place it here",
         "LostTitle": "Missing actors",
         "Lost": "{lost} of {all} could not be found. Place the rest?",
+        "ClickScene": "Click the scene where it should stand.",
+        "NoScene": "View a scene first: there is nowhere to place it.",
         "ScenarioGone": "That fight is no longer on its hub, so nothing was placed.",
         "HubGone": "That hub is gone, so its fight cannot run.",
         "NoTokens": "{name} plans no tokens, so nothing was placed.",
@@ -2065,6 +2067,7 @@
       "AmountTip": "{amount} not responding"
     },
     "Skill": {
+      "NoneToRoll": "This world has no Skill to roll for this ({skill}). Import the rules or create the Skill first.",
       "DamageOnSuccess": "Roll Damage (on a Success)",
       "FailedCheckDamageTitle": "The check did not succeed",
       "FailedCheckDamage": "The check failed ({outcome}). Roll damage anyway as a Rule Break?",
@@ -2368,7 +2371,12 @@
       "colossal": "Colossal",
       "gargantuan": "Gargantuan",
       "noChange": "No change",
+      "ByRace": "By race",
+      "FromRace": "This size comes from the race. Change the race to change it.",
       "custom": "(Custom)"
+    },
+    "AttackTable": {
+      "AlwaysReady": "A Skill's own attack is always ready, so there is nothing to stow."
     },
     "Vehicle": {
       "NoViewPermission": "You do not have permission to open {name}.",
@@ -2476,7 +2484,12 @@
       "RamDamage": "Roll ram damage",
       "RuleBreak": "Rule Break: not the driver, or above the available Move."
     },
+    "CardMissing": {
+      "Actor": "The character this card belongs to no longer exists.",
+      "Item": "{name} no longer has the item this card belongs to."
+    },
     "CheckOffer": {
+      "Passed": "This offer has passed: a later check was rolled, or the round has ended.",
       "Title": "After the roll",
       "RowReroll": "Reroll: {label} ({source})",
       "Shift": "Use {label}: {from} → {to}",
@@ -3232,7 +3245,8 @@
       "Tooltip": "Spend 1 Misc. Junk to pull out a common item",
       "DialogTitle": "Pull out a common item",
       "NameLabel": "Item name",
-      "Confirm": "Pull it out"
+      "Confirm": "Pull it out",
+      "NeedsName": "Nothing was pulled out: type the item's name first."
     },
     "Container": {
       "Badge": "CONTAINER",
@@ -4824,7 +4838,8 @@
         "RewardContents": "Reward details (text)",
         "RewardContentsPlaceholder": "e.g. A novelty hat, a coupon, or another small prize.",
         "Description": "How it is earned",
-        "Broadcast": "Announce in chat"
+        "Broadcast": "Announce in chat",
+        "BroadcastNeedsCrawler": "Give this achievement to a crawler first. The announcement names who earned it."
       }
     },
     "Sponsor": {
@@ -7864,6 +7879,8 @@
       "StandingNone": "None",
       "StandingNumber": "Number",
       "StandingCount": "{n} cards",
+      "NeedsNumber": "Type a number for the Difficulty first.",
+      "CannotSet": "This card cannot take a Difficulty.",
       "LedgerHint": "That roll's chat card is no longer available to set a Difficulty on.",
       "Escalating": "Escalating {tiers}",
       "ButtonEscalating": "Escalating…",

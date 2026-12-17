@@ -6,6 +6,7 @@
  * drop routing, catalogs and submit transforms live in `src/sheets/item/`.
  */
 import { COGItemSheetV2 } from './base/item-sheet-v2.mjs';
+import { untouchedFieldNames } from './base/untouched-controls.mjs';
 import { ITEM_TYPE_PART } from '../data/item-type-parts.mjs';
 import { ITEM_FRAME_PARTS, ITEM_PART_TEMPLATES, MASKED_DEBUFF_PART, itemPartIds } from './item/parts.mjs';
 import { debuffView } from '../utils/effects/debuff-mask.mjs';
@@ -120,9 +121,11 @@ export class COGItemSheet extends COGItemSheetV2 {
     if (partId === 'tags') bindTagEntry(htmlElement, () => this.item, () => this.isEditable);
   }
 
-  /** @override Row tables, comma lists and rank breaks are normalised; players cannot set `system.value`. */
+  /** @override Only fields the user changed are saved; row tables, comma lists and rank breaks are normalised; players cannot set `system.value`. */
   _processFormData(event, form, formData, ...rest) {
-    const data = super._processFormData(event, form, formData, ...rest);
+    const object = { ...formData.object };
+    for (const name of untouchedFieldNames(form, event)) delete object[name];
+    const data = super._processFormData(event, form, { ...formData, object }, ...rest);
     return processItemFormData(this.item, data, {
       isGM: Boolean(globalThis.game?.user?.isGM)
     });

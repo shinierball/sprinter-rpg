@@ -24,7 +24,7 @@ import {
   meetsConcealment, canDetect, perceptionPenalty, passiveRevealMatches, findTrapApproachFeet
 } from '../../data/rules/detect-rules.mjs';
 import { COG_OUTCOME_CONFIG, degreeRank, evaluateRollOutcome } from '../session/roll-outcomes.mjs';
-import { skillByQuery } from '../actor/skill-by-query.mjs';
+import { skillToRoll } from '../actor/skill-by-query.mjs';
 import { gmWhisper } from '../../utils/owner-recipients.mjs';
 
 const text = langText({
@@ -268,7 +268,7 @@ async function settleSearch(message, { record, ref, prior, outcome }) {
  */
 export async function rollSearch(actor, { checkId, scope = 'spot', moving = false, tokenUuid = '', gmRequired = false } = {}) {
   const check = OBSTACLE_CHECKS[checkId];
-  const skill = check ? skillByQuery(actor, check.query) : null;
+  const skill = check ? skillToRoll(actor, check.query) : null;
   if (!skill) return null;
   const area = scope === 'area' ? 'area' : 'spot';
   const scan = (area === 'area' || moving === true) && check.scanSituation;

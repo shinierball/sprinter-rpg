@@ -1,5 +1,5 @@
 /**
- * Render-time work: per-client visibility of interrupt prompt buttons.
+ * Render-time work: per-client visibility of interrupt prompt, damage roll and GM-only buttons.
  */
 
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
@@ -41,13 +41,31 @@ export function hideForeignInterruptButtons(root) {
   }
 }
 
+/** The card buttons that roll an attacker's damage. */
+const DAMAGE_ROLL_BUTTONS = '[data-action="crawlerRollItemDamage"], [data-action="crawlerRollSpellDamage"]';
+
+/**
+ * Hide "Roll Damage" from a user who neither owns the attacker nor is the GM. A button whose attacker is gone stays: pressing
+ * it says so.
+ * @param {HTMLElement} root the rendered message element
+ */
+export function hideForeignDamageButtons(root) {
+  if (game.user?.isGM) return;
+  for (const btn of Array.from(root.querySelectorAll(DAMAGE_ROLL_BUTTONS))) {
+    if (resolveActorByUuid(btn.dataset?.actorUuid)?.isOwner === false && btn.style) btn.style.display = 'none';
+  }
+}
+
+/** The GM's own controls: the ones marked so, and the NPC table roll, which cards already in the log carry unmarked. */
+const GM_CONTROLS = '[data-gm-only="true"], [data-action="crawlerNpcTable"]';
+
 /**
  * Hide the GM's own card controls (`data-gm-only="true"`, e.g. a declared attack's "Resolve now") from players.
  * @param {HTMLElement} root the rendered message element
  */
 export function hideGmOnlyButtons(root) {
   if (game.user?.isGM) return;
-  for (const el of Array.from(root.querySelectorAll('[data-gm-only="true"]'))) {
+  for (const el of Array.from(root.querySelectorAll(GM_CONTROLS))) {
     if (el.style) el.style.display = 'none';
   }
 }

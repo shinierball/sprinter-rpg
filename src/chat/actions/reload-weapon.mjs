@@ -2,6 +2,7 @@
  * "Reload" button on an Attack card whose weapon needs a reload (core pp. 181-182): in combat it records one Action on the
  * owner's ledger (the ledger asks its own over-budget Rule Break; a decline keeps the mark), then the weapon is loaded again.
  */
+import { warnCardMissing } from './card-missing.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { clearReload, readReload, reloadText } from '../../documents/item/weapon-reload.mjs';
 import { combatantOfActor } from '../../documents/combat/combatants.mjs';
@@ -14,7 +15,10 @@ import { combatantOfActor } from '../../documents/combat/combatants.mjs';
 export async function handleReloadWeapon(event, button) {
   const actor = resolveActorByUuid(button.dataset?.actorUuid);
   const item = actor?.items.get(String(button.dataset?.itemId ?? '')) ?? null;
-  if (!actor || !item) return false;
+  if (!actor || !item) {
+    warnCardMissing(actor);
+    return false;
+  }
   if (!globalThis.game?.user?.isGM && !actor.isOwner) {
     globalThis.ui?.notifications?.warn?.(reloadText('COG.Reload.NotOwner', { name: actor.name }));
     return false;

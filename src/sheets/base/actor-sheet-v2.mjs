@@ -1,6 +1,7 @@
 import { HandlebarsApplicationMixin, ActorSheetV2, getSortingHelpers } from '../../compat.mjs';
 import { COGSheetMixin } from './sheet-mixin.mjs';
 import { completeItemTransfer, refuseGmOnlyDrop } from './item-transfer.mjs';
+import { untouchedNames } from './untouched-controls.mjs';
 import { dropContainerTree } from '../../documents/item/container-moves.mjs';
 import { dropDebuffOn } from '../crawler/drop.mjs';
 import { withGiverStamp } from '../../documents/item/item-history-record.mjs';
@@ -22,6 +23,13 @@ export class COGActorSheetV2 extends COGSheetMixin(HandlebarsApplicationMixin(Ac
     context.items = [...actor.items];
     context.owner = actor.isOwner;
     return context;
+  }
+
+  /** @override Only what the user changed is saved: see `untouched-controls.mjs`. No actor form names a row of an array. */
+  _processFormData(event, form, formData) {
+    const object = { ...formData.object };
+    for (const name of untouchedNames(form, event)) delete object[name];
+    return super._processFormData(event, form, { ...formData, object });
   }
 
   /** @override */

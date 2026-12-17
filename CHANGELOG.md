@@ -1,5 +1,19 @@
 # Changelog
 
+## 8.11.1
+
+A bug-fix release: every control does what it says. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.
+
+What plays differently after the upgrade: answering No to "Insufficient Mana" now calls the cast off, with no FAILED card, and a limited-use buff keeps its use. The FAILED card stays for a cast nobody could be asked about (the world refuses Rule Breaks). New NPCs start at full Health and Mana for their Stats; NPCs already in a world keep their numbers.
+
+- **Sheets save only what you changed.** Editing one field on an actor or item sheet no longer rewrites others (Health, Mana, Stats, tag order, spell upgrades) from the form's copy.
+- **Quick edits no longer undo each other.** Wall Config's Hidden door and Lock, a cache's Lock, Scene Config tags and hub rows each write from what is stored. Typing in a box while its window redraws no longer loses letters (every system window).
+- **Untrained checks roll.** Haggle, search, pick a lock and diagnose roll for an actor without the Skill, and offer the untrained debuff escape.
+- **Players see only the controls they can use.** The Surprise Round toggle is a readout, the NPC table button is the GM's, Roll Damage shows to the attacker's owner and the GM, and apply buttons (damage, condition, healing, Mana, buff, cures) hide while every target is an actor the player cannot change.
+- **Silent presses explain themselves.** A chat card button whose character or item is gone, or whose moment has passed, says why. An empty Difficulty box asks for a number. Hub Place on scene and Run say to click the scene, and say when none is on view.
+- **Other fixes.** The merchant window opens on its notice when the NPC is no shop or no crawler can trade. A Trap or Cache behavior can be added to a Region by hand, and a cache's config lists its lock once. Resting in a personal space banks grind hours for crawlers only. Controls that did nothing are fixed or hidden (stow on Skill attacks, NPC trophies, companions and hotlist, mercenary size, Add with an empty box), and squashed ones are usable (achievement search, mercenary daily rate, stat bonus table, the x on tag pills, the mercenary Contract Status badge).
+- **Being tested.** Nothing ships switched off in this release.
+
 ## 8.11.0
 
 Worlds from 8.0.0 or later open on this release with their data as it was: this release converts nothing, so the GM's first load has no upgrade to run.

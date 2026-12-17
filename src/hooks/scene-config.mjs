@@ -10,6 +10,7 @@
  * Its change writes `flags.sprinter-rpg.tags` straight away with `render: false`, so the open form keeps what the GM
  * has typed but not saved. Only a user who can edit the scene sees it.
  */
+import { runKeyed } from '../utils/keyed-queue.mjs';
 import { isSafeRoomScene, sceneTags, sceneTagsUpdate, sceneTagsWithNeighborhood, sceneTagsWithSafeRoom } from '../utils/floor/safe-room.mjs';
 import { listHubs } from '../documents/hub/find.mjs';
 import { NEIGHBORHOOD_TAG_PREFIX } from '../data/tag-vocabulary.mjs';
@@ -35,10 +36,13 @@ function safeRoomText(key) {
   return TEXT[key] ?? key;
 }
 
+/** Write a scene's tag list, one write at a time: both fields edit the one list, so each starts from what the other stored. */
+const writeSceneTags = (scene, tags) => runKeyed(`scene-tags:${scene.uuid}`, () => scene.update(sceneTagsUpdate(tags()), { render: false }));
+
 /** Turn a scene's safe-room tag on or off, keeping its other tags. */
 async function setSceneSafeRoom(scene, on) {
   if (!scene || typeof scene.update !== 'function') return null;
-  return scene.update(sceneTagsUpdate(sceneTagsWithSafeRoom(scene, Boolean(on))), { render: false });
+  return writeSceneTags(scene, () => sceneTagsWithSafeRoom(scene, Boolean(on)));
 }
 
 /** The root element of a render hook: AppV2 passes an HTMLElement; an older caller may pass a jQuery-like list. */
@@ -100,7 +104,7 @@ const NEIGHBORHOOD_FIELD_ATTR = 'data-cog-neighborhood';
 /** Turn a scene's neighborhood tag to this one ('' for none); the safe-room tag and any quest tag stay. */
 async function setSceneNeighborhood(scene, tag) {
   if (!scene || typeof scene.update !== 'function') return null;
-  return scene.update(sceneTagsUpdate(sceneTagsWithNeighborhood(scene, tag)), { render: false });
+  return writeSceneTags(scene, () => sceneTagsWithNeighborhood(scene, tag));
 }
 
 /**

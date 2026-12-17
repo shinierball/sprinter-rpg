@@ -3,7 +3,7 @@
  * `data-action` listener (see dispatch.mjs); render-time work lives in ./render/.
  */
 import { bindChatActions } from './dispatch.mjs';
-import { hideForeignInterruptButtons, hideGmOnlyButtons } from './render/interrupt-visibility.mjs';
+import { hideForeignDamageButtons, hideForeignInterruptButtons, hideGmOnlyButtons } from './render/interrupt-visibility.mjs';
 import { renderCatcherGate } from './render/catcher-gate.mjs';
 import { addSenderBadges } from './render/sender-badges.mjs';
 import { renderCameraAward, renderCameraPrompt } from './render/cameras.mjs';
@@ -21,6 +21,7 @@ import { renderObstacleCheck } from './render/obstacle-check.mjs';
 import { renderPatronCheck } from './render/patron-check.mjs';
 import { hideForeignContestButtons, renderContestDifficulty } from './render/contest.mjs';
 import { hideForeignPartyCheckButtons } from './render/party-check.mjs';
+import { refreshApplyButtons } from './render/apply-button-targets.mjs';
 import { hideSpentInflictButtons } from './render/spell-condition-buttons.mjs';
 import { hideForeignItemBuffButtons, renderItemBuffApplied } from './render/item-buff-buttons.mjs';
 import { renderDefinitionLinks } from './render/definition-links.mjs';
@@ -53,6 +54,7 @@ export function onRenderChatMessage(message, root, data) {
   renderSafeFall(root, message);
   renderCatcherGate(root, message);
   hideForeignInterruptButtons(root);
+  hideForeignDamageButtons(root);
   hideForeignContestButtons(root);
   renderContestDifficulty(root, message);
   hideForeignPartyCheckButtons(root);
@@ -62,4 +64,5 @@ export function onRenderChatMessage(message, root, data) {
   hideSpentInflictButtons(root, message);
   renderItemBuffApplied(root, message);
   hideForeignItemBuffButtons(root, message);
+  refreshApplyButtons(root, message);
 }

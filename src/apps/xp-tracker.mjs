@@ -486,7 +486,7 @@ export class COGExperienceTracker {
     }
 
     if (globalThis.ui?.notifications?.info) {
-      globalThis.ui.notifications.info(`Sprinter RPG | Undid experience award for ${combatRecord.name}.`);
+      globalThis.ui.notifications.info(`Sprinter RPG | Undid experience award for ${combatRecord?.name || 'Dungeon Encounter'}.`);
     }
 
     return { success: true, combatId: id };

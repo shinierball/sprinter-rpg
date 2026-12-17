@@ -57,6 +57,8 @@ export function prepareAchievements(context, actor, filter = {}) {
     .map(([value, label]) => ({ value, label, selected: value === context.achievementFilter.tier }));
 
   context.trophyBadges = actor.getBadgeSummary();
+  // An NPC stores no trophies, so its sheet shows no trophy counters or kill buttons
+  context.hasTrophies = Boolean(actor.system?.trophies);
   const trophies = actor.system?.trophies || {};
   context.trophyTiers = TROPHY_TIERS.map(t => ({ ...t, count: trophies.bosses?.[t.id] || 0 }));
   context.crawlerKillCount = trophies.crawlers?.count || 0;

@@ -516,6 +516,30 @@ const sanitizeApplyChoice = (raw) => (raw && typeof raw === 'object' && raw.igno
 registerChatApplier('crawlerApplyDamage', { parse: parseApplyDamage, apply: applyDamageTo, canApplyLocally: canApplyDamageLocally, sanitizeChoice: sanitizeApplyChoice });
 
 /**
+ * Who a press of an Apply Damage button would hit now.
+ * @param {HTMLElement} button
+ * @param {ChatMessage} message
+ * @returns {{ tokens: Array<{ actor: Actor }>, selected: boolean }} `selected`: they are the user's selected tokens, taken because
+ *   nothing was targeted
+ */
+export function damageTargets(button, message) {
+  const card = button.closest('.cog-damage-card') || button.closest('.cog-chat-card');
+  const params = parseApplyDamage(button);
+  // A card bound to one actor (a fall) applies to that actor only, whatever the user has targeted or selected.
+  const bound = boundTargetActors(card);
+  let tokens = bound ? bound.map((actor) => ({ actor })) : Array.from(game.user?.targets || []);
+  // No targets of the user's own: whoever stands in the area this card placed, read now (E2.2).
+  if (!tokens.length) tokens = tokensInCardArea(message, card);
+  if (tokens.length) return { tokens, selected: false };
+  const attacker = resolveActorByUuid(params?.attackerUuid);
+  tokens = (canvas?.tokens?.controlled ?? []).filter(t => t.actor && !isSameActor(t.actor, attacker));
+  if (tokens.length) return { tokens, selected: true };
+  const found = params?.fallbackTargetUuid && canvas?.tokens?.placeables
+    ? findTokenByActorUuid(canvas.tokens.placeables, params.fallbackTargetUuid) : null;
+  return { tokens: found ? [found] : [], selected: false };
+}
+
+/**
  * @param {Event} event
  * @param {HTMLElement} button the [data-action] element
  * @param {ChatMessage} message
@@ -525,30 +549,15 @@ export async function handleApplyDamage(event, button, message) {
   const params = parseApplyDamage(button);
   if (!card || !params) return;
 
-  const attacker = resolveActorByUuid(params.attackerUuid);
-
-  // A card bound to one actor (a fall) applies to that actor only, whatever the user has targeted or selected.
-  const bound = boundTargetActors(card);
-  let targetTokens = bound ? bound.map((actor) => ({ actor })) : Array.from(game.user?.targets || []);
-  // No targets of the user's own: whoever stands in the area this card placed, read now (E2.2).
-  if (!targetTokens.length) targetTokens = tokensInCardArea(message, card);
-  if (!targetTokens.length && canvas?.tokens) {
-    targetTokens = canvas.tokens.controlled.filter(t => t.actor && !isSameActor(t.actor, attacker));
-    // A player with nothing targeted would silently hit their own selected token; ask first. The GM path is unchanged.
-    if (targetTokens.length && !game.user?.isGM) {
-      const apply = await foundry.applications.api.DialogV2.confirm({
-        window: { title: 'No Target' },
-        content: '<p>No target. Apply to your own token?</p>',
-        rejectClose: false
-      });
-      if (!apply) return;
-    }
-  }
-  if (!targetTokens.length) {
-    if (params.fallbackTargetUuid && canvas?.tokens?.placeables) {
-      const found = findTokenByActorUuid(canvas.tokens.placeables, params.fallbackTargetUuid);
-      if (found) targetTokens = [found];
-    }
+  const { tokens: targetTokens, selected } = damageTargets(button, message);
+  // A player with nothing targeted would silently hit their own selected token; ask first. The GM path is unchanged.
+  if (selected && !game.user?.isGM) {
+    const apply = await foundry.applications.api.DialogV2.confirm({
+      window: { title: 'No Target' },
+      content: '<p>No target. Apply to your own token?</p>',
+      rejectClose: false
+    });
+    if (!apply) return;
   }
 
   if (!targetTokens.length) {

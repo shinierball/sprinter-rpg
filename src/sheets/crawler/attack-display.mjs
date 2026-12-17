@@ -44,6 +44,8 @@ export function prepareAttackDisplay(item, actor) {
   item.displayEffects = attackEffectsText(item, { labelOf: conditionLabel });
   item.isWeaponGear = isGear;
   item.isAttackEquipped = sys.equipped !== false;
+  // Only a weapon or an attack item can be stowed; a Skill's own attack is always ready and has nothing to toggle
+  item.canStow = isGear || item.type === 'attack';
   // A weapon marked as needing its reload shows the badge (derived readout of the item flag)
   item.reloadBadge = showsReloadBadge(item) ? reloadText('COG.Reload.Badge') : '';
 

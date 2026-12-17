@@ -1,5 +1,8 @@
 {{!-- The merchant window's list and deal, for the chosen tab. Context built in apps/merchant-app.mjs. --}}
-{{#unless closed}}
+{{!-- A part always renders one element, or Foundry refuses the whole window: closed, it is an empty hidden one. --}}
+{{#if closed}}
+<div class="cog-merchant" hidden></div>
+{{else}}
 <div class="cog-merchant" role="tabpanel" aria-labelledby="{{@root.rootId}}-tab-primary-{{activeTab}}">
   <div class="cog-merchant-list">
     {{#each rows}}
@@ -41,4 +44,4 @@
     </footer>
   </section>
 </div>
-{{/unless}}
+{{/if}}

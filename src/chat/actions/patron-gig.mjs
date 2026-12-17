@@ -2,6 +2,7 @@
  * The gig card button (core rulebook p. 316): [Pay gig] (`crawlerPatronGig`, GM only). A dialog takes the GM's modifier
  * and, for a card still pending, the Difficulty, then `payGig` pays it.
  */
+import { warnCardMissing } from './card-missing.mjs';
 import { payGig } from '../../documents/actor/patron-gig.mjs';
 import { readCheckRecord, effectiveCheck } from '../../utils/roll/check-assists.mjs';
 import { gigPayout } from '../../utils/patron/gig.mjs';
@@ -48,7 +49,7 @@ export async function handlePatronGig(event, button, message) {
   const record = readCheckRecord(message);
   if (record?.patron?.kind !== 'gig') return null;
   const actor = globalThis.fromUuidSync?.(record.rollerUuid) ?? null;
-  if (!actor) return null;
+  if (!actor) return warnCardMissing();
   const answer = await askPayment(record, actor);
   if (!answer) return null;
   const modifier = Number.isFinite(Number(answer.modifier)) ? Math.trunc(Number(answer.modifier)) : 0;

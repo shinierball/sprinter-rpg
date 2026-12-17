@@ -24,6 +24,7 @@ async function ask(titleKey, body) {
 }
 
 /** Tell the GM something a fight did not do (never silent). */
+const tellGm = (key, data) => globalThis.ui?.notifications?.info?.(localiseKey(key, data));
 const warnGm = (key, data) => globalThis.ui?.notifications?.warn(localiseKey(key, data));
 
 /** The scenario row of a hub page, or null. */
@@ -68,6 +69,7 @@ async function pickAnchor(scene) {
   const grid = Number(scene.grid?.size) || Number(globalThis.canvas?.grid?.size) || 0;
   const viewed = scene.id === globalThis.canvas?.scene?.id;
   if (viewed && typeof globalThis.canvas?.regions?.placeRegion === 'function') {
+    tellGm('COG.Hub.Fight.ClickScene');
     const placed = await globalThis.canvas.regions.placeRegion(
       { name: scene.name, shapes: [{ type: 'circle', x: 0, y: 0, radius: grid / 2 }] },
       { create: false, allowRotation: false }
@@ -123,7 +125,7 @@ export async function runScenario({ page, scenarioId, scene, sides = {}, anchor,
       else return null;
     }
   }
-  if (!target) return null;
+  if (!target) { warnGm('COG.Hub.Fight.NoScene'); return null; }
 
   const hub = hubTag(String(page.system.kind ?? ''), String(page.system.key ?? ''));
   const groups = preview.plan.groups.map((g) => ({ ...g, side: sides[g.id] || g.side }));
@@ -166,7 +168,8 @@ export async function placeNpc({ page, npcId, anchor } = {}) {
   const scene = globalThis.canvas?.scene;
   const row = (Array.isArray(page?.system?.npcs) ? page.system.npcs : []).find((r) => r?.id === npcId);
   const uuid = String(row?.uuid ?? '').trim();
-  if (globalThis.game?.user?.isGM !== true || !scene || !uuid) return null;
+  if (globalThis.game?.user?.isGM !== true || !uuid) return null;
+  if (!scene) { warnGm('COG.Hub.Fight.NoScene'); return null; }
   const point = anchor ?? (await pickAnchor(scene));
   if (!point) return null;
   const hub = hubTag(String(page.system.kind ?? ''), String(page.system.key ?? ''));

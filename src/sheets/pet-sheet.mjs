@@ -163,7 +163,9 @@ export class COGPetSheet extends COGCrawlerSheet {
     // Check rideable status relative to owner
     context.isRideableByOwner = owner ? Boolean(actor.canBeRiddenBy?.(owner)) : Boolean(actor.system?.details?.isMount);
 
-    context.sizeOptions = sizeOptions(actor.system?.attributes?.size || DEFAULT_SIZE);
+    // A race with a size progression sets the size by Level; otherwise the select keeps the stored size the core context read
+    context.sizeFromRace = actor.system?.sizeFromRace === true;
+    if (context.sizeFromRace) context.sizeOptions = sizeOptions(actor.system?.attributes?.size || DEFAULT_SIZE);
     context.petSlots = petSlotsReadout(actor.system);
     context.attitudeOptions = petAttitudeOptions(actor.system?.details?.attitude);
     context.originOptions = petOriginOptions(actor.system?.details?.origin);

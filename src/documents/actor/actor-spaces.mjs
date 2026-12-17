@@ -373,7 +373,8 @@ export async function restInPersonalSpace(actor, restType = 'long', options = {}
   const space = resolveSpace(options.space) ?? getPersonalSpace(actor);
   const effectiveRed = space?.system?.effectiveRestHoursReduction ?? 0;
   const effectiveWellRested = space?.system?.effectiveWellRestedBonus ?? 1;
-  const bonusBanked = space?.system?.effectiveTrainingBonusHours ?? 0;
+  // Only a crawler has a grind pool; anyone else resting here has nowhere to bank the hours
+  const bonusBanked = actor.type === 'crawler' ? (space?.system?.effectiveTrainingBonusHours ?? 0) : 0;
   const bonusTempBars = space?.system?.bonusTempBars ?? 0;
   const tempBarsHpPerSlot = space?.system?.tempBarsHpPerSlot ?? 10;
   const purgesInjuries = space?.system?.removesInjuriesOnRest ?? false;

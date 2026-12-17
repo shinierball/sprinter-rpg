@@ -52,6 +52,7 @@ async function promptItemName() {
     rejectClose: false,
     modal: true
   });
+  if (result === '') globalThis.ui?.notifications?.warn?.(loc('COG.PullOut.NeedsName'));
   return typeof result === 'string' && result ? result : null;
 }
 

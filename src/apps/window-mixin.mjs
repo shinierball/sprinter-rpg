@@ -5,7 +5,9 @@
  *   window; a quick outward drag of the corner handle leaves the window first and the resize never starts.
  *   Capturing on `pointerdown` keeps every move on the handle.
  * - A re-render keeps the focused control: focus, caret, and text typed but not yet committed. Core restores focus
- *   only for controls with an id or name; our action-delegate controls have neither (CONTRIBUTING §5).
+ *   only for controls with an id or name; our action-delegate controls have neither (CONTRIBUTING §5). The browser fires
+ *   `change` on a half-typed box the moment a render removes it; that one is stopped, or each key typed while a save is
+ *   under way would save and render again, over the keys after it. The text is committed when the user leaves the box.
  * - Open collapsible blocks stay open across a re-render.
  * - Keyboard: Tab, Enter and Space on a control inside the window keep their browser meaning. Core's keyboard manager
  *   listens on `window` and, unless a text field is focused, runs the bound action (Tab cycles the view, Space pauses)
@@ -41,18 +43,21 @@ import { captureFocus, findByFocusKey, restoreFocus, openBlockKeys, restoreOpenB
 export const WINDOW_CLASS = 'cog-window';
 
 /**
- * Fire `change` on blur for a control whose draft a re-render carried over: the browser compares against the
- * value at focus time, which the carried-over draft already is, so it would never commit on its own.
+ * Fire `change` on blur, or on Enter in a one-line box, for a control whose draft a re-render carried over: the browser
+ * compares against the value at focus time, which the carried-over draft already is, so it would never commit on its own.
  * @param {HTMLElement} target
  */
-function commitDraftOnBlur(target) {
+function commitCarriedDraft(target) {
   let committed = false;
   target.addEventListener('change', () => { committed = true; }, { once: true });
-  target.addEventListener('focusout', () => {
+  const commit = () => {
     if (committed || !target.isConnected || target.value === target.defaultValue) return;
     const EventClass = target.ownerDocument?.defaultView?.Event ?? globalThis.Event;
     target.dispatchEvent(new EventClass('change', { bubbles: true }));
-  }, { once: true });
+  };
+  target.addEventListener('focusout', commit, { once: true });
+  // After the key's own handling: the browser fires `change` itself when more was typed since the render
+  target.addEventListener('keydown', (event) => { if (event.key === 'Enter' && target.tagName === 'INPUT') setTimeout(commit, 0); });
 }
 
 /**
@@ -75,6 +80,25 @@ export function onWindowKeydown(event) {
   if (!pressable.matches('[role="button"][data-action]:not(button)') || pressable !== target) return;
   event.preventDefault();
   pressable.click();
+}
+
+/** The typed-entry groups: a box (with or without a pick list) beside the button that adds what is in it. */
+const ENTRY_GROUPS = '[data-custom-entry], [data-tag-entry], .cog-applies-query-row, [data-quest-form], [data-feed-form], .cog-hub-query';
+
+/** The buttons that add what is typed in their group. */
+const ENTRY_BUTTONS = 'button[data-action^="add"], button[data-action="hubAddQueryTag"]';
+
+/**
+ * An add button pressed with nothing typed or picked has nothing to add: the box it reads takes the focus, so the press
+ * shows where to type instead of doing nothing. The button's own action still runs (and ignores the empty entry).
+ * @param {MouseEvent} event
+ */
+export function focusEmptyEntry(event) {
+  const button = event.target?.closest?.(ENTRY_BUTTONS);
+  const group = button?.closest(ENTRY_GROUPS);
+  const box = group?.querySelector('input[type="text"], input:not([type])');
+  if (!box || box.value.trim() || group.querySelector('select.cog-query-tag')?.value) return;
+  box.focus();
 }
 
 /**
@@ -197,7 +221,12 @@ export const COGWindowMixin = (Base) => class COGWindow extends Base {
         this._lastFocused = null;
       }
     });
+    root.addEventListener('change', (event) => {
+      if (event.target === this._replacing) event.stopImmediatePropagation();
+      else this._committed = { el: event.target, value: event.target?.value };
+    }, { capture: true });
     root.addEventListener('keydown', onWindowKeydown);
+    root.addEventListener('click', focusEmptyEntry);
     const handle = [...(root.children ?? [])].find((el) => el.classList?.contains('window-resize-handle'));
     handle?.addEventListener('pointerdown', (event) => handle.setPointerCapture?.(event.pointerId));
   }
@@ -213,7 +242,26 @@ export const COGWindowMixin = (Base) => class COGWindow extends Base {
     const doc = root.ownerDocument;
     const active = doc?.activeElement;
     const focused = (active && active !== doc.body && root.contains(active)) ? active : this._lastFocused;
-    this._focusSnapshot = focused ? captureFocus(root, focused) : null;
+    this._noteFocus(focused);
+  }
+
+  /** Record `el` as the control the render must give back its focus, caret and half-typed text. */
+  _noteFocus(el) {
+    const snapshot = el ? captureFocus(this.element, el) : null;
+    if (snapshot && this._committed?.el === el) snapshot.committed = this._committed.value;
+    this._focusSnapshot = snapshot;
+  }
+
+  /** Note the focused control again, with the keys typed since `_preRender`, and stop the `change` its removal fires. @override */
+  _replaceHTML(result, content, options) {
+    const active = this.element?.ownerDocument?.activeElement;
+    if (active && active !== this.element && this.element.contains(active)) this._noteFocus(active);
+    this._replacing = this._focusSnapshot?.draft === undefined ? null : active;
+    try {
+      return super._replaceHTML(result, content, options);
+    } finally {
+      this._replacing = null;
+    }
   }
 
   /** Re-open blocks and refocus the control, unless the user is somewhere else by now. @override */
@@ -232,6 +280,6 @@ export const COGWindowMixin = (Base) => class COGWindow extends Base {
     // Core may already have refocused a named control; anything else focused means the user moved on.
     if (active && active !== doc.body && active !== findByFocusKey(root, snapshot.key)) return;
     const restored = restoreFocus(root, snapshot);
-    if (restored?.draft) commitDraftOnBlur(restored.target);
+    if (restored?.draft) commitCarriedDraft(restored.target);
   }
 };

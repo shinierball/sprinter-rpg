@@ -4,6 +4,7 @@
  * (`crawlerDeitySmiteChance`) rolls the book's chance of being smitten; [Award Level] (`crawlerDeityInfidels`) gives the
  * once-per-Floor Level of Death to the Infidels. All GM only.
  */
+import { warnCardMissing } from './card-missing.mjs';
 import { openDeityGift } from '../../documents/actor/deity-gifts.mjs';
 import { applyFallen } from '../../documents/actor/devotion.mjs';
 import { FALLEN_SMITE_CHANCE_PERCENT } from '../../utils/deity/devotion.mjs';
@@ -21,9 +22,10 @@ import { runKeyed } from '../../utils/keyed-queue.mjs';
  */
 async function targetOf(button, message) {
   const actor = await globalThis.fromUuid?.(String(button.dataset?.actorUuid ?? ''));
+  if (!actor) return warnCardMissing();
   if (!isAuthoredByGmOrOwnerOf(message, actor)) return null;
   const deityItem = Array.from(actor?.items ?? []).find((item) => item.id === String(button.dataset?.itemId ?? ''));
-  return actor && deityItem?.type === 'deity' ? { actor, deityItem } : null;
+  return deityItem?.type === 'deity' ? { actor, deityItem } : warnCardMissing(actor);
 }
 
 /**
@@ -71,6 +73,7 @@ const INFIDELS_KEY = 'worship-infidels';
 export async function handleDeityInfidels(event, button, message) {
   if (!globalThis.game?.user?.isGM) return null;
   const actor = await globalThis.fromUuid?.(String(button.dataset?.actorUuid ?? ''));
+  if (!actor) return warnCardMissing();
   if (!isAuthoredByGmOrOwnerOf(message, actor)) return null;
   const tag = useTagFor(INFIDELS_KEY);
   const labels = new Map([[INFIDELS_KEY, say('COG.Deity.Obligations.InfidelsUsed', 'Death to the Infidels')]]);

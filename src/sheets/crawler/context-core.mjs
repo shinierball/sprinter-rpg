@@ -318,6 +318,9 @@ export function prepareCoreContext(context, actor) {
   // over the crawler the form's are only in `currentSizeInfo` and the "now" readout (7.1k)
   const stored = storedAttributes(actor);
   context.sizeOptions = sizeOptions(stored.size ?? system.attributes?.size ?? DEFAULT_SIZE);
+  // The field the size select writes; a sheet whose size comes from the race sets `sizeFromRace`, which locks the select
+  context.sizeField = 'system.attributes.size';
+  context.sizeFromRace = false;
   context.storedMove = stored.speed?.move ?? system.attributes?.speed?.move;
   // The Unenhanced inputs are saved with the sheet too: they show the stored base. While changed the derived score is the
   // form's body (1193 a), named in the tooltip.

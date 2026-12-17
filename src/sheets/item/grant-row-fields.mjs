@@ -170,7 +170,7 @@ function optionsPicker(row, key, ctx, rowPath) {
     choose: loc('COG.Rows.Grant.Choose'),
     placeholder: isPool ? '' : loc('COG.Rows.Grant.CustomIdentifier'),
     inputId: '',
-    lists: [{ list: 'grantOptions', stored: row.options, entries, customLabel: loc('COG.Rows.Query.Add') }]
+    lists: [{ list: 'grantOptions', stored: row.options, entries, customLabel: loc('COG.UI.Add') }]
   });
 }
 

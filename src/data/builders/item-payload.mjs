@@ -21,6 +21,7 @@ import { slugifyIdentifier } from '../../utils/identifier.mjs';
 import { firstScalar } from '../../utils/first-scalar.mjs';
 import { normalizeTransform } from '../../utils/character/transform-rules.mjs';
 import { isRedacted, placeholderName, placeholderBase } from '../../sourcery/redacted.mjs';
+import { startingVitals } from '../../documents/actor/starting-vitals.mjs';
 import { lootTypeOfCreateType } from './loot-create-types.mjs';
 import { buildRollTablePayload } from './rolltable-payload.mjs';
 import { buildJournalPayload } from './journal-payload.mjs';
@@ -111,6 +112,14 @@ const delegates = new Map();
  */
 export function registerPayloadDelegate(type, fn) {
   if (typeof type === 'string' && typeof fn === 'function') delegates.set(type, fn);
+}
+
+/** An NPC spec names Stats, seldom Health or Mana: both start full, as `_preCreate` gives a hand-made one. */
+function applyStartingVitals(payload) {
+  const system = isPlainObject(payload.system) ? payload.system : {};
+  const attributes = isPlainObject(system.attributes) ? { ...system.attributes } : {};
+  for (const [key, full] of Object.entries(startingVitals(system))) attributes[key] = { ...full, ...attributes[key] };
+  if (Object.keys(attributes).length) payload.system = { ...system, attributes };
 }
 
 /** First entry of an array or comma-delimited string, trimmed (CONTRIBUTING §4). */
@@ -313,6 +322,7 @@ export function buildPayload(type, spec = {}, options = {}) {
   // Actors carry the prototype token defaults, as `_preCreate` gives a hand-made one (a compendium import skips that fill).
   if (isActor && options?.normalize !== false && !options?.nested) {
     applyTokenDefaults(payload, input, globalThis.CONFIG?.COG?.tokenDefaults ?? TOKEN_DEFAULTS);
+    if (docType === 'npc') applyStartingVitals(payload);
   }
 
   const system = isPlainObject(payload.system) ? payload.system : {};

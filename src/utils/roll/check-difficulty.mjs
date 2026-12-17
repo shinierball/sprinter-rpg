@@ -49,6 +49,8 @@ const TEXT = Object.freeze({
   StandingTitle: 'Standing Difficulty',
   StandingNone: 'None',
   StandingNumber: 'Number',
+  NeedsNumber: 'Type a number for the Difficulty first.',
+  CannotSet: 'This card cannot take a Difficulty.',
   LedgerHint: 'That roll\'s chat card is no longer available to set a Difficulty on.'
 });
 

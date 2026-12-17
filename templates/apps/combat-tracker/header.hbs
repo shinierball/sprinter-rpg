@@ -90,6 +90,7 @@
     {{/if}}
 
     <div class="cog-combat-action-bar flexrow">
+      {{#if isGM}}
       <button type="button" class="cog-surprise-toggle {{#if isSurpriseRound}}active{{/if}}" data-action="toggleSurprise" data-tooltip="Toggle Surprise Round (Crawlers Act First)">
         <i class="fa-solid {{#if isSurpriseRound}}fa-bolt{{else}}fa-triangle-exclamation{{/if}}"></i>
         {{#if isSurpriseRound}}
@@ -98,6 +99,16 @@
           NORMAL (MOBS FIRST)
         {{/if}}
       </button>
+      {{else}}
+      <span class="cog-surprise-toggle read-only {{#if isSurpriseRound}}active{{/if}}">
+        <i class="fa-solid {{#if isSurpriseRound}}fa-bolt{{else}}fa-triangle-exclamation{{/if}}"></i>
+        {{#if isSurpriseRound}}
+          SURPRISE: CRAWLERS FIRST!
+        {{else}}
+          NORMAL (MOBS FIRST)
+        {{/if}}
+      </span>
+      {{/if}}
       {{#if pvpRounds.offered}}
       <button type="button" class="cog-surprise-toggle {{#if pvpRounds.active}}active{{/if}}" data-action="togglePvpRounds" data-tooltip="{{localize 'COG.PvpRounds.ToggleTip'}}">
         <i class="fa-solid fa-swords"></i>

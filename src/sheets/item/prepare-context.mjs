@@ -44,7 +44,7 @@ export const ITEM_CONTEXT_BUILDERS = Object.freeze({
   attack: (context, item) => { buildAttackContext(context, item); buildUsableWhileContext(context, item); },
   gear: buildGearContext,
   loot: (context, item) => { buildLootContext(context, item); buildLootBoxContext(context, itemBoxHost(item)); buildTrapContext(context); },
-  achievement: (context, item) => { buildRewardBoxesContext(context, item); buildAchievementTierContext(context); },
+  achievement: (context, item) => { buildRewardBoxesContext(context, item); buildAchievementTierContext(context); context.canBroadcast = Boolean(item.actor); },
   race: buildRaceContext,
   class: buildClassContext,
   deity: buildDeityContext,

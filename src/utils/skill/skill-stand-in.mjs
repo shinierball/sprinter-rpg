@@ -17,6 +17,7 @@ import { matchesTagQuery } from '../tag/tag-query.mjs';
 import { workingGear } from '../effects/gear-suppression.mjs';
 import { rankGrantSources } from './rank-grant-sources.mjs';
 import { highRankActive } from './rank-limits.mjs';
+import { identityTag } from '../../data/tag-vocabulary.mjs';
 import { getItemAllTags } from '../../documents/active-tags.mjs';
 import { getCurrentFloor } from '../floor/current-floor.mjs';
 import { roleIdFromTags } from '../../data/rules/pet-rules.mjs';
@@ -227,7 +228,8 @@ export function skillStandIn(actor, identifier, definition = null, grant = null)
 
 /**
  * The untrained stand-in for the first catalog skill (identifier order) whose tags match a tag query: the skill a vehicle's
- * driver rolls when they own none that fits (3.44d). Skills are found by tags, never by name. Null when no skill matches.
+ * driver rolls when they own none that fits (3.44d). The skill's identity tag (`id.skill.<identifier>`) is derived, so a
+ * catalog entry does not store it; it is added here, or a query for one exact skill would never match. Skills are found by tags, never by name. Null when no skill matches.
  * @param {object} actor
  * @param {object|null} query a tag query (`operateQueryFor(...)`)
  * @returns {object|null}
@@ -235,7 +237,7 @@ export function skillStandIn(actor, identifier, definition = null, grant = null)
 export function skillStandInByQuery(actor, query) {
   if (!query || typeof query !== 'object') return null;
   const matches = catalogEntries('skills')
-    .filter((s) => typeof s.system?.identifier === 'string' && s.system.identifier && matchesTagQuery(new Set(s.system.tags ?? []), query))
+    .filter((s) => typeof s.system?.identifier === 'string' && s.system.identifier && matchesTagQuery(new Set([...(s.system.tags ?? []), identityTag('skill', s.system.identifier)]), query))
     .sort((a, b) => a.system.identifier.localeCompare(b.system.identifier));
   return matches.length ? skillStandIn(actor, matches[0].system.identifier) : null;
 }

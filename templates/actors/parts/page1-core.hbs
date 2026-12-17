@@ -194,11 +194,11 @@
       <button type="button" data-action="stepMobBars" data-delta="-1" title="Decrease Health Bar Slots (-1)" style="padding: 1px 5px; font-size: 11px; cursor: pointer;">-</button>
       <input class="cog-hp-input" name="system.attributes.hp.bars" type="number" value="{{mobAuto.bars.value}}" min="1" placeholder="{{system.attributes.hp.derivedBars}}" style="border: 1px solid var(--cog-border); width: 44px;" title="Health Bar Slots (Derived: {{system.attributes.hp.derivedBars}})" />
       <button type="button" data-action="stepMobBars" data-delta="1" title="Increase Health Bar Slots (+1)" style="padding: 1px 5px; font-size: 11px; cursor: pointer;">+</button>
-      <button type="button" data-action="resetMobBars" title="Reset Health Bar Slots to Auto ({{system.attributes.hp.derivedBars}})" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">Auto</button>
+      <button type="button" data-action="resetMobBars" {{#unless mobAuto.bars.byHand}}disabled{{/unless}} title="Reset Health Bar Slots to Auto ({{system.attributes.hp.derivedBars}})" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">Auto</button>
       {{#if mobAuto.bars.byHand}}<span class="cog-state-badge" data-mob-by-hand="bars">set by hand</span>{{/if}}
       <span class="cog-field-label" style="margin-left: 8px; margin-right: 4px;">HP/Bar:</span>
       <input class="cog-hp-input" name="system.attributes.hp.hpPerBar" type="number" value="{{mobAuto.hpPerBar.value}}" min="0" placeholder="{{system.abilities.con.mod}}" style="border: 1px solid var(--cog-border); width: 44px;" title="HP Per Bar (Defaults to CON Mod: {{system.abilities.con.mod}})" />
-      {{#if mobAuto.hpPerBar.auto}}<button type="button" data-action="resetMobAuto" data-field="hpPerBar" title="Reset HP per Bar to Auto (CON Mod {{system.abilities.con.mod}})" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">Auto</button>{{/if}}
+      {{#if mobAuto.hpPerBar.auto}}<button type="button" data-action="resetMobAuto" data-field="hpPerBar" {{#unless mobAuto.hpPerBar.byHand}}disabled{{/unless}} title="Reset HP per Bar to Auto (CON Mod {{system.abilities.con.mod}})" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">Auto</button>{{/if}}
       {{#if mobAuto.hpPerBar.byHand}}<span class="cog-state-badge" data-mob-by-hand="hpPerBar">set by hand</span>{{/if}}
       {{/if}}
       <span class="cog-field-label" style="margin-left: 10px; margin-right: 4px;">Temp:</span>
@@ -475,7 +475,7 @@
               <span class="cog-stat-sublabel">AI Favor</span>
             </div>
             <div class="cog-formula-item">
-              <select class="cog-box-input cog-size-select" name="system.attributes.size" title="Creature Size Category">
+              <select class="cog-box-input cog-size-select" {{#if sizeFromRace}}disabled title="{{localize 'COG.Size.FromRace'}}"{{else}}name="{{sizeField}}" title="Creature Size Category"{{/if}}>
                 {{#each sizeOptions}}
                   <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
                 {{/each}}
@@ -536,13 +536,13 @@
           <div class="cog-formula-item">
             <input class="cog-box-input small" name="system.attributes.evadeBase" type="number" value="{{mobAuto.evadeBase.value}}" placeholder="{{mobAuto.evadeBase.placeholder}}" title="{{mobAuto.evadeBase.title}}" />
             <span class="cog-stat-sublabel">Evade (DC {{mobEvade.dc}}){{#if mobEvade.shifted}} <span class="cog-mob-shift" title="Stat block {{mobEvade.base}}; {{mobEvade.title}}">[{{mobEvade.title}}]</span>{{/if}}</span>
-            {{#if mobAuto.evadeBase.auto}}<button type="button" data-action="resetMobAuto" data-field="evadeBase" title="Reset Evade to Auto (10 + DEX mod)" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">Auto</button>{{/if}}
+            {{#if mobAuto.evadeBase.auto}}<button type="button" data-action="resetMobAuto" data-field="evadeBase" {{#unless mobAuto.evadeBase.byHand}}disabled{{/unless}} title="Reset Evade to Auto (10 + DEX mod)" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">Auto</button>{{/if}}
             {{#if mobAuto.evadeBase.byHand}}<span class="cog-state-badge" data-mob-by-hand="evadeBase">set by hand</span>{{/if}}
           </div>
           <div class="cog-formula-item">
             <input class="cog-box-input small" name="system.attributes.surpriseBase" type="number" value="{{mobAuto.surpriseBase.value}}" placeholder="{{mobAuto.surpriseBase.placeholder}}" title="{{mobAuto.surpriseBase.title}}" />
             <span class="cog-stat-sublabel">Surprise (DC {{mobSurprise.dc}}){{#if mobSurprise.shifted}} <span class="cog-mob-shift" title="Stat block {{mobSurprise.base}}; {{mobSurprise.title}}">[{{mobSurprise.title}}]</span>{{/if}}</span>
-            {{#if mobAuto.surpriseBase.auto}}<button type="button" data-action="resetMobAuto" data-field="surpriseBase" title="Reset Surprise to Auto (10 + INT mod)" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">Auto</button>{{/if}}
+            {{#if mobAuto.surpriseBase.auto}}<button type="button" data-action="resetMobAuto" data-field="surpriseBase" {{#unless mobAuto.surpriseBase.byHand}}disabled{{/unless}} title="Reset Surprise to Auto (10 + INT mod)" style="padding: 1px 5px; font-size: 10px; cursor: pointer;">Auto</button>{{/if}}
             {{#if mobAuto.surpriseBase.byHand}}<span class="cog-state-badge" data-mob-by-hand="surpriseBase">set by hand</span>{{/if}}
           </div>
         </div>
@@ -704,9 +704,13 @@
           <tr class="draggable" data-item-id="{{attack.id}}" draggable="true">
             <td>
               <div style="display: flex; align-items: center; gap: 6px;">
+                {{#if attack.canStow}}
                 <button class="cog-bg-none" type="button" data-action="toggleAttackEquipped" data-tooltip="Equipped / Readied (Click to unequip / stow)" style="border: none; cursor: pointer; padding: 2px 4px; font-size: 14px;">
                   <i class="fa-solid fa-shield-halved cog-text-accent"></i>
                 </button>
+                {{else}}
+                <span data-tooltip="COG.AttackTable.AlwaysReady" style="padding: 2px 4px; font-size: 14px;"><i class="fa-solid fa-hand-fist cog-text-secondary"></i></span>
+                {{/if}}
                 <div>
                   <button type="button" class="cog-link-button" data-action="rollAttackHit" data-tooltip-text="Roll To Hit{{#if attack.summaryTip}}
 {{attack.summaryTip}}{{/if}}" data-tooltip-class="cog-tooltip-lines" style="font-weight: bold; cursor: pointer;">{{attack.name}}</button>
@@ -925,10 +929,10 @@
   </div>
   {{/if}}
 
-  {{#unless isMob}}
-  {{!-- HOTLIST (BOTTOM OF MAIN CHARACTER SHEET) --}}
+  {{#if hasHotlist}}
+  {{!-- HOTLIST (BOTTOM OF MAIN CHARACTER SHEET); only the actor types that store one --}}
   {{> "systems/sprinter-rpg/templates/actors/parts/hotlist.hbs"}}
-  {{/unless}}
+  {{/if}}
 
   {{!-- ACTOR TAGS (BOTTOM OF PAGE 1): a power-user editor; identity tags for the owner and GM, everything else GM-only (E8.8) --}}
   {{#if showActorTags}}

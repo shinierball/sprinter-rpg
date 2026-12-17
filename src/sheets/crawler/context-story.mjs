@@ -66,6 +66,8 @@ function seatsLabel(vehicle) {
  * @param {Actor} actor
  */
 export function prepareStory(context, actor) {
+  // An NPC stores no companion links, so its sheet offers no companion roster
+  context.hasCompanions = Boolean(actor.system?.companions);
   context.topTen = topTenContext(actor);
   context.notoriety = { value: notorietyOf(actor), editable: Boolean(globalThis.game?.user?.isGM), tooltip: globalThis.game?.i18n?.localize?.('COG.Notoriety.Tooltip') ?? 'COG.Notoriety.Tooltip' };
   const benefactorLines = benefactorView(actor, effectiveFloor(actor));

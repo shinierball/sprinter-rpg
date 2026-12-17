@@ -26,7 +26,7 @@ import {
 } from '../../data/rules/lock-rules.mjs';
 import { COG_ROLL_OUTCOMES, COG_OUTCOME_CONFIG, degreeRank, evaluateRollOutcome } from '../session/roll-outcomes.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
-import { skillByQuery } from '../actor/skill-by-query.mjs';
+import { skillToRoll } from '../actor/skill-by-query.mjs';
 import { applyCondition } from '../actor/actor-conditions.mjs';
 import { advanceDungeonTime } from '../actor/actor-environment.mjs';
 import { tokenOf } from './obstacle-detect.mjs';
@@ -169,7 +169,7 @@ export async function confirmReach(actor, token, host, { interactive } = {}) {
  * @returns {Promise<object|null>} the card
  */
 async function rollPickLock(actor, host, { alter = false, ruleBreak = false, tokenUuid = '' } = {}) {
-  const skill = skillByQuery(actor, LOCKPICKING_QUERY);
+  const skill = skillToRoll(actor, LOCKPICKING_QUERY);
   if (!skill) return null;
   const { lock, tier, floor, noLockpicks } = lockOptions(actor, null, host);
   return actor.rollSkill(skill, {

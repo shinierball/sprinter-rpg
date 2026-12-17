@@ -52,19 +52,15 @@ export async function applyConditionTo(targetActor, params) {
 registerChatApplier('crawlerApplyCondition', { parse: parseApplyCondition, apply: applyConditionTo });
 
 /**
- * @param {Event} event
+ * Who a press of an Apply Condition button would land on now.
  * @param {HTMLElement} button
  * @param {ChatMessage} message
+ * @returns {Actor[]}
  */
-export async function handleApplyCondition(event, button, message) {
-  if (typeof event.stopPropagation === 'function') event.stopPropagation();
+export function conditionTargets(button, message) {
   const card = button.closest('.cog-chat-card');
   const params = parseApplyCondition(button);
   const { targetUuid, isBurst, radius, targetFilter } = params;
-  if (!params.conditionTag) {
-    ui.notifications?.warn('Sprinter RPG | This button names no condition to apply.');
-    return;
-  }
   const originActor = resolveActorByUuid(params.originUuid);
 
   let targetTokens = [];
@@ -85,11 +81,28 @@ export async function handleApplyCondition(event, button, message) {
     targetTokens = canvas.tokens.controlled.filter(t => t.actor && !isSameActor(t.actor, originActor));
   }
 
-  let targetActors = targetTokens.map(t => t.actor || t).filter(Boolean);
+  const targetActors = targetTokens.map(t => t.actor || t).filter(Boolean);
   if (!targetActors.length && targetUuid) {
     const directActor = resolveActorByUuid(targetUuid);
-    if (directActor) targetActors = [directActor];
+    if (directActor) return [directActor];
   }
+  return targetActors;
+}
+
+/**
+ * @param {Event} event
+ * @param {HTMLElement} button
+ * @param {ChatMessage} message
+ */
+export async function handleApplyCondition(event, button, message) {
+  if (typeof event.stopPropagation === 'function') event.stopPropagation();
+  const card = button.closest('.cog-chat-card');
+  const params = parseApplyCondition(button);
+  if (!params.conditionTag) {
+    ui.notifications?.warn('Sprinter RPG | This button names no condition to apply.');
+    return;
+  }
+  const targetActors = conditionTargets(button, message);
 
   if (!targetActors.length) {
     ui.notifications?.warn('Sprinter RPG | No target found! Please select or target a token on the canvas.');

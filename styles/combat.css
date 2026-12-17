@@ -57,7 +57,11 @@
   transition: all 0.15s ease;
 }
 
-.cog-surprise-toggle:hover {
+.cog-surprise-toggle.read-only {
+  cursor: default;
+}
+
+.cog-surprise-toggle:not(.read-only):hover {
   background: color-mix(in srgb, var(--cog-header-fill), var(--cog-ink) 15%);
 }
 

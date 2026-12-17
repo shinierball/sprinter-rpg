@@ -136,8 +136,10 @@ export class COGDeityGiftDialog extends COGToolApp {
   }
 
   static async #onGrantFallback() {
-    const key = String(this.element?.querySelector?.('[data-field="fallback"]')?.value ?? '');
-    return key ? this.#grant(key) : null;
+    const select = this.element?.querySelector?.('[data-field="fallback"]');
+    if (select?.value) return this.#grant(String(select.value));
+    select?.focus?.(); // nothing picked yet: point at the list
+    return null;
   }
 
   /** Draw the table and show what came up; the GM then grants the matching gift. */

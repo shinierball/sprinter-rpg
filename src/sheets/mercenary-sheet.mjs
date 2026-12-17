@@ -92,8 +92,13 @@ export class COGMercenarySheet extends COGCrawlerSheet {
     context.hasCustomRace = raceContext.hasCustomRace || false;
     context.currentRaceLabel = raceContext.currentRaceLabel || '';
 
-    // Precompute size options
-    context.sizeOptions = sizeOptions(sys.attributes?.size || DEFAULT_SIZE);
+    // A race item's size wins; without one the mercenary's own `details.size` does, and blank means the named race's.
+    // The stored value is shown, so a save never writes the derived one back.
+    context.sizeFromRace = sys.sizeFromRace === true;
+    context.sizeField = 'system.details.size';
+    context.sizeOptions = context.sizeFromRace
+      ? sizeOptions(sys.attributes?.size || DEFAULT_SIZE)
+      : sizeOptions(actor._source?.system?.details?.size ?? '', { blankLabel: 'COG.Size.ByRace' });
 
     return context;
   }

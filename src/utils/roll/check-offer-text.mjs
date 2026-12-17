@@ -11,6 +11,7 @@ const TEXT = Object.freeze({
   Rerolled: 'Rerolled ({source}): {old} → {new}',
   Shifted: 'Shifted ({source}): {from} → {to}',
   Refused: 'The reroll was not applied ({reason}).',
+  Passed: 'This offer has passed: a later check was rolled, or the round has ended.',
   RuleBreak: 'Rule Break',
   AiFavorReroll: 'Reroll (1 AI Favor): {have} left',
   SourceAiFavor: 'AI Favor',

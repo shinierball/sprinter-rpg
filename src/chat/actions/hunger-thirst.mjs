@@ -4,6 +4,7 @@
  * degree shift made on the check card counts) and applies the cost; Thirsty applies it with no check. Past what the card allows
  * (a use per ended day, a failed check to answer) each one asks a Rule Break first (Directive 2) and the Fatigued carries the stamp.
  */
+import { warnCardMissing } from './card-missing.mjs';
 import { isGmAuthored } from '../chat-relay.mjs';
 import { readHungerThirst, liveEntries, writeHungerThirst } from '../hunger-thirst-card.mjs';
 import { rollHungerCheck, applyPrivation, privationCheckFailed, endPrivations } from '../../documents/actor/hunger-thirst.mjs';
@@ -52,7 +53,10 @@ function onRow(button, message, work) {
     const state = readHungerThirst(message);
     const row = state?.rows.find((r) => r.actorUuid === button?.dataset?.actorUuid);
     const actor = row ? resolveActorByUuid(row.actorUuid) : null;
-    if (!actor) return;
+    if (!actor) {
+      warnCardMissing();
+      return;
+    }
     if (button) button.disabled = true;
     try {
       if (await work({ state, row, actor, name: actor.name ?? row.name }) !== false) await writeHungerThirst(message, state);

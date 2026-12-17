@@ -2,6 +2,7 @@
  * "Roll Spell Damage" / "Roll Attack Damage" / "Roll Skill Damage" chat buttons.
  */
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
+import { warnCardMissing } from './card-missing.mjs';
 import { castRankOption } from '../../utils/skill/rank-source.mjs';
 import { castOptionFromButton } from '../../utils/skill/cast-options.mjs';
 import { parseRollContext, setContextCrit } from '../../utils/roll/roll-context.mjs';
@@ -54,13 +55,13 @@ export async function handleRollSpellDamage(event, button, message) {
   const actorUuid = button.dataset?.actorUuid;
   const spellId = button.dataset?.spellId;
   const actor = resolveActorByUuid(actorUuid);
-  if (!actor) return;
+  if (!actor) return warnCardMissing();
   const spell = actor.items?.get(spellId)
     || (CONFIG.COG?.spells || []).find(s => s._id === spellId || s.id === spellId);
   if (spell && typeof actor.rollSpellDamage === 'function') {
     return actor.rollSpellDamage(spell, { ...rollContextOptions(button, message), ...castRankOption(button), ...castOptionFromButton(button) });
   }
-  return null;
+  return warnCardMissing(actor);
 }
 
 /**
@@ -74,7 +75,7 @@ export async function handleRollItemDamage(event, button, message) {
   const actorUuid = button.dataset?.actorUuid;
   const itemId = button.dataset?.itemId || button.dataset?.skillId;
   const actor = resolveActorByUuid(actorUuid);
-  if (!actor) return;
+  if (!actor) return warnCardMissing();
   // A weapon the roller does not own (a mounted weapon on its vehicle) is found by its uuid.
   const itemUuid = button.dataset?.itemUuid;
   const item = actor.items?.get(itemId) ?? (itemUuid ? globalThis.fromUuidSync?.(itemUuid) : null);
@@ -91,5 +92,5 @@ export async function handleRollItemDamage(event, button, message) {
       return actor.rollAttack(item, 'damage', rollOpts);
     }
   }
-  return null;
+  return warnCardMissing(actor);
 }

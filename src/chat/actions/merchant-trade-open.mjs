@@ -5,6 +5,7 @@
  */
 import { readFlag } from '../../utils/flags.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
+import { warnCardMissing } from './card-missing.mjs';
 import { MERCHANT_SHOP_FLAG, openMerchant, storefrontProfile } from '../../documents/actor/merchant-trade.mjs';
 import { isGmAuthored, isAuthoredByGmOrOwnerOf } from '../chat-relay.mjs';
 
@@ -16,7 +17,12 @@ import { isGmAuthored, isAuthoredByGmOrOwnerOf } from '../chat-relay.mjs';
 export async function handleMerchantTradeOpen(event, button, message) {
   const merchantUuid = readFlag(message, MERCHANT_SHOP_FLAG)?.merchantUuid;
   if (typeof merchantUuid !== 'string' || !merchantUuid) return;
-  const storefront = storefrontProfile(resolveActorByUuid(merchantUuid));
+  const merchant = resolveActorByUuid(merchantUuid);
+  if (!merchant) {
+    warnCardMissing();
+    return;
+  }
+  const storefront = storefrontProfile(merchant);
   if (!(storefront ? isAuthoredByGmOrOwnerOf(message, storefront.purseActor) : isGmAuthored(message))) return;
   await openMerchant({ merchantUuid });
 }

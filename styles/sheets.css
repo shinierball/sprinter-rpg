@@ -264,6 +264,21 @@ button.cog-link-button {
   white-space: inherit;
 }
 
+/* The × on a pill: a target big enough to hit; the negative margin keeps the pill's size. */
+button.cog-link-button:is([data-action="removeTag"], [data-action="removeQueryTag"], [data-action="removePick"]) {
+  display: inline-block;
+  margin: -3px -5px -3px -2px;
+  padding: 3px 5px;
+}
+
+/* A stat grant has up to ten columns: its inputs keep a readable width, the table scrolls, and Delete stays in view. */
+.cog-stat-grant-rows > .cog-bg-surface-alt { overflow-x: auto; }
+.cog-stat-grant-rows .cog-table { overflow: visible; }
+.cog-stat-grant-rows .cog-table tr > * { padding: 3px 4px; }
+.cog-stat-grant-rows tr > :last-child:not(:first-child) { position: sticky; right: 0; background: var(--cog-surface-alt); }
+.cog-stat-grant-rows td > input.cog-field-input { min-width: 80px; }
+.cog-stat-grant-rows td > input.cog-stat-input { min-width: 40px; }
+
 button.cog-link-button:hover {
   text-shadow: 0 0 8px var(--color-shadow-primary);
 }

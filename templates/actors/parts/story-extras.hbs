@@ -51,7 +51,9 @@
   {{!-- MIDDLE SECTION: COMPANIONS & PERSONAL SPACE --}}
   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
     {{!-- BONDED COMPANIONS & VEHICLES --}}
+    {{#if hasCompanions}}
     {{> "systems/sprinter-rpg/templates/actors/parts/companions.hbs"}}
+    {{/if}}
 
     {{!-- PERSONAL SPACE & DEITY --}}
     <div style="display: flex; flex-direction: column; gap: 14px;">

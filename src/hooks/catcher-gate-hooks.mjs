@@ -2,13 +2,12 @@
  * The Catcher offers on an attack card show the declaration's gate, so a write to
  * the declaration (an Evade, "Take the hit", a catch) re-renders its card on every client.
  */
+import { renderedCards } from '../chat/rendered-cards.mjs';
 import { declaredAttacksOf } from '../utils/combat/declared-attacks.mjs';
 
 /** Is a chat message's card on screen now: in the chat log, the notification pane or a chat popout? */
 function isCardRendered(id) {
-  const chat = globalThis.ui?.chat;
-  const roots = [chat?.element, chat?.popout?.element, chat?.notification?.element, globalThis.document?.body];
-  return roots.some(root => Array.from(root?.querySelectorAll?.('[data-message-id]') ?? []).some(el => el.dataset?.messageId === id));
+  return renderedCards().some((el) => el.dataset?.messageId === id);
 }
 
 /**

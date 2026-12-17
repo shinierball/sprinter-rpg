@@ -15,8 +15,9 @@ import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { buildTagPills } from '../base/tag-editor.mjs';
 import { dropOnHub } from './hub/drops.mjs';
 import { COGHubApp } from '../../apps/hub/hub-app.mjs';
+import { COGWindowMixin } from '../../apps/window-mixin.mjs';
 import {
-  addQueryTag, addRow, addVocabulary, chooseBoon, clearBoon, clearLink, defineTag, moveRow, removeQueryTag, removeRow, removeVocabulary,
+  addQueryTag, addRow, addVocabulary, chooseBoon, clearBoon, clearLink, defineTag, moveRow, queued, removeQueryTag, removeRow, removeVocabulary,
   setRowField, unlinkRow
 } from './hub/actions.mjs';
 
@@ -36,7 +37,8 @@ async function resolveDocument(uuid) {
   }
 }
 
-export class COGHubPageSheet extends BaseSheet {
+/** The shared window behaviour keeps the focused box and what is being typed in it when an edit redraws the form. */
+export class COGHubPageSheet extends COGWindowMixin(BaseSheet) {
   static VIEW_PARTS = {
     summary: { root: true, template: `${SYSTEM_PATH}/templates/journal/hub/summary.hbs` }
   };
@@ -170,6 +172,6 @@ export class COGHubPageSheet extends BaseSheet {
     event.preventDefault();
     const tab = event.target?.closest?.('[data-hub-tab]')?.dataset.hubTab ?? this._tab;
     const doc = await globalThis.fromUuid(data.uuid);
-    await dropOnHub(this.document, tab, doc);
+    await queued(this.document, () => dropOnHub(this.document, tab, doc));
   }
 }

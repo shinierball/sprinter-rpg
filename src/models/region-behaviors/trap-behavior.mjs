@@ -43,7 +43,7 @@ export class TrapBehaviorType extends BaseType {
     const fields = globalThis.foundry.data.fields;
     return {
       name: new fields.StringField({ initial: '' }),
-      img: new fields.FilePathField({ categories: ['IMAGE'], initial: '' }),
+      img: new fields.FilePathField({ categories: ['IMAGE'], blank: true, initial: '' }),
       tags: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       sourceUuid: new fields.StringField({ initial: '' }),
       trap: new fields.SchemaField(trapSchemaFields(fields)),

@@ -15,7 +15,8 @@ import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { gateAttackRange, findOutOfRange } from '../../utils/attack/attack-range.mjs';
 import { rankBreakConditionRounds } from '../../utils/time/durations.mjs';
 import { buildRollContext, extendContext } from '../../utils/roll/roll-context.mjs';
-import { confirmRuleBreak } from '../../utils/rule-break.mjs';
+import { confirmRuleBreak, RULE_BREAK_REFUSALS } from '../../utils/rule-break.mjs';
+import { spendActivationUses } from './buff-activation.mjs';
 import { gateItemCooldown, gateGrantedCooldown } from './cooldown-gate.mjs';
 import { confirmHealing, settleHealed } from './healing.mjs';
 import { gateActionBlock, actionBlockApplies, ACTION_BLOCK_CLEAR } from './action-block.mjs';
@@ -28,7 +29,6 @@ import { spellFailedCardHtml } from './spell-cast-card.mjs';
 import { cardMessageOptions } from '../../utils/card/chat-mode.mjs';
 import { restoredValue } from '../../utils/damage/resource-restore.mjs';
 import { attackTargetEntries } from './attack-targets.mjs';
-import { spendActivationUses } from './buff-activation.mjs';
 import { getItemInflictedConditions } from './inflicted-conditions.mjs';
 import { confirmUnusableSkill, isSkillUnusable } from '../../utils/skill/animal-skills.mjs';
 import { castRankOf } from '../../utils/skill/rank-source.mjs';
@@ -131,7 +131,8 @@ export async function gateSpellCast(actor, spell, opts) {
         : await gateAttackRange(actor, spell, attackTargetEntries(actor, opts), { options: opts }));
   if (!castRange.proceed) return null;
 
-  await spendActivationUses(actor, [spell]);
+  // A window the use before spent closes now, before this cast reads its cost; this cast's own use counts once the Mana is settled
+  await spendActivationUses(actor, [], { settleOnly: true });
   return { isAura, auraOnly, isSelfLight, isGrantedSpell, shapeGate, zeroZoneGate, actionBlockGate, cooldownGate, castRange };
 }
 
@@ -264,24 +265,23 @@ export async function resolveSpellCost(actor, spell, opts, { isGrantedSpell }) {
 }
 
 /**
- * Insufficient Mana is a Rule Break the caster can confirm (CONTRIBUTING rule 2); without a confirmation the cast fails.
+ * Insufficient Mana is a Rule Break the caster can confirm (CONTRIBUTING rule 2). Answering No calls the cast off, as the
+ * other gates do; when nobody could be asked (the world refuses Rule Breaks, a cast with no dialogs) the cast fails.
  * @param {Actor} actor
  * @param {Item} spell
  * @param {{ manaCost: number, currentMana: number }} cost
  * @param {object} opts
- * @returns {Promise<boolean>} true when the shortfall was confirmed as a Rule Break
+ * @returns {Promise<{ outcome: 'cast'|'cancelled'|'failed', ruleBreak: boolean }>}
  */
 export async function confirmSpellMana(actor, spell, cost, opts) {
-  let manaRuleBreak = false;
-  if (cost.manaCost > 0 && cost.currentMana < cost.manaCost) {
-    const res = await confirmRuleBreak({
-      title: 'Insufficient Mana',
-      message: `Insufficient Mana (${cost.currentMana}/${cost.manaCost}). Cast ${spell.name} anyway as a Rule Break?`,
-      options: opts
-    });
-    manaRuleBreak = res.confirmed;
-  }
-  return manaRuleBreak;
+  if (!(cost.manaCost > 0 && cost.currentMana < cost.manaCost)) return { outcome: 'cast', ruleBreak: false };
+  const res = await confirmRuleBreak({
+    title: 'Insufficient Mana',
+    message: `Insufficient Mana (${cost.currentMana}/${cost.manaCost}). Cast ${spell.name} anyway as a Rule Break?`,
+    options: opts
+  });
+  if (res.confirmed) return { outcome: 'cast', ruleBreak: true };
+  return { outcome: res.refusal === RULE_BREAK_REFUSALS.CANCELLED ? 'cancelled' : 'failed', ruleBreak: false };
 }
 
 /**

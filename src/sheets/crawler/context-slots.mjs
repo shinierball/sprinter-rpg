@@ -98,6 +98,9 @@ function hotlistGroups(context, valStr, resolved, actor) {
 export function prepareHotlist(context, actor) {
   const hotlist = context.system.hotlist || {};
   context.hotlistSlots = [];
+  // An actor type with no hotlist field (an NPC, a mob) would drop every pick: it gets no hotlist
+  context.hasHotlist = Boolean(context.system.hotlist);
+  if (!context.hasHotlist) return;
   const standing = potionStandingOf(actor);
   for (let i = 1; i <= HOTLIST_SLOT_COUNT; i++) {
     const key = `slot${i}`;

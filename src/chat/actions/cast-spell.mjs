@@ -1,6 +1,7 @@
 /**
  * "Cast Spell (0 Mana)" chat button on an item/consumable card.
  */
+import { warnCardMissing } from './card-missing.mjs';
 import { COGItem } from '../../documents/item.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { castRankOption } from '../../utils/skill/rank-source.mjs';
@@ -49,5 +50,7 @@ export async function handleCastSpell(event, button, message) {
     await actor.rollSpell(spell, { freeCast: isFreeCast, isItemEffect: true, isConsumable: true, ...castRankOption(button), ...castOptionFromButton(button) });
   } else if (spell) {
     await COGItem.rollSpellCard(spell, { freeCast: isFreeCast, isItemEffect: true, isConsumable: true, ...castRankOption(button), ...castOptionFromButton(button) });
+  } else {
+    warnCardMissing(actor);
   }
 }

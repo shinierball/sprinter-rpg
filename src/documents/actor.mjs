@@ -45,6 +45,7 @@ import { addFormTokenChanges } from './actor/actor-appearance.mjs';
 import { syncZeroHealth } from './actor/dying.mjs';
 import { lockEmbeddedOnActorCreate, stampLockOwnerOnActorCreated } from './actor/percent-lock.mjs';
 import { LINKED_ACTOR_TYPES } from '../utils/document-types.mjs';
+import { startingVitals } from './actor/starting-vitals.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { trackPurseOnEnable } from './actor/merchant-stock.mjs';
 
@@ -147,32 +148,13 @@ export class COGActor extends BaseActor {
         'prototypeToken.disposition': 1
       };
 
-      if (this.type !== 'mount_vehicle') {
-        const conVal = data?.system?.abilities?.con?.unenhanced ?? data?.system?.abilities?.con?.value ?? this.system?.abilities?.con?.unenhanced ?? this.system?.abilities?.con?.value;
-        if (conVal !== undefined) {
-          const conMod = getCOGStatModifier(conVal);
-          const computedMaxHp = 10 * conMod;
-          const rawHp = data?.system?.attributes?.hp?.value;
-          if (rawHp === undefined) {
-            updates['system.attributes.hp.value'] = computedMaxHp;
-            updates['system.attributes.hp.max'] = computedMaxHp;
-            updates['system.attributes.hp.pct'] = 100;
-          }
-        }
-      }
-
-      const intVal = data?.system?.abilities?.int?.unenhanced ?? data?.system?.abilities?.int?.value ?? this.system?.abilities?.int?.unenhanced ?? this.system?.abilities?.int?.value;
-      if (intVal !== undefined) {
-        const computedMaxMana = Number(intVal) || 0;
-        const rawMana = data?.system?.attributes?.mana?.value;
-        if (rawMana === undefined) {
-          updates['system.attributes.mana.value'] = computedMaxMana;
-          updates['system.attributes.mana.max'] = computedMaxMana;
-          updates['system.attributes.mana.pct'] = 100;
-        }
-      }
+      const { hp, mana } = startingVitals(data?.system, this.system);
+      if (hp && this.type !== 'mount_vehicle') updates['system.attributes.hp'] = hp;
+      if (mana) updates['system.attributes.mana'] = mana;
 
       this.updateSource(updates);
+    } else if (this.type === 'npc') {
+      this.updateSource({ 'system.attributes': startingVitals(data?.system, this.system) });
     } else if (this.type === 'mob') {
       const updates = {
         'prototypeToken.actorLink': false,

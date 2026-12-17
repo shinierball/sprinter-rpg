@@ -18,6 +18,7 @@ import { castTakesMark } from '../../utils/skill/advancing-items.mjs';
 import { cardMessageOptions } from '../../utils/card/chat-mode.mjs';
 import { applyChosenEffectToParts, applyTechniquesToDamageParts } from './combat-damage.mjs';
 import { fireUseTriggers } from './event-triggers.mjs';
+import { spendActivationUses } from './buff-activation.mjs';
 import { serialisedRolls } from '../../utils/roll/extra-rolls.mjs';
 
 /**
@@ -388,10 +389,10 @@ export async function rollSpell(actor, spellItem, action = 'cast', options = {})
   if (!gates) return null;
 
   const cost = await resolveSpellCost(actor, spellItem, opts, gates);
-  const manaRuleBreak = await confirmSpellMana(actor, spellItem, cost, opts);
-  if (cost.manaCost > 0 && cost.currentMana < cost.manaCost && !manaRuleBreak) {
-    return postSpellFailedCard(actor, spellItem, cost);
-  }
+  const { outcome, ruleBreak: manaRuleBreak } = await confirmSpellMana(actor, spellItem, cost, opts);
+  if (outcome === 'cancelled') return null;
+  if (outcome === 'failed') return postSpellFailedCard(actor, spellItem, cost);
+  await spendActivationUses(actor, [spellItem]);
 
   const { updates, newMana } = await paySpellCost(actor, cost, gates);
   const healInfo = await applySpellHealing(actor, spellItem, opts, updates);

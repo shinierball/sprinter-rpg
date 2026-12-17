@@ -260,7 +260,7 @@ async function askEscalating(record) {
 async function run(message, fn) {
   try {
     const res = await fn();
-    if (!res.ok && res.reason && res.reason !== 'cancelled') notify('warn', `Sprinter RPG | ${res.reason}`);
+    if (!res.ok && res.reason && res.reason !== 'cancelled') notify('warn', difficultyText(res.reason === 'bad-spec' ? 'NeedsNumber' : 'CannotSet'));
     return res;
   } catch (err) {
     console.error('Sprinter RPG | Setting the Difficulty failed:', err);

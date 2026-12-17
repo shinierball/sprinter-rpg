@@ -10,6 +10,7 @@
  * No input has a `name` (GEMINI 5): the form harvester never sees them. A change writes the wall's hidden flag straight away
  * with `render: false`, so the open form keeps what the GM has typed but not saved. Only a user who can edit the wall sees it.
  */
+import { runKeyed } from '../utils/keyed-queue.mjs';
 import { langText } from '../utils/lang-text.mjs';
 import { hiddenOf, hiddenPatch, isSecretDoor } from '../utils/obstacle/hidden-door-flag.mjs';
 import { wallLockHost } from '../utils/obstacle/lock-host.mjs';
@@ -121,7 +122,8 @@ function injectHiddenFieldset(app, element) {
   if (!doc) return null;
 
   const hidden = hiddenOf(wall);
-  const write = (patch) => wall.update(hiddenPatch({ ...hiddenOf(wall), ...patch }), { render: false })
+  // One write at a time: each starts from what the one before it stored, so quick edits never undo each other
+  const write = (patch) => runKeyed(`wall-hidden:${wall.uuid}`, () => wall.update(hiddenPatch(foundry.utils.mergeObject(hiddenOf(wall), patch)), { render: false }))
     .catch((err) => console.warn('Sprinter RPG | Could not save the hidden door:', err));
   const { make, group, input } = fieldKit(doc);
 
@@ -141,15 +143,15 @@ function injectHiddenFieldset(app, element) {
   const concealmentHint = Object.values(TRAP_CONCEALMENT).map((def) => def.extension && def.tag === hidden.concealment ? localised(def.extension) : '').find(Boolean) ?? '';
   fieldset.append(group(text('COG.Obstacle.Hidden.Concealment'), select, concealmentHint));
   fieldset.append(group(text('COG.Obstacle.Hidden.Dc'), input('number', hidden.dc, (n) => write({ dc: numberOrNull(n) })), text('COG.Obstacle.Hidden.DcHint')));
-  fieldset.append(group(text('COG.Obstacle.Hidden.MakerName'), input('text', hidden.maker.name, (n) => write({ maker: { ...hiddenOf(wall).maker, name: n.value } }))));
-  fieldset.append(group(text('COG.Obstacle.Hidden.MakerInt'), input('number', hidden.maker.intMod, (n) => write({ maker: { ...hiddenOf(wall).maker, intMod: numberOrNull(n) } })), text('COG.Obstacle.Hidden.MakerHint')));
+  fieldset.append(group(text('COG.Obstacle.Hidden.MakerName'), input('text', hidden.maker.name, (n) => write({ maker: { name: n.value } }))));
+  fieldset.append(group(text('COG.Obstacle.Hidden.MakerInt'), input('number', hidden.maker.intMod, (n) => write({ maker: { intMod: numberOrNull(n) } })), text('COG.Obstacle.Hidden.MakerHint')));
   fieldset.append(group(text('COG.Obstacle.Hidden.CraftRank'), input('number', hidden.craftRank, (n) => write({ craftRank: numberOrNull(n) })), text('COG.Obstacle.Hidden.CraftHint')));
   fieldset.append(group(text('COG.Obstacle.Hidden.Natural'), input('checkbox', hidden.natural, (n) => write({ natural: n.checked })), text('COG.Obstacle.Hidden.NaturalHint')));
   fieldset.append(group(text('COG.Obstacle.Hidden.FoundText'), input('text', hidden.foundText, (n) => write({ foundText: n.value }))));
   fieldset.append(group(text('COG.Obstacle.Hidden.ObviousBonus'), input('number', hidden.obviousBonus, (n) => write({ obviousBonus: numberOrNull(n) ?? 0 }))));
   NOTICE_KEYS.forEach((key, index) => {
     const label = text(`COG.Obstacle.Hidden.Notice${key[0].toUpperCase()}${key.slice(1)}`);
-    fieldset.append(group(label, input('number', hidden.notice[key], (n) => write({ notice: { ...hiddenOf(wall).notice, [key]: numberOrNull(n) ?? 0 } })), index === NOTICE_KEYS.length - 1 ? text('COG.Obstacle.Hidden.NoticeHint') : ''));
+    fieldset.append(group(label, input('number', hidden.notice[key], (n) => write({ notice: { [key]: numberOrNull(n) ?? 0 } })), index === NOTICE_KEYS.length - 1 ? text('COG.Obstacle.Hidden.NoticeHint') : ''));
   });
 
   // Shown only while the door type is Secret: the selector's change flips it without a render
@@ -174,7 +176,8 @@ const isDoorWall = (wall) => Number(wall?.door) > 0;
  */
 export function buildLockFieldset(doc, lockHost) {
   const lock = lockHost.read();
-  const write = (patch) => lockHost.write(patch).catch((err) => console.warn('Sprinter RPG | Could not save the lock:', err));
+  const queued = (job) => runKeyed(`lock-fields:${lockHost.uuid}`, job);
+  const write = (patch) => queued(() => lockHost.write(foundry.utils.mergeObject(lockHost.read(), patch))).catch((err) => console.warn('Sprinter RPG | Could not save the lock:', err));
   const { make, group, input } = fieldKit(doc);
   const select = (defs, current, onChange) => {
     const node = doc.createElement('select');
@@ -192,12 +195,12 @@ export function buildLockFieldset(doc, lockHost) {
   const fieldset = make('fieldset', 'cog-wall-lock');
   fieldset.append(make('legend', '', text('COG.Obstacle.LockFields.Legend')));
   if (typeof lockHost.setLocked === 'function') {
-    fieldset.append(group(text('COG.Obstacle.LockFields.Locked'), input('checkbox', lockHost.isLocked(), (n) => lockHost.setLocked(n.checked).catch((err) => console.warn('Sprinter RPG | Could not save the lock:', err))), text('COG.Obstacle.LockFields.LockedHint')));
+    fieldset.append(group(text('COG.Obstacle.LockFields.Locked'), input('checkbox', lockHost.isLocked(), (n) => queued(() => lockHost.setLocked(n.checked)).catch((err) => console.warn('Sprinter RPG | Could not save the lock:', err))), text('COG.Obstacle.LockFields.LockedHint')));
   }
   fieldset.append(group(text('COG.Obstacle.LockFields.Tier'), select(LOCK_TIERS, lock.tier, (value) => write({ tier: value }))));
   fieldset.append(group(text('COG.Obstacle.LockFields.Dc'), input('number', lock.dc, (n) => write({ dc: numberOrNull(n) })), text('COG.Obstacle.LockFields.DcHint')));
-  fieldset.append(group(text('COG.Obstacle.LockFields.MakerName'), input('text', lock.maker.name, (n) => write({ maker: { ...lockHost.read().maker, name: n.value } }))));
-  fieldset.append(group(text('COG.Obstacle.LockFields.MakerInt'), input('number', lock.maker.intMod, (n) => write({ maker: { ...lockHost.read().maker, intMod: numberOrNull(n) } })), text('COG.Obstacle.LockFields.MakerHint')));
+  fieldset.append(group(text('COG.Obstacle.LockFields.MakerName'), input('text', lock.maker.name, (n) => write({ maker: { name: n.value } }))));
+  fieldset.append(group(text('COG.Obstacle.LockFields.MakerInt'), input('number', lock.maker.intMod, (n) => write({ maker: { intMod: numberOrNull(n) } })), text('COG.Obstacle.LockFields.MakerHint')));
   fieldset.append(group(text('COG.Obstacle.LockFields.KeyId'), input('text', lock.keyId, (n) => write({ keyId: n.value })), text('COG.Obstacle.LockFields.KeyHint')));
   fieldset.append(group(text('COG.Obstacle.LockFields.State'), select(LOCK_STATES, lock.state, (value) => write({ state: value })), text('COG.Obstacle.LockFields.StateHint')));
   const debuffs = input('text', lock.bashFailDebuffs.join(', '), (n) => write({ bashFailDebuffs: n.value }));

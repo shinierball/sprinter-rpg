@@ -145,6 +145,7 @@ export class PetDataModel extends BaseActorDataModel {
     }
 
     let startingSize = null;
+    this.sizeFromRace = Array.isArray(sizeProgression) && sizeProgression.length > 0;
     if (Array.isArray(sizeProgression) && sizeProgression.length > 0) {
       const petLevel = Number(this.details?.level) || 1;
       const sorted = [...sizeProgression].sort((a, b) => Number(a.level) - Number(b.level));

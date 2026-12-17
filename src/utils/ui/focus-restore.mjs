@@ -98,7 +98,7 @@ function readSelection(el) {
  * and text typed but not yet committed by a `change` event (`draft`, kept with the value it was rendered with).
  * @param {Element} root
  * @param {Element} el
- * @returns {{ key: object, rendered?: string, draft?: string, selection?: object }|null}
+ * @returns {{ key: object, rendered?: string, committed?: string, draft?: string, selection?: object }|null} `committed` is the caller's to add
  */
 export function captureFocus(root, el) {
   const key = focusKey(root, el);
@@ -115,7 +115,8 @@ export function captureFocus(root, el) {
 
 /**
  * Put a {@link captureFocus} snapshot back on the freshly rendered `root`: focus the control, carry over a draft
- * when the control was re-rendered with the same value (a changed value means someone else wrote it; theirs wins),
+ * when the control was re-rendered with the same value or the one the user last committed there (`snapshot.committed`);
+ * any other value means someone else wrote it, and theirs wins;
  * then restore the caret. Without a known caret, select the text the way Tab does.
  * @param {Element} root
  * @param {ReturnType<typeof captureFocus>} snapshot
@@ -125,7 +126,8 @@ export function restoreFocus(root, snapshot) {
   const target = findByFocusKey(root, snapshot?.key);
   if (!target) return null;
   if (target.ownerDocument?.activeElement !== target) target.focus?.({ preventScroll: true });
-  const draft = snapshot.draft !== undefined && isTextEntry(target) && target.defaultValue === snapshot.rendered;
+  const draft = snapshot.draft !== undefined && isTextEntry(target)
+    && [snapshot.rendered, snapshot.committed].includes(target.defaultValue);
   if (draft) target.value = snapshot.draft;
   const { selection } = snapshot;
   if (selection && isTextEntry(target)) {

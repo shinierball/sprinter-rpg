@@ -18,7 +18,7 @@ import { isSuccessOutcome } from '../../utils/roll/check-assists.mjs';
 import { foeEntryFor } from '../../chat/actions/check-difficulty.mjs';
 import { storefrontProfile } from './merchant-trade.mjs';
 import { isShopOwner, profileHaggleTarget } from './trade-profile.mjs';
-import { ownedSkillsByQuery, skillByQuery } from './skill-by-query.mjs';
+import { ownedSkillsByQuery, skillToRoll } from './skill-by-query.mjs';
 import { advanceDungeonTime } from './actor-environment.mjs';
 import { retireButtons } from '../obstacle/trap-spring.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
@@ -110,7 +110,7 @@ export async function rollHaggle(trader, merchant, { tokenUuid = '', interactive
     if (!verdict.confirmed) return null;
     ruleBreak = verdict.ruleBreak;
   }
-  const skill = skillByQuery(trader, NEGOTIATION_QUERY);
+  const skill = skillToRoll(trader, NEGOTIATION_QUERY);
   if (!skill) return null;
   // The side rides on the obstacle reference's `checkId` (a haggle has no other check id).
   const named = await askHaggleSide(side);

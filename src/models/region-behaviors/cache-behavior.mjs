@@ -27,7 +27,7 @@ export class CacheBehaviorType extends BaseType {
     const fields = globalThis.foundry.data.fields;
     return {
       name: new fields.StringField({ initial: '' }),
-      img: new fields.FilePathField({ categories: ['IMAGE'], initial: '' }),
+      img: new fields.FilePathField({ categories: ['IMAGE'], blank: true, initial: '' }),
       // The box item's tags: its concealment and whether it is magical
       tags: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       sourceUuid: new fields.StringField({ initial: '' }),

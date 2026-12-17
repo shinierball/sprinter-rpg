@@ -51,7 +51,7 @@ function optionsPicker(row, def, rowPath, ctx) {
     choose: loc('COG.Rows.Grant.Choose'),
     placeholder: loc('COG.Rows.Grant.CustomIdentifier'),
     inputId: '',
-    lists: [{ list: OPTIONS_LIST, stored: row.options, entries, customLabel: loc('COG.Rows.Query.Add') }]
+    lists: [{ list: OPTIONS_LIST, stored: row.options, entries, customLabel: loc('COG.UI.Add') }]
   });
 }
 

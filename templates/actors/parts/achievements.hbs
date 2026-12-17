@@ -2,6 +2,7 @@
 <section class="tab {{tab.cssClass}}" data-group="primary" data-tab="achievements">
 <div class="cog-page-container cog-achievements-container">
 
+  {{#if hasTrophies}}
   {{!-- BOSS STARS & CRAWLER SKULLS (PUBLIC NOTORIETY & INFAMY) --}}
   <div class="cog-trophy-manager-card">
     <div style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--cog-accent); padding-bottom: 6px; margin-bottom: 8px;">
@@ -35,7 +36,7 @@
           </div>
           <div class="cog-trophy-tier-scope">{{t.bossLevel}}</div>
           <div class="cog-trophy-tier-controls">
-            <button type="button" class="cog-trophy-step-btn" data-action="adjustTrophy" data-tier="{{t.id}}" data-delta="-1" title="Decrement">-</button>
+            <button type="button" class="cog-trophy-step-btn" data-action="adjustTrophy" data-tier="{{t.id}}" data-delta="-1" {{#unless t.count}}disabled{{/unless}} title="Decrement">-</button>
             <span class="cog-trophy-count-pill">{{t.count}}</span>
             <button type="button" class="cog-trophy-step-btn" data-action="adjustTrophy" data-tier="{{t.id}}" data-delta="1" title="Increment">+</button>
           </div>
@@ -50,7 +51,7 @@
         </div>
         <div class="cog-trophy-tier-scope">Slain Crawlers (PvP)</div>
         <div class="cog-trophy-tier-controls">
-          <button type="button" class="cog-trophy-step-btn" data-action="adjustTrophy" data-tier="crawlers" data-delta="-1" title="Decrement">-</button>
+          <button type="button" class="cog-trophy-step-btn" data-action="adjustTrophy" data-tier="crawlers" data-delta="-1" {{#unless crawlerKillCount}}disabled{{/unless}} title="Decrement">-</button>
           <span class="cog-trophy-count-pill cog-text-danger">{{crawlerKillCount}}</span>
           <button type="button" class="cog-trophy-step-btn" data-action="adjustTrophy" data-tier="crawlers" data-delta="1" title="Increment">+</button>
         </div>
@@ -130,6 +131,8 @@
     {{/if}}
   </div>
 
+  {{/if}}
+
   {{!-- TOP BANNER: TROPHY ROOM SUMMARY METRICS --}}
   <div class="cog-stat-block" style="margin-bottom: 12px;">
     <div class="cog-banner-header cog-dark cog-bg-window" style="border-bottom: 2px solid var(--cog-accent); display: flex; justify-content: space-between; align-items: center; padding: 6px 12px;">
@@ -178,8 +181,8 @@
   {{!-- ACTION BAR: FILTERS & BUTTONS --}}
   <div class="cog-bg-surface-muted" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; padding: 8px 10px; border-radius: 4px; border: 1px solid var(--cog-panel-border);">
     <div style="display: flex; gap: 8px; flex: 1; align-items: center;">
-      <input type="text" class="cog-field-input cog-bg-window cog-text-strong" id="{{rootId}}-achievement-search" data-input-action="filterAchievements" data-filter="query" value="{{achievementFilter.query}}" placeholder="Search achievements by name, quote, reward..." style="flex: 1; height: 26px; font-size: 11px; border: 1px solid var(--cog-panel-border);" />
-      <select class="cog-bg-window cog-text-strong" data-change-action="filterAchievements" data-filter="tier" style="height: 26px; font-size: 11px; border: 1px solid var(--cog-panel-border); border-radius: 3px; font-family: 'Oswald', sans-serif;">
+      <input type="text" class="cog-field-input cog-bg-window cog-text-strong" id="{{rootId}}-achievement-search" data-input-action="filterAchievements" data-filter="query" value="{{achievementFilter.query}}" placeholder="Search achievements by name, quote, reward..." style="flex: 1; min-width: 0; height: 26px; font-size: 11px; border: 1px solid var(--cog-panel-border);" />
+      <select class="cog-bg-window cog-text-strong" data-change-action="filterAchievements" data-filter="tier" style="flex: 0 0 auto; width: auto; height: 26px; font-size: 11px; border: 1px solid var(--cog-panel-border); border-radius: 3px; font-family: 'Oswald', sans-serif;">
         {{#each achievementTierOptions as |opt|}}
           <option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>
         {{/each}}
