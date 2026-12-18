@@ -19,4 +19,5 @@
     {{/each}}
   </select>
 </div>
-{{#if baseDamageTypesPicker}}{{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=baseDamageTypesPicker}}{{/if}}
+{{!-- The list of types sits among one-box fields: its wrapper keeps it wide enough to read (styles/apps-floor-vehicle.css). --}}
+{{#if baseDamageTypesPicker}}<div class="cog-base-damage-types">{{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=baseDamageTypesPicker}}</div>{{/if}}

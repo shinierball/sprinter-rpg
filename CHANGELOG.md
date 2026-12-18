@@ -1,5 +1,11 @@
 # Changelog
 
+## 8.12.1
+
+A fix release. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.
+
+- **Damage types keep their width.** On a spell, Skill or weapon sheet, the damage types list no longer shrinks beside the one-box fields until its label and hint wrap one word a line.
+
 ## 8.12.0
 
 The rules as the books print them: five passes compared calculations, damage, mobs, race and class features, gear and debuffs with the books, and fixed what differed. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.

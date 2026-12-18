@@ -646,6 +646,14 @@
   min-width: 0;
 }
 
+/* The damage types list of an attack, Skill or spell (base-damage.hbs) shares a row with one-box fields. Left to shrink,
+   its label and hint wrapped one word a line; it keeps a readable width and takes the rest of its line. */
+.cog-base-damage-types {
+  display: flex;
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
 .cog-pick-chips {
   display: flex;
   flex-wrap: wrap;

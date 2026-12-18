@@ -4,7 +4,7 @@ A Foundry VTT system for crawler-style dungeon roleplaying games. It has crawler
 
 Requires Foundry VTT v14 or later, and the [socketlib](https://github.com/farling42/foundryvtt-socketlib) module (version 1.1.0 or later).
 
-**[Feature tour, with screenshots and how-tos](https://htmlpreview.github.io/?https://gist.githubusercontent.com/shinierball/803d63a47509be3db1365a809a2cc1da/raw/index.html)** ([gist](https://gist.github.com/shinierball/803d63a47509be3db1365a809a2cc1da)): every feature below, step by step with the UI's own labels, as of release 8.11.0.
+**[Feature tour, with screenshots and how-tos](https://htmlpreview.github.io/?https://gist.githubusercontent.com/shinierball/803d63a47509be3db1365a809a2cc1da/raw/index.html)** ([gist](https://gist.github.com/shinierball/803d63a47509be3db1365a809a2cc1da)): every feature below, step by step with the UI's own labels, as of release 8.12.0.
 
 ## Features
 
