@@ -12,7 +12,8 @@
  * An author text field (`limitations`, a text `range`, the legacy `upgrades`) is shown as written, never read to decide anything.
  * Text lives under `COG.ItemSummary.SpellSkill` in lang/en.json (identical defaults are registered below).
  */
-import { normalizeBaseDamage, baseDamageText } from '../damage/base-damage.mjs';
+import { normalizeBaseDamage, baseDamageText, baseDamageTypes } from '../damage/base-damage.mjs';
+import { damageTypeChoiceText } from '../damage/damage-types.mjs';
 import {
   itemLine, t, conditionRefName, conditionName, documentName, defineItemSummaryTemplates, str, token, whole, signed, humanizeId, healBarsText, tempBarsText
 } from './shared.mjs';
@@ -28,6 +29,7 @@ import { castsAuraOnly } from '../area/aura-only.mjs';
 import { getItemAllTags } from '../../documents/active-tags.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { RANK_BREAK_THRESHOLDS } from '../../data/tag-vocabulary.mjs';
+import { upgradeRankOf } from '../skill/rank-source.mjs';
 import { resolveReachedRankBreaks, getItemRank, rankBreakThresholdReader } from '../skill/rank-breaks.mjs';
 import { collectOnHitEffects } from '../attack/on-hit.mjs';
 import { rowRecipients } from '../effects/applied-buff.mjs';
@@ -42,6 +44,7 @@ import { STAT_KEYS } from '../../models/actors/actor-derivation.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../tag/tag-behaviour.mjs';
 import { skillGroupLabel, spellRole, spellRoleLabel, PRIMARY_ATTACK_TAGS } from '../tag/tag-mechanics.mjs';
 import { areaSystemAt } from '../area/area-geometry.mjs';
+import { hasStatSize, statSizeLabel } from '../skill/stat-size.mjs';
 
 const KEY = 'COG.ItemSummary.SpellSkill';
 
@@ -79,6 +82,7 @@ defineItemSummaryTemplates({
   [`${KEY}.Cleanse`]: 'Cleanses {list}',
   [`${KEY}.Delivery`]: 'Delivery: {label}',
   [`${KEY}.AuraRadius`]: 'Aura: {feet} ft',
+  [`${KEY}.AuraRadiusPlus`]: 'Aura: {feet} ft + {stat}',
   [`${KEY}.AreaAffects`]: 'Affects {filter}',
   [`${KEY}.AreaPeriodic`]: 'Each round: {formula} damage',
   [`${KEY}.AreaPeriodicTyped`]: 'Each round: {formula} {type} damage',
@@ -287,11 +291,14 @@ function describeDamage(item, ctx) {
   const out = [];
   const damage = (formula, type, path) => {
     if (!formula) return;
+    // An attack with several damage types reads "one of Acid, Electric, Fire or Ice", whichever one the roll would take now
+    const listed = baseDamageTypes(sys.baseDamage);
+    if (listed.length >= 2) type = damageTypeChoiceText(listed);
     // A base damage text may already end with its type ("1d6 + Int Fire"): name the type once.
     if (type && formula.toLowerCase().endsWith(` ${type.toLowerCase()}`)) type = '';
     out.push(itemLine('damage', type ? L('DamageTyped', { formula, type }) : L('Damage', { formula }), path));
   };
-  const { active } = splitParts(sys, rank);
+  const { active } = splitParts(sys, upgradeRankOf(item, rank));
 
   if (isSpell(item)) {
     let data = null;
@@ -408,7 +415,9 @@ function describeDelivery(item) {
 export function describeAuraEffects(item) {
   if (!isAuraSwitchedOn(item)) return [];
   const a = auraConfigOf(item);
-  return [itemLine('area', L('AuraRadius', { feet: whole(a.radius) > 0 ? whole(a.radius) : 5 }), 'system.aura.radius'), ...describeEffectKeys(a, 'aura')];
+  const feet = whole(a.radius) > 0 ? whole(a.radius) : 5;
+  const radiusLine = hasStatSize(a.radiusPlus) ? L('AuraRadiusPlus', { feet, stat: statSizeLabel(a.radiusPlus) }) : L('AuraRadius', { feet });
+  return [itemLine('area', radiusLine, 'system.aura.radius'), ...describeEffectKeys(a, 'aura')];
 }
 
 /** What a spell's or Skill's area does to those inside it (a placed zone's pulse, the filter of an area attack). Empty while it is off. */
@@ -573,7 +582,7 @@ function describeTechnique(item, ctx) {
 
   const bands = (Array.isArray(cfg.summaryBands) ? cfg.summaryBands : []).filter((b) => isObj(b) && str(b.text));
   if (!structured.length) {
-    const now = techniqueBandSummary(bands, rank);
+    const now = techniqueBandSummary(bands, upgradeRankOf(item, rank));
     if (now) out.push(itemLine('skill', now, 'system.techniqueConfig.summaryBands'));
   }
   return out;
@@ -641,14 +650,14 @@ function describeRankBreaks(item, ctx) {
     if (entry) entries.push(entry);
   }
   // Rank damage parts the Rank has not reached yet are rank breaks too.
-  for (const m of splitParts(sys, rank).later) {
+  for (const m of splitParts(sys, upgradeRankOf(item, rank)).later) {
     const threshold = whole(m.minRank);
     entries.push({ threshold, line: itemLine(kind, L('AtRank', { rank: threshold, text: `+${partText(m).replace(/^\+/, '')} damage` }), 'system.rankDamageParts') });
   }
   // Technique bands the Rank has not reached.
   const cfg = isObj(sys.techniqueConfig) ? sys.techniqueConfig : {};
   for (const b of (Array.isArray(cfg.summaryBands) ? cfg.summaryBands : [])) {
-    if (!isObj(b) || !str(b.text) || !(whole(b.minRank) > rank)) continue;
+    if (!isObj(b) || !str(b.text) || !(whole(b.minRank) > upgradeRankOf(item, rank))) continue;
     entries.push({ threshold: whole(b.minRank), line: itemLine(kind, L('AtRankBand', { rank: whole(b.minRank), text: str(b.text) }), 'system.techniqueConfig.summaryBands') });
   }
   const out = entries.sort((a, b) => a.threshold - b.threshold).map((e) => e.line);

@@ -11,7 +11,7 @@ import { isOneHandedPenalty as hasOneHandedPenalty, isNaturalWeapon } from '../.
 import { isPassiveSkill, isAttackSkill, isTechniqueSkill, UNARMED_TAG } from '../../utils/tag/tag-mechanics.mjs';
 import { attackToHitDisplay, attackToHitStat } from '../../utils/attack/to-hit-display.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
-import { mergeBaseDamage, baseDamageStat } from '../../utils/damage/base-damage.mjs';
+import { mergeBaseDamage, baseDamageStat, baseDamageTypeText, weaponDamageTypes } from '../../utils/damage/base-damage.mjs';
 import { attackEffectsText } from '../../utils/attack/attack-mechanics.mjs';
 import { resolveWeaponSkills } from './weapon-skills.mjs';
 import { getAiFavorRating } from './actor-techniques.mjs';
@@ -96,7 +96,7 @@ export function buildWeaponAttackProfile(actor, item, skills = (actor.items?.fil
   // Base damage and rank damage die: the chosen Skill's Base Damage with the weapon's own override on top (the roll's own merge)
   const base = mergeBaseDamage(matchingSkill?.system?.baseDamage, sys.baseDamage);
   const baseDice = base.dice;
-  const dmgType = base.damageType || 'Physical';
+  const dmgType = baseDamageTypeText({ ...base, damageTypes: weaponDamageTypes(matchingSkill?.system?.baseDamage, sys.baseDamage) }) || 'Physical';
 
   // The Table 37 Rank damage die shows only when a reached rank break grants one.
   const breakSource = matchingSkill?.system?.rankBreaks ? matchingSkill : item;
@@ -210,7 +210,7 @@ export function buildSkillAttackProfile(actor, skill) {
     .replace(/\+\s*\+/g, '+')
     .replace(/\+\s*-\s*/g, '- ')
     .trim();
-  const displayDamage = `${cleanFormula} (${damageType})`;
+  const displayDamage = `${cleanFormula} (${baseDamageTypeText({ damageType, damageTypes: sys.baseDamage?.damageTypes })})`;
 
   const critLabel = critEffectLabel(attackCrit(skill, skill));
   const notes = sys.notes || '';

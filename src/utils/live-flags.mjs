@@ -14,8 +14,7 @@
 import { SYSTEM_ID } from '../constants.mjs';
 
 /** @type {readonly { id: string, row: string, sentence: string, since: string, reload?: boolean }[]} */
-export const LIVE_FLAGS = Object.freeze([
-]);
+export const LIVE_FLAGS = Object.freeze([]);
 
 /** The world setting key of a flag. Only this module spells it; the test helper reads it back from a registration. */
 const liveFlagKey = (id) => `liveFlag-${id}`;

@@ -1,5 +1,47 @@
 # Changelog
 
+## 8.12.0
+
+The rules as the books print them: five passes compared calculations, damage, mobs, race and class features, gear and debuffs with the books, and fixed what differed. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.
+
+Worlds that imported the books: re-run the import on this release. A world keeps the copy it imported, so the corrected Skills, spells, gear, debuffs, mobs and Table 40 arrive with the import. Accept **Update existing items**, and the new **Update existing mobs** list, so crawlers and placed mobs get them too. The engine fixes below apply at once, with no import.
+
+What plays differently after the upgrade:
+
+- An opposed spell is one Spell Check by the caster against each foe's 10 + Floor + Mod. The foes roll nothing.
+- Rank 10 and 15 Upgrades wait for the Third Floor wherever they are written (Dodge's Evade, Running's Move, spell damage parts, the Rank 15 critical).
+- Imported core-book mobs lose the Floor their DR counted twice (after the import).
+- Half damage, flat reductions and hits of two damage types come out a point or two different (below).
+
+- **Opposed spells: the caster rolls.** The card lists each foe's Difficulty and result, and Apply lands on beaten foes only. Opposed Skills and spells inflict their debuffs when the foe loses, not at the cast. Turn Undead is Cha-Opposed.
+- **Sizes that add a Stat.** A radius, an aura or a Range can add a Stat's Mod or its whole score, at the base or at a Rank break. The attack and spell sheets, Item from Words and the Workbench (the part "A Stat on the size") set it. New example set: Scale Model.
+- **An attack with several damage types.** An attack can list its types; one is picked in the Attack Options window, or at random. Seven core attacks use it. New example set: Wild Card.
+- **Printed mob defences work.** The books' Resistances, Immunities and Weaknesses on mobs are traits the damage maths reads; the notes stay as text. A Weakness can multiply by more than 2, or bypass DR.
+- **Update existing mobs.** After an import, a ticked list names the world mobs that differ from the compendium and what changes on each; their tokens follow. A race or class applied again by the import keeps its Skills' play state.
+- **Upgrades.** An Upgrade effect with a condition is offered, not added to every hit. A weapon's own Upgrades count, at the wielder's Skill Rank. Upgrade debuffs, Armor-Piercing, dice changes, multipliers and damage types count on weapons, spells and techniques alike. Rank penalties lower the Rank a roll uses. Regeneration compares its Rank with the Con Mod.
+- **Applying damage.**
+  - Two damage types at once are split evenly before resistances.
+  - A reduction of N comes off a hit once, and half damage is half the whole hit, rounded down once.
+  - Slots lost never pass the slots the target had left. An enlarged top slot refills whole.
+  - The Con check against fatal debuff damage uses the damage that then lands.
+  - A target standing in a placed Splash takes half, a quarter after a successful Evade.
+- **Mobs.** Core-book mobs no longer count the Floor in their DR twice. Two core mobs get back attacks the reader missed, and one attack's to-hit bonus is corrected. Two toolkit mob heals heal.
+- **Race and class features.** Picks that must differ start different, and a repeated pick asks for a Rule Break. Volcanic Sprint, Feline Parasite and Battlefield Attention are passive uses with no roll; Volcanic Sprint doubles Move for 20 seconds. A buff that takes its length from its Skill or spell no longer shows the catalog's length.
+- **Gear and enchantments.**
+  - The magic item generator's bases are plain items: nothing enchanted, activated, consumable, a vehicle upgrade or a pet carrier. A new flag tag, `rule.no-magic-base`, keeps any other item out.
+  - A generated item's DR property adds DR 1.
+  - Table 40's uncommon row lists the eight uncommon damage types.
+  - A reflection row can return its slots once for every full multiple of its threshold ("A bigger blow"). The Enchanted Cheese Grater uses it, against melee attacks only.
+  - The Stiletto raises Dagger to Rank 15. The Sharpening Stone works on axes and longswords.
+- **Debuffs.**
+  - Unconscious and Asleep take every action away, are attacked with Advantage, and end on a lost Health Bar slot (Unconscious (Until Cancelled) does not). Asleep no longer rolls with Disadvantage.
+  - Fear takes the Dex Mod off every Dex roll until the combat ends.
+  - Blinded attacks with Disadvantage and is attacked with Advantage.
+  - Stuck stops Interrupt Actions: an Evade, or an Interrupt Skill or spell, asks for a Rule Break. The new flag tag is `rule.no-interrupt`.
+  - The Divine Debuff "Movement" halves Move.
+- **Other fixes.** A zone's duration includes the spell's Upgrades. An area Attack records the chosen foe's Difficulty. A trap's roll shows no Evade banner. The Upgrade text reader no longer takes "Physical" for a damage type, or a choice for a certain debuff.
+- **Being tested.** Nothing ships switched off in this release.
+
 ## 8.11.1
 
 A bug-fix release: every control does what it says. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.

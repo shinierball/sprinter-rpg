@@ -1685,7 +1685,7 @@ export const COG_SPELLS = [
           "condition": {
             "all": [],
             "any": [
-              "weaponClass.unarmed",
+              "id.skill.unarmed-combat",
               "id.skill.pugilism",
               "id.skill.slice-attack"
             ],
@@ -1704,7 +1704,7 @@ export const COG_SPELLS = [
           "condition": {
             "all": [],
             "any": [
-              "weaponClass.unarmed",
+              "id.skill.unarmed-combat",
               "id.skill.pugilism",
               "id.skill.slice-attack"
             ],
@@ -1723,7 +1723,7 @@ export const COG_SPELLS = [
           "condition": {
             "all": [],
             "any": [
-              "weaponClass.unarmed",
+              "id.skill.unarmed-combat",
               "id.skill.pugilism",
               "id.skill.slice-attack"
             ],
@@ -1742,7 +1742,7 @@ export const COG_SPELLS = [
           "condition": {
             "all": [],
             "any": [
-              "weaponClass.unarmed",
+              "id.skill.unarmed-combat",
               "id.skill.pugilism",
               "id.skill.slice-attack"
             ],
@@ -3166,6 +3166,23 @@ export const COG_SPELLS = [
       },
       "aiFavor": 0,
       "limitations": "",
+      "damageModifiers": [
+        {
+          "label": "Undead take double damage",
+          "mode": "multiply",
+          "multiplier": 2,
+          "minRank": 5,
+          "condition": {
+            "all": [
+              "id.spell.holy-aura",
+              "subject.creature.undead",
+              "subject.kind.mob"
+            ],
+            "any": [],
+            "none": []
+          }
+        }
+      ],
       "quote": "",
       "description": "",
       "upgrades": {
@@ -4048,7 +4065,7 @@ export const COG_SPELLS = [
           },
           "rank": 15,
           "critMultiplier": 1,
-          "damageType": "half",
+          "damageType": "",
           "contest": {
             "dcBonus": 0,
             "onFailDebuff": ""
@@ -4188,6 +4205,7 @@ export const COG_SPELLS = [
         },
         "rank10": {
           "damageDice": "1d4",
+          "damageType": "Force & Fire",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
@@ -4200,7 +4218,6 @@ export const COG_SPELLS = [
           },
           "rank": 10,
           "critMultiplier": 1,
-          "damageType": "Force & Fire",
           "contest": {
             "dcBonus": 0,
             "onFailDebuff": ""
@@ -4221,7 +4238,7 @@ export const COG_SPELLS = [
           },
           "rank": 15,
           "critMultiplier": 1,
-          "damageType": "base",
+          "damageType": "",
           "contest": {
             "dcBonus": 0,
             "onFailDebuff": ""
@@ -4489,6 +4506,12 @@ export const COG_SPELLS = [
           }
         },
         "rank10": {
+          "area": {
+            "radiusPlus": {
+              "stat": "cha",
+              "form": "score"
+            }
+          },
           "duration": {
             "type": "minutes",
             "value": 10
@@ -4513,6 +4536,12 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "area": {
+            "radiusPlus": {
+              "stat": "cha",
+              "form": "score"
+            }
+          },
           "duration": {
             "type": "minutes",
             "value": 15
@@ -5295,7 +5324,7 @@ export const COG_SPELLS = [
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "fear",
+          "debuff": "",
           "notes": "",
           "isArmorPiercing": false,
           "healing": {
@@ -5335,7 +5364,10 @@ export const COG_SPELLS = [
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "fear",
+          "debuff": "",
+          "noParse": [
+            "debuff"
+          ],
           "notes": "",
           "isArmorPiercing": false,
           "healing": {
@@ -5571,6 +5603,10 @@ export const COG_SPELLS = [
       "aura": {
         "hasAura": true,
         "radius": 10,
+        "radiusPlus": {
+          "stat": "int",
+          "form": "mod"
+        },
         "targetFilter": "both"
       }
     },
@@ -7277,6 +7313,12 @@ export const COG_SPELLS = [
       },
       "rankBreaks": {
         "rank5": {
+          "area": {
+            "radiusPlus": {
+              "stat": "int",
+              "form": "score"
+            }
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -7297,6 +7339,12 @@ export const COG_SPELLS = [
           }
         },
         "rank10": {
+          "area": {
+            "radiusPlus": {
+              "stat": "int",
+              "form": "score"
+            }
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -7317,6 +7365,12 @@ export const COG_SPELLS = [
           }
         },
         "rank15": {
+          "area": {
+            "radiusPlus": {
+              "stat": "int",
+              "form": "score"
+            }
+          },
           "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -7419,7 +7473,7 @@ export const COG_SPELLS = [
         "value": 5,
         "unit": "minutes"
       },
-      "checkType": "attack",
+      "checkType": "none",
       "baseDamage": {
         "dice": "",
         "stat": "",
@@ -7540,7 +7594,6 @@ export const COG_SPELLS = [
       "identifier": "turn-undead",
       "tags": [
         "kind.spell",
-        "action.attack",
         "element.holy",
         "shape.aoe",
         "shape.cone",
@@ -7559,6 +7612,11 @@ export const COG_SPELLS = [
         "isHoT": false,
         "hotRounds": 3,
         "cleanseDebuffs": []
+      },
+      "contest": {
+        "hasContest": true,
+        "contestType": "opposed",
+        "targetStat": "cha"
       },
       "delivery": "placed",
       "area": {
@@ -7989,6 +8047,7 @@ export const COG_SPELLS = [
         },
         "rank15": {
           "damageDice": "1d4",
+          "critMultiplier": 4,
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
@@ -8000,7 +8059,6 @@ export const COG_SPELLS = [
             "cleanseDebuff": ""
           },
           "rank": 15,
-          "critMultiplier": 1,
           "damageType": "",
           "contest": {
             "dcBonus": 0,
@@ -8036,8 +8094,7 @@ export const COG_SPELLS = [
         "element.piercing",
         "stat.con",
         "favored.druid",
-        "delivery.target",
-        "condition.held"
+        "delivery.target"
       ],
       "ignoreDR": false,
       "healing": {

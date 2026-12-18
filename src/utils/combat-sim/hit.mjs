@@ -10,7 +10,7 @@ import { cardPartOf } from '../damage/damage-parts.mjs';
 
 /** What a damage type meets on a target with no matchup row: nothing. */
 const NO_REDUCTION = Object.freeze({
-  percent: 0, flat: 0, dr: 0, rounding: 'up', isResistant: false, isImmune: false, vulnerable: false, suppressDr: false,
+  percent: 0, flat: 0, flatAll: 0, dr: 0, rounding: 'up', isResistant: false, isImmune: false, vulnerable: false, vulnerableBy: 1, suppressDr: false,
   hbFactor: 1, drFactor: 1, hbAdd: 0, extra: 0, sources: []
 });
 
@@ -33,7 +33,7 @@ function targetView(target, matchup) {
  * @param {{ multiplier: number, floorBonus: number, double: boolean }|null} [p.evade] the target's Evade (`classifyEvade`'s damageMultiplier, floorBonus, double)
  * @param {{ floorBonus: number }|null} [p.amazing] an Amazing Success on the attack: the Floor joins the damage (pp. 79-80)
  * @param {number} [p.extraDr] a Catcher's DR against this hit
- * @returns {{ typeBreakdown: object, typedDamage: Record<string, number>, slotsLost: number, hpLost: number, excess: number, actualDamage: number, damageAfterDR: number, dr: number, isLethal: boolean, ticksDying: boolean, rawTotal: number }}
+ * @returns {{ typeBreakdown: object, typedDamage: Record<string, number>, slotsLost: number, slotsDealt: number, hpLost: number, excess: number, actualDamage: number, damageAfterDR: number, dr: number, isLethal: boolean, ticksDying: boolean, rawTotal: number }}
  */
 export function resolveHit({ target, matchup = null, parts, isCrit = false, ignoreDR = false, evade = null, amazing = null, extraDr = 0 }) {
   const view = targetView(target, matchup);
@@ -49,7 +49,7 @@ export function resolveHit({ target, matchup = null, parts, isCrit = false, igno
   const spent = spendDr(types.entries, dr);
   const pools = spendHpPools(view, {
     damageAfterDR: Math.floor(spent.totalAdjustedRaw / types.healthBar.factor), typeBreakdown: spent.typeBreakdown, slotMode: false, slotsToLose: 0,
-    hpPerBar: view.system.attributes.hp.hpPerBar, attackTags: matchup?.attackTags ?? []
+    hpPerBar: view.system.attributes.hp.hpPerBar, attackTags: matchup?.attackTags ?? [], healthFactor: types.healthBar.factor
   });
   const hp = target.system.attributes.hp;
   hp.value = pools.newHp;
@@ -60,7 +60,7 @@ export function resolveHit({ target, matchup = null, parts, isCrit = false, igno
   }
   return {
     typeBreakdown: spent.typeBreakdown, typedDamage: damageBuckets,
-    slotsLost: pools.slotsLost, hpLost: pools.damageToHp, excess: pools.excessDamage, actualDamage: pools.actualDamage,
+    slotsLost: pools.slotsLost, slotsDealt: pools.slotsDealt, hpLost: pools.damageToHp, excess: pools.excessDamage, actualDamage: pools.actualDamage,
     damageAfterDR: pools.damageAfterDR, dr, isLethal: pools.isLethal, rawTotal: spent.rawTotal,
     ticksDying: dyingHitTicks({ slotMode: false, damage: spent.totalAdjustedRaw, pools })
   };

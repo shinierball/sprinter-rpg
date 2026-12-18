@@ -7,7 +7,7 @@ import { buildOnHitContext } from './context-on-hit.mjs';
 import { buildAmmunitionContext } from './context-ammunition.mjs';
 import { buildEnchantmentLedgerContext } from './context-blueprint.mjs';
 import { brokenStateOf } from '../../documents/item/enchantments.mjs';
-import { normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
+import { normalizeBaseDamage, baseDamageTypes } from '../../utils/damage/base-damage.mjs';
 import { buildBaseDamageContext } from './context-common.mjs';
 import { isWeaponFlagShown } from '../../utils/gear/wield-mode.mjs';
 import { gearSlotOptions } from '../../utils/gear/gear-slots.mjs';
@@ -87,7 +87,7 @@ export function buildGearContext(context, item) {
   // What a wielder needs to equip it: the requirements accordion races and classes use, with no prerequisites text.
   buildRequirementRowsContext(context, sys.requirements, { item, open: context.requirementsOpen, prerequisitesName: null });
   context.hasGearGrantsConfigured = context.gearGrantRows.length > 0;
-  context.hasBaseDamageConfigured = Object.values(normalizeBaseDamage(sys.baseDamage)).some(Boolean);
+  context.hasBaseDamageConfigured = Object.values(normalizeBaseDamage(sys.baseDamage)).some(Boolean) || baseDamageTypes(sys.baseDamage).length > 0;
   context.hasAreaConfigured = Boolean(sys.area?.hasArea);
   context.areaLastsEditor = timingEditorView({ path: 'system.area.lasts', spec: sys.area?.lasts, use: 'cooldown', item, label: globalThis.game?.i18n?.localize?.('COG.GearSheet.AreaLasts') ?? 'Lasts' });
   context.hasActivatedAbilityConfigured = Boolean(sys.hasActivatedAbility || sys.outcomes?.length > 0);

@@ -5,6 +5,7 @@
 
 import { dialogAnswer } from '../utils/ui/dialog-answer.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { pickValues } from './race-class-choices.mjs';
 import { evaluateStatPool } from '../utils/character/stat-pool.mjs';
 
 /**
@@ -12,16 +13,19 @@ import { evaluateStatPool } from '../utils/character/stat-pool.mjs';
  *
  * @param {object} def - Race or Class definition object
  * @param {Array<object>} choices - Array of choice objects from detectChoices
- * @param {object} [options={}]
+ * @param {object} [options={}] `choices` (picks by choice id) preselects them, as when the dialog opens again; an open choice starts on its default
  * @returns {Promise<object|null>} Object mapping choice IDs to selected identifiers (or write-in text), or null if cancelled
  */
 export async function promptChoicesDialog(applier, def, choices, options = {}) {
   if (!choices || choices.length === 0) return {};
 
+  const preselected = pickValues(applier, choices, options.choices);
+
   // Build Choice HTML rows
-  const rowsHtml = choices.map((ch) => {
+  const rowsHtml = choices.map((ch, idx) => {
     const catalog = applier.getCatalogOptions(ch);
-    const optionsHtml = catalog.map(opt => `<option value="${escapeAttr(opt.value)}">${escapeAttr(opt.label)}</option>`).join('');
+    const writeIn = catalog.some(opt => opt.value === preselected[idx]) ? '' : preselected[idx];
+    const optionsHtml = catalog.map(opt => `<option value="${escapeAttr(opt.value)}"${opt.value === preselected[idx] ? ' selected' : ''}>${escapeAttr(opt.label)}</option>`).join('');
     return `
       <div class="cog-choice-row cog-bg-surface" style="margin-bottom: 12px; padding: 8px; border: 1px solid var(--cog-divider); border-radius: 4px;">
         <div class="cog-text" style="font-weight: bold; font-family: 'Oswald', sans-serif; font-size: 13px; margin-bottom: 4px; display: flex; justify-content: space-between;">
@@ -32,10 +36,10 @@ export async function promptChoicesDialog(applier, def, choices, options = {}) {
         <div style="display: flex; gap: 8px; align-items: center;">
           <select name="${escapeAttr(ch.id)}" class="cog-choice-select" data-choice-id="${escapeAttr(ch.id)}" style="flex: 1; padding: 4px; font-size: 12px;">
             ${optionsHtml}
-            <option value="__custom__">-- Custom Write-in... --</option>
+            <option value="__custom__"${writeIn ? ' selected' : ''}>-- Custom Write-in... --</option>
           </select>
         </div>
-        <input type="text" name="${escapeAttr(`${ch.id}_custom`)}" class="cog-choice-custom" data-choice-id="${escapeAttr(ch.id)}" placeholder="Enter custom name..." style="display: none; width: 100%; margin-top: 6px; padding: 4px; font-size: 12px; box-sizing: border-box;" />
+        <input type="text" name="${escapeAttr(`${ch.id}_custom`)}" class="cog-choice-custom" data-choice-id="${escapeAttr(ch.id)}" value="${escapeAttr(writeIn)}" placeholder="Enter custom name..." style="${writeIn ? '' : 'display: none;'} width: 100%; margin-top: 6px; padding: 4px; font-size: 12px; box-sizing: border-box;" />
       </div>
     `;
   }).join('');
@@ -73,14 +77,11 @@ export async function promptChoicesDialog(applier, def, choices, options = {}) {
           for (const ch of choices) {
             const selVal = els[ch.id]?.value;
             // An identifier from the list, or a typed write-in (resolveChoices makes it a stub with its slug).
-            if (selVal === '__custom__') {
-              const customVal = (els[`${ch.id}_custom`]?.value || '').trim();
-              selections[ch.id] = customVal || (applier.getCatalogOptions(ch)[0]?.value ?? '');
-            } else {
-              selections[ch.id] = selVal || (applier.getCatalogOptions(ch)[0]?.value ?? '');
-            }
+            selections[ch.id] = selVal === '__custom__' ? (els[`${ch.id}_custom`]?.value || '').trim() : (selVal || '');
           }
-          return selections;
+          // A box left empty takes its default
+          const picks = pickValues(applier, choices, selections);
+          return Object.fromEntries(choices.map((ch, idx) => [ch.id, picks[idx]]));
         }
       },
       { action: 'cancel', icon: 'fas fa-times', label: 'Cancel', callback: () => null }

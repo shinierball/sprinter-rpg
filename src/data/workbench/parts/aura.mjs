@@ -8,6 +8,7 @@
  * whom a new aura affects starts differently (`AURA_START_FILTER`).
  */
 import { AURA_SWITCH_KEY, auraConfigOf, isAuraSwitchedOn } from '../../../utils/area/aura-config.mjs';
+import { clearStatSize } from '../stat-radius-fields.mjs';
 import { registerWorkbenchPart } from '../registry.mjs';
 import { auraDropAt } from '../aura-drop.mjs';
 import { colourKey } from './elements.mjs';
@@ -67,6 +68,7 @@ registerWorkbenchPart({
   remove: () => ({
     [`system.aura.${AURA_SWITCH_KEY}`]: false,
     'system.aura.radius': 0,
+    ...clearStatSize('aura'),
     'system.aura.targetFilter': 'allies',
     'system.aura.hasPeriodicDamage': false,
     'system.aura.periodicDamageFormula': '',

@@ -201,7 +201,7 @@ export async function syncCompendiumItemToWorld(compendiumItem, options = {}) {
           // The recorded picks go back as selections; one that no longer fits the updated item takes the default
           const { COGRaceClassApplier } = await import('./race-class-applier.mjs');
           const picks = recordedPicks(embeddedBefore, bookDef, COGRaceClassApplier.detectChoices(bookDef));
-          await apply.call(actor, identifier, { interactive: false, ...picks });
+          await apply.call(actor, identifier, { interactive: false, keepPlayState: true, ...picks });
         } else {
           console.warn(`Sprinter RPG | ${type} "${id}" has no identifier; ${actor.name ?? 'an actor'} was not re-applied`);
         }

@@ -255,6 +255,7 @@ function sanitizeRecord(raw) {
     dc: numOrNull(raw.dc),
     rollId: str(raw.rollId),
     stat: str(raw.stat),
+    ...(str(raw.opposedStat) ? { opposedStat: raw.opposedStat } : {}),
     floor: numOrNull(raw.floor),
     difficulty: sanitizeDifficulty(raw.difficulty),
     targets: (Array.isArray(raw.targets) ? raw.targets : []).map(sanitizeTarget).filter(Boolean),
@@ -296,6 +297,7 @@ function sanitizeRecord(raw) {
  * @param {{ vehicleUuid?: string, kind?: string, dc?: number|null, skill?: string, stat?: string, advantage?: boolean, rerollOf?: string, rerollKey?: string }|null} [p.vehicle] the vehicle this check was rolled for (3.44d)
  * @param {{ kind?: string, checkId?: string, scope?: string, tokenUuid?: string, targetUuid?: string, victimUuid?: string, alter?: boolean, ruleBreak?: boolean }|null} [p.obstacle] the obstacle (a search, an avoid, a pick, a bash, a disarm) this check was rolled about; the GM's client settles it
  * @param {{ kind?: string, itemId?: string, skill?: string, rank?: number, dc?: number|null }|null} [p.patron] the patron item this check was rolled for, an audition or a gig (pp. 315-316)
+ * @param {string} [p.opposedStat] the Stat a foe opposes with, when it is not the Stat rolled (a Cha-Opposed Int spell)
  * @param {string} [p.itemUuid] the skill, weapon or spell rolled; '' for a stat check or an Evade
  * @param {number|null} [p.scene] the scene epoch when the check was rolled (the retry gate reads it)
  * @param {string} [p.skillIdentifier] the Skill rolled (`system.identifier`), '' when none: a weapon attack names the Skill it used
@@ -307,7 +309,7 @@ function sanitizeRecord(raw) {
  * @param {Iterable<string>} [p.contextTags] the roll's whole context tags (kept on a skill or Stat card only)
  * @param {{ failMax?: number, hitMin?: number }|null} [p.naturals] the Critical Fail / Critical Hit range the roll was judged by; stored only when it is not the default
  */
-export function buildCheckRecord({ kind, roller, rollerTokenId = null, roll, combat = null, tags = [], targets = [], dc = null, hasDamage = false, evade = null, assists = [], contest = null, party = null, vehicle = null, patron = null, pet = null, obstacle = null, itemUuid = '', scene = null, skillIdentifier = '', rollId = '', stat = '', floor = null, difficulty = null, statOnly = false, contextTags = [], naturals = null } = {}) {
+export function buildCheckRecord({ kind, roller, rollerTokenId = null, roll, combat = null, tags = [], targets = [], dc = null, hasDamage = false, evade = null, assists = [], contest = null, party = null, vehicle = null, patron = null, pet = null, obstacle = null, itemUuid = '', scene = null, skillIdentifier = '', rollId = '', stat = '', opposedStat = '', floor = null, difficulty = null, statOnly = false, contextTags = [], naturals = null } = {}) {
   const naturalsKept = sanitizeNaturals(naturals);
   const contextTagsKept = kind === 'skill' || kind === 'stat' ? sanitizeContextTags([...(contextTags ?? [])]) : [];
   const record = {
@@ -332,6 +334,7 @@ export function buildCheckRecord({ kind, roller, rollerTokenId = null, roll, com
     dc: numOrNull(dc),
     rollId: str(rollId),
     stat: str(stat),
+    ...(str(opposedStat) ? { opposedStat } : {}),
     floor: numOrNull(floor),
     difficulty: sanitizeDifficulty(difficulty),
     targets: (Array.isArray(targets) ? targets : []).map(sanitizeTarget).filter(Boolean),
@@ -507,7 +510,7 @@ export function effectiveCheck(record) {
   const conditionTags = new Set(rec.tags);
   for (const o of outcomes) if (OUTCOME_TAGS[o]) conditionTags.add(OUTCOME_TAGS[o]);
   let evade = null;
-  if (rec.evade && rec.dc !== null) evade = classifyEvade({ total, dc: rec.dc, d20: rec.d20, ...rec.evade });
+  if (rec.evade && rec.dc !== null) evade = classifyEvade({ total, dc: rec.dc, d20: rec.d20, ...rec.evade, attackExtras: !rec.obstacle });
   return {
     checkBonus,
     damageBonus,

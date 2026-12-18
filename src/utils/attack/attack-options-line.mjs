@@ -42,6 +42,11 @@ export function optionsChips(flag) {
       title: effect.untrained ? attackText('COG.AttackOptions.Untrained') : ''
     });
   }
+  // An attack with several damage types says which one this roll dealt, and how it was settled
+  const typeKey = { picked: 'DamageTypePicked', random: 'DamageTypeRolled', first: 'DamageTypeFirst' }[text(flag.damageTypeHow)];
+  if (typeKey && text(flag.damageType)) {
+    chips.push({ kind: 'damageType', cls: 'cog-badge-attack', icon: 'fa-solid fa-droplet', text: attackText(`COG.AttackOptions.${typeKey}`, { type: text(flag.damageType) }), title: '' });
+  }
   for (const m of list(flag.maneuvers).filter(isRecord)) {
     const label = text(m.label) || tagTail(m.tag);
     const rank = Number(m.rank) > 0 ? ` ${attackText('COG.AttackOptions.Rank', { n: Number(m.rank) })}` : '';

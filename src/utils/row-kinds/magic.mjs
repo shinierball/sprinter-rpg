@@ -17,8 +17,8 @@ import { registerCoreKind } from './registry.mjs';
  *   skill's Rank) are the book's mechanics (Core pp. 219-220).
  */
 const MAGIC_PROPERTY_STATS = Object.freeze(['str', 'dex', 'con', 'int', 'cha']);
-/** The flat Damage Reduction a `dr` property gives. */
-const MAGIC_DR_FLAT = 1;
+/** The Damage Resistance a `dr` property gives (Core Table 40 and 41: "+1 Damage Resistance"). */
+const MAGIC_DR = 1;
 
 const pickWith = (list, rng) => rngPick(rng, list);
 const intWith = (range, rng) => rngInt(rng, range);
@@ -136,10 +136,12 @@ magicKind({
 magicKind({
   id: 'dr',
   apply: {
+    // A `dr` row, not a flat `reduction`: it is the wearer's Damage Resistance, so the sheet shows it and Armor-Piercing
+    // damage ignores it (Core p. 225)
     magicItem() {
-      const label = craftText('COG.MagicItem.Line.dr', { value: MAGIC_DR_FLAT });
+      const label = craftText('COG.MagicItem.Line.dr', { value: MAGIC_DR });
       return {
-        template: magicTemplate(label, 'passive', 1, { defenseModifiers: [{ kind: 'reduction', flat: MAGIC_DR_FLAT, label }] }),
+        template: magicTemplate(label, 'passive', MAGIC_DR, { defenseModifiers: [{ kind: 'dr', value: MAGIC_DR, label }] }),
         line: label
       };
     }
@@ -167,6 +169,8 @@ magicKind({
   }
 });
 
-// The book leaves these to the GM: always recorded with the row's words.
+// Always recorded with the row's words. `buff`: the book leaves the Buff to the GM. `restore` (full Health or full Mana once per
+// Floor, Core Table 41): an enchantment template carries bonus rows only, and a use with a cooldown is not one, so the GM adds
+// it on the item sheet.
 magicKind({ id: 'buff', apply: { magicItem: () => null } });
 magicKind({ id: 'restore', apply: { magicItem: () => null } });

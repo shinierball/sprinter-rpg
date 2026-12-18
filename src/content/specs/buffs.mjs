@@ -2173,10 +2173,17 @@ export const COG_DEBUFFS = [
           "condition": {
             "all": [],
             "any": [
-              "check.skill"
+              "check.skill",
+              "check.attack"
             ],
             "none": []
           }
+        }
+      ],
+      "defenseModifiers": [
+        {
+          "kind": "attackerAdvantage",
+          "option": "advantage"
         }
       ],
       "damageModifiers": [],
@@ -2761,17 +2768,21 @@ export const COG_DEBUFFS = [
       "identifier": "asleep",
       "severity": "Major",
       "damageType": "",
-      "checkModifiers": [
+      "damageModifiers": [],
+      "tags": [
+        "rule.no-actions"
+      ],
+      "defenseModifiers": [
         {
-          "kind": "advantage",
-          "advantage": "disadvantage"
+          "kind": "attackerAdvantage",
+          "option": "advantage"
         }
       ],
-      "damageModifiers": [],
       "duration": "Until awakened by an ally using an Action, or upon taking damage.",
       "durationConfig": {
         "type": "permanent",
-        "value": 0
+        "value": 0,
+        "endsOnSlotsLost": 1
       },
       "description": ""
     }
@@ -2789,23 +2800,27 @@ export const COG_DEBUFFS = [
       "damageType": "",
       "checkModifiers": [
         {
-          "kind": "advantage",
-          "advantage": "disadvantage",
+          "kind": "bonus",
+          "value": -1,
+          "scaleBy": {
+            "source": "stat",
+            "stat": "dex",
+            "max": 0
+          },
           "condition": {
-            "all": [],
-            "any": [
-              "check.attack",
-              "check.skill"
+            "all": [
+              "stat.dex"
             ],
+            "any": [],
             "none": []
           }
         }
       ],
       "damageModifiers": [],
-      "duration": "Lasts through the next round, or for 1 minute.",
+      "duration": "Until the end of the combat.",
       "durationConfig": {
-        "type": "rounds",
-        "value": 1
+        "type": "combat",
+        "value": 0
       },
       "description": ""
     },
@@ -3158,6 +3173,9 @@ export const COG_DEBUFFS = [
       "severity": "Minor",
       "damageType": "",
       "damageModifiers": [],
+      "tags": [
+        "rule.no-interrupt"
+      ],
       "duration": "Until the end of the combat.",
       "durationConfig": {
         "type": "combat",
@@ -3358,10 +3376,20 @@ export const COG_DEBUFFS = [
       "severity": "Major",
       "damageType": "",
       "damageModifiers": [],
+      "tags": [
+        "rule.no-actions"
+      ],
+      "defenseModifiers": [
+        {
+          "kind": "attackerAdvantage",
+          "option": "advantage"
+        }
+      ],
       "duration": "Until you take damage.",
       "durationConfig": {
         "type": "permanent",
-        "value": 0
+        "value": 0,
+        "endsOnSlotsLost": 1
       },
       "description": ""
     },
@@ -3389,6 +3417,15 @@ export const COG_DEBUFFS = [
       "severity": "Major",
       "damageType": "",
       "damageModifiers": [],
+      "tags": [
+        "rule.no-actions"
+      ],
+      "defenseModifiers": [
+        {
+          "kind": "attackerAdvantage",
+          "option": "advantage"
+        }
+      ],
       "duration": "Until the creature that caused it cancels the effect.",
       "durationConfig": {
         "type": "permanent",
@@ -3477,6 +3514,12 @@ export const COG_DEBUFFS = [
       "severity": "Major",
       "damageType": "",
       "damageModifiers": [],
+      "vehicleModifiers": [
+        {
+          "kind": "moveMultiply",
+          "multiplier": 0.5
+        }
+      ],
       "duration": "Until removed",
       "durationConfig": {
         "type": "permanent",

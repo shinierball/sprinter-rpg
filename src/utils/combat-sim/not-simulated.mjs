@@ -7,6 +7,7 @@ import { getActiveModifierSources } from '../roll/damage-modifiers.mjs';
 import { kindOf } from '../row-kinds/registry.mjs';
 import { hasRuleFlag, isUniversalTagSource, RULE_FLAGS } from '../tag/tag-behaviour.mjs';
 import { isTechniqueSkill } from '../tag/tag-mechanics.mjs';
+import { baseDamageTypes } from '../damage/base-damage.mjs';
 
 const label = (id) => `COG.CombatSim.NotSimulated.${id.split('-').map((w) => `${w[0].toUpperCase()}${w.slice(1)}`).join('')}`;
 
@@ -91,6 +92,9 @@ export function notSimulatedFor(actor, simActor) {
     if (option.aura?.unplayed) add(name, 'aura-effects');
     if (option.cooldownUnit) add(name, 'cooldown-unit', option.cooldownUnit);
     if (item?.system?.contest?.hasContest) add(name, 'contest');
+    // An attack with several damage types deals one a roll; nobody is asked here, so the first listed is played
+    const listedTypes = baseDamageTypes(item?.system?.baseDamage);
+    if (listedTypes.length >= 2) add(name, 'damage-type-choice', listedTypes[0]);
     if (String(item?.system?.notes ?? '').trim() || String(item?.system?.limitations ?? '').trim()) add(name, 'text-only', 'notes');
     for (const [flag, entry] of ITEM_FLAG_ENTRIES) if (item && hasRuleFlag(item, flag)) add(name, entry);
   }

@@ -93,6 +93,7 @@
     <label class="cog-checkbox-label"><input type="checkbox" data-change-action="setAttackField" data-path="ignoreDR" {{#if ignoreDR}}checked{{/if}} /> <span>{{localize 'COG.MobCreator.Attacks.ArmorPiercing'}}</span></label>
 
     {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=riders.picker}}
+    {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=damageTypes}}
     {{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=tags}}
     {{#if lock}}{{> "systems/sprinter-rpg/templates/items/parts/pick-list.hbs" picker=lock}}{{/if}}
     <div class="cog-mobv2-grid">

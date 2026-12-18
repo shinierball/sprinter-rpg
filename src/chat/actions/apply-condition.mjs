@@ -58,6 +58,9 @@ registerChatApplier('crawlerApplyCondition', { parse: parseApplyCondition, apply
  * @returns {Actor[]}
  */
 export function conditionTargets(button, message) {
+  // A button for one foe of several (an Opposed Spell Check): the others may have resisted
+  const own = boundTargetActors(button);
+  if (own) return own;
   const card = button.closest('.cog-chat-card');
   const params = parseApplyCondition(button);
   const { targetUuid, isBurst, radius, targetFilter } = params;

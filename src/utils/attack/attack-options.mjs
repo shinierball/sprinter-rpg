@@ -19,6 +19,7 @@ import { formatRemaining, timingAmount } from '../time/timing.mjs';
 import { describeRow } from '../item-describer/feature-describer.mjs';
 import { formatDamageFormula } from '../damage/damage-parts.mjs';
 import { currentTimeContext } from '../../documents/actor/dungeon-time.mjs';
+import { upgradeRankOf } from '../skill/rank-source.mjs';
 import { techniqueBandSummary } from '../../documents/actor/actor-techniques.mjs';
 import { confirmRuleBreak } from '../rule-break.mjs';
 import { attackText } from './attack-text.mjs';
@@ -32,6 +33,8 @@ import { skillRefSlug, readableSkillName } from '../skill/weapon-skill-options.m
 import { DETECTED } from '../../data/rules/attack-situation-rules.mjs';
 import { detectSituations } from './situation-detectors.mjs';
 import { stockSituationsOpenWindow } from './stock-situations.mjs';
+import { RANDOM_DAMAGE_TYPE } from '../damage/base-damage.mjs';
+import { foundryRng } from '../rng.mjs';
 
 /** The rule flag a situation tag carries to be listed under Maneuvers (3.22-4 registers it and flags `situation.aiming`). */
 const MANEUVER_FLAG = 'maneuver';
@@ -68,7 +71,12 @@ const isNoneId = (id) => !id || id === 'none';
  * @property {'attack'|'effect'} markTarget
  * @property {string|null} cameras Playing to the Cameras audience id ('' = none); null = not answered (the armed choice applies)
  * @property {string} skill the weapon Skill identifier picked for this attack; '' = the default (7.51)
+ * @property {string} damageType the damage type picked out of the attack's list (`RANDOM_DAMAGE_TYPE` = a random one); '' = none picked
+ * @property {''|'picked'|'random'|'first'} damageTypeHow how the type was settled: picked by the attacker, rolled at random,
+ *   or the first listed type because nobody was asked; '' while unsettled or when the attack has no list
  */
+
+const DAMAGE_TYPE_HOWS = Object.freeze(['picked', 'random', 'first']);
 
 /** @returns {AttackChoices} */
 function sanitiseChoices(raw, options = {}) {
@@ -84,8 +92,38 @@ function sanitiseChoices(raw, options = {}) {
     calledPlays,
     markTarget: (src.markTarget ?? options.markTarget) === 'attack' ? 'attack' : 'effect',
     cameras: src.cameras === undefined || src.cameras === null ? null : sanitizeCameraChoice(src.cameras),
-    skill: skillRefSlug(firstText(src.skill))
+    skill: skillRefSlug(firstText(src.skill)),
+    damageType: firstText(src.damageType),
+    damageTypeHow: DAMAGE_TYPE_HOWS.includes(src.damageTypeHow) ? src.damageTypeHow : ''
   };
+}
+
+/**
+ * The choices with their damage type settled once: unchanged when a pick already settled it (the hit card's snapshot), else
+ * settled against the attack's list (a roll nobody was asked about takes the first listed type).
+ * @param {string[]} types the attack's `damageTypes`
+ * @param {AttackChoices} choices
+ * @param {{ die: (sides: number) => number }} [rng]
+ * @returns {AttackChoices}
+ */
+export function ensureDamageType(types, choices, rng) {
+  return choices?.damageTypeHow ? choices : settleDamageType(types, choices, rng);
+}
+
+/**
+ * Settle an attack's damage type against its list: the pick when listed, a random listed one for `RANDOM_DAMAGE_TYPE`,
+ * else the first listed type (nobody was asked). An attack with fewer than two listed types has nothing to settle.
+ * @param {string[]} types the attack's `damageTypes`
+ * @param {AttackChoices} choices
+ * @param {{ die: (sides: number) => number }} [rng]
+ * @returns {AttackChoices}
+ */
+export function settleDamageType(types, choices, rng = foundryRng()) {
+  if (!Array.isArray(types) || types.length < 2) return { ...choices, damageType: '', damageTypeHow: '' };
+  const pick = String(choices?.damageType ?? '').trim();
+  if (pick === RANDOM_DAMAGE_TYPE) return { ...choices, damageType: types[rng.die(types.length) - 1], damageTypeHow: 'random' };
+  const listed = types.find((t) => t.toLowerCase() === pick.toLowerCase());
+  return listed ? { ...choices, damageType: listed, damageTypeHow: 'picked' } : { ...choices, damageType: types[0], damageTypeHow: 'first' };
 }
 
 /** No Damage Effect, nothing ticked, every pending Called Play used. */
@@ -153,6 +191,7 @@ function effectOption(actor, item, identifier, damageContext = null) {
   const skill = actor.findDamageEffectSkill?.(identifier) ?? null;
   const config = skill?.system?.techniqueConfig ?? {};
   const rank = Number(actor.getSkillRank?.(identifier)) || 0;
+  const upgradeRank = upgradeRankOf(skill, rank);
   const variantsAll = Array.isArray(config.variants) ? config.variants : [];
   const variantOf = (v) => ({ id: String(v?.id ?? ''), label: String(v?.label ?? ''), minRank: Number(v?.minRank) || 0, replacesDamage: v?.replacesDamage === true });
   const all = variantsAll.map(variantOf).filter(v => v.id);
@@ -162,11 +201,11 @@ function effectOption(actor, item, identifier, damageContext = null) {
     icon: config.icon || 'fa-burst',
     rank,
     untrained: rank <= 0,
-    summary: techniqueBandSummary(config.summaryBands, rank) || actor.getDamageEffectDescription?.(identifier) || '',
+    summary: techniqueBandSummary(config.summaryBands, upgradeRank) || actor.getDamageEffectDescription?.(identifier) || '',
     get preview() { return memo(this, 'preview', () => previewFormula(actor, item, identifier, damageContext)); },
     cooldown: effectCooldown(actor, skill, rank),
-    variants: all.filter(v => v.minRank <= rank),
-    lockedVariants: all.filter(v => v.minRank > rank)
+    variants: all.filter(v => v.minRank <= upgradeRank),
+    lockedVariants: all.filter(v => v.minRank > upgradeRank)
   };
 }
 
@@ -279,6 +318,7 @@ export function buildAttackOptions(actor, attackItem, context, { mode = 'hit', c
   const situations = [...options.filter(o => !isManeuverTag(o.tag)), ...extraSituations];
   const pending = mode === 'hit' ? calledPlays.filter(e => e && typeof e.id === 'string') : [];
   const aiFavorIfNone = noneFavor(actor, attackItem, context);
+  const damageTypes = offeredDamageTypes(actor, attackItem, chosenSkill);
   // Playing to the Cameras (E6.10): a hit roll of anything but a mob offers the audiences; a damage roll is no Check.
   const cameraRoll = mode === 'hit' && camerasOffered(actor);
   const cameras = cameraRoll ? cameraAudienceList().map(a => ({ id: a.id, label: String(a.label || a.id) })) : [];
@@ -300,14 +340,26 @@ export function buildAttackOptions(actor, attackItem, context, { mode = 'hit', c
     defaultSkill: mode === 'hit' ? String(defaultSkill || '') : '',
     areaFoes: mode === 'hit' && (areaFoes?.foes ?? []).length >= 2 ? areaFoes.foes : [],
     areaFoeDefault: String(areaFoes?.selected ?? ''),
+    damageTypes,
     get plainFormula() { return memo(this, 'plainFormula', () => previewFormula(actor, attackItem, 'none', damageContext)); },
     aiFavorIfNone,
-    hasOptions: (mode === 'hit' && skillOptions.length > 1) || (mode === 'hit' && (areaFoes?.foes ?? []).length >= 2) || effects.length > 0 || maneuvers.length > 0 || opening.length > 0 || pending.length > 0 || Boolean(armedCameras),
+    hasOptions: (mode === 'hit' && skillOptions.length > 1) || (mode === 'hit' && (areaFoes?.foes ?? []).length >= 2) || damageTypes.length >= 2 || effects.length > 0 || maneuvers.length > 0 || opening.length > 0 || pending.length > 0 || Boolean(armedCameras),
     optionFor(id) {
       if (!cache.has(id)) cache.set(id, effectOption(actor, attackItem, id, damageContext));
       return cache.get(id);
     }
   };
+}
+
+/** The damage types the attack may have (its `baseDamage.damageTypes`, through the Skill the roll uses); fewer than two means nothing to ask. */
+function offeredDamageTypes(actor, attackItem, chosenSkill) {
+  try {
+    const list = typeof actor?.getAttackDamageTypes === 'function' ? actor.getAttackDamageTypes(attackItem, { chosen: chosenSkill }) : [];
+    return Array.isArray(list) ? list : [];
+  } catch (err) {
+    console.warn('Sprinter RPG | Could not read the attack\'s damage types', err);
+    return [];
+  }
 }
 
 /** The Skill options a window lists, each with its label (never a raw id: a Skill this world lacks reads as its identifier made readable). */
@@ -420,6 +472,8 @@ export function choicesFlag(choices, model, { ruleBreak = false, reasons = [] } 
     markTarget: choices.markTarget,
     cameras: choices.cameras || '',
     skill: choices.skill || '',
+    damageType: choices.damageType || '',
+    damageTypeHow: choices.damageTypeHow || '',
     ruleBreak: Boolean(ruleBreak),
     reasons: [...reasons],
     overruled: overruledSituations(choices, model)
@@ -454,7 +508,9 @@ export function choicesFromMessage(message) {
       calledPlays: flag.calledPlays,
       markTarget: flag.markTarget,
       cameras: flag.cameras,
-      skill: flag.skill
+      skill: flag.skill,
+      damageType: flag.damageType,
+      damageTypeHow: flag.damageTypeHow
     }),
     ruleBreak: flag.ruleBreak === true,
     reasons: textList(flag.reasons)
@@ -480,14 +536,15 @@ function techniqueFor(actor, identifier) {
  * technique (a Rule Break pick), and the variant is carried for 3.22-5.
  * @param {AttackChoices} choices
  * @param {object} [actor] resolves the extra effects to their technique skills
- * @returns {{ damageEffect: string, techniques: object[], effectVariant: string }}
+ * @returns {{ damageEffect: string, techniques: object[], effectVariant: string, damageType: string }}
  */
 export function choicesToDamageOptions(choices, actor = null) {
   const ids = choices?.effects ?? [];
   return {
     damageEffect: ids[0] ?? 'none',
     techniques: ids.slice(1).map(id => techniqueFor(actor, id)),
-    effectVariant: ids.length ? (choices?.variant ?? '') : ''
+    effectVariant: ids.length ? (choices?.variant ?? '') : '',
+    damageType: choices?.damageType ?? ''
   };
 }
 
@@ -526,10 +583,12 @@ export async function resolveAttackChoices(actor, item, model, options = {}, ctx
   // Playing to the Cameras: `options.cameras` answers outright, else the pop-up's pick, else the armed choice; only where offered.
   const offered = (model.cameras ?? []).length > 0;
   const cameras = !offered ? '' : (typeof options.cameras === 'string' ? sanitizeCameraChoice(options.cameras) : (choices.cameras ?? model.armedCameras ?? ''));
+  // The damage type: `options.damageType` answers outright (a macro), else the pop-up's pick; settled against the attack's list.
+  const typed = typeof options.damageType === 'string' ? { ...choices, damageType: options.damageType } : choices;
   return {
     ...resolved,
     choices: {
-      ...choices,
+      ...settleDamageType(model.damageTypes ?? [], typed, options.rng),
       cameras,
       situations: Array.isArray(options.situations) ? [...new Set([...choices.situations, ...textList(options.situations)])] : choices.situations,
       calledPlays: Array.isArray(options.calledPlays) ? textList(options.calledPlays) : choices.calledPlays

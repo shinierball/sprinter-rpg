@@ -136,7 +136,7 @@ export function slotSpread(view, attacker, option, target, { extraDr = 0, extraD
         return { type: s.type, finalDamage: amount, baseTotal: amount, multiplier: 1, stat: '', statMod: 0 };
       });
       const hit = resolveHit({ target: probeOf(target), matchup, parts, ignoreDR: Boolean(option.ignoreDR), extraDr: dr });
-      return { p, slots: hit.slotsLost, raw: hit.slotsLost + num(hit.excess) / Math.max(1, num(hp.hpPerBar)), lethal: hit.isLethal };
+      return { p, slots: hit.slotsDealt, raw: hit.slotsDealt + num(hit.excess) / Math.max(1, num(hp.hpPerBar)), lethal: hit.isLethal };
     });
   });
 }
@@ -483,7 +483,7 @@ function pulseSlots(view, holder, aura, enemy) {
   const read = readEffectFormula(aura.damage.formula, { floor: view.floor, hpPerBar: holder.system.attributes.hp.hpPerBar });
   const mean = 'value' in read ? read.value : averageDiceSum(parseDiceSum(read.expression) ?? { terms: [] });
   const hit = resolveHit({ target: probeOf(enemy), matchup: view.matchup(holder, { key: aura.key }, enemy), parts: [{ type: aura.damage.type || 'Physical', finalDamage: Math.round(mean) }] });
-  return { slots: hit.slotsLost, lethal: hit.isLethal };
+  return { slots: hit.slotsDealt, lethal: hit.isLethal };
 }
 
 /**

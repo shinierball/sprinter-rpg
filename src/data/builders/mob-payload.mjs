@@ -7,7 +7,7 @@
 
 import { resolveHpPerBar } from '../../utils/damage/hp-per-bar.mjs';
 import { getCOGStatModifier } from '../../documents/actor/actor-constants.mjs';
-import { normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
+import { normalizeBaseDamage, baseDamageTypes } from '../../utils/damage/base-damage.mjs';
 import {
   hbSlots,
   recommendedDice,
@@ -29,6 +29,7 @@ import { cleanTagQuery } from '../../utils/tag/tag-query.mjs';
 import { getRowKind } from '../../utils/row-kinds.mjs';
 import { bodySizedPrototype } from '../../documents/actor/token-size.mjs';
 import { hasTransformBlock, withPendingStamp } from '../../utils/character/overlay-state.mjs';
+import { vulnerabilityFactor } from '../../utils/damage/vulnerability.mjs';
 
 /**
  * Defensive sanitizer for single values against unexpected arrays or comma-delimited strings.
@@ -169,10 +170,14 @@ export function buildAttackItem(atkSpec = {}, { mobLevel = 1, isBoss = false, de
     const dieSize = String(atkSpec.die || 'd6').trim();
     diceStr = `${diceCount}${dieSize.startsWith('d') ? dieSize : `d${dieSize}`}`;
   }
+  const givenTypes = baseDamageTypes(atkSpec.baseDamage);
+  const damageTypes = givenTypes.length ? givenTypes : baseDamageTypes({ damageTypes: atkSpec.damageTypes });
   const baseDamage = {
     dice: diceStr,
     stat: given?.stat || String(atkSpec.damageStat || (toHitStat === 'dex' ? 'dex' : 'str')),
-    damageType: given?.damageType || String(rawElement || 'Physical')
+    damageType: given?.damageType || String(rawElement || 'Physical'),
+    // The types this attack may have, one per roll (the spec's own `baseDamage.damageTypes`, else the compact `damageTypes`)
+    ...(damageTypes.length ? { damageTypes } : {})
   };
   const flatBonus = sanitizeNumber(atkSpec.damageBonus, 0);
   const damageModifiers = flatBonus ? [{ label: name, mode: 'add', value: flatBonus, damageType: '' }] : [];
@@ -257,7 +262,7 @@ function buildReactionRows(raw) {
 
 /**
  * Compile a quick trait row (the Mob Creator's `QUICK_TRAIT_TYPES`) into an embedded Buff item document data.
- * Supports: damageMultiplier, resistance, immunity and reaction (a buff carrying `reactions` rows); any other type yields null (an ability with other effects is an
+ * Supports: damageMultiplier (the damage the holder deals), resistance, immunity, vulnerability and reaction (a buff carrying `reactions` rows); any other type yields null (an ability with other effects is an
  * `items[]` document).
  * @param {object} traitSpec
  * @returns {object|null}
@@ -268,6 +273,9 @@ export function buildTraitItem(traitSpec = {}) {
   if (item) item.system.active = true;
   return item;
 }
+
+/** The trait types that compile to one `defenseModifiers` row of the same kind. */
+const TRAIT_DEFENCE_KINDS = Object.freeze(['resistance', 'immunity', 'vulnerability']);
 
 function compileTraitItem(traitSpec) {
   const type = String(traitSpec.type || '').toLowerCase().trim();
@@ -303,7 +311,8 @@ function compileTraitItem(traitSpec) {
     return itemData;
   }
 
-  if (type === 'resistance') {
+  // A defence a creature always has (core p. 93): Resistance halves a type, Immunity stops it, Vulnerability doubles it (or `multiplier`)
+  if (TRAIT_DEFENCE_KINDS.includes(type)) {
     const itemData = {
       name,
       type: 'buff',
@@ -313,29 +322,12 @@ function compileTraitItem(traitSpec) {
         defenseModifiers: [
           {
             label: name,
-            kind: 'resistance',
-            damageType: String(traitSpec.damageType || '')
-          }
-        ]
-      }
-    };
-    if (traitSpec._id) itemData._id = traitSpec._id;
-    return itemData;
-  }
-
-  if (type === 'immunity') {
-    const itemData = {
-      name,
-      type: 'buff',
-      img,
-      system: {
-        tags: [],
-        defenseModifiers: [
-          {
-            label: name,
-            kind: 'immunity',
-            damageType: String(traitSpec.damageType || '')
-          }
+            kind: type,
+            damageType: String(traitSpec.damageType || ''),
+            ...(type === 'vulnerability' && traitSpec.multiplier ? { multiplier: vulnerabilityFactor(traitSpec) } : {})
+          },
+          // A Weakness whose attacks also bypass DR
+          ...(type === 'vulnerability' && traitSpec.bypassDr ? [{ label: name, kind: 'suppress_dr', damageType: String(traitSpec.damageType || '') }] : [])
         ]
       }
     };

@@ -11,7 +11,7 @@ import { isAuraItem, isInterruptItem, getInterruptRange, getInterruptTriggers } 
 import {
   ABILITIES, DEFAULT_DAMAGE_TYPES, ARCHETYPES,
   FLOORS, WIELD_MODES, TARGET_FILTERS,
-  CONTEST_STATS, CONTEST_TYPES, INTERRUPT_RANGE_FROM, choiceOptions, pickOptions
+  CONTEST_STATS, CONTEST_TYPES, INTERRUPT_RANGE_FROM, choiceOptions, pickOptions, statOptions
 } from '../../utils/ui/field-options.mjs';
 import { hasSystemField } from './util.mjs';
 import { toStringList } from '../../utils/first-scalar.mjs';
@@ -29,6 +29,7 @@ import { kindGrantRows } from './context-identity-rows.mjs';
 import { AURA_BLOCK_TYPES, AURA_SWITCH_KEY, auraConfigOf } from '../../utils/area/aura-config.mjs';
 import { listAreaShapes, resolveAreaGeometry, resolveAreaShapeId, areaReach } from '../../utils/area/area-geometry.mjs';
 import { collectAreaBonus } from '../../utils/area/area-bonus.mjs';
+import { STAT_SIZE_FORMS } from '../../utils/skill/stat-size.mjs';
 import { identifierLabel, identifierOptions } from '../../utils/ui/identifier-options.mjs';
 import { buildPickList, identifierEntries, plainEntries } from './context-pick-list.mjs';
 import { isEffectItem } from '../../utils/document-types.mjs';
@@ -72,8 +73,26 @@ function buildAuraBlock(sys, root, { availableBuffs, availableDebuffs, damageTyp
   return {
     root, base: `system.${root}`, data, switchKey, switchOn: data[switchKey] === true, configured: data[switchKey] === true,
     periodicDamageTypeOptions: pickOptions(damageTypes, data.periodicDamageType, { blankLabel: '-- Damage Type --' }),
+    radiusPlus: statSizeView(data.radiusPlus, `system.${root}.radiusPlus`),
     showShape: isArea, showTempBars: !isArea, targetFilterOptions: auraTargetFilterOptions(data.targetFilter),
     pickers: { ...buildAuraProtectionPickers(data, damageTypes, root), ...buildAuraEffectPickers(data, { availableBuffs, availableDebuffs }, root) }
+  };
+}
+
+/**
+ * The selects of a size that adds a Stat (10.88): the Stat (or none) and whether its Mod or score counts, precomputed (Principle 5).
+ * @param {{ stat?: string, form?: string }|null|undefined} plus the stored `{ stat, form }`
+ * @param {string} name the input name prefix, e.g. `system.area.radiusPlus`
+ * @returns {{ name: string, statOptions: object[], formOptions: object[] }}
+ */
+export function statSizeView(plus, name) {
+  return {
+    name,
+    statOptions: statOptions(plus?.stat, { blankLabel: loc('COG.AbilitySheet.AreaShape.PlusStatNone') }),
+    formOptions: pickOptions([
+      { id: STAT_SIZE_FORMS.MOD, label: loc('COG.AbilitySheet.AreaShape.PlusStatMod') },
+      { id: STAT_SIZE_FORMS.SCORE, label: loc('COG.AbilitySheet.AreaShape.PlusStatScore') }
+    ], plus?.form === STAT_SIZE_FORMS.SCORE ? STAT_SIZE_FORMS.SCORE : STAT_SIZE_FORMS.MOD)
   };
 }
 
@@ -151,7 +170,7 @@ function buildAreaShapeView(area, item) {
   const elementTags = [...COG_TAGS, ...getCustomTags()].filter((t) => t?.id && (t.namespace || String(t.id).split('.')[0]) === 'element');
   const absorbElementOptions = [{ value: '', label: 'Any damage', selected: !absorb }, ...elementTags.map((t) => ({ value: t.id, label: t.label || t.id, selected: t.id === absorb }))];
   if (absorb && !elementTags.some((t) => t.id === absorb)) absorbElementOptions.push({ value: absorb, label: `${absorb} (Custom)`, selected: true });
-  return { options, absorbElementOptions, showRadius: !showLength, showLength, showLengthFormula: showLength, anchorHint: active ? anchorHint(active) : '', summary };
+  return { options, absorbElementOptions, showRadius: !showLength, showLength, showLengthFormula: showLength, anchorHint: active ? anchorHint(active) : '', summary, radiusPlus: statSizeView(area?.radiusPlus, 'system.area.radiusPlus') };
 }
 
 /** Whether the sheet shows the GM's Min price input. */
@@ -340,6 +359,12 @@ export function buildBaseDamageContext(context, { ownStatLabel = 'Own stat' } = 
     { value: 'none', label: 'None' }
   ].map((o) => ({ ...o, selected: o.value === String(baseDamage.stat || '') }));
   context.baseDamageTypeOptions = [{ value: '', label: 'Default', selected: !baseDamage.damageType }, ...choiceOptions(context.damageTypes || [], baseDamage.damageType || '')];
+  // The types it may have, one per roll; empty keeps the one type above
+  context.baseDamageTypesPicker = buildPickList({
+    label: 'Damage types it may have', icon: 'fa-droplet', emptyText: 'None: the attack deals the type above.', choose: '+ Add damage type...', placeholder: 'Or another damage type...',
+    hint: 'Two or more: the attacker picks one for each roll (or a random one); with nobody to ask, the first listed is used.',
+    lists: [{ list: 'baseDamageTypes', stored: baseDamage.damageTypes, entries: plainEntries(context.damageTypes || []), customLabel: 'Add' }]
+  });
 }
 
 /** Healing cleanse list and flag shared by skills and spells. */

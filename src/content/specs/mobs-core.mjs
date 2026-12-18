@@ -61,10 +61,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -273,10 +273,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -532,10 +532,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -748,10 +748,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 1
         },
         "speed": {
           "move": 15,
@@ -963,10 +963,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 1
         },
         "speed": {
           "move": 20,
@@ -1000,6 +1000,132 @@ export const COG_CORE_MOBS = [
       ]
     },
     "items": [
+      {
+        "name": "Polearm",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "dex",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "3d8",
+            "stat": "dex",
+            "damageType": "Slashing"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 14,
+          "autoHit": false,
+          "rangeFeet": 10,
+          "onHit": {
+            "debuffs": [],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [
+                "blood-trail"
+              ],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "iobc2tiobc2tiobc",
+          "equipped": true
+        },
+        "_id": "iobc2tiobc2tiobc"
+      },
+      {
+        "name": "Slam",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "dex",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "3d8",
+            "stat": "dex",
+            "damageType": "Bludgeoning"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 14,
+          "autoHit": false,
+          "rangeFeet": 5,
+          "onHit": {
+            "debuffs": [],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [
+                "take-down"
+              ],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "hucizwhucizwhuci",
+          "equipped": true
+        },
+        "_id": "hucizwhucizwhuci"
+      },
+      {
+        "name": "Tongue",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "dex",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "2d6",
+            "stat": "dex",
+            "damageType": "Poison"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 14,
+          "autoHit": false,
+          "rangeFeet": 20,
+          "onHit": {
+            "debuffs": [
+              "paralyzed"
+            ],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "i4c4ovi4c4ovi4c4",
+          "equipped": true
+        },
+        "_id": "i4c4ovi4c4ovi4c4"
+      },
       {
         "name": "Remains",
         "type": "loot",
@@ -1096,10 +1222,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -1352,10 +1478,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -1611,10 +1737,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -1875,10 +2001,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -2145,10 +2271,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -2272,6 +2398,37 @@ export const COG_CORE_MOBS = [
         "_id": "qkpxzuqkpxzuqkpx"
       },
       {
+        "name": "Psychic Immunity",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Psychic Immunity",
+              "kind": "immunity",
+              "damageType": "Psychic"
+            }
+          ],
+          "active": true,
+          "identifier": "ekrz62ekrz62ekrz",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "ekrz62ekrz62ekrz",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
         "name": "Remains",
         "type": "loot",
         "img": "icons/svg/chest.svg",
@@ -2367,10 +2524,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -2623,10 +2780,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -2879,10 +3036,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -3102,10 +3259,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -3317,10 +3474,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 1
         },
         "speed": {
           "move": 20,
@@ -3599,10 +3756,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -3819,10 +3976,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 1
         },
         "speed": {
           "move": 25,
@@ -4046,10 +4203,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -4349,10 +4506,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -4605,10 +4762,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -4819,10 +4976,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -4986,6 +5143,55 @@ export const COG_CORE_MOBS = [
           "equipped": true
         },
         "_id": "1lfqxsx1lfqxsx1l"
+      },
+      {
+        "name": "Shattering High Note Spell",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "dex",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "2d6",
+            "stat": "int",
+            "damageType": "Sonic"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 14,
+          "autoHit": false,
+          "rangeFeet": 0,
+          "area": {
+            "hasArea": true,
+            "shape": "burst",
+            "radius": 5,
+            "lineLength": 0,
+            "lineWidth": 5,
+            "splash": 0,
+            "targetFilter": "enemies"
+          },
+          "onHit": {
+            "debuffs": [],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "1m9pqvu1m9pqvu1m",
+          "equipped": true
+        },
+        "_id": "1m9pqvu1m9pqvu1m"
       },
       {
         "name": "Silent Night Spell",
@@ -5185,10 +5391,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 1
         },
         "speed": {
           "move": 15,
@@ -5402,10 +5608,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -5621,10 +5827,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -5894,10 +6100,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 10,
@@ -6110,10 +6316,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -6338,10 +6544,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -6606,10 +6812,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -6832,10 +7038,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -7062,10 +7268,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -7331,10 +7537,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -7590,10 +7796,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 2,
+          "armor": -1,
           "items": 0,
           "buffs": 0,
-          "total": 2
+          "total": -1
         },
         "speed": {
           "move": 20,
@@ -7816,10 +8022,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -8045,10 +8251,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -8269,10 +8475,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -8526,10 +8732,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -8802,10 +9008,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -9120,10 +9326,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -9336,10 +9542,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -9552,10 +9758,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 2,
+          "armor": -1,
           "items": 0,
           "buffs": 0,
-          "total": 2
+          "total": -1
         },
         "speed": {
           "move": 20,
@@ -9787,10 +9993,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -10044,10 +10250,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -10270,10 +10476,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -10419,7 +10625,7 @@ export const COG_CORE_MOBS = [
           },
           "damageModifiers": [
             {
-              "label": "Flask Fling: 1",
+              "label": "Flask Fling",
               "mode": "add",
               "value": 2,
               "damageType": ""
@@ -10427,7 +10633,7 @@ export const COG_CORE_MOBS = [
           ],
           "effects": "",
           "ignoreDR": false,
-          "hitDifficulty": 5,
+          "hitDifficulty": 15,
           "autoHit": false,
           "rangeFeet": 10,
           "onHit": {
@@ -10551,10 +10757,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 2,
+          "armor": -1,
           "items": 0,
           "buffs": 0,
-          "total": 2
+          "total": -1
         },
         "speed": {
           "move": 20,
@@ -10864,10 +11070,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -11176,10 +11382,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -11449,10 +11655,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -11672,10 +11878,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 1
         },
         "speed": {
           "move": 25,
@@ -11845,6 +12051,37 @@ export const COG_CORE_MOBS = [
         "_id": "1nxe2xs1nxe2xs1n"
       },
       {
+        "name": "Ice Weakness",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Ice Weakness",
+              "kind": "vulnerability",
+              "damageType": "Ice"
+            }
+          ],
+          "active": true,
+          "identifier": "15os3v715os3v715",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "15os3v715os3v715",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
         "name": "Remains",
         "type": "loot",
         "img": "icons/svg/chest.svg",
@@ -11945,10 +12182,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 1
         },
         "speed": {
           "move": 25,
@@ -12072,7 +12309,12 @@ export const COG_CORE_MOBS = [
           "baseDamage": {
             "dice": "5d10",
             "stat": "dex",
-            "damageType": "Bludgeoning"
+            "damageType": "Bludgeoning",
+            "damageTypes": [
+              "Bludgeoning",
+              "Piercing",
+              "Slashing"
+            ]
           },
           "damageModifiers": [],
           "effects": "(her choice)",
@@ -12201,10 +12443,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 1
         },
         "speed": {
           "move": 20,
@@ -12519,10 +12761,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -12741,10 +12983,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -13012,10 +13254,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -13228,10 +13470,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -13473,10 +13715,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -13746,10 +13988,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 1
         },
         "speed": {
           "move": 20,
@@ -13968,10 +14210,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -14238,10 +14480,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 3,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 3
+          "total": 0
         },
         "speed": {
           "move": 10,
@@ -14405,6 +14647,38 @@ export const COG_CORE_MOBS = [
         "_id": "aldv8haldv8haldv"
       },
       {
+        "name": "Poison Weakness",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Poison Weakness",
+              "kind": "vulnerability",
+              "damageType": "Poison",
+              "multiplier": 4
+            }
+          ],
+          "active": true,
+          "identifier": "1xckcou1xckcou1x",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "1xckcou1xckcou1x",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
         "name": "Remains",
         "type": "loot",
         "img": "icons/svg/chest.svg",
@@ -14503,10 +14777,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 10,
@@ -14721,10 +14995,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -14936,10 +15210,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -15192,10 +15466,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 2,
+          "armor": -2,
           "items": 0,
           "buffs": 0,
-          "total": 2
+          "total": -2
         },
         "speed": {
           "move": 25,
@@ -15313,6 +15587,37 @@ export const COG_CORE_MOBS = [
         "_id": "252qv7252qv7252q"
       },
       {
+        "name": "Fire Immunity",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Fire Immunity",
+              "kind": "immunity",
+              "damageType": "Fire"
+            }
+          ],
+          "active": true,
+          "identifier": "rgn873rgn873rgn8",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "rgn873rgn873rgn8",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
         "name": "Remains",
         "type": "loot",
         "img": "icons/svg/chest.svg",
@@ -15409,10 +15714,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -15496,7 +15801,12 @@ export const COG_CORE_MOBS = [
           "baseDamage": {
             "dice": "3d6",
             "stat": "str",
-            "damageType": "Bludgeoning"
+            "damageType": "Bludgeoning",
+            "damageTypes": [
+              "Bludgeoning",
+              "Piercing",
+              "Slashing"
+            ]
           },
           "damageModifiers": [],
           "effects": "(their choice)",
@@ -15625,10 +15935,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -15885,10 +16195,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -16109,10 +16419,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -16381,10 +16691,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -16561,10 +16871,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 1
         },
         "speed": {
           "move": 20,
@@ -16784,6 +17094,68 @@ export const COG_CORE_MOBS = [
         "_id": "12ut8gn12ut8gn12"
       },
       {
+        "name": "Bludgeoning Resistance",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Bludgeoning Resistance",
+              "kind": "resistance",
+              "damageType": "Bludgeoning"
+            }
+          ],
+          "active": true,
+          "identifier": "1vv0m8l1vv0m8l1v",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "1vv0m8l1vv0m8l1v",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
+        "name": "Slashing Weakness",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Slashing Weakness",
+              "kind": "vulnerability",
+              "damageType": "Slashing"
+            }
+          ],
+          "active": true,
+          "identifier": "1v11t5o1v11t5o1v",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "1v11t5o1v11t5o1v",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
         "name": "Remains",
         "type": "loot",
         "img": "icons/svg/chest.svg",
@@ -16879,10 +17251,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -16927,7 +17299,22 @@ export const COG_CORE_MOBS = [
           "baseDamage": {
             "dice": "5d6",
             "stat": "int",
-            "damageType": "Physical"
+            "damageType": "Acid",
+            "damageTypes": [
+              "Acid",
+              "Bludgeoning",
+              "Electric",
+              "Fire",
+              "Force",
+              "Holy",
+              "Ice",
+              "Necrotic",
+              "Piercing",
+              "Poison",
+              "Psychic",
+              "Slashing",
+              "Sonic"
+            ]
           },
           "damageModifiers": [],
           "effects": "",
@@ -16976,7 +17363,22 @@ export const COG_CORE_MOBS = [
           "baseDamage": {
             "dice": "4d8",
             "stat": "int",
-            "damageType": "Physical"
+            "damageType": "Acid",
+            "damageTypes": [
+              "Acid",
+              "Bludgeoning",
+              "Electric",
+              "Fire",
+              "Force",
+              "Holy",
+              "Ice",
+              "Necrotic",
+              "Piercing",
+              "Poison",
+              "Psychic",
+              "Slashing",
+              "Sonic"
+            ]
           },
           "damageModifiers": [],
           "effects": "",
@@ -17202,10 +17604,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -17507,10 +17909,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -17799,6 +18201,78 @@ export const COG_CORE_MOBS = [
         "_id": "egz0u7egz0u7egz0"
       },
       {
+        "name": "Fire Weakness",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Fire Weakness",
+              "kind": "vulnerability",
+              "damageType": "Fire"
+            }
+          ],
+          "active": true,
+          "identifier": "1bwj0un1bwj0un1b",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "1bwj0un1bwj0un1b"
+      },
+      {
+        "name": "Electric Immunity",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Electric Immunity",
+              "kind": "immunity",
+              "damageType": "Electric"
+            }
+          ],
+          "active": true,
+          "identifier": "1c6imjm1c6imjm1c",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "1c6imjm1c6imjm1c"
+      },
+      {
+        "name": "Psychic Immunity",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Psychic Immunity",
+              "kind": "immunity",
+              "damageType": "Psychic"
+            }
+          ],
+          "active": true,
+          "identifier": "1cgi88l1cgi88l1c",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "1cgi88l1cgi88l1c"
+      },
+      {
         "name": "Remains",
         "type": "loot",
         "img": "icons/svg/chest.svg",
@@ -17897,10 +18371,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -18206,10 +18680,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 15,
@@ -18381,10 +18855,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -18607,10 +19081,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -18782,10 +19256,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -18966,10 +19440,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -19150,10 +19624,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -19420,10 +19894,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -19688,10 +20162,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 1
         },
         "speed": {
           "move": 25,
@@ -19908,10 +20382,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 15,
@@ -20125,10 +20599,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 1
         },
         "speed": {
           "move": 20,
@@ -20391,10 +20865,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 1
         },
         "speed": {
           "move": 20,
@@ -20656,10 +21130,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 1
         },
         "speed": {
           "move": 20,
@@ -20921,10 +21395,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -21060,7 +21534,13 @@ export const COG_CORE_MOBS = [
           "baseDamage": {
             "dice": "6d8",
             "stat": "none",
-            "damageType": "Acid/Electric/Fire/Ice"
+            "damageType": "Acid",
+            "damageTypes": [
+              "Acid",
+              "Electric",
+              "Fire",
+              "Ice"
+            ]
           },
           "damageModifiers": [],
           "effects": "",
@@ -21204,10 +21684,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -21421,10 +21901,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -21636,10 +22116,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 15,
@@ -21862,10 +22342,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -22078,10 +22558,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -22250,10 +22730,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -22475,10 +22955,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -22595,6 +23075,37 @@ export const COG_CORE_MOBS = [
         "_id": "1m5vgbo1m5vgbo1m"
       },
       {
+        "name": "Electric Weakness",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Electric Weakness",
+              "kind": "vulnerability",
+              "damageType": "Electric"
+            }
+          ],
+          "active": true,
+          "identifier": "18xt4ss18xt4ss18",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "18xt4ss18xt4ss18",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
         "name": "Remains",
         "type": "loot",
         "img": "icons/svg/chest.svg",
@@ -22695,10 +23206,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -22910,10 +23421,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -22997,7 +23508,12 @@ export const COG_CORE_MOBS = [
           "baseDamage": {
             "dice": "3d6",
             "stat": "str",
-            "damageType": "Bludgeoning"
+            "damageType": "Bludgeoning",
+            "damageTypes": [
+              "Bludgeoning",
+              "Piercing",
+              "Slashing"
+            ]
           },
           "damageModifiers": [],
           "effects": "(their choice)",
@@ -23124,10 +23640,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -23341,10 +23857,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -23557,10 +24073,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -23779,10 +24295,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -24046,10 +24562,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -24220,10 +24736,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -24437,10 +24953,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -24662,10 +25178,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -24931,10 +25447,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -25151,10 +25667,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -25281,6 +25797,37 @@ export const COG_CORE_MOBS = [
         "_id": "q8fslgq8fslgq8fs"
       },
       {
+        "name": "Ice Weakness",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Ice Weakness",
+              "kind": "vulnerability",
+              "damageType": "Ice"
+            }
+          ],
+          "active": true,
+          "identifier": "15p3fqk15p3fqk15",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "15p3fqk15p3fqk15",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
         "name": "Remains",
         "type": "loot",
         "img": "icons/svg/chest.svg",
@@ -25377,10 +25924,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -25684,10 +26231,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -25908,10 +26455,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 1,
+          "armor": -3,
           "items": 0,
           "buffs": 0,
-          "total": 1
+          "total": -3
         },
         "speed": {
           "move": 5,
@@ -26083,10 +26630,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -26339,10 +26886,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -26596,10 +27143,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -26875,10 +27422,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -27167,6 +27714,102 @@ export const COG_CORE_MOBS = [
         "_id": "1gvcd3e1gvcd3e1g"
       },
       {
+        "name": "Fire Weakness",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Fire Weakness",
+              "kind": "vulnerability",
+              "damageType": "Fire"
+            }
+          ],
+          "active": true,
+          "identifier": "1cc1j9y1cc1j9y1c",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "1cc1j9y1cc1j9y1c"
+      },
+      {
+        "name": "Electric Immunity",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Electric Immunity",
+              "kind": "immunity",
+              "damageType": "Electric"
+            }
+          ],
+          "active": true,
+          "identifier": "1c21xkz1c21xkz1c",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "1c21xkz1c21xkz1c"
+      },
+      {
+        "name": "Psychic Immunity",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Psychic Immunity",
+              "kind": "immunity",
+              "damageType": "Psychic"
+            }
+          ],
+          "active": true,
+          "identifier": "1bs2bw01bs2bw01b",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "1bs2bw01bs2bw01b"
+      },
+      {
+        "name": "Piercing Weakness",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Piercing Weakness",
+              "kind": "vulnerability",
+              "damageType": "Piercing"
+            }
+          ],
+          "active": true,
+          "identifier": "1dpzjqt1dpzjqt1d",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "1dpzjqt1dpzjqt1d"
+      },
+      {
         "name": "Remains",
         "type": "loot",
         "img": "icons/svg/chest.svg",
@@ -27270,10 +27913,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -27528,10 +28171,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -27785,10 +28428,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 2,
+          "armor": -2,
           "items": 0,
           "buffs": 0,
-          "total": 2
+          "total": -2
         },
         "speed": {
           "move": 15,
@@ -28017,10 +28660,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -28235,10 +28878,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -28311,6 +28954,68 @@ export const COG_CORE_MOBS = [
           "equipped": true
         },
         "_id": "7vx9f27vx9f27vx9"
+      },
+      {
+        "name": "Piercing Immunity",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Piercing Immunity",
+              "kind": "immunity",
+              "damageType": "Piercing"
+            }
+          ],
+          "active": true,
+          "identifier": "kk1043kk1043kk10",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "kk1043kk1043kk10",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
+        "name": "Slashing Immunity",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Slashing Immunity",
+              "kind": "immunity",
+              "damageType": "Slashing"
+            }
+          ],
+          "active": true,
+          "identifier": "ku0lt2ku0lt2ku0l",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "ku0lt2ku0lt2ku0l",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
       },
       {
         "name": "Remains",
@@ -28409,10 +29114,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 15,
@@ -28592,10 +29297,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 10,
@@ -28780,10 +29485,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 4,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 4
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -29056,10 +29761,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -29281,10 +29986,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -29451,10 +30156,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -29669,10 +30374,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -29929,10 +30634,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 7,
+          "armor": 2,
           "items": 0,
           "buffs": 0,
-          "total": 7
+          "total": 2
         },
         "speed": {
           "move": 20,
@@ -30154,10 +30859,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -30383,10 +31088,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -30597,10 +31302,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -30771,10 +31476,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -30984,10 +31689,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -31269,10 +31974,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 6,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 6
+          "total": 1
         },
         "speed": {
           "move": 30,
@@ -31489,10 +32194,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 8,
+          "armor": 3,
           "items": 0,
           "buffs": 0,
-          "total": 8
+          "total": 3
         },
         "speed": {
           "move": 20,
@@ -31712,10 +32417,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -31930,10 +32635,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -32201,10 +32906,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -32422,10 +33127,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -32644,10 +33349,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 40,
@@ -32865,10 +33570,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -33092,10 +33797,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -33266,10 +33971,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -33491,10 +34196,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -33750,10 +34455,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -33972,10 +34677,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -34202,10 +34907,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 7,
+          "armor": 2,
           "items": 0,
           "buffs": 0,
-          "total": 7
+          "total": 2
         },
         "speed": {
           "move": 20,
@@ -34426,10 +35131,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -34639,10 +35344,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -34852,10 +35557,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -35075,10 +35780,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -35294,10 +35999,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -35559,10 +36264,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -35789,10 +36494,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -36003,10 +36708,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -36217,10 +36922,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -36432,10 +37137,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -36647,10 +37352,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -36910,10 +37615,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -37098,10 +37803,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 35,
@@ -37278,10 +37983,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 25,
@@ -37499,10 +38204,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 6,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 6
+          "total": 1
         },
         "speed": {
           "move": 20,
@@ -37713,10 +38418,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 40,
@@ -37932,10 +38637,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 6,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 6
+          "total": 1
         },
         "speed": {
           "move": 20,
@@ -38151,10 +38856,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 35,
@@ -38420,10 +39125,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 50,
@@ -38685,10 +39390,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -38903,10 +39608,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 7,
+          "armor": 2,
           "items": 0,
           "buffs": 0,
-          "total": 7
+          "total": 2
         },
         "speed": {
           "move": 10,
@@ -39175,10 +39880,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -39357,10 +40062,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -39627,10 +40332,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -39783,6 +40488,37 @@ export const COG_CORE_MOBS = [
         "_id": "kezgkwkezgkwkezg"
       },
       {
+        "name": "Psychic Immunity",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Psychic Immunity",
+              "kind": "immunity",
+              "damageType": "Psychic"
+            }
+          ],
+          "active": true,
+          "identifier": "aejehzaejehzaeje",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "aejehzaejehzaeje",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
         "name": "Remains",
         "type": "loot",
         "img": "icons/svg/chest.svg",
@@ -39880,10 +40616,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -40146,10 +40882,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 0,
+          "armor": -5,
           "items": 0,
           "buffs": 0,
-          "total": 0
+          "total": -5
         },
         "speed": {
           "move": 20,
@@ -40365,10 +41101,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 0,
+          "armor": -5,
           "items": 0,
           "buffs": 0,
-          "total": 0
+          "total": -5
         },
         "speed": {
           "move": 20,
@@ -40589,10 +41325,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 0,
+          "armor": -5,
           "items": 0,
           "buffs": 0,
-          "total": 0
+          "total": -5
         },
         "speed": {
           "move": 20,
@@ -40760,10 +41496,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 0,
+          "armor": -5,
           "items": 0,
           "buffs": 0,
-          "total": 0
+          "total": -5
         },
         "speed": {
           "move": 20,
@@ -40984,10 +41720,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 0,
+          "armor": -5,
           "items": 0,
           "buffs": 0,
-          "total": 0
+          "total": -5
         },
         "speed": {
           "move": 40,
@@ -41201,10 +41937,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 0,
+          "armor": -5,
           "items": 0,
           "buffs": 0,
-          "total": 0
+          "total": -5
         },
         "speed": {
           "move": 40,
@@ -41372,10 +42108,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 0,
+          "armor": -5,
           "items": 0,
           "buffs": 0,
-          "total": 0
+          "total": -5
         },
         "speed": {
           "move": 20,
@@ -41548,10 +42284,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -41787,10 +42523,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -42022,10 +42758,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -42149,6 +42885,68 @@ export const COG_CORE_MOBS = [
         "_id": "1mbe7dv1mbe7dv1m"
       },
       {
+        "name": "Ice Immunity",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Ice Immunity",
+              "kind": "immunity",
+              "damageType": "Ice"
+            }
+          ],
+          "active": true,
+          "identifier": "o6x4r3o6x4r3o6x4",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "o6x4r3o6x4r3o6x4",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
+        "name": "Fire Weakness",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Fire Weakness",
+              "kind": "vulnerability",
+              "damageType": "Fire"
+            }
+          ],
+          "active": true,
+          "identifier": "ogwqg2ogwqg2ogwq",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "ogwqg2ogwqg2ogwq",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
         "name": "Remains",
         "type": "loot",
         "img": "icons/svg/chest.svg",
@@ -42245,10 +43043,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -42455,10 +43253,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -42668,10 +43466,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -42885,10 +43683,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -43207,10 +44005,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -43429,10 +44227,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -43518,7 +44316,15 @@ export const COG_CORE_MOBS = [
           "baseDamage": {
             "dice": "5d10",
             "stat": "dex",
-            "damageType": "Physical"
+            "damageType": "Electric",
+            "damageTypes": [
+              "Electric",
+              "Fire",
+              "Force",
+              "Ice",
+              "Psychic",
+              "Sonic"
+            ]
           },
           "damageModifiers": [],
           "effects": "",
@@ -43645,10 +44451,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -43859,10 +44665,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -44032,10 +44838,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 7,
+          "armor": 2,
           "items": 0,
           "buffs": 0,
-          "total": 7
+          "total": 2
         },
         "speed": {
           "move": 25,
@@ -44249,10 +45055,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -44604,10 +45410,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -44829,10 +45635,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -45002,10 +45808,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 6,
+          "armor": 1,
           "items": 0,
           "buffs": 0,
-          "total": 6
+          "total": 1
         },
         "speed": {
           "move": 20,
@@ -45175,10 +45981,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 7,
+          "armor": 2,
           "items": 0,
           "buffs": 0,
-          "total": 7
+          "total": 2
         },
         "speed": {
           "move": 20,
@@ -45398,10 +46204,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -45620,10 +46426,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -45843,10 +46649,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -46072,10 +46878,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 30,
@@ -46294,10 +47100,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 5,
+          "armor": 0,
           "items": 0,
           "buffs": 0,
-          "total": 5
+          "total": 0
         },
         "speed": {
           "move": 20,
@@ -46472,10 +47278,10 @@ export const COG_CORE_MOBS = [
           "total": 0
         },
         "dr": {
-          "armor": 8,
+          "armor": 3,
           "items": 0,
           "buffs": 0,
-          "total": 8
+          "total": 3
         },
         "speed": {
           "move": 40,

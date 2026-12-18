@@ -257,8 +257,8 @@ export function simSnapshot(actor, { fresh = false, floor, id, side, alliesCount
 
 /** The fields of a `getDamageReduction` answer the engine reads. */
 const reductionOf = (red) => ({
-  percent: num(red.percent), flat: num(red.flat), dr: num(red.dr), rounding: red.rounding ?? 'up', isResistant: Boolean(red.isResistant),
-  isImmune: Boolean(red.isImmune), vulnerable: Boolean(red.vulnerable), suppressDr: Boolean(red.suppressDr),
+  percent: num(red.percent), flat: num(red.flat), flatAll: num(red.flatAll), dr: num(red.dr), rounding: red.rounding ?? 'up', isResistant: Boolean(red.isResistant),
+  isImmune: Boolean(red.isImmune), vulnerable: Boolean(red.vulnerable), vulnerableBy: num(red.vulnerableBy) || 1, suppressDr: Boolean(red.suppressDr),
   hbFactor: num(red.hbFactor) || 1, drFactor: num(red.drFactor) || 1, hbAdd: num(red.hbAdd), extra: num(red.extra)
 });
 

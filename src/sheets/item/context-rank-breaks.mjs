@@ -3,7 +3,7 @@ import { RANK_BREAK_THRESHOLDS } from '../../data/tag-vocabulary.mjs';
 import { pickOptions, RANK_DICE_SOURCES } from '../../utils/ui/field-options.mjs';
 import { formatRankBreak, rankBreakHasEffect } from '../../utils/skill/rank-breaks.mjs';
 import { SKILL_MAX_RANK, SKILL_SOFT_CAP } from '../../utils/skill/rank-limits.mjs';
-import { buildRankBreakTagText, buildRankBreakViews } from './context-common.mjs';
+import { buildRankBreakTagText, buildRankBreakViews, statSizeView } from './context-common.mjs';
 import { conditionRefName } from '../../utils/item-describer/shared.mjs';
 
 /** Words that differ between the two sheets (examples in placeholders, lang keys for the rest). */
@@ -142,6 +142,7 @@ export function buildRankBreakCards(context, item) {
       // The same object, not a copy: the timing Override views are added to it after the cards are built.
       view: item.type === 'spell' ? Object.assign((context.rankBreakViews[key] ??= {}), castOptionsView(tier, context.availableDebuffs)) : context.rankBreakViews[key],
       tagText: context.rankBreakTagText[key],
+      statSize: { radius: statSizeView(tier.area?.radiusPlus, `system.rankBreaks.${key}.area.radiusPlus`), range: statSizeView(tier.rangePlus, `system.rankBreaks.${key}.rangePlus`) },
       diceSourceOptions: pickOptions(RANK_DICE_SOURCES, tier.rankDiceSource || 'attack'),
       ...words
     };

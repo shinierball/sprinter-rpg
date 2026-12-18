@@ -50,7 +50,8 @@ export function collectDamageRetaliations(actor, context) {
 
 /**
  * The reflections a hit earned: rows whose threshold the slots lost in this one application reach. No slots lost (a hit the
- * defender's DR absorbed, an evaded or immune hit) earns none.
+ * defender's DR absorbed, an evaded or immune hit) earns none. A row marked `each` ("for every 3 slots you lose") returns its
+ * slots once per full multiple of its threshold: 6 lost against a threshold of 3 costs the attacker twice the row's slots.
  * @param {Array<{ label: string, key: string, minSlots: number, slots: number, chance: string, oncePer: string }>} rows from `collectDamageReflections`
  * @param {number} slotsLost
  * @returns {Array<{ label: string, key: string, minSlots: number, slots: number, chance: string, oncePer: string }>}
@@ -58,5 +59,6 @@ export function collectDamageRetaliations(actor, context) {
 export function earnedReflections(rows, slotsLost) {
   const lost = Math.floor(Number(slotsLost) || 0);
   if (lost <= 0) return [];
-  return (Array.isArray(rows) ? rows : []).filter(r => lost >= r.minSlots);
+  return (Array.isArray(rows) ? rows : []).filter(r => lost >= r.minSlots)
+    .map(r => (r.each === true ? { ...r, slots: r.slots * Math.floor(lost / r.minSlots) } : r));
 }

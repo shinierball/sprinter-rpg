@@ -17,13 +17,15 @@ import { COG_BOOK_KITS } from '../content/specs/book-kits.mjs';
 import { COG_BOX_KINDS } from '../content/specs/box-kinds.mjs';
 import { buildIndex } from '../sourcery/indexer.mjs';
 import { PdfJsTextSource, openPdfJsDocument } from '../sourcery/pdfjs-source.mjs';
-import { compileCanon, WORLD_PACK_PREFIX, BOOKS } from '../sourcery/canon.mjs';
+import { compileCanon, WORLD_PACK_PREFIX, BOOKS, worldPackId } from '../sourcery/canon.mjs';
 import { loadRecipes, loadHubRecipes } from '../sourcery/recipes.mjs';
 import { recognise, planImport, planHubs, summarizePlan } from '../sourcery/import-plan.mjs';
 import { buildReport } from '../sourcery/report.mjs';
 import { buildCommitSet, buildCatalog, commitImport } from '../sourcery/commit.mjs';
 import { syncCompendiumItemToWorld } from '../data/compendium-sync.mjs';
 import { syncImportedItems, importedItemDocuments } from '../sourcery/sync-existing.mjs';
+import { outdatedMobs, updateWorldMob } from '../sourcery/sync-mobs.mjs';
+import { dialogAnswer } from '../utils/ui/dialog-answer.mjs';
 import { SOURCERY_CATALOG_SETTING, SOURCERY_LOADOUTS_SETTING, SOURCERY_BOX_KINDS_SETTING, applySourceryCatalog, readStoredCatalog, readStoredLoadouts, readStoredBoxKinds } from '../content/sourcery-content-provider.mjs';
 import { COG_THEME_ID } from '../content/default-content-provider.mjs';
 import { contentRegistry } from '../content/registry.mjs';
@@ -140,8 +142,31 @@ export function importConfirmHtml(existing, { added = [], replaced = [], kept = 
 function syncConfirmContent(count) {
   const matched = '<p>Items are matched by their compendium id. Nothing changes if you decline.</p>';
   return `<p>Update the world items and the actors' items that came from these ${Number(count)} imported documents to the imported versions?</p>`
-    + "<p>The book's text, numbers and rows are replaced, including any changes made to them by hand. Play state stays: ranks, Used marks, quantities, equipped, charges, cooldowns, running durations, auras, recipes read or collected, and enchantments.</p>"
+    + "<p>The book's names, text, numbers and rows are replaced, including any changes made to them by hand. Play state stays: ranks, Used marks, quantities, equipped, charges, cooldowns, running durations, auras, recipes read or collected, and enchantments.</p>"
     + matched;
+}
+
+const MOB_PACK_ID = worldPackId('mobs');
+
+/** The "Update existing mobs" list: one ticked row per mob, with what changes on it. Resolves to the ticked rows' indexes, or null. */
+async function askMobs(rows) {
+  const list = rows.map(({ actor, changes, tokens }, i) => `<label class="cog-mob-sync-row" style="display:flex;gap:8px;align-items:baseline;margin-bottom:4px;">
+      <input type="checkbox" name="mob-${Number(i)}" checked />
+      <span><strong>${escapeAttr(actor.name)}</strong>${tokens ? ` (${Number(tokens)} ${plural(tokens, 'token', 'tokens')})` : ''}: ${escapeAttr(changes.join(', '))}</span>
+    </label>`).join('');
+  return dialogAnswer(await globalThis.foundry.applications.api.DialogV2.wait({
+    window: { title: 'Update existing mobs' },
+    position: { width: 520 },
+    classes: ['cog-dialog'],
+    content: `<p>${rows.length} ${plural(rows.length, 'mob in this world differs', 'mobs in this world differ')} from the imported compendium. Update the ticked ones?</p>
+      <p>The book's numbers, text, traits and attacks are replaced, including any changes made to them by hand. A mob keeps its name, picture, current HP, gold, running effects and the items you added; its tokens follow it.</p>
+      <div style="max-height:50vh;overflow-y:auto;">${list}</div>`,
+    buttons: [
+      { action: 'update', icon: 'fas fa-check', label: 'Update', default: true, callback: (event, button) => rows.map((_, i) => i).filter(i => button.form.querySelector(`[name="mob-${i}"]:checked`)) },
+      { action: 'skip', icon: 'fas fa-times', label: 'Leave them', callback: () => null }
+    ],
+    rejectClose: false
+  }));
 }
 
 /** Default collaborators; tests pass their own through `options.services`. */
@@ -174,6 +199,12 @@ function defaultServices() {
       content: syncConfirmContent(count)
     }),
     syncDocument: (doc) => syncCompendiumItemToWorld(doc),
+    async listMobs() {
+      const books = (await globalThis.game.packs.get(MOB_PACK_ID)?.getDocuments()) ?? [];
+      return outdatedMobs(globalThis.game.actors, books.map(b => b.toObject()), { packId: MOB_PACK_ID, scenes: globalThis.game.scenes });
+    },
+    askMobs,
+    updateMob: ({ actor, book }) => updateWorldMob(actor, book, { scenes: globalThis.game.scenes }),
     primaryTheme: () => contentRegistry.getPrimaryThemeId(),
     confirmTheme: async () => globalThis.foundry?.applications?.api?.DialogV2?.confirm?.({
       window: { title: 'Primary content theme' },
@@ -326,6 +357,7 @@ export class COGSourceryImporterApp extends COGToolApp {
         this.services.notify('Sourcery import written and loaded into the catalogs.');
         await this.render({ parts: ALL_PARTS });
         await this.#offerSync(set);
+        await this.#offerMobs();
         await this.#offerTheme();
       }
     } catch (err) {
@@ -343,11 +375,25 @@ export class COGSourceryImporterApp extends COGToolApp {
       if (!count || !this.services.confirmSync || !(await this.services.confirmSync(count))) return null;
       const res = await syncImportedItems(set, this.services.syncDocument);
       this.syncResult = res;
-      this.services.notify(`Updated ${res.worldItemsUpdated} world item(s) and items on ${res.actorsUpdated} actor(s).`);
+      this.services.notify(`Updated ${res.worldItemsUpdated} world item(s) and ${res.itemsUpdated} item(s) on actors.`);
       return res;
     } catch (err) {
       console.warn('Sprinter RPG | Sourcery: updating existing items failed:', err);
       return null;
+    }
+  }
+
+  /** After a commit: the world's mobs that differ from the written compendium, updated as the GM ticks them. */
+  async #offerMobs() {
+    const { listMobs, askMobs: ask, updateMob, notify } = this.services;
+    try {
+      const rows = (await listMobs?.()) ?? [];
+      const picked = rows.length ? await ask(rows) : null;
+      if (!picked?.length) return;
+      for (const i of picked) await updateMob(rows[i]);
+      notify(`Updated ${picked.length} ${plural(picked.length, 'mob', 'mobs')} in this world.`);
+    } catch (err) {
+      console.warn('Sprinter RPG | Sourcery: updating existing mobs failed:', err);
     }
   }
 

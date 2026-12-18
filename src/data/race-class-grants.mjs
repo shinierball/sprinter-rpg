@@ -9,13 +9,15 @@
 import { catalogEntries } from '../content/catalog-lookup.mjs';
 import { contentRegistry } from '../content/registry.mjs';
 import { SYSTEM_ID } from '../constants.mjs';
-import { normalizeBaseDamage } from '../utils/damage/base-damage.mjs';
+import { storedBaseDamage } from '../utils/damage/base-damage.mjs';
 import { normalizeTiming } from '../utils/time/timing.mjs';
 import { cleanRankLimits } from '../utils/skill/advancement-routes.mjs';
 import { isSameOwnedEntry } from '../utils/character/owned-entry.mjs';
 import { landItems } from '../utils/content-source.mjs';
 import { isEffectItem } from '../utils/document-types.mjs';
-import { appliedFlagKey, isStartingItem } from '../utils/character/race-class-flags.mjs';
+import { appliedFlagKey, grantedByOf, isStartingItem } from '../utils/character/race-class-flags.mjs';
+import { transformationOfItem } from '../utils/character/overlay-state.mjs';
+import { ACTIVATION_STATE_KEYS } from '../models/fields/activation-fields.mjs';
 import { writeFlag } from '../utils/flags.mjs';
 import './migrate-shadow-taunt-use.mjs';
 
@@ -187,7 +189,7 @@ export const GRANT_SYSTEM = {
     stat: s.stat || resolvedSys.stat || 'str',
     checkType: s.checkType || resolvedSys.checkType || 'skill',
     checkNote: s.checkNote ?? resolvedSys.checkNote ?? '',
-    baseDamage: normalizeBaseDamage(s.baseDamage?.dice ? s.baseDamage : resolvedSys.baseDamage),
+    baseDamage: storedBaseDamage(s.baseDamage?.dice ? s.baseDamage : resolvedSys.baseDamage),
     rankLimits: cleanRankLimits(s.rankLimits !== undefined ? s.rankLimits : resolvedSys.rankLimits),
     cooldown: pickCooldown(s.cooldown, resolvedSys.cooldown),
     notes: s.notes || resolvedSys.notes || '',
@@ -202,7 +204,7 @@ export const GRANT_SYSTEM = {
     duration: sp.duration || resolvedSys.duration || 'Instantaneous',
     checkType: sp.checkType || resolvedSys.checkType || 'attack',
     description: sp.description || resolvedSys.description || '',
-    baseDamage: normalizeBaseDamage(sp.baseDamage?.dice ? sp.baseDamage : resolvedSys.baseDamage)
+    baseDamage: storedBaseDamage(sp.baseDamage?.dice ? sp.baseDamage : resolvedSys.baseDamage)
   })
 };
 
@@ -223,7 +225,7 @@ export const RACE_CLASS_KINDS = {
     hasSize: true,
     find: (applier, id, actor, options) => applier.findRace(id, { actor, ...options }),
     parse: (applier, def) => applier.parseRaceBonuses(def),
-    remove: (applier, actor) => applier.removeRace(actor),
+    remove: (applier, actor, options) => applier.removeRace(actor, options),
     itemSystem: (bonuses) => ({
       heritage: bonuses.heritage,
       size: bonuses.size,
@@ -240,7 +242,7 @@ export const RACE_CLASS_KINDS = {
     hasSize: false,
     find: (applier, id) => applier.findClass(id),
     parse: (applier, def) => applier.parseClassBonuses(def),
-    remove: (applier, actor) => applier.removeClass(actor),
+    remove: (applier, actor, options) => applier.removeClass(actor, options),
     itemSystem: (bonuses) => ({
       archetypes: bonuses.archetypes,
       drBonus: bonuses.drBonus,
@@ -276,6 +278,38 @@ export const GRANTED_EFFECT_STATE = Object.freeze({
     durationConfig: Object.freeze({ type: 'permanent', value: 0, scaleBy: null, endsWithCombat: false, remainingRounds: 0, expiresAt: null })
   })
 });
+
+const playKey = (item) => `${item.type}|${String(item.system?.identifier ?? '').trim()}`;
+
+/**
+ * The use records and the activation clock of the race or class item and of the effects it granted, by type and
+ * identifier: what a re-apply would lose, because it makes these items again.
+ * @param {object} actor
+ * @param {'race'|'class'} kind
+ * @returns {Map<string, { useRecords?: object[], activation?: object }>}
+ */
+export function grantedPlayState(actor, kind) {
+  const kept = new Map();
+  for (const item of actor.items ?? []) {
+    if (transformationOfItem(item) || !(item.type === kind || (isEffectItem(item) && grantedByOf(item) === kind))) continue;
+    const system = item._source?.system ?? item.system ?? {};
+    const state = {};
+    if (Array.isArray(system.useRecords) && system.useRecords.length) state.useRecords = structuredClone(system.useRecords);
+    if (system.activation) state.activation = Object.fromEntries(ACTIVATION_STATE_KEYS.filter(k => k in system.activation).map(k => [k, structuredClone(system.activation[k])]));
+    kept.set(playKey(item), state);
+  }
+  return kept;
+}
+
+/** Puts {@link grantedPlayState} back on the items a plan is about to make, in place. */
+export function restoreGrantedPlayState(plan, kept) {
+  for (const data of plan.itemCreates) {
+    const state = kept.get(playKey(data));
+    if (!state) continue;
+    if (state.useRecords) data.system.useRecords = state.useRecords;
+    if (state.activation && data.system.activation) data.system.activation = { ...data.system.activation, ...state.activation };
+  }
+}
 
 /** The creates of a plan that make up one write call, in write order: skills, spells, granted effects, the race or class item, starting items. */
 function createGroups(plan) {

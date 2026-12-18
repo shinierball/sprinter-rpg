@@ -29,6 +29,7 @@ export const WORKBENCH_BLANKS = Object.freeze({
   hands: Object.freeze({ kind: 'select', options: 'wield', labelKey: 'COG.Workbench.Sentences.Blank.hands' }),
   amount: Object.freeze({ kind: 'whole', labelKey: 'COG.Workbench.Sentences.Blank.amount' }),
   stat: Object.freeze({ kind: 'select', options: 'stats', labelKey: 'COG.Workbench.Sentences.Blank.stat' }),
+  statForm: Object.freeze({ kind: 'select', options: 'statForms', labelKey: 'COG.Workbench.Sentences.Blank.statForm' }),
   skill: Object.freeze({ kind: 'pick', options: 'skills', labelKey: 'COG.Workbench.Sentences.Blank.skill' }),
   buff: Object.freeze({ kind: 'pick', options: 'buffs', labelKey: 'COG.Workbench.Sentences.Blank.buff' }),
   debuff: Object.freeze({ kind: 'pick', options: 'debuffs', labelKey: 'COG.Workbench.Sentences.Blank.debuff' }),

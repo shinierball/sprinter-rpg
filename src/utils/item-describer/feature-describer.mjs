@@ -26,6 +26,7 @@ import { PERCENT_STAT_MODES, percentStatMode, statGrantEntries, unenhancedScores
 import { isEffectItem } from '../document-types.mjs';
 import { tierOfCondition } from '../gear/gear-sets.mjs';
 import { gearSetLabel, gearSetText } from './gear-set-text.mjs';
+import { VULNERABILITY_MULTIPLIER, vulnerabilityFactor } from '../damage/vulnerability.mjs';
 
 /**
  * @typedef {object} FeatureLine
@@ -89,6 +90,7 @@ export const FEATURE_TEMPLATES = Object.freeze({
   'COG.Feature.Scaled': '{text} {per}',
   'COG.Feature.ScaleInert': '{text} (cannot scale: does not apply)',
   'COG.Feature.Vulnerability': 'Double damage{type}',
+  'COG.Feature.VulnerabilityTimes': '×{factor} damage{type}',
   'COG.Feature.SuppressDr': 'DR does not apply{type}',
   'COG.Feature.ManaCostAdd': '{value} Mana cost',
   'COG.Feature.ManaCostMultiply': 'x{multiplier} Mana cost',
@@ -400,7 +402,9 @@ const cap = (word) => word.charAt(0).toUpperCase() + word.slice(1);
 function defenseText(row) {
   const type = row.damageType ? ` (${row.damageType})` : '';
   let text;
-  if (row.kind === 'vulnerability') text = t('COG.Feature.Vulnerability', { type });
+  const factor = row.kind === 'vulnerability' ? vulnerabilityFactor(row) : 0;
+  if (factor > VULNERABILITY_MULTIPLIER) text = t('COG.Feature.VulnerabilityTimes', { factor, type });
+  else if (factor) text = t('COG.Feature.Vulnerability', { type });
   else if (row.kind === 'suppress_dr') text = t('COG.Feature.SuppressDr', { type });
   else text = withScale(summarizeRow('defenseModifiers', row), row, 'defenseModifiers');
   const min = Math.trunc(Number(row.minRank) || 0);

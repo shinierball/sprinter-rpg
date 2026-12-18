@@ -3,7 +3,7 @@
  * button and a chip's remove link. A chip carries only its list key (`data-list`), so one handler per action routes by it:
  * the actor's tags on the Identity stage, a rider or form-lock list of the attack card the control sits in on the Attacks stage.
  */
-import { ATTACK_RIDER_LISTS, ATTACK_LOCK_LISTS, REACTION_CONDITION_LISTS } from '../../../data/mob-creator/draft.mjs';
+import { ATTACK_RIDER_LISTS, ATTACK_LOCK_LISTS, ATTACK_TYPE_LIST, REACTION_CONDITION_LISTS } from '../../../data/mob-creator/draft.mjs';
 import { MOB_CREATOR_V2_FORM } from '../form.mjs';
 
 /** The pick list key of the actor's tags. */
@@ -22,6 +22,7 @@ const traitIndex = (target) => Number(target?.closest?.(MOB_CREATOR_V2_FORM.rows
 function addTo(app, list, value, target) {
   if (list === TAG_LIST) return app.draft.addTag(value);
   if (list === NATURE_LIST) return app.draft.addNature(value);
+  if (list === ATTACK_TYPE_LIST) return app.draft.addDamageType(attackIndex(target), value);
   if (Object.hasOwn(ATTACK_RIDER_LISTS, list)) return app.draft.addRider(attackIndex(target), list, value);
   if (Object.hasOwn(ATTACK_LOCK_LISTS, list)) return app.draft.addLockTag(attackIndex(target), list, value);
   if (Object.hasOwn(REACTION_CONDITION_LISTS, list)) return app.draft.addReactionTag(traitIndex(target), list, value);
@@ -49,6 +50,7 @@ export const PICK_LIST_ACTIONS = Object.freeze({
     const value = target?.dataset?.value;
     const taken = list === TAG_LIST ? this.draft.removeTag(value)
       : list === NATURE_LIST ? this.draft.removeNature(value)
+      : list === ATTACK_TYPE_LIST ? this.draft.removeDamageType(attackIndex(target), value)
       : Object.hasOwn(REACTION_CONDITION_LISTS, list) ? this.draft.removeReactionTag(traitIndex(target), list, value)
       : Object.hasOwn(ATTACK_LOCK_LISTS, list) ? this.draft.removeLockTag(attackIndex(target), list, value)
       : this.draft.removeRider(attackIndex(target), list, value);

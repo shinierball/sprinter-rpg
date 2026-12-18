@@ -4,6 +4,8 @@
  * sheet's explicit "Parse upgrade text into rank breaks" action and the pack build pass. The author reviews the result;
  * the engine never reads the prose. Re-exported from `rapid-text-parser.mjs` (the authoring parser).
  */
+import { configuredDamageTypes } from '../utils/ui/field-options.mjs';
+import { MIXED_TYPE_SEPARATOR } from '../utils/damage/damage-types.mjs';
 import { COG_TAGS } from '../data/tag-catalog.mjs';
 import { WORSHIP_TAGS } from '../data/tag-vocabulary.mjs';
 import { catalogEntries } from '../content/catalog-lookup.mjs';
@@ -95,7 +97,8 @@ export function parseUpgradeTextToRankBreak(text, knownDebuffs = []) {
 
   // 1. Additional Damage Dice (e.g. +2d2 base damage, +1d6, 1d12 base damage)
   const dmg = t.match(/\+(\d+d\d+)(?:\s+(?:base\s+)?damage)?/i) || t.match(/(\d+d\d+)\s+(?:base\s+)?damage/i);
-  if (dmg) {
+  // Dice the text gives "for every 10ft" are no fixed amount
+  if (dmg && !/\b(?:for\s+every|for\s+each|per)\s+\d/i.test(t)) {
     result.damageDice = dmg[1];
   }
 
@@ -117,7 +120,9 @@ export function parseUpgradeTextToRankBreak(text, knownDebuffs = []) {
   const debuffList = Array.isArray(knownDebuffs) && knownDebuffs.length > 0
     ? knownDebuffs.flatMap((entry) => (entry && typeof entry === 'object' && entry.system ? upgradeTextDebuffs([entry]) : [entry]))
     : catalogDebuffRefs();
-  for (const known of /\bon\s+an?\s+Amazing\s+Success\b/i.test(t) ? [] : debuffList) {
+  // Nor is one the text makes a choice ("you may", "choose to", "instead of") or hangs on knowing something else ("if you know").
+  const notPlain = /\bon\s+an?\s+Amazing\s+Success\b|\bif\s+you\s+know\b|\byou\s+may\b|\bchoose\s+to\b|\binstead\s+of\b/i.test(t);
+  for (const known of notPlain ? [] : debuffList) {
     const { name: dName, ref } = knownDebuff(known);
     if (!dName.trim()) continue;
     // Debuff names come from world items, so they may hold regex syntax ("[claude] Dazed", "Hex (Minor)").
@@ -125,9 +130,10 @@ export function parseUpgradeTextToRankBreak(text, knownDebuffs = []) {
     const regex = new RegExp(`(?<![\\w])${name}(?![\\w])(?:\\s+Debuff)?`, 'i');
     if (regex.test(t)) {
       const isHealing = new RegExp(`(?:(?:heal|mend|remove|cure|end|avoid)\\w*|instead\\s+of)\\s+(?:an?\\s+)?(?:Long-Term\\s+)?(?:Minor\\s+Injury|Major\\s+Injury|${name})`, 'i').test(t);
-      const isHeldItems = dName.toLowerCase() === 'held' && /held\s+items?/i.test(t);
+      const isHeldItems = dName.toLowerCase() === 'held' && /held\s+(?:items?|weapons?)/i.test(t);
       if (!isHealing && !isHeldItems) {
         result.debuff = ref;
+        if (/\b(?:on\s+a\s+critical(?:\s+hit)?|critical\s+hits?\s+(?:inflicts?|causes?))\b/i.test(t)) result.debuffOn = 'crit';
         break;
       }
     }
@@ -139,11 +145,10 @@ export function parseUpgradeTextToRankBreak(text, knownDebuffs = []) {
     result.buffsResistances = buff[1].trim();
   }
 
-  // 6. Damage Type change (e.g. becomes Force and Fire damage)
+  // 6. Damage Type change (e.g. becomes Force and Fire damage): only words that are damage types ("deals half damage" names none)
   const dtMatch = t.match(/(?:becomes|deal[s]?)\s+([A-Za-z\s&]+?)\s+damage/i);
-  if (dtMatch) {
-    result.damageType = dtMatch[1].replace(/\s+and\s+/gi, ' & ').trim();
-  }
+  const named = dtMatch ? dtMatch[1].split(/\s+and\s+|\s*&\s*/i).map(w => configuredDamageTypes().find(d => d.toLowerCase() === w.trim().toLowerCase())) : [];
+  if (named.length && named.every(Boolean)) result.damageType = named.join(MIXED_TYPE_SEPARATOR);
 
   return result;
 }
@@ -202,6 +207,7 @@ function mergeParsedRankBreaks(existingRankBreaks = {}, rawUpgrades = {}, knownD
       rankDamageDice: existing.rankDamageDice !== undefined && existing.rankDamageDice !== null && existing.rankDamageDice !== '' && Number.isFinite(Number(existing.rankDamageDice)) ? Number(existing.rankDamageDice) : parsed.rankDamageDice,
       buffsResistances: authoredField(existing, 'buffsResistances', parsed.buffsResistances),
       debuff: authoredField(existing, 'debuff', parsed.debuff),
+      ...(!String(existing.debuff ?? '').trim() && parsed.debuffOn && !(existing.noParse ?? []).includes('debuff') ? { debuffOn: parsed.debuffOn } : {}),
       notes: existing.notes !== undefined && existing.notes !== '' ? String(existing.notes).trim() : (parsed.notes || ''),
       contest: {
         dcBonus: existing.contest?.dcBonus !== undefined ? Number(existing.contest.dcBonus) || 0 : 0,

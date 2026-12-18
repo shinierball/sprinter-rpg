@@ -1,4 +1,5 @@
-import { normalizeBaseDamage, baseDamageDice, baseDamageStat } from '../../utils/damage/base-damage.mjs';
+import { mixedDamageTypes } from '../../utils/damage/damage-types.mjs';
+import { normalizeBaseDamage, baseDamageDice, baseDamageStat, baseDamageTypes, damageTypeOfList } from '../../utils/damage/base-damage.mjs';
 import { relayPendingSpellConditions } from './spell-card-parts.mjs';
 import { getGrantedRankDamageDie } from '../../data/rank-dice.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
@@ -13,13 +14,14 @@ import { spellCastCard, spellCastFlags } from './spell-cast-card.mjs';
 import { getContestData, contestBlockHtml } from './contest-blocks.mjs';
 import { cardSummary, CARD_PROFILES } from '../../utils/item-describer/card-summary.mjs';
 import { buffApplyBlocks } from './use-card-parts.mjs';
-import { actingRank, castRankOf } from '../../utils/skill/rank-source.mjs';
+import { actingRank, castRankOf, upgradeRankOf } from '../../utils/skill/rank-source.mjs';
 import { castTakesMark } from '../../utils/skill/advancing-items.mjs';
 import { cardMessageOptions } from '../../utils/card/chat-mode.mjs';
 import { applyChosenEffectToParts, applyTechniquesToDamageParts } from './combat-damage.mjs';
 import { fireUseTriggers } from './event-triggers.mjs';
 import { spendActivationUses } from './buff-activation.mjs';
 import { serialisedRolls } from '../../utils/roll/extra-rolls.mjs';
+import { isOpposedSpellCast, rollOpposedSpellCheck, opposedCheckHtml } from './opposed-spell-check.mjs';
 
 /**
  * Parse and calculate spell damage formula and metadata based on spell description, stat, and rank upgrades
@@ -33,7 +35,7 @@ export function getSpellDamageData(actor, spellItem, options = {}) {
   const rank = castRankOf(spellItem, options);
   const resolvedBreaks = resolveReachedRankBreaks(spellItem, rank);
   const rawMods = Array.isArray(sys.rankDamageParts) ? sys.rankDamageParts : [];
-  const activeMods = rawMods.filter(m => m && (m.dice || m.value) && rank >= (Number(m.minRank) || 0));
+  const activeMods = rawMods.filter(m => m && (m.dice || m.value) && upgradeRankOf(spellItem, rank) >= (Number(m.minRank) || 0));
 
   const diceMatch = baseDamageDice(base);
 
@@ -44,7 +46,7 @@ export function getSpellDamageData(actor, spellItem, options = {}) {
   let diceStr = '';
   let sides = 0;
   let count = 0;
-  let damageType = base.damageType || (activeMods[0]?.type || '');
+  let damageType = damageTypeOfList(baseDamageTypes(sys.baseDamage), options.damageType, base.damageType || (activeMods[0]?.type || ''));
   const debuffs = [];
 
   for (const d of collectOnHitEffects({ sources: [{ item: spellItem, rank }] }).debuffs) {
@@ -215,7 +217,7 @@ export function getSpellDamageParts(actor, spellItem, options = {}) {
 
   const rank = castRankOf(spellItem, options);
   const rawMods = Array.isArray(sys.rankDamageParts) ? sys.rankDamageParts : [];
-  const activeMods = rawMods.filter(m => m && (m.dice || m.value) && rank >= (Number(m.minRank) || 0));
+  const activeMods = rawMods.filter(m => m && (m.dice || m.value) && upgradeRankOf(spellItem, rank) >= (Number(m.minRank) || 0));
 
   const diceMatch = baseDamageDice(base);
 
@@ -224,7 +226,11 @@ export function getSpellDamageParts(actor, spellItem, options = {}) {
   }
 
   const parts = [];
-  let primaryType = base.damageType || (activeMods[0]?.type || 'Magical');
+  const resolvedBreaks = resolveReachedRankBreaks(spellItem, rank);
+  // A reached break of several types ("the missiles deal Force and Fire damage") is the whole spell's type from then on;
+  // a break of one other type keeps it to its own dice.
+  const isMixed = (type) => mixedDamageTypes(type).length > 1;
+  const primaryType = resolvedBreaks.reachedTiers.map(t => t.tier.damageType).filter(isMixed).at(-1) || damageTypeOfList(baseDamageTypes(sys.baseDamage), options.damageType, base.damageType) || (activeMods[0]?.type || 'Magical');
 
   // Determine stat modifier for spell
   const statKey = baseDamageStat(base, sys.stat) || null;
@@ -235,7 +241,6 @@ export function getSpellDamageParts(actor, spellItem, options = {}) {
   const baseSides = diceMatch ? diceMatch.sides : 0;
 
   // Check if reached rank breaks specify a base damage multiplier
-  const resolvedBreaks = resolveReachedRankBreaks(spellItem, rank);
   const baseMult = resolvedBreaks.baseDiceMultiplier || 1;
   // A cast option's damage change (12.19, resolved by the entry point; null with the live flag off) cuts or raises the
   // base part, so the base die's break dice join it and the floor at 0 falls on the whole spell roll.
@@ -279,7 +284,7 @@ export function getSpellDamageParts(actor, spellItem, options = {}) {
         if (b.data.damageDice && !mergedBreakKeys.has(b.key)) {
           const cleanDice = b.data.damageDice.replace(/^\+/, '').trim();
           if (cleanDice) {
-            const breakType = b.data.damageType || primaryType;
+            const breakType = b.data.damageType && !isMixed(b.data.damageType) ? b.data.damageType : primaryType;
             parts.push({
               id: `spell-break-${b.key}`,
               type: breakType,
@@ -411,7 +416,9 @@ export async function rollSpell(actor, spellItem, action = 'cast', options = {})
   const summaryHtml = await cardSummary(spellItem, omit, { actor, effects: conditionEffects });
   // The contest block of a non-attack spell, read here like the summary (the hit card carries an attack spell's)
   const castContest = cast.offersAttack ? null : getContestData(actor, spellItem, opts);
-  const contestHtml = castContest ? await contestBlockHtml(actor, spellItem, castContest, castContest.dc, cast.contestTargets) : '';
+  // An opposed contest is a Spell Check the caster rolls, not a number the defenders beat
+  const opposed = isOpposedSpellCast(castContest, cast) ? await rollOpposedSpellCheck(actor, spellItem, opts, castContest, cast.contestTargets) : null;
+  const contestHtml = opposed ? opposedCheckHtml(spellItem, castContest, opposed) : castContest ? await contestBlockHtml(actor, spellItem, castContest, castContest.dc, cast.contestTargets) : '';
   // The buffs this spell applies: a block per row in force, on every cast card (an attack spell included)
   const buffBlocks = await buffApplyBlocks(actor, spellItem, { rank: Math.max(actingRank(spellItem), 1) });
   cast.buffBlocks = { flags: buffBlocks.flags };
@@ -424,8 +431,8 @@ export async function rollSpell(actor, spellItem, action = 'cast', options = {})
     speaker: ChatMessage.getSpeaker({ actor }),
     content: content + buffBlocks.html,
     // A rolled heal rides on the cast message so the dice show and reach the roll log
-    ...(healInfo?.roll ? { rolls: serialisedRolls([healInfo.roll]) } : {}),
-    flags: spellCastFlags(actor, spellItem, opts, cast, contestData)
+    ...(healInfo?.roll || opposed ? { rolls: serialisedRolls([healInfo?.roll, opposed?.roll].filter(Boolean)) } : {}),
+    flags: spellCastFlags(actor, spellItem, opts, cast, contestData, opposed?.flags)
   }, cardMessageOptions(actor));
   // A break that carries a short rest's benefits (Heal Self, Rank 15): after the cast's own update, so its Mana and hp stand
   if (healInfo?.restBenefit) await actor.rest('short', { advanceClock: false, interactive: false });

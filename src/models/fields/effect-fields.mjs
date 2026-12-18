@@ -2,6 +2,7 @@ import { EVADE_FAIL_DEGREES } from '../../utils/attack/evade-degrees.mjs';
 import { tagQueryField } from './tag-fields.mjs';
 import { SELF_TARGET_TAG } from '../../data/tag-vocabulary.mjs';
 import { cooldownField, durationSpecField } from './timing-fields.mjs';
+import { statSizeField } from '../../utils/skill/stat-size.mjs';
 
 /**
  * Interrupt range schema shared by items that can be used as interrupts.
@@ -210,14 +211,17 @@ export function rankDamagePartsField(fields) {
 }
 
 /**
- * The structured Base Damage SchemaField: dice 'NdM' only, the damage stat ('none' = no stat), and the damage type.
+ * The structured Base Damage SchemaField: dice 'NdM' only, the damage stat ('none' = no stat), the damage type and the
+ * list of types one roll may pick from.
  * @param {object} fields - foundry.data.fields
  */
 export function baseDamageField(fields) {
   return new fields.SchemaField({
     dice: new fields.StringField({ initial: '' }),
     stat: new fields.StringField({ initial: '' }),
-    damageType: new fields.StringField({ initial: '' })
+    damageType: new fields.StringField({ initial: '' }),
+    // The types an attack may have, one per roll (empty = the one `damageType`); the attacker picks, or the first listed stands
+    damageTypes: new fields.ArrayField(new fields.StringField(), { initial: () => [] })
   });
 }
 
@@ -238,6 +242,8 @@ function areaShapeFields(fields) {
     hasArea: new fields.BooleanField({ initial: false }),
     shape: new fields.StringField({ initial: 'burst' }),
     radius: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
+    // A Stat of the holder added to the radius ("10 + Int"); `stat: ''` adds nothing (10.88)
+    radiusPlus: statSizeField(fields),
     lineLength: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
     lineLengthFormula: new fields.StringField({ initial: '' }),
     lineWidth: new fields.NumberField({ integer: true, min: 0, initial: 5 }),
@@ -275,6 +281,7 @@ export function auraSchemaField(fields) {
   return new fields.SchemaField({
     hasAura: new fields.BooleanField({ initial: false }),
     radius: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
+    radiusPlus: statSizeField(fields),
     targetFilter: new fields.StringField({ initial: 'allies', choices: AREA_TARGET_CHOICES }),
     ...areaEffectFields(fields)
   });

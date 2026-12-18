@@ -471,13 +471,14 @@ export function hasImmunity(actor, damageType) {
  * Get damage reduction for an incoming damage type: the actor's derived resistances/immunities plus every
  * conditional `defenseModifiers` row that matches the `defense` context (the defender's `self.*` tags, the
  * attacker's `attacker.*` tags and the incoming attack's own tags).
- * Returns { percent, flat, dr, rounding: 'up'|'down', isResistant, isImmune, vulnerable, suppressDr, hbFactor, hbSource, sources }.
+ * Returns { percent, flat, dr, rounding: 'up'|'down', isResistant, isImmune, vulnerable, vulnerableBy, suppressDr, hbFactor, hbSource, sources }.
  * `hbFactor` (1 when no row) is the largest `healthBarScale` factor: damage reaching the Health Bar is divided by it.
+ * `flatAll` is the part of `flat` from rows that name no damage type: it comes off the hit once, not off each type.
  * `hbAdd` (0 when no row) is the HP the `healthBarAdd` rows add to each slot, `hbAddSources` their labels.
  * `sources` ({ kind, label }[]) names what applied, for the chat breakdown only: every matching `defenseModifiers`
  * row, plus `{ kind: 'resistance', label: 'Resistant' }` / `{ kind: 'immunity', label: 'Immune' }` for a derived one.
  * `dr` is conditional flat damage resistance, on top of `attributes.dr.total`. `vulnerable`: a matching
- * `vulnerability` row doubles this damage after DR and Resistance. The caller (`COGDamage.applyDamageToTarget`) applies
+ * `vulnerability` row multiplies this damage by `vulnerableBy` (2 unless the row says more; 1 without one) after DR and Resistance. The caller (`COGDamage.applyDamageToTarget`) applies
  * them in the book's order: DR, then `percent`/`flat` (Resistance and reductions), then Vulnerability, then Immunity. `suppressDr`: a matching `suppress_dr` row means DR does not
  * reduce this damage type.
  * @param {string} damageType
@@ -485,19 +486,19 @@ export function hasImmunity(actor, damageType) {
  * @returns {object}
  */
 export function getDamageReduction(actor, damageType, context) {
-  if (!damageType) return { percent: 0, flat: 0, dr: 0, rounding: 'up', isResistant: false, isImmune: false, vulnerable: false, suppressDr: false, sources: [] };
+  if (!damageType) return { percent: 0, flat: 0, dr: 0, rounding: 'up', isResistant: false, isImmune: false, vulnerable: false, vulnerableBy: 1, suppressDr: false, sources: [] };
   const targetType = damageType.toLowerCase().trim();
   const elementTag = damageTypeToElement(targetType) || (targetType.startsWith('element.') ? targetType : null);
   const canonicalName = (elementToDamageType(elementTag) || targetType).toLowerCase();
 
   if (actor.hasImmunity(damageType) || (elementTag && actor.hasImmunity(elementTag))) {
-    return { percent: 1, flat: 0, dr: 0, rounding: 'up', isResistant: false, isImmune: true, vulnerable: false, suppressDr: false, sources: [{ kind: 'immunity', label: 'Immune' }] };
+    return { percent: 1, flat: 0, dr: 0, rounding: 'up', isResistant: false, isImmune: true, vulnerable: false, vulnerableBy: 1, suppressDr: false, sources: [{ kind: 'immunity', label: 'Immune' }] };
   }
 
   const sources = [];
   const acc = {
-    percent: 0, flat: 0, dr: 0, rounding: 'up', isResistant: actor.hasResistance(damageType) || (elementTag && actor.hasResistance(elementTag)),
-    immune: null, vulnerable: false, suppressDr: false, hbFactor: 1, hbSource: '', drFactor: 1, drFactorSources: [], hbAdd: 0, hbAddSources: [], extra: 0, extraSources: []
+    percent: 0, flat: 0, flatAll: 0, dr: 0, rounding: 'up', isResistant: actor.hasResistance(damageType) || (elementTag && actor.hasResistance(elementTag)),
+    immune: null, vulnerableBy: 1, suppressDr: false, hbFactor: 1, hbSource: '', drFactor: 1, drFactorSources: [], hbAdd: 0, hbAddSources: [], extra: 0, extraSources: []
   };
   if (acc.isResistant) {
     acc.percent += 0.5;
@@ -521,23 +522,27 @@ export function getDamageReduction(actor, damageType, context) {
     // A Resistance counts once per damage type: a second one (derived or a row) never adds another half.
     const percentBefore = acc.percent;
     const wasResistant = acc.isResistant;
+    const flatBefore = acc.flat;
     sources.push({ kind: dm.kind, label: dm.label });
     applyRowKind('defenseModifiers', dm.def, 'defense', acc, dm.row, { actor: actor, source: dm.source, label: dm.label, damageType: targetType, context, tags: context.tags });
     if (dm.kind === 'resistance' && wasResistant) acc.percent = percentBefore;
+    if (!dt || dt === 'all') acc.flatAll += acc.flat - flatBefore;
     // A matching immunity wins outright: what was gathered before it is discarded.
     if (acc.immune) {
-      return { percent: 1, flat: 0, dr: 0, rounding: 'up', isResistant: false, isImmune: true, vulnerable: false, suppressDr: false, sources: [{ kind: 'immunity', label: acc.immune.label }] };
+      return { percent: 1, flat: 0, dr: 0, rounding: 'up', isResistant: false, isImmune: true, vulnerable: false, vulnerableBy: 1, suppressDr: false, sources: [{ kind: 'immunity', label: acc.immune.label }] };
     }
   }
 
   return {
     percent: Math.min(1, Math.max(0, acc.percent)),
     flat: acc.flat,
+    flatAll: acc.flatAll,
     dr: acc.dr,
     rounding: acc.rounding,
     isResistant: acc.isResistant,
     isImmune: false,
-    vulnerable: acc.vulnerable,
+    vulnerable: acc.vulnerableBy > 1,
+    vulnerableBy: acc.vulnerableBy,
     suppressDr: acc.suppressDr,
     hbFactor: acc.hbFactor,
     drFactor: acc.drFactor,

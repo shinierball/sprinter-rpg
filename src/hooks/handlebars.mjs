@@ -229,6 +229,7 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/items/parts/ammunition.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/contest.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/rank-break-extras.hbs`,
+  `${SYSTEM_PATH}/templates/items/parts/stat-size.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/ability/healing.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/ability/rank-breaks.hbs`,
   `${SYSTEM_PATH}/templates/items/parts/ability/rank-break-card-body.hbs`,

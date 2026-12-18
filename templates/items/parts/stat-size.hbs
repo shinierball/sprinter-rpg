@@ -1,0 +1,14 @@
+{{!-- A size that adds a Stat of the holder (10.88): the Stat select and the Mod / score select. Hash: view (statSizeView: name = input name prefix such as system.area.radiusPlus, statOptions, formOptions), label (lang key). --}}
+<div class="cog-field-group small cog-stat-size" data-tooltip-text="{{localize "COG.AbilitySheet.AreaShape.PlusStatHint"}}" style="flex: 1; display: flex; gap: 4px; align-items: center;">
+  <span class="cog-field-label">{{localize label}}</span>
+  <select class="cog-field-input" name="{{view.name}}.stat" style="font-size: 11px;">
+    {{#each view.statOptions}}
+    <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+    {{/each}}
+  </select>
+  <select class="cog-field-input" name="{{view.name}}.form" style="font-size: 11px;">
+    {{#each view.formOptions}}
+    <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+    {{/each}}
+  </select>
+</div>

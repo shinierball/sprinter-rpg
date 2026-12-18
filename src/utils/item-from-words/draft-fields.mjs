@@ -10,6 +10,7 @@ import { DEBUFF_SEVERITIES } from '../../models/items/debuff-model.mjs';
 import { configuredDamageTypes, deliveryModes, TARGET_FILTERS } from '../ui/field-options.mjs';
 import { RESTORE_RESOURCES, OUTCOME_TARGET_TYPES, OUTCOME_EXECUTION_MODES } from '../loot/outcome-defaults.mjs';
 import { timeUnitsFor } from '../time/timing.mjs';
+import { listAreaShapes } from '../area/area-geometry.mjs';
 import { tagCatalog } from '../tag/tag-list.mjs';
 import { CHECK_TYPES } from '../../data/rules/check-types.mjs';
 import { COG_ACHIEVEMENT_TIERS } from '../../data/rules/achievement-tiers.mjs';
@@ -50,6 +51,8 @@ export const WEAPON_TAG_NAMESPACES = Object.freeze(['weapon', 'weaponClass', 'we
 
 const GEAR_SCALARS = ['slot', 'quantity', 'value', 'drBonus', 'healing.hasHealing', 'healing.barsPerRound'];
 const GEAR_ARRAYS = ['grants', ...MODIFIER_ARRAYS, 'persistentBuffs', 'persistentDebuffs'];
+/** An area a draft may give an attack: a shape measured by its radius, its size, the Stat the radius adds, and whom it affects. */
+const AREA_SCALARS = ['area.hasArea', 'area.shape', 'area.radius', 'area.radiusPlus.stat', 'area.radiusPlus.form', 'area.targetFilter'];
 const EFFECT_ARRAYS = ['grants', ...MODIFIER_ARRAYS];
 
 const deepFreeze = (table) => Object.freeze(Object.fromEntries(Object.entries(table).map(([type, f]) => [type, Object.freeze({ scalars: Object.freeze(f.scalars), arrays: Object.freeze(f.arrays) })])));
@@ -60,7 +63,7 @@ const deepFreeze = (table) => Object.freeze(Object.fromEntries(Object.entries(ta
  */
 export const DRAFT_FIELDS = deepFreeze({
   gear: { scalars: GEAR_SCALARS, arrays: GEAR_ARRAYS },
-  weapon: { scalars: [...GEAR_SCALARS, 'wieldMode', 'critMultiplier', 'baseDamage.dice', 'baseDamage.stat', 'baseDamage.damageType'], arrays: [...GEAR_ARRAYS, 'tags', 'associatedSkills', 'onHit.debuffs'] },
+  weapon: { scalars: [...GEAR_SCALARS, 'wieldMode', 'critMultiplier', 'baseDamage.dice', 'baseDamage.stat', 'baseDamage.damageType', ...AREA_SCALARS], arrays: [...GEAR_ARRAYS, 'tags', 'associatedSkills', 'onHit.debuffs'] },
   // `debuffTimers` is not drafted: its rows hold a tag query beside a time, a shape no draft row has (grants and modifier rows only)
   buff: { scalars: ['healingPerRound', 'manaPerRound', 'healingCadence.every', 'healingCadence.fastAtStat', 'manaCadence.every', 'repeat.mode', 'durationConfig.type', 'durationConfig.value'], arrays: EFFECT_ARRAYS },
   debuff: { scalars: ['severity', 'damagePerRound', 'damageType', 'repeat.mode', 'repeat.into', 'durationConfig.type', 'durationConfig.value'], arrays: [...EFFECT_ARRAYS, 'alsoApplies'] },
@@ -68,7 +71,7 @@ export const DRAFT_FIELDS = deepFreeze({
   skill: {
     scalars: [
       'rank', 'rankCeiling', 'stat', 'checkType', 'checkNote', 'isAttack', 'hasDamage', 'isTechnique',
-      'range', 'rangeFeet', 'baseDamage.dice', 'baseDamage.stat', 'baseDamage.damageType',
+      'range', 'rangeFeet', 'baseDamage.dice', 'baseDamage.stat', 'baseDamage.damageType', ...AREA_SCALARS,
       'cooldown.value', 'cooldown.unit', 'notes', 'limitations', 'upgrades'
     ],
     arrays: [...MODIFIER_ARRAYS, 'requires']
@@ -76,7 +79,7 @@ export const DRAFT_FIELDS = deepFreeze({
   spell: {
     scalars: [
       'rank', 'rankCeiling', 'stat', 'manaCost', 'range', 'rangeFeet', 'duration', 'checkType', 'delivery',
-      'ignoreDR', 'aiFavor', 'baseDamage.dice', 'baseDamage.stat', 'baseDamage.damageType',
+      'ignoreDR', 'aiFavor', 'baseDamage.dice', 'baseDamage.stat', 'baseDamage.damageType', ...AREA_SCALARS,
       'cooldown.value', 'cooldown.unit', 'healing.hasHealing', 'healing.barsFormula', 'healing.targetFilter',
       'healing.isHoT', 'healing.hotRounds', 'quote', 'notes', 'limitations',
       'upgrades.rank5', 'upgrades.rank10', 'upgrades.rank15', 'upgrades.rank20'
@@ -139,6 +142,9 @@ export const OUTCOME_REFERENCES = Object.freeze({ skillIdentifier: 'skills', buf
 
 const statKeys = () => [...STAT_KEYS];
 
+/** The area shapes measured by a radius (a draft sets no line length). */
+const radiusShapeIds = () => listAreaShapes().filter(({ size }) => size === 'radius').map(({ id }) => id);
+
 /**
  * Where each open-vocabulary field draws its ids, keyed by its path under `system` (rows and outcomes as
  * `<array>.<field>`). A field the schema gives `choices` needs no entry. Each value returns a fresh list at call time,
@@ -155,6 +161,8 @@ export const VOCAB_SOURCES = Object.freeze({
   'defenseModifiers.damageType': configuredDamageTypes,
   'baseDamage.damageType': configuredDamageTypes,
   'baseDamage.stat': statKeys,
+  'area.shape': radiusShapeIds,
+  'area.targetFilter': () => TARGET_FILTERS.map((f) => f.id),
   'grants.stat': statKeys,
   'outcomes.stat': statKeys,
   'outcomes.damageType': configuredDamageTypes,

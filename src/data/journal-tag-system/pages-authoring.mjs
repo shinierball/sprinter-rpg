@@ -324,7 +324,7 @@ Disadvantage Attack: 2d20kl + 12 (DEX +4 + Bow Rank 5 + Aiming Rank 3)
       <tr>
         <td><strong>choice</strong></td>
         <td><code>{ "kind": "skill", "mode": "choice", "count": 2, "options": ["aiming", "dodging", "bluffing"] }</code></td>
-        <td>On <code>skill</code>, <code>spell</code> and <code>rank_cap</code> rows. The player picks <code>count</code> entries from <code>options</code>, a <code>query</code> or a <code>category</code>. <code>distinct</code> forbids picking the same one twice.</td>
+        <td>On <code>skill</code>, <code>spell</code> and <code>rank_cap</code> rows. The player picks <code>count</code> entries from <code>options</code>, a <code>query</code> or a <code>category</code>. With <code>distinct</code> the picks must differ: picking the same one twice asks for a Rule Break.</td>
       </tr>
       <tr>
         <td><strong>pool</strong></td>

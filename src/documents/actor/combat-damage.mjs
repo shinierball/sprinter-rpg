@@ -8,7 +8,7 @@ import { effectCardName } from '../../utils/character/transform-text.mjs';
 import { getGrantedRankDamageDie, getEffectRankDice } from '../../data/rank-dice.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { ENGINE_SITUATIONS } from '../../data/tag-vocabulary.mjs';
-import { isWeaponGear } from './actor-constants.mjs';
+import { evaluateModifier, isWeaponGear } from './actor-constants.mjs';
 import { damageCardDataAttrs, ignoreEvadeButtonHtml } from '../../utils/damage/damage-parts.mjs';
 import { damagePartRoll, damagePartResult } from '../../utils/damage/damage-part-total.mjs';
 import { critDiceParts, cardShownParts, critDiceTotal, critDiceNoteHtml, critSubButtonHtml } from '../../utils/damage/crit-dice.mjs';
@@ -30,17 +30,17 @@ import { sourceDamageBonusParts } from '../../utils/roll/check-assists.mjs';
 import { techniqueConditionMet, techniqueHealthRows, techniqueBonusDiceList, techniqueConditionPerTarget, techniqueConditionRow, techniqueConditionRowKey, isTechniqueApplicable, getAiFavorRating, resolveDamageEffect, techniqueInPlayTags } from './actor-techniques.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { attackCrit } from './attack-crit.mjs';
-import { buildAttackOptions, resolveAttackChoices, settleChoiceToggles, readChoiceOptions, emptyChoices, ruleBreakReasons, confirmChoiceRuleBreaks , choicesToDamageOptions, choicesFromMessage, attackChoicesFlagOf, choicesFlag, commitPick } from '../../utils/attack/attack-options.mjs';
+import { buildAttackOptions, resolveAttackChoices, settleChoiceToggles, readChoiceOptions, emptyChoices, ruleBreakReasons, confirmChoiceRuleBreaks , choicesToDamageOptions, choicesFromMessage, attackChoicesFlagOf, choicesFlag, commitPick, ensureDamageType } from '../../utils/attack/attack-options.mjs';
 import { getAttackPick } from '../../utils/attack/attack-picks.mjs';
 import { attackOptionsLineHtml } from '../../utils/attack/attack-options-line.mjs';
-import { normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
+import { normalizeBaseDamage, baseDamageTypes, weaponDamageTypes } from '../../utils/damage/base-damage.mjs';
 import { scaleWeaponBase } from '../../utils/damage/weapon-base-scaling.mjs';
 import { collectOnHitEffects, onHitCardAttrs } from '../../utils/attack/on-hit.mjs';
 import { attackEffectsText } from '../../utils/attack/attack-mechanics.mjs';
 import { resolveWeaponSkills } from './weapon-skills.mjs';
 import { weaponSystemFor } from '../../utils/skill/weapon-skill-options.mjs';
 import { getSkillDamageData } from './combat-skill-damage.mjs';
-import { actingRank } from '../../utils/skill/rank-source.mjs';
+import { actingRank, upgradeRankOf } from '../../utils/skill/rank-source.mjs';
 import { withFlags } from '../../utils/flags.mjs';
 import { registerStoredCopy } from '../../utils/migrations/stored-copies.mjs';
 
@@ -113,6 +113,27 @@ function applyResultMultiplier(parts, effectData) {
   parts[0].source = `${parts[0].source} (${effectData.name} R${effectData.rank})`;
 }
 
+/**
+ * The base dice a technique's count mods (`baseDiceCountMod`, its own and its reached breaks') add to the base part, as a
+ * part of their own so a condition can be judged per target. A mod that lowers the count changes the base part.
+ * @returns {object[]}
+ */
+function baseCountModParts(parts, effectData) {
+  const base = parts[0];
+  const pool = String(base?.dice ?? '').match(/^(\d+)d(\d+)$/i);
+  const mods = [effectData.baseCountMod, ...(effectData.breakCountMods ?? [])].filter(Boolean);
+  if (!pool || mods.length === 0) return [];
+  const count = Number(pool[1]);
+  const changed = mods.reduce((n, mod) => evaluateModifier(n, mod, effectData.rank), count);
+  if (changed < count) base.dice = `${Math.max(0, changed)}d${pool[2]}`;
+  if (changed <= count) return [];
+  return [{
+    id: `effect-${effectData.identifier}-count`, type: base.type, dice: `${changed - count}d${pool[2]}`, stat: '', statMod: 0, value: 0, baseDice: true,
+    ...(base.resultMultiplier !== undefined ? { resultMultiplier: base.resultMultiplier } : {}),
+    source: `${effectData.name} (Rank ${effectData.rank})`
+  }];
+}
+
 /** Marks the parts a technique added (from index `from`) as its standby parts, judged per target by its condition row. */
 function markStandby(parts, from, effectData) {
   const rowKey = techniqueConditionRowKey(effectData);
@@ -126,6 +147,20 @@ function rollStatOf(baseStat) {
 }
 
 /**
+ * The damage types an attack may have, one per roll: a skill's or spell's own `baseDamage.damageTypes`, a weapon's own
+ * list else its Skill's. Fewer than two means there is nothing to pick.
+ * @param {object} actor
+ * @param {Item} attackItem
+ * @param {{ chosen?: string }} [opts] the weapon Skill the roll uses ('' = the default)
+ * @returns {string[]}
+ */
+export function getAttackDamageTypes(actor, attackItem, { chosen = '' } = {}) {
+  if (attackItem?.type === 'skill' || attackItem?.type === 'spell') return baseDamageTypes(attackItem.system?.baseDamage);
+  const { matchingSkill } = resolveWeaponSkills(actor, attackItem, null, { chosen });
+  return weaponDamageTypes(matchingSkill?.system?.baseDamage, (weaponSystemFor(attackItem) || attackItem?.system)?.baseDamage);
+}
+
+/**
  * Resolve all damage parts for an attack from the weapon/attack item itself,
  * equipped gear bonuses, active skill modifiers (with rank gating),
  * and the rank damage dice.
@@ -136,6 +171,8 @@ function rollStatOf(baseStat) {
 export function getAttackDamageParts(actor, attackItem, options = {}) {
   if (attackItem?.type === 'skill') {
     const sData = getSkillDamageData(actor, attackItem, options);
+    const primaryType = sData.damageType || 'Physical';
+    const rollContext = resolveDamageContext(actor, options, { item: attackItem });
     const parts = [];
 
     // 1. Base damage part
@@ -171,7 +208,7 @@ export function getAttackDamageParts(actor, attackItem, options = {}) {
     if (sData.tossBonus) {
       parts.push({
         id: `skill-toss-${attackItem.id || 'part'}`,
-        type: sData.tossBonus.type || 'Bludgeoning',
+        type: sData.tossBonus.type || primaryType,
         dice: sData.tossBonus.dice,
         stat: sData.tossBonus.stat,
         statMod: sData.tossBonus.statMod,
@@ -211,12 +248,17 @@ export function getAttackDamageParts(actor, attackItem, options = {}) {
       }
     }
 
+    // A chosen effect with a condition is judged against the roll (or each target), as on a weapon or a spell.
+    if (sData.effectPending) {
+      applyChosenEffectToParts(actor, parts, sData.effectData.item || sData.effectData.identifier, attackItem, { primaryType, skillRank: sData.rank, rollContext, options });
+    }
+
     // 6. Explicit Skill Damage Modifiers / rankDamageParts on this skill
     const sMods = Array.isArray(attackItem.system?.rankDamageParts) ? attackItem.system.rankDamageParts : [];
     for (const sm of sMods) {
       if (!sm) continue;
       const minRank = Number(sm.minRank) || 0;
-      if (sData.rank >= minRank && (sm.dice || sm.value || sm.stat)) {
+      if (upgradeRankOf(attackItem, sData.rank) >= minRank && (sm.dice || sm.value || sm.stat)) {
         const statKey = (sm.stat || '').toLowerCase();
         const statMod = statKey && actor.system?.abilities?.[statKey] ? (actor.system.abilities[statKey].mod ?? 0) : 0;
         parts.push({
@@ -232,12 +274,11 @@ export function getAttackDamageParts(actor, attackItem, options = {}) {
     }
 
     // 7. Outgoing damage modifiers via unified engine (replacing aux skills, buffs, attributes.damageBonus)
-    const rollContext = resolveDamageContext(actor, options, { item: attackItem });
-    const dmod = collectDamageModifiers(actor, rollContext, { primaryType: sData.damageType || 'Physical', split: options.withTargetRows === true, rollStat: rollStatOf(sData.stat) });
+    const dmod = collectDamageModifiers(actor, rollContext, { primaryType, split: options.withTargetRows === true, rollStat: rollStatOf(sData.stat) });
 
     parts.push(...dmod.addParts, ...dmod.targetAddParts);
 
-    applyTechniquesToDamageParts(actor, parts, options, options.damageEffect || options.effect || '', sData.damageType || 'Physical', attackItem, sData.rank, rollContext);
+    applyTechniquesToDamageParts(actor, parts, options, options.damageEffect || options.effect || '', primaryType, attackItem, sData.rank, rollContext);
     return applyRetype(applyStatSuppression(applyDamageStatSubstitutions(actor, parts, rollContext, { skip: options.skipSubstitutions }), dmod), dmod);
   }
 
@@ -251,17 +292,16 @@ export function getAttackDamageParts(actor, attackItem, options = {}) {
 
   // The base is the chosen Skill's Base Damage with the weapon's own override filling the sub-fields it sets,
   // grown by the Rank breaks reached (shared with the weapon builder's Rank readout)
-  const scaled = scaleWeaponBase({ skill: matchingSkill ? (matchingSkill.system || {}) : null, weapon: weaponSystemFor(attackItem) || sys, rank: skillRank });
+  const scaled = scaleWeaponBase({ skill: matchingSkill ? (matchingSkill.system || {}) : null, weapon: weaponSystemFor(attackItem) || sys, rank: skillRank, damageTypePick: options.damageType });
   const offSizeBreakDice = scaled.offSize;
   const extraWeaponRankDiceCount = scaled.rankDieGrants;
-  const base = scaled.base;
 
   // 1. The base damage part. Stat 'none' is the explicit "this Base Damage has no stat" value (e.g. Crossbow "1d8 Piercing").
   const bDice = scaled.dice;
   if (bDice) {
     const statKey = scaled.stat;
     const statMod = statKey && actor.system?.abilities?.[statKey] ? (actor.system.abilities[statKey].mod ?? 0) : 0;
-    primaryType = base.damageType || primaryType;
+    primaryType = scaled.damageType || primaryType;
     parts.push({
       id: matchingSkill ? `skill-base-${matchingSkill.id}` : `item-base-${attackItem.id || 'atk'}`,
       type: primaryType,
@@ -316,7 +356,7 @@ export function getAttackDamageParts(actor, attackItem, options = {}) {
     for (const m of mods) {
       if (!m) continue;
       const minRank = Number(m.minRank) || 0;
-      if (rank >= minRank && (m.dice || m.value || m.stat)) {
+      if (upgradeRankOf(matchingSkill, rank) >= minRank && (m.dice || m.value || m.stat)) {
         const statKey = (m.stat || '').toLowerCase();
         const statMod = statKey && actor.system?.abilities?.[statKey] ? (actor.system.abilities[statKey].mod ?? 0) : 0;
         parts.push({
@@ -365,6 +405,7 @@ export function applyChosenEffectToParts(actor, parts, chosenEffectRaw, attackIt
 
   // Base result multiplier (Powerful Strike): the base part's rolled dice total is multiplied (p. 182), once
   applyResultMultiplier(parts, effectData);
+  parts.push(...baseCountModParts(parts, effectData));
 
   // Bonus dice (config damageBonus + reached break dice, one source: effectBonusDiceParts)
   parts.push(...effectBonusDiceParts(effectData, {
@@ -425,6 +466,7 @@ export function applyTechniquesToDamageParts(actor, parts, options = {}, chosenE
       if (hasMultiplier && parts.length > 0 && parts[0].dice && !parts[0].source?.includes(effectData.name)) {
         applyResultMultiplier(parts, effectData);
       } else {
+        parts.push(...baseCountModParts(parts, effectData));
         parts.push(...effectBonusDiceParts(effectData, {
           idPrefix: `technique-${effectData.identifier}`,
           primaryType,
@@ -465,7 +507,7 @@ function damageChoiceOptions(actor, choices, options, chosenSkill = '') {
   const fromChoices = choicesToDamageOptions(choices, actor);
   const extraTechs = [...(Array.isArray(options.techniques) ? options.techniques : []), ...fromChoices.techniques];
   const effectVariant = fromChoices.effectVariant || '';
-  const currentOptions = { ...options, damageEffect: chosenEffect, techniques: extraTechs, ...(effectVariant ? { effectVariant } : {}), ...(chosenSkill ? { weaponSkill: chosenSkill } : {}) };
+  const currentOptions = { ...options, damageEffect: chosenEffect, techniques: extraTechs, ...(effectVariant ? { effectVariant } : {}), ...(chosenSkill ? { weaponSkill: chosenSkill } : {}), ...(fromChoices.damageType ? { damageType: fromChoices.damageType } : {}) };
   return { chosenEffect, effectActive, extraTechs, effectVariant, currentOptions };
 }
 
@@ -584,6 +626,9 @@ export async function rollAttackDamage(actor, attackItem, options = {}) {
     choices = emptyChoices();
   }
 
+  // An attack with several damage types deals one: the card's pick, else the first listed (the card says so)
+  choices = ensureDamageType(getAttackDamageTypes(actor, attackItem, { chosen: chosenSkill }), choices, options.rng);
+
   // A damage click past a failed check (its Rule Break was confirmed at the button) is stamped on the card like any other
   if (options.checkRuleBreak === true) ruleBreak = true;
   const { chosenEffect, effectActive, extraTechs, effectVariant } = damageChoiceOptions(actor, choices, options, chosenSkill);
@@ -665,14 +710,19 @@ export async function rollAttackDamage(actor, attackItem, options = {}) {
   }
 
   const { matchingSkill: matchedSkill } = resolveWeaponSkills(actor, attackItem, null, { chosen: chosenSkill });
+  let breakIgnoresDr = false;
   if (matchedSkill) {
     const skillRank = actingRank(matchedSkill);
-    const reachedBreaks = resolveReachedRankBreaks(matchedSkill, skillRank);
-    for (const d of (rollContext.isCrit ? reachedBreaks.debuffs : reachedBreaks.onHitDebuffs)) {
-      if (!onHitDebuffs.includes(d)) onHitDebuffs.push(d);
-    }
-    for (const d of reachedBreaks.onCritDebuffs) {
-      if (!reachedBreaks.onHitDebuffs.includes(d) && !critDebuffs.includes(d)) critDebuffs.push(d);
+    // A gear weapon's own breaks are judged at the Rank of the Skill it is used with.
+    for (const source of attackItem?.type === 'gear' ? [matchedSkill, attackItem] : [matchedSkill]) {
+      const reachedBreaks = resolveReachedRankBreaks(source, skillRank);
+      if (reachedBreaks.isArmorPiercing) breakIgnoresDr = true;
+      for (const d of (rollContext.isCrit ? reachedBreaks.debuffs : reachedBreaks.onHitDebuffs)) {
+        if (!onHitDebuffs.includes(d)) onHitDebuffs.push(d);
+      }
+      for (const d of reachedBreaks.onCritDebuffs) {
+        if (!reachedBreaks.onHitDebuffs.includes(d) && !critDebuffs.includes(d)) critDebuffs.push(d);
+      }
     }
   }
   // The shared `onHit` block of the matched skill and of the attack or gear weapon itself (a mob's Venomous Fangs, a
@@ -695,12 +745,7 @@ export async function rollAttackDamage(actor, attackItem, options = {}) {
 
   // Check for Armor Piercing / Ignore DR
   const attackTags = attackItem?.allTags || (attackItem ? getItemAllTags(attackItem) : new Set());
-  let isArmorPiercing = hasRuleFlag(attackTags, RULE_FLAGS.ignoresDr);
-
-  if (matchedSkill) {
-    const sRank = actingRank(matchedSkill);
-    if (resolveReachedRankBreaks(matchedSkill, sRank).isArmorPiercing) isArmorPiercing = true;
-  }
+  let isArmorPiercing = hasRuleFlag(attackTags, RULE_FLAGS.ignoresDr) || breakIgnoresDr;
 
   for (const t of activeTechs) {
     if (t.isArmorPiercing || t.system?.techniqueConfig?.isArmorPiercing || t.techniqueConfig?.isArmorPiercing) {

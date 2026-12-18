@@ -10,6 +10,7 @@ import { resolveAreaShape, getTagDefinition, isAroundCasterBurst } from '../../d
 import { formatTiming, normalizeTiming } from '../time/timing.mjs';
 import { isWeaponCapable } from '../document-types.mjs';
 import { lineLengthFormulaOf } from '../area/area-line-roll.mjs';
+import { statSizeLabel } from '../skill/stat-size.mjs';
 import { langText } from '../lang-text.mjs';
 import { firstScalar } from '../first-scalar.mjs';
 
@@ -55,6 +56,13 @@ const AROUND_YOU_KEYS = Object.freeze({
   allies: 'COG.AttackMechanics.AreaAroundYouAllies', enemies: 'COG.AttackMechanics.AreaAroundYouEnemies', both: 'COG.AttackMechanics.AreaAroundYou'
 });
 
+/** A radius as written: its feet, or "(10 + Int)" when it adds a Stat of the holder. 0 when it has neither. */
+function radiusText(area) {
+  const feet = wholeFeet(area.radius);
+  const stat = statSizeLabel(area.radiusPlus);
+  return stat ? `(${[feet || '', stat].filter(Boolean).join(' + ')})` : feet;
+}
+
 /** The area clause, or '' when the shape has no size. The label and size kind come from the shape tag registry. */
 function areaText(area, extraSplash = 0) {
   if (!area || typeof area !== 'object') return '';
@@ -62,7 +70,7 @@ function areaText(area, extraSplash = 0) {
   const label = getTagDefinition(`shape.${id}`)?.label || id;
   const isLength = def?.size === 'length';
   // A rolled line length reads as its dice: `2d10+3ft by 5ft Line`
-  const size = (isLength && lineLengthFormulaOf(area)) || wholeFeet(isLength ? area.lineLength : area.radius);
+  const size = (isLength && lineLengthFormulaOf(area)) || (isLength ? wholeFeet(area.lineLength) : radiusText(area));
   if (!size) return '';
   // A line, wall or rect also has a width; an unset one falls back to the shape's default, as the template does
   const width = isLength ? wholeFeet(area.lineWidth ?? def?.defaults?.width ?? 5) : 0;

@@ -888,7 +888,8 @@ export const COG_RACES = [
         {
           "kind": "skill",
           "mode": "choice",
-          "count": 1,
+          "count": 2,
+          "distinct": true,
           "rank": 3,
           "query": {
             "all": [
@@ -897,21 +898,7 @@ export const COG_RACES = [
             ]
           },
           "category": "crafting",
-          "label": "Crafting Skill 1 (Rank 3)"
-        },
-        {
-          "kind": "skill",
-          "mode": "choice",
-          "count": 1,
-          "rank": 3,
-          "query": {
-            "all": [
-              "kind.skill",
-              "skillGroup.crafting"
-            ]
-          },
-          "category": "crafting",
-          "label": "Crafting Skill 2 (Rank 3)"
+          "label": "Crafting Skill (Rank 3)"
         },
         {
           "kind": "stat",
@@ -1473,8 +1460,10 @@ export const COG_RACES = [
           "dice": "1d4",
           "damageType": "Ice",
           "condition": {
-            "all": [
-              "weaponClass.melee"
+            "any": [
+              "weaponClass.melee",
+              "weaponClass.unarmed",
+              "weaponClass.natural"
             ]
           }
         }
@@ -1744,8 +1733,11 @@ export const COG_RACES = [
           "advantage": "disadvantage",
           "condition": {
             "all": [
-              "check.skill",
-              "id.skill.stealth"
+              "check.skill"
+            ],
+            "any": [
+              "id.skill.stealth",
+              "id.skill.hide-in-shadows"
             ]
           },
           "label": "Conceal Presence or Nature (such as Stealth)"
@@ -2430,8 +2422,12 @@ export const COG_RACES = [
           "multiplier": 2,
           "condition": {
             "all": [
-              "weaponClass.melee",
               "situation.surprise_round"
+            ],
+            "any": [
+              "weaponClass.melee",
+              "weaponClass.unarmed",
+              "weaponClass.natural"
             ]
           },
           "label": "Surprise Round"
@@ -3175,7 +3171,8 @@ export const COG_RACES = [
             ],
             "any": [
               "id.skill.deception",
-              "id.skill.stealth"
+              "id.skill.stealth",
+              "id.skill.hide-in-shadows"
             ]
           },
           "label": "Hiding Feelings or Presence (Deception, Stealth and the like)"

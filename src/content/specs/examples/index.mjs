@@ -123,6 +123,9 @@ import { SPECS as boomOperatorItems } from './items/boom-operator.mjs';
 import { SPECS as boomOperatorMobs } from './mobs/boom-operator.mjs';
 import { SPECS as castingCallMobs } from './mobs/casting-call.mjs';
 import { SPECS as sureThingMobs } from './mobs/sure-thing.mjs';
+import { SPECS as scaleModelItems } from './items/scale-model.mjs';
+import { SPECS as wildCardItems } from './items/wild-card.mjs';
+import { SPECS as wildCardMobs } from './mobs/wild-card.mjs';
 import { SPECS as stagehandsLockerItems } from './items/stagehands-locker.mjs';
 import { SPECS as movingPartsItems } from './items/moving-parts.mjs';
 import { SPECS as balanceCheckActors } from './actors/balance-check.mjs';
@@ -276,7 +279,10 @@ const RELEASE_FILES = Object.freeze([
   { set: 'night-market', kind: 'tables', specs: nightMarketTables },
   { set: 'night-market', kind: 'journals', specs: nightMarketJournals },
   { set: 'casting-call', kind: 'mobs', specs: castingCallMobs },
-  { set: 'sure-thing', kind: 'mobs', specs: sureThingMobs }
+  { set: 'sure-thing', kind: 'mobs', specs: sureThingMobs },
+  { set: 'scale-model', kind: 'items', specs: scaleModelItems },
+  { set: 'wild-card', kind: 'items', specs: wildCardItems },
+  { set: 'wild-card', kind: 'mobs', specs: wildCardMobs }
 ]);
 
 /** Kind order inside a set's `specs`: referenced documents come first. `mobs` are Actors (the examples-actors pack); `journals` are the neighborhoods and quests (the examples-journals pack). */

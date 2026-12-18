@@ -18,6 +18,7 @@
  */
 import { firstScalar } from '../../utils/first-scalar.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
+import { statSizeFeet, statSizeHolder } from '../../utils/skill/stat-size.mjs';
 import { measureTokenFeet } from '../../utils/combat/interrupts.mjs';
 import { isMobSide } from '../../utils/combat/combat-sides.mjs';
 import { isAuraItem } from '../../utils/tag/tag-mechanics.mjs';
@@ -66,9 +67,10 @@ export function normalizeAuraFilter(raw) {
  * @returns {number}
  */
 export function auraRadius(holder, item) {
-  let radius = Number(auraConfigOf(item).radius);
+  const aura = auraConfigOf(item);
+  let radius = Number(aura.radius);
   if (!Number.isFinite(radius) || radius <= 0) radius = 5;
-  return radius + (resolveReachedRankBreaks(item, auraRank(holder, item)).area?.radiusBonus || 0);
+  return radius + statSizeFeet(statSizeHolder(item, holder), aura.radiusPlus) + (resolveReachedRankBreaks(item, auraRank(holder, item)).area?.radiusBonus || 0);
 }
 
 /**

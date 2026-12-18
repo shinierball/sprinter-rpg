@@ -16,7 +16,7 @@ import { FORM_RACE_TAG, ARCHETYPE_TO_TAG } from '../tag-vocabulary.mjs';
 import { EARTH_CLASS_REQUIREMENT, SILVER_EARTH_NOTE, getHeritage, sanitizeHeritageId } from '../rules/heritages.mjs';
 import { validateGrantRow, validateStartingItem } from '../../models/items/grant-validation.mjs';
 import { requirementRowErrors } from '../../models/items/requirement-validation.mjs';
-import { normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
+import { storedBaseDamage } from '../../utils/damage/base-damage.mjs';
 import { applyPerkRows, catalogRows, PERK_ROW_PATHS } from '../../utils/character/perk-rows.mjs';
 import { slugifyIdentifier } from '../../utils/identifier.mjs';
 import { normalizeTiming } from '../../utils/time/timing.mjs';
@@ -206,7 +206,7 @@ export function blankPointBuySpec(builderType = 'class', seed = {}) {
           ...(s.stat ? { stat: s.stat } : {}),
           checkType: s.checkType || 'skill',
           checkNote: s.checkNote || '',
-          baseDamage: normalizeBaseDamage(s.baseDamage),
+          baseDamage: storedBaseDamage(s.baseDamage),
           rankLimits: cleanRankLimits(s.rankLimits),
           cooldown: normalizeTiming(s.cooldown),
           notes: s.notes || '',

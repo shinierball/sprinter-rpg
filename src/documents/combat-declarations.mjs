@@ -22,6 +22,7 @@ import { messageAuthorId, parseMessageContent, applyCardEffect, isAuthoredByGmOr
 import { getDamageApplications } from '../chat/damage-applications.mjs';
 import { hasEvadeAction } from './combat/action-ledger.mjs';
 import { isTrustedEvade } from './actor/evade-aftermath.mjs';
+import { splashAdvantageFor } from './actor/splash-advantage.mjs';
 import { combatantOfActor } from './combat/combatants.mjs';
 import {
   declaredAttacksOf, declaredAttackPath, DECLARATION_STATUS, TARGET_VIA, SKIP_REASONS,
@@ -29,6 +30,9 @@ import {
   isDeclarationId, mobAttackText, declaredRunKey
 } from '../utils/combat/declared-attacks.mjs';
 import { attackCardOf, attackerUuidOf, targetResultsOf } from '../utils/combat/card-flags.mjs';
+
+/** The share of an Area Attack's damage its Splash deals (core p. 83). */
+const SPLASH_DAMAGE_FACTOR = 0.5;
 
 /** Relay action for every declaration write; `payload.op` names the write. */
 export const DECLARED_ATTACK_RELAY = 'declaredAttack';
@@ -283,7 +287,9 @@ async function resolveOne(combat, decl, { ruleBreak }) {
       results.push({ ...row, skipped: SKIP_REASONS.APPLIED_BEFORE });
       continue;
     }
-    toApply.push({ actor, row });
+    // Where the attack found its victim: a Taunt or a Catcher takes the hit as it was coming, so the first target's place counts
+    const { standing } = splashAdvantageFor({ attackCard: attackMessage, evader: resolveActorByUuid(t.originalUuid) ?? actor });
+    toApply.push({ actor, row, inSplash: standing === 'splash' });
   }
 
   let damageMessageId = null;
@@ -294,8 +300,10 @@ async function resolveOne(combat, decl, { ruleBreak }) {
     const applyButton = damageMessage?.content ? actionButton(parseMessageContent(damageMessage.content), ['crawlerApplyDamage']) : null;
     const params = applyButton ? parseApplyDamage(applyButton) : null;
     if (params) {
+      // Those in the Splash take half (core p. 83), before their own Evade halves it again
+      const targetFactors = Object.fromEntries(toApply.filter(e => e.inSplash).map(e => [e.actor.uuid, SPLASH_DAMAGE_FACTOR]));
       const { results: applied } = await applyCardEffect('crawlerApplyDamage', {
-        message: damageMessage, button: applyButton, params, targets: toApply.map(e => e.actor)
+        message: damageMessage, button: applyButton, params: { ...params, targetFactors }, targets: toApply.map(e => e.actor)
       });
       for (const e of toApply) {
         const hit = applied.find(r => r?.targetUuid === e.actor.uuid);

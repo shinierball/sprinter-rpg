@@ -30,6 +30,7 @@ defineItemSummaryTemplates({
   [`${KEY}.TierIgnoresDr`]: 'Ignores DR',
   [`${KEY}.TierTags`]: 'Adds tags: {tags}',
   [`${KEY}.TierCooldown`]: 'Cooldown: {text}',
+  [`${KEY}.TierNoCooldown`]: 'No cooldown',
   [`${KEY}.TierDuration`]: 'Duration: {text}',
   [`${KEY}.TierInterruptRange`]: '+{n}ft interrupt range',
   [`${KEY}.TierInterruptDr`]: '+{n} DR while interrupting',
@@ -57,6 +58,8 @@ function tierExtras(tier, ownDamageType = '') {
   const tags = normalizeTagList(tier.tags);
   if (tags.length) out.push(L('TierTags', { tags: tags.map((id) => getTagDefinition(id)?.label || id).join(', ') }));
   if (isObj(tier.cooldown) && normalizeTiming(tier.cooldown).unit) out.push(L('TierCooldown', { text: formatTiming(tier.cooldown) }));
+  // A cooldown object with no unit takes the cooldown away from this Rank on
+  else if (isObj(tier.cooldown)) out.push(L('TierNoCooldown'));
   if (isObj(tier.duration)) {
     const spec = durationSpec(tier.duration);
     if (spec.unit) {

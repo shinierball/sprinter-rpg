@@ -13,6 +13,7 @@ import './gems.mjs';
 import './attack-shape.mjs';
 import './on-hit.mjs';
 import './aura.mjs';
+import './stat-radius.mjs';
 import './conditions.mjs';
 import './gear-set-tiers.mjs';
 import './per-round.mjs';

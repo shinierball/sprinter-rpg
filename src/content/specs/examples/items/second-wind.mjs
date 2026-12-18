@@ -1,7 +1,7 @@
 /**
  * src/content/specs/examples/items/second-wind.mjs
  * Unreleased set "Second Wind": a heal that never ends. `exampleId('sw', 'i', 1..3)`: 1 a buff whose heal fires every third round
- * and every round once its Rank reaches the bearer's Charisma (`healingCadence.every`, `healingCadence.fastAtStat`); 2 a Passive
+ * and every round once its Rank reaches the bearer's Charisma Mod (`healingCadence.every`, `healingCadence.fastAtStat`); 2 a Passive
  * Skill that keeps that buff applied while it is held (`persistentBuffs`), at the Skill's own Rank and with no end; 3 a consumable
  * that lands the same buff at Rank 10 for one minute (a Grant Buff outcome row's `rank` and `duration`); 4 a Minor Injury debuff
  * that buff ends after a set time (`debuffTimers`: a tag query, a time and a From Rank). Original text.
@@ -16,7 +16,7 @@ export const SPECS = Object.freeze([
     img: 'icons/svg/regen.svg',
     system: {
       identifier: 'ad-break-recovery',
-      description: '<p>The commercial runs long and you sit down for all of it. You heal 1 Health Bar slot every third round. While this buff\'s Rank is at least your Charisma you heal 1 slot every round instead. Out of combat the clock does the counting: every 10 seconds when fast and every 30 when slow. It does not run out. From Rank 3 a Minor Injury you picked up on set clears 2 minutes after it landed, and from Rank 8 it clears after 1 minute. A Long-Term Minor Injury is not a bump and waits for its rest.</p>',
+      description: '<p>The commercial runs long and you sit down for all of it. You heal 1 Health Bar slot every third round. While this buff\'s Rank is at least your Charisma Mod you heal 1 slot every round instead. Out of combat the clock does the counting: every 10 seconds when fast and every 30 when slow. It does not run out. From Rank 3 a Minor Injury you picked up on set clears 2 minutes after it landed, and from Rank 8 it clears after 1 minute. A Long-Term Minor Injury is not a bump and waits for its rest.</p>',
       tags: ['school.utility'],
       healingPerRound: '1 bar',
       healingCadence: { every: 3, fastAtStat: 'cha' },

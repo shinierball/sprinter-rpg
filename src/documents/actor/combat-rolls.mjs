@@ -683,7 +683,7 @@ async function rollAttackRoll(actor, attackItem, type, options) {
       roll,
       combat: combatRefFor(actor),
       tags: [...rollContext.tags],
-      targets: targetResults.map(tr => ({ actorId: tr.actorId, actorUuid: tr.actor?.uuid, name: tr.actorName, dc: tr.targetDC, bonus: tr.toHitBonus ?? 0 })),
+      targets: targetResults.map(tr => ({ actorId: tr.actorId, actorUuid: tr.actor?.uuid, name: tr.actorName, dc: tr.recordDC !== undefined ? tr.recordDC : tr.targetDC, bonus: tr.recordBonus ?? tr.toHitBonus ?? 0 })),
       hasDamage: Boolean(dmgFormula),
       assists,
       rollId,

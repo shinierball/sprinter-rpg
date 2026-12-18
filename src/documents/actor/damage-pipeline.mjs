@@ -284,7 +284,7 @@ export const COGDamage = {
     const hpPerBar = COGCombatMetrics.getHpPerBar(targetActor);
     // "Double Con Mod to Health Bars" (p. 165): a slot holds that many times its HP, so the damage reaching the bar shrinks
     const reachingBar = factors.slotMode ? totalAdjustedRaw : Math.floor(totalAdjustedRaw / types.healthBar.factor);
-    const pools = spendHpPools(targetActor, { damageAfterDR: reachingBar, typeBreakdown, slotMode: factors.slotMode, slotsToLose: factors.slotsToLose, hpPerBar, attackTags });
+    const pools = spendHpPools(targetActor, { damageAfterDR: reachingBar, typeBreakdown, slotMode: factors.slotMode, slotsToLose: factors.slotsToLose, hpPerBar, attackTags, healthFactor: types.healthBar.factor });
     // Slot loss: the raw figure is the HP the lost slots hold (the pools pass computes it)
     const adjustedRaw = factors.slotMode ? pools.damageAfterDR : rawTotal;
     const { actorUpdates, after } = hpPoolUpdates(targetActor, pools, before);

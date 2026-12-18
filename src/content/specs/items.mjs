@@ -1564,6 +1564,8 @@ export const COG_ITEMS = [
             "all": [],
             "any": [
               "weaponGroup.edge",
+              "weapon.axe",
+              "weapon.longsword",
               "weapon.dagger",
               "weapon.rapier",
               "weapon.polearm",
@@ -1706,7 +1708,8 @@ export const COG_ITEMS = [
       "description": "",
       "tags": [
         "kind.gear",
-        "rule.dying-move"
+        "rule.dying-move",
+        "rule.no-magic-base"
       ]
     },
     "flags": {
@@ -1999,11 +2002,15 @@ export const COG_ITEMS = [
           "label": "",
           "value": 3,
           "flat": 1,
+          "option": "each",
           "condition": {
-            "all": [
-              "kind.attack"
+            "all": [],
+            "any": [
+              "kind.attack",
+              "weaponClass.melee",
+              "weaponClass.unarmed",
+              "weaponClass.natural"
             ],
-            "any": [],
             "none": [
               "weaponClass.ranged"
             ]
@@ -2401,10 +2408,12 @@ export const COG_ITEMS = [
           "value": 5
         },
         {
-          "kind": "skill",
+          "kind": "rank_raise",
           "identifier": "dagger",
-          "label": "",
-          "value": 15
+          "floor": 15,
+          "value": 0,
+          "giveIfMissing": true,
+          "label": ""
         },
         {
           "kind": "skill_use",
@@ -2519,7 +2528,8 @@ export const COG_ITEMS = [
       "isWeapon": false,
       "description": "",
       "tags": [
-        "kind.gear"
+        "kind.gear",
+        "rule.no-magic-base"
       ]
     },
     "flags": {
@@ -3133,7 +3143,8 @@ export const COG_ITEMS = [
       "drBonus": 3,
       "description": "",
       "tags": [
-        "kind.gear"
+        "kind.gear",
+        "rule.no-magic-base"
       ]
     },
     "flags": {

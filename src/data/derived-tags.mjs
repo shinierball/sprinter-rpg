@@ -8,6 +8,7 @@ import { outcomeRestoreRounds } from '../utils/loot/outcome-defaults.mjs';
 import { getTagDefinition, resolveAreaShape } from './tag-definitions.mjs';
 import { getReachedRankBreaks } from '../utils/skill/rank-breaks.mjs';
 import { RANKED_ITEM_TYPES } from '../utils/document-types.mjs';
+import { baseDamageTypes } from '../utils/damage/base-damage.mjs';
 
 /** The `system.delivery` value a spell or Skill stored while its aura was a delivery mode (before it had an aura block): it derives nothing now. */
 const AURA_DELIVERY = AURA_DELIVERY_TAG.slice('delivery.'.length);
@@ -94,7 +95,8 @@ export function computeDerivedTags(item) {
   // Element / Damage type -> element
   // A skill's or spell's damage type lives in its structured Base Damage; other items carry it at the top level.
   // A weapon's own Base Damage override (gear, attack) names the element the same way.
-  const itemDamageType = sys.damageType || sys.baseDamage?.damageType;
+  // One with a list of types has no element of its own: the type is picked at each roll.
+  const itemDamageType = sys.damageType || (baseDamageTypes(sys.baseDamage).length >= 2 ? '' : sys.baseDamage?.damageType);
   if (itemDamageType) {
     const el = damageTypeToElement(itemDamageType);
     if (el) derived.add(el);

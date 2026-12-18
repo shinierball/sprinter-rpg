@@ -76,6 +76,8 @@ export const PICK_LISTS = Object.freeze({
   slotLossDebuffs: Object.freeze({ path: 'onHit.slotLoss.debuffs', custom: effectRefValue }),
   critDebuffs: Object.freeze({ path: 'onHit.crit.debuffs', custom: effectRefValue }),
   lethalDebuffs: Object.freeze({ path: 'onHit.lethal.debuffs', custom: effectRefValue }),
+  // The types an attack with several damage types may have, one per roll (registered spelling, a typed type kept)
+  baseDamageTypes: Object.freeze({ path: 'baseDamage.damageTypes', custom: damageTypeValue }),
   // The `area.*` paths below are spell and skill paths: `pickListFor` replaces `area` with the block the control names (`data-effect-root`: `area` or `aura`) when `auraKey` is set.
   grantedResistances: Object.freeze({ path: 'area.grantedResistances', auraKey: 'grantedResistances', custom: damageTypeValue }),
   grantedImmunities: Object.freeze({ path: 'area.grantedImmunities', auraKey: 'grantedImmunities', custom: damageTypeValue }),

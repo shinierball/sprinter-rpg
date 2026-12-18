@@ -6,6 +6,7 @@ import { isRankedItem } from '../document-types.mjs';
 import './migrate-rank-breaks-any-rank.mjs';
 import { castOptionLabel } from './cast-option-label.mjs';
 import { TUTORIAL_UPGRADE_LIMIT, tutorialUpgradesLocked } from './rank-limits.mjs';
+import { statSizeField, statSizeFeet, statSizeHolder, statSizeLabel, hasStatSize } from './stat-size.mjs';
 
 /**
  * Formats one rank-break entry of a skill/spell for display in a chat card.
@@ -37,11 +38,13 @@ export function formatRankBreak(rb, legacy, { labelOf = (ref) => ref, multiplier
     if (rb.healing?.cleanseDebuff) parts.push(`Cleanse: [${labelOf(rb.healing.cleanseDebuff)}]`);
     if (rb.healing?.restBenefit === 'short') parts.push('Short rest benefits after a self heal');
     if (rb.area?.radiusBonus && Number(rb.area.radiusBonus) > 0) parts.push(`+${rb.area.radiusBonus}ft Radius`);
+    if (hasStatSize(rb.area?.radiusPlus)) parts.push(`+${statSizeLabel(rb.area.radiusPlus)} Radius`);
     if (rb.area?.lineLengthBonus && Number(rb.area.lineLengthBonus) > 0) parts.push(`+${rb.area.lineLengthBonus}ft Line Length`);
     if (rb.area?.lineWidthBonus && Number(rb.area.lineWidthBonus) > 0) parts.push(`+${rb.area.lineWidthBonus}ft Line Width`);
     if (rb.area?.splashBonus && Number(rb.area.splashBonus) > 0) parts.push(`+${rb.area.splashBonus}ft Splash`);
     if (rb.onHit?.healBonus && Number(rb.onHit.healBonus) > 0) parts.push(`+${rb.onHit.healBonus} Life Drain slot${Number(rb.onHit.healBonus) === 1 ? '' : 's'}`);
     if (rb.rangeBonus && Number(rb.rangeBonus) > 0) parts.push(`+${rb.rangeBonus}ft Range`);
+    if (hasStatSize(rb.rangePlus)) parts.push(`+${statSizeLabel(rb.rangePlus)} Range`);
     if (rb.durationBonus && Number(rb.durationBonus) > 0) parts.push(durationText(Number(rb.durationBonus)));
     if (rb.tempBars?.barsGranted && Number(rb.tempBars.barsGranted) > 0) parts.push(`+${rb.tempBars.barsGranted} Temp Bar${Number(rb.tempBars.barsGranted) === 1 ? '' : 's'}`);
     if (rb.tempBars?.hpPerSlot && Number(rb.tempBars.hpPerSlot) > 0) parts.push(`+${rb.tempBars.hpPerSlot} HP/Slot`);
@@ -99,6 +102,8 @@ export function rankBreakTierField(fields, extras = () => ({})) {
     isArmorPiercing: new fields.BooleanField({ initial: false }),
     tags: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
     rangeBonus: new fields.NumberField({ min: 0, initial: 0 }),
+    // A Stat of the holder added to the Range from this break ("+Str in feet"); `stat: ''` adds nothing (10.88)
+    rangePlus: statSizeField(fields),
     durationBonus: new fields.NumberField({ min: 0, initial: 0 }),
     toHitBonus: new fields.NumberField({ integer: true, initial: 0 }),
     checkBonus: new fields.NumberField({ integer: true, initial: 0 }),
@@ -116,6 +121,7 @@ export function rankBreakTierField(fields, extras = () => ({})) {
     }),
     area: new fields.SchemaField({
       radiusBonus: new fields.NumberField({ integer: true, initial: 0 }),
+      radiusPlus: statSizeField(fields),
       lineLengthBonus: new fields.NumberField({ min: 0, initial: 0 }),
       lineWidthBonus: new fields.NumberField({ min: 0, initial: 0 }),
       splashBonus: new fields.NumberField({ min: 0, initial: 0 })
@@ -184,7 +190,7 @@ export function rankBreakHasEffect(tier) {
     || text(tier.debuff) || text(tier.notes)
     || above(tier.rankDamageDice) || (Array.isArray(tier.castOptions) && tier.castOptions.some(o => text(o?.id))) || above(tier.critMultiplier, 1) || above(tier.baseDiceMultiplier, 1) || above(tier.damageMultiplier, 1)
     || tier.isArmorPiercing === true
-    || above(tier.rangeBonus) || above(tier.durationBonus) || nonZero(tier.toHitBonus) || nonZero(tier.checkBonus)
+    || above(tier.rangeBonus) || hasStatSize(tier.rangePlus) || hasStatSize(tier.area?.radiusPlus) || above(tier.durationBonus) || nonZero(tier.toHitBonus) || nonZero(tier.checkBonus)
     || (Array.isArray(tier.tags) && tier.tags.length > 0)
     || (tier.cooldown != null && typeof tier.cooldown === 'object') || (tier.duration != null && typeof tier.duration === 'object')
     || nonZero(tier.healing?.barsBonus) || text(tier.healing?.barsFormula) || text(tier.healing?.cleanseDebuff) || text(tier.healing?.restBenefit)
@@ -252,6 +258,8 @@ export function resolveReachedRankBreaks(itemOrSystem, currentRank, { owner } = 
   const rb = sys.rankBreaks || {};
   // Crawlers p. 22: a Tutorial Floor crawler's Upgrades above Rank 5 wait for the Third Floor (the Rank itself is untouched)
   const holdBack = tutorialUpgradesLocked(owner ?? ownerOf(itemOrSystem));
+  // A break's size that adds a Stat of the holder (10.88) reads it here, so every reader of the totals agrees
+  const holder = statSizeHolder(itemOrSystem, owner);
 
   const thresholdOf = rankBreakThresholdReader();
   // A break with no effect (a migrated empty one) is neither reached nor listed.
@@ -331,6 +339,7 @@ export function resolveReachedRankBreaks(itemOrSystem, currentRank, { owner } = 
     result.reachedTiers.push({ key, tier, rank: thresh });
 
     if (tier.rangeBonus) result.rangeBonus += Number(tier.rangeBonus) || 0;
+    result.rangeBonus += statSizeFeet(holder, tier.rangePlus);
     if (tier.durationBonus) result.durationBonus += Number(tier.durationBonus) || 0;
     if (tier.cooldown && typeof tier.cooldown === 'object') result.cooldownOverride = tier.cooldown;
     if (tier.duration && typeof tier.duration === 'object') result.durationOverride = tier.duration;
@@ -338,6 +347,7 @@ export function resolveReachedRankBreaks(itemOrSystem, currentRank, { owner } = 
     if (tier.checkBonus) result.checkBonus += Number(tier.checkBonus) || 0;
 
     if (tier.area?.radiusBonus) result.area.radiusBonus += Number(tier.area.radiusBonus) || 0;
+    result.area.radiusBonus += statSizeFeet(holder, tier.area?.radiusPlus);
     if (tier.area?.lineLengthBonus) result.area.lineLengthBonus += Number(tier.area.lineLengthBonus) || 0;
     if (tier.area?.lineWidthBonus) result.area.lineWidthBonus += Number(tier.area.lineWidthBonus) || 0;
     if (tier.area?.splashBonus) result.area.splashBonus += Number(tier.area.splashBonus) || 0;
@@ -430,14 +440,17 @@ export function resolveReachedRankBreaks(itemOrSystem, currentRank, { owner } = 
 /**
  * The reached rank-break check and to-hit bonuses of a skill or spell as typed roll-modifier rows, so they go through
  * the same evaluation as `checkModifiers` / `attackModifiers` rows (Q-B2). `checkBonus` applies to every roll of the
- * item, attacks included; `toHitBonus` to attacks only. Items that are not skills or spells yield no rows.
+ * item, attacks included; `toHitBonus` to attacks only. Items that are not skills or spells yield no rows, except a gear
+ * weapon given the Rank of the Skill it is used with.
  * @param {object} item
+ * @param {number} [usedRank] the Rank a gear weapon is used at
  * @returns {{ checkModifiers: object[], attackModifiers: object[] }}
  */
-export function rankBreakRollRows(item) {
+export function rankBreakRollRows(item, usedRank) {
   const out = { checkModifiers: [], attackModifiers: [] };
-  if (!item || !isRankedItem(item) || !item.system?.rankBreaks) return out;
-  const reached = resolveReachedRankBreaks(item, getItemRank(item));
+  const ranked = isRankedItem(item);
+  if (!item?.system?.rankBreaks || !(ranked || (item.type === 'gear' && usedRank > 0))) return out;
+  const reached = resolveReachedRankBreaks(item, ranked ? getItemRank(item) : usedRank);
   if (reached.checkBonus) out.checkModifiers.push({ label: 'Rank Break Check', value: reached.checkBonus });
   if (reached.toHitBonus) out.attackModifiers.push({ label: 'Rank Break To-Hit', value: reached.toHitBonus });
   return out;

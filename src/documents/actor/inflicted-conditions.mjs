@@ -1,6 +1,7 @@
 import { conditionTagId } from '../../utils/identifier.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { collectOnHitEffects } from '../../utils/attack/on-hit.mjs';
+import { actingRank } from '../../utils/skill/rank-source.mjs';
 import { getSpellRank } from './spell-rank.mjs';
 
 /**
@@ -17,7 +18,7 @@ import { getSpellRank } from './spell-rank.mjs';
 export function getItemInflictedConditions(actor, item, options = {}) {
   if (!item) return [];
   const sys = item.system || {};
-  const rank = Number(getSpellRank(actor, item)) || Number(sys.rank) || 1;
+  const rank = (item.type === 'skill' ? actingRank(item) : Number(getSpellRank(actor, item))) || Number(sys.rank) || 1;
   const conditionTags = [];
 
   const addCondition = (val) => {

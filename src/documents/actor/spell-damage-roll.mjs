@@ -13,7 +13,7 @@ import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { cardItemNameHtml } from '../../utils/card/item-name.mjs';
 import { extendContext, resolveDamageContext, rollContextDataAttr } from '../../utils/roll/roll-context.mjs';
 import {
-  buildAttackOptions, resolveAttackChoices, ruleBreakReasons, confirmChoiceRuleBreaks, commitPick, settleChoiceToggles, readChoiceOptions, choicesFromMessage, attackChoicesFlagOf, choicesFlag, emptyChoices, choicesToDamageOptions
+  buildAttackOptions, resolveAttackChoices, ruleBreakReasons, confirmChoiceRuleBreaks, commitPick, settleChoiceToggles, readChoiceOptions, choicesFromMessage, attackChoicesFlagOf, choicesFlag, emptyChoices, choicesToDamageOptions, ensureDamageType
 } from '../../utils/attack/attack-options.mjs';
 import { attackOptionsLineHtml } from '../../utils/attack/attack-options-line.mjs';
 import { collectDamageModifiers, multiplierFor, applyRankBreakDamageMultiplier } from '../../utils/roll/damage-modifiers.mjs';
@@ -31,7 +31,7 @@ import { getItemInflictedConditions } from './inflicted-conditions.mjs';
 import { getSpellDamageData, spellRank1BaseFormula } from './actor-spells.mjs';
 import { withFlags } from '../../utils/flags.mjs';
 import { jsonAttr } from '../../utils/escape-attr.mjs';
-import { castRankOf } from '../../utils/skill/rank-source.mjs';
+import { castRankOf, upgradeRankOf } from '../../utils/skill/rank-source.mjs';
 import { castOptionOf } from '../../utils/skill/cast-options.mjs';
 import { castOptionLabel, castOptionText } from '../../utils/skill/cast-option-label.mjs';
 import { conditionLabel } from './condition-data.mjs';
@@ -65,6 +65,8 @@ export function prepareSpellDamage(actor, spellItem, { rollContext, choices, opt
   const sys = spellItem.system || {};
   const replacesDamage = options.resolvedCastOption?.replacesDamage === true;
   const rank = castRankOf(spellItem, options);
+  // The damage type this roll's choices settled (a spell with a list of types); the roll's own `options.damageType` stands without one
+  if (choices?.damageType) options = { ...options, damageType: choices.damageType };
   const dmgData = getSpellDamageData(actor, spellItem, options);
   // The chosen Damage Effect: the first pick is the effect, a further one rides as a technique (a Rule Break pick).
   const damageOptions = choicesToDamageOptions(choices, actor);
@@ -88,7 +90,7 @@ export function prepareSpellDamage(actor, spellItem, { rollContext, choices, opt
     critMultiplier = resolvedBreaks.critMultiplier;
   }
   if (critMultiplier === DEFAULT_CRIT_MULTIPLIER) {
-    if (configuredCritMultiplier(sys.critMultiplierR15) && rank >= CRIT_UPGRADE_RANK_HIGH) {
+    if (configuredCritMultiplier(sys.critMultiplierR15) && upgradeRankOf(spellItem, rank) >= CRIT_UPGRADE_RANK_HIGH) {
       critMultiplier = configuredCritMultiplier(sys.critMultiplierR15);
     } else if (configuredCritMultiplier(sys.critMultiplierR5) && rank >= CRIT_UPGRADE_RANK_LOW) {
       critMultiplier = configuredCritMultiplier(sys.critMultiplierR5);
@@ -136,6 +138,8 @@ export async function rollSpellDamage(actor, spellItem, options = {}) {
   } else {
     choices = emptyChoices();
   }
+  // A spell with several damage types deals one: the card's pick, else the first listed (the card says so)
+  choices = ensureDamageType(actor.getAttackDamageTypes(spellItem), choices, options.rng);
   let rollContext = baseContext;
   if (!fromCard) {
     // A standalone roll answers its own situations (damageModifiers only); a card's roll inherits the attack's.

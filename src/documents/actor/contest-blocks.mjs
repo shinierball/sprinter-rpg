@@ -4,7 +4,10 @@
  */
 import { getCOGStatModifier } from './actor-constants.mjs';
 import { getCurrentFloor } from './actor-environment.mjs';
-import { findCatalogEntry } from '../../content/catalog-lookup.mjs';
+import { getItemInflictedConditions } from './inflicted-conditions.mjs';
+import { isAttackSkill } from '../../utils/tag/tag-mechanics.mjs';
+import { offersSpellAttack } from '../../utils/attack/spell-cast-link.mjs';
+import { findCatalogEntry, conditionRefTagId } from '../../content/catalog-lookup.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { rankBreakConditionRounds } from '../../utils/time/durations.mjs';
 import { mobAttackText } from '../../utils/combat/declared-attacks.mjs';
@@ -12,6 +15,27 @@ import { getAttackDifficultyState } from './attack-targets.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { cardSummary, OMIT_ALL } from '../../utils/item-describer/card-summary.mjs';
+
+/** The debuff refs of a contest's comma-separated `onFailDebuff` (the form that rides on the card's button), each once. */
+export function contestFailDebuffs(onFailDebuff) {
+  return [...new Set(String(onFailDebuff ?? '').split(',').map(r => r.trim()).filter(Boolean))];
+}
+
+/**
+ * Every debuff a lost contest inflicts. A Skill or spell with no attack lands its own debuffs (its tags and reached Upgrades) only on
+ * those who lose its contest ("Those who believe gain..."), so they join the contest's own fail debuff here.
+ * @returns {string} comma-separated refs, the contest's own first
+ */
+function failDebuffsOf(actor, item, ownRef, options) {
+  if (item.type === 'spell' ? offersSpellAttack(item) : item.type !== 'skill' || isAttackSkill(item)) return ownRef;
+  const replaced = conditionRefTagId(item.system?.contest?.onFailDebuff ?? '');
+  const taken = new Set([ownRef, replaced].filter(Boolean).map(r => conditionRefTagId(r)));
+  const others = getItemInflictedConditions(actor, item, { castOption: options.resolvedCastOption }).filter(tag => !taken.has(conditionRefTagId(tag)));
+  return [ownRef, ...others].filter(Boolean).join(',');
+}
+
+/** The names of a contest's fail debuffs, as the card prints them. */
+const failDebuffLabel = (ref) => getTagDefinition(ref)?.label || ref;
 
 /**
  * Evaluate contested/opposed check parameters and DC for an item (spell or skill)
@@ -58,7 +82,7 @@ export function getContestData(actor, item, options = {}) {
     calculatedDC = state ? state.base + state.floor + dcBonus : customDC + dcBonus + floor;
   }
 
-  const onFailDebuff = upgradedFailDebuff || (contest.onFailDebuff || '').trim();
+  const onFailDebuff = failDebuffsOf(actor, item, upgradedFailDebuff || (contest.onFailDebuff || '').trim(), options);
   // The reached breaks' durationBonus makes the fail debuff last (structured rounds + bonus) rounds (Q-B3, 3.10).
   // Resolved here, at the contest's rank: the save is rolled on the defender's client, so the number rides on the card.
   const durationRounds = onFailDebuff ? rankBreakConditionRounds(item, rank) : 0;
@@ -136,6 +160,22 @@ async function mobAwareContestBlock(actor, item, contestData, initiatorTotal, ta
 }
 
 /**
+ * The GM-only button that puts one fail debuff on one foe (the shared Inflict handler and relay).
+ * @param {object} item the Skill or spell whose contest it is
+ * @param {object} foe the actor that failed
+ * @param {string} debuff a ref of `contestFailDebuffs`
+ * @param {number} rounds how long the debuff lasts, 0 for the debuff's own length
+ * @param {{ bound?: boolean }} [opts] `bound`: it lands on this foe only, whatever the GM has targeted (the others may have resisted)
+ * @returns {string}
+ */
+export function failDebuffButtonHtml(item, foe, debuff, rounds, { bound = false } = {}) {
+  const label = failDebuffLabel(debuff);
+  const boundAttr = bound ? ` data-bound-target-uuid="${escapeAttr(foe.uuid)}"` : '';
+  const tip = bound ? `Only ${foe.name}, whoever you have targeted.` : `Your targeted tokens take it first; with none targeted, ${foe.name}.`;
+  return `<button type="button" class="cog-apply-condition-btn cog-apply-debuff-btn cog-bg-accent-fill cog-text-on-fill" data-action="crawlerApplyCondition" data-gm-only="true" data-condition-tag="${escapeAttr(debuff)}" data-debuff-name="${escapeAttr(label)}" data-target-uuid="${escapeAttr(foe.uuid)}"${boundAttr} data-duration-rounds="${rounds}" data-item-name="${escapeAttr(item?.name || 'Ability')}" data-tooltip-text="${escapeAttr(tip)}" style="width: 100%; margin-top: 4px; border: 1px solid var(--cog-accent-strong-fill); border-radius: 3px; padding: 4px; font-size: 11px; cursor: pointer; font-weight: bold;"><i class="fa-solid fa-skull"></i> Failed: apply [${escapeAttr(label)}] to ${escapeAttr(foe.name)}${rounds > 0 ? ` for ${rounds} rounds` : ''}</button>`;
+}
+
+/**
  * The GM's half of a contest against mobs: the printed Difficulty, the fail and success notes, and a GM-only
  * `crawlerApplyCondition` button per mob (the shared Inflict handler and relay; not pressing it is the pass), and what the
  * Debuff does, as a mob's own failed response card would have shown.
@@ -147,11 +187,10 @@ async function mobAdjudicationHtml(actor, item, contestData, initiatorTotal, mob
   const who = named ? ` for ${mobs.map(m => m.name).join(', ')}` : '';
   const failNotes = contestData.onFailNotes ? `<div class="cog-text-accent-strong" style="font-size: 11px;"><em>Failure: ${escapeAttr(contestData.onFailNotes)}</em></div>` : '';
   const successNotes = contestData.onSuccessNotes ? `<div class="cog-text-success" style="font-size: 11px;"><em>Success: ${escapeAttr(contestData.onSuccessNotes)}</em></div>` : '';
-  const debuff = contestData.onFailDebuff;
+  const debuffs = contestFailDebuffs(contestData.onFailDebuff);
   const rounds = Math.max(0, Math.floor(Number(contestData.durationRounds) || 0));
-  const label = debuff ? (getTagDefinition(debuff)?.label || debuff) : '';
-  const buttons = debuff ? mobs.map(mob => `<button type="button" class="cog-apply-condition-btn cog-apply-debuff-btn cog-bg-accent-fill cog-text-on-fill" data-action="crawlerApplyCondition" data-gm-only="true" data-condition-tag="${escapeAttr(debuff)}" data-debuff-name="${escapeAttr(label)}" data-target-uuid="${escapeAttr(mob.uuid)}" data-duration-rounds="${rounds}" data-item-name="${escapeAttr(item?.name || 'Ability')}" data-tooltip-text="${escapeAttr(`Your targeted tokens take it first; with none targeted, ${mob.name}.`)}" style="width: 100%; margin-top: 4px; border: 1px solid var(--cog-accent-strong-fill); border-radius: 3px; padding: 4px; font-size: 11px; cursor: pointer; font-weight: bold;"><i class="fa-solid fa-skull"></i> Failed: apply [${escapeAttr(label)}] to ${escapeAttr(mob.name)}${rounds > 0 ? ` for ${rounds} rounds` : ''}</button>`).join('') : '';
-  const summaryHtml = debuff ? await cardSummary(null, OMIT_ALL, { actor, effects: [{ kind: 'debuffs', ref: debuff }] }) : '';
+  const buttons = mobs.flatMap(mob => debuffs.map(debuff => ({ mob, debuff }))).map(({ mob, debuff }) => failDebuffButtonHtml(item, mob, debuff, rounds)).join('');
+  const summaryHtml = debuffs.length ? await cardSummary(null, OMIT_ALL, { actor, effects: debuffs.map(ref => ({ kind: 'debuffs', ref })) }) : '';
   return `<div class="cog-contested-challenge cog-text-muted" style="margin: 6px 0; font-size: 11px;"><i class="fa-solid fa-scale-balanced"></i> ${escapeAttr(stat)} check, ${escapeAttr(dcText)}.${escapeAttr(shiftNote)} Mobs do not roll: the GM adjudicates the save${escapeAttr(who)}.${failNotes}${successNotes}${buttons}${summaryHtml}</div>`;
 }
 
@@ -175,7 +214,7 @@ function renderContestChallengeBlock(actor, item, contestData, initiatorTotal = 
 
   const failRounds = Math.max(0, Math.floor(Number(contestData.durationRounds) || 0));
   const failDebuffHtml = contestData.onFailDebuff
-    ? `<div class="cog-text-accent" style="font-size: 11px; margin-top: 2px;"><i class="fa-solid fa-skull"></i> <strong>On Failure:</strong> Inflicts <strong>[${escapeAttr(contestData.onFailDebuff)}]</strong>${failRounds > 0 ? ` for ${failRounds} rounds` : ''}</div>`
+    ? `<div class="cog-text-accent" style="font-size: 11px; margin-top: 2px;"><i class="fa-solid fa-skull"></i> <strong>On Failure:</strong> Inflicts <strong>${contestFailDebuffs(contestData.onFailDebuff).map(ref => `[${escapeAttr(ref)}]`).join(' ')}</strong>${failRounds > 0 ? ` for ${failRounds} rounds` : ''}</div>`
     : '';
   const failNotesHtml = contestData.onFailNotes
     ? `<div class="cog-text-accent-strong" style="font-size: 11px; margin-top: 2px;"><em>Failure: ${escapeAttr(contestData.onFailNotes)}</em></div>`

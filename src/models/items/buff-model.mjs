@@ -31,7 +31,7 @@ export class BuffDataModel extends BaseItemDataModel {
       healingCadence: new fields.SchemaField({
         // Heals on the round numbers that are multiples of this (1 = every round); on the world clock, every `every` x 10 seconds
         every: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
-        // '' or a Stat key: while this buff's Rank is at least the bearer's score in that Stat, it heals every round
+        // '' or a Stat key: while this buff's Rank is at least the bearer's Mod in that Stat, it heals every round
         fastAtStat: new fields.StringField({ initial: '', blank: true, choices: ['', ...STAT_KEYS] })
       }),
       damageType: new fields.StringField({ initial: '' }),

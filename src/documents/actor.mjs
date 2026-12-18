@@ -614,6 +614,7 @@ export class COGActor extends BaseActor {
 
   // attack damage
   getAttackDamageParts(...args) { return combatDamage.getAttackDamageParts(this, ...args); }
+  getAttackDamageTypes(...args) { return combatDamage.getAttackDamageTypes(this, ...args); }
 
   // attack profiles
   getSynthesizedAttacks(...args) { return attackProfiles.getSynthesizedAttacks(this, ...args); }

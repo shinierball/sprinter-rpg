@@ -2,6 +2,7 @@
 import { registerCoreKind, percentToFraction, appraisal, pricedAs } from './registry.mjs';
 import { momentShare } from '../value/condition-worth.mjs';
 import { signed, typeSuffix } from './summary-text.mjs';
+import { VULNERABILITY_MULTIPLIER, vulnerabilityFactor } from '../damage/vulnerability.mjs';
 import { splitRoleTag } from '../../data/tag-vocabulary.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { resistanceBonus, immunityBonus, reflectBonus, diceBonusLevel, tierLevel, ANTI_PIERCING_LEVEL } from '../../data/rules/value-rules.mjs';
@@ -137,15 +138,19 @@ registerCoreKind('defenseModifiers', {
   id: 'vulnerability',
   label: 'COG.Rows.Kind.Defense.vulnerability.Label',
   hint: 'COG.Rows.Kind.Defense.vulnerability.Hint',
-  fields: ['damageType'],
+  fields: ['damageType', 'multiplier'],
   static: 'never',
-  apply: { defense(acc) { acc.vulnerable = true; } },
-  // The mirror of Resistance: a weakness lowers the item's worth.
+  // Two Weaknesses to one type do not stack: the larger multiplier counts.
+  apply: { defense(acc, row) { acc.vulnerableBy = Math.max(acc.vulnerableBy ?? 1, vulnerabilityFactor(row)); } },
+  // The mirror of Resistance, once for each doubling: a weakness lowers the item's worth.
   appraise(row, ctx) {
     const level = resistanceBonus(rarityOf(row, ctx));
-    return level === null ? null : { bonusLevel: -level, category: 'other' };
+    return level === null ? null : { bonusLevel: -level * Math.log2(vulnerabilityFactor(row)), category: 'other' };
   },
-  summarize(row) { return `Double damage${typeSuffix(row)}`; }
+  summarize(row) {
+    const factor = vulnerabilityFactor(row);
+    return `${factor === VULNERABILITY_MULTIPLIER ? 'Double' : `×${factor}`} damage${typeSuffix(row)}`;
+  }
 });
 
 registerCoreKind('defenseModifiers', {
@@ -251,6 +256,8 @@ registerCoreKind('defenseModifiers', {
 
 /** Slots the attacker loses by default when a `reflect` row names none. */
 const DEFAULT_REFLECT_SLOTS = 1;
+/** A `reflect` row's `option`: `once` (blank) costs the attacker the row's slots however big the blow; `each` costs them once for every full multiple of the threshold the blow cost. */
+const REFLECT_EACH = 'each';
 
 const ONCE_PER_TEXT = Object.freeze({ combat: 'once a combat', floor: 'once a floor' });
 /** The row's limit as stored (`''` for none or anything unknown). */
@@ -268,16 +275,23 @@ registerCoreKind('defenseModifiers', {
   id: 'reflect',
   label: 'COG.Rows.Kind.Defense.reflect.Label',
   hint: 'COG.Rows.Kind.Defense.reflect.Hint',
-  fields: ['value', 'flat', 'dice', 'oncePer'],
+  fields: ['value', 'flat', 'option', 'dice', 'oncePer'],
+  option: {
+    label: 'COG.Rows.Kind.Defense.reflect.OptionLabel',
+    choices: ['once', REFLECT_EACH],
+    default: 'once',
+    labels: { once: 'COG.Rows.Kind.Defense.reflect.Option.once', [REFLECT_EACH]: 'COG.Rows.Kind.Defense.reflect.Option.each' }
+  },
   static: 'never',
   apply: {
-    // acc: Array<{ label, key, minSlots, slots, chance, oncePer }>; ctx.label is the row's label, ctx.key its row key
+    // acc: Array<{ label, key, minSlots, slots, each?, chance, oncePer }>; ctx.label is the row's label, ctx.key its row key
     reflect(acc, row, ctx) {
       acc.push({
         label: ctx.label,
         key: ctx.key,
         minSlots: Math.max(1, Math.floor(Number(row.value) || 1)),
         slots: Math.max(1, Math.floor(Number(row.flat) || DEFAULT_REFLECT_SLOTS)),
+        ...(row.option === REFLECT_EACH ? { each: true } : {}),
         chance: diceOf(row),
         oncePer: oncePerOf(row)
       });
@@ -297,7 +311,8 @@ registerCoreKind('defenseModifiers', {
     const min = Math.max(1, Math.floor(Number(row.value) || 1));
     const slots = Math.max(1, Math.floor(Number(row.flat) || DEFAULT_REFLECT_SLOTS));
     const chance = diceOf(row);
-    return [`Reflect ${slots} slot${slots === 1 ? '' : 's'} when losing ${min}+`, chance && `on a 1 of ${chance}`, limitText(row)].filter(Boolean).join(', ');
+    const when = row.option === REFLECT_EACH ? `for every ${min} lost` : `when losing ${min}+`;
+    return [`Reflect ${slots} slot${slots === 1 ? '' : 's'} ${when}`, chance && `on a 1 of ${chance}`, limitText(row)].filter(Boolean).join(', ');
   }
 });
 

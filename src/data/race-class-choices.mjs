@@ -52,6 +52,66 @@ export function suppliedChoice(userSelections, ch, idx) {
   return String(selected ?? '').trim();
 }
 
+/** The identifier a pick (an identifier or a typed write-in) stands for: the catalog entry's, else the write-in's slug. */
+function pickIdentifier(choice, pick) {
+  const entry = findCatalogEntry(choice.type === 'spell' ? 'spells' : 'skills', pick);
+  return entry?.system?.identifier || slugifyIdentifier(pick);
+}
+
+/**
+ * The pick of every choice, in order: the supplied one as it is, else the default, the first option. The choices of one
+ * `distinct` row ("two different Skills") default to the first option no other pick of that row holds. Pure.
+ * @param {object} applier
+ * @param {Array<object>} choices from `detectChoices`
+ * @param {Array|object|string} userSelections
+ * @returns {string[]} '' for a choice with no options
+ */
+export function pickValues(applier, choices, userSelections = {}) {
+  const picks = choices.map((ch, idx) => suppliedChoice(userSelections, ch, idx));
+  const takenByRow = new Map();
+  const takenOf = (ch) => {
+    if (!takenByRow.has(ch.grantIndex)) takenByRow.set(ch.grantIndex, new Set());
+    return takenByRow.get(ch.grantIndex);
+  };
+  choices.forEach((ch, idx) => {
+    if (ch.distinct && picks[idx]) takenOf(ch).add(pickIdentifier(ch, picks[idx]));
+  });
+  choices.forEach((ch, idx) => {
+    if (picks[idx]) return;
+    const options = applier.getCatalogOptions(ch);
+    const free = ch.distinct ? options.find(o => !takenOf(ch).has(pickIdentifier(ch, o.value))) : null;
+    picks[idx] = (free ?? options[0])?.value ?? '';
+    if (ch.distinct && picks[idx]) takenOf(ch).add(pickIdentifier(ch, picks[idx]));
+  });
+  return picks;
+}
+
+/**
+ * The `distinct` rows whose supplied picks name one Skill or spell more than once. Picks left open are not judged: the
+ * default never repeats while another option is left. Pure.
+ * @param {Array<object>} choices from `detectChoices`
+ * @param {Array|object|string} userSelections
+ * @returns {Array<{ grantIndex: number, label: string, reason: string }>} one entry per row
+ */
+export function repeatedPicks(choices, userSelections = {}) {
+  const seenByRow = new Map();
+  const repeated = new Map();
+  choices.forEach((ch, idx) => {
+    const pick = ch.distinct ? suppliedChoice(userSelections, ch, idx) : '';
+    if (!pick) return;
+    const seen = seenByRow.get(ch.grantIndex) ?? new Set();
+    seenByRow.set(ch.grantIndex, seen);
+    const identifier = pickIdentifier(ch, pick);
+    if (seen.has(identifier) && !repeated.has(ch.grantIndex)) {
+      const name = findCatalogEntry(ch.type === 'spell' ? 'spells' : 'skills', pick)?.name || pick;
+      const label = ch.sourcePerk || ch.label;
+      repeated.set(ch.grantIndex, { grantIndex: ch.grantIndex, label, reason: `${label}: the picks must be different, and ${name} is picked more than once.` });
+    }
+    seen.add(identifier);
+  });
+  return [...repeated.values()];
+}
+
 /**
  * Resolves a race or class definition's choice and pool grants into fixed rows (create-once): chosen `rank_cap` skills
  * become fixed `rank_cap` rows, and each `stat` pool becomes fixed `stat` rows for its split. Pure. The returned def is
@@ -155,7 +215,7 @@ export function getCatalogOptions(applier, choice) {
 /**
  * Resolves detected choices against user selections into structured arrays. A selection is
  * an identifier (a catalog skill or spell, exact match), or a typed write-in, which becomes a stub whose identifier
- * is the write-in's slug. With no selection the first option is taken; a choice with no options grants nothing.
+ * is the write-in's slug. With no selection the default of `pickValues` is taken; a choice with no options grants nothing.
  *
  * @param {object} def
  * @param {Array<object>} choices
@@ -171,8 +231,9 @@ export function resolveChoices(applier, def, choices, userSelections = {}) {
     return { chosenSkills, chosenSpells, chosenRankCaps };
   }
 
+  const picks = pickValues(applier, choices, userSelections);
   choices.forEach((ch, idx) => {
-    const selected = suppliedChoice(userSelections, ch, idx) || (applier.getCatalogOptions(ch)[0]?.value ?? '');
+    const selected = picks[idx];
     if (!selected) return;
 
     const rank = ch.rank || 1;
@@ -254,27 +315,59 @@ export async function collectStatPools(applier, def, options = {}) {
   return { statPools, overBudget };
 }
 
+/** Asks whether a row's repeated picks stand, as one Rule Break; true when there are none. */
+async function confirmRepeatedPicks(repeated, options) {
+  if (!repeated.length) return true;
+  const reason = repeated.map(r => r.reason).join(' ');
+  const res = await confirmRuleBreak({
+    title: 'Same Pick Twice',
+    message: `${reason} Apply anyway as a Rule Break?`,
+    reason,
+    options
+  });
+  return res.confirmed;
+}
+
+/**
+ * The skill, spell and rank-cap picks of a definition: from `options.choices`, the choices dialog (again, with the picks
+ * made, when a repeated pick is not confirmed), or left to the headless default. A re-apply (`keepPlayState`) keeps the
+ * picks the crawler has and asks nothing.
+ * @returns {Promise<{ choices?: *, repeated: number[] }|null>} `repeated`: the grant rows confirmed with a repeated pick; null when cancelled
+ */
+async function collectChoices(applier, def, options) {
+  const choiceRows = applier.detectChoices(def);
+  if (!choiceRows.length) return { repeated: [] };
+  if (options.choices !== undefined) {
+    const repeated = options.keepPlayState ? [] : repeatedPicks(choiceRows, options.choices);
+    if (!await confirmRepeatedPicks(repeated, options)) return null;
+    return { choices: options.choices, repeated: repeated.map(r => r.grantIndex) };
+  }
+  if (!mayOpenDialogs(options)) return { repeated: [] };
+  let dialogOptions = options;
+  while (true) {
+    const picked = await applier.promptChoicesDialog(def, choiceRows, dialogOptions);
+    if (picked === null) return null; // User cancelled
+    const repeated = repeatedPicks(choiceRows, picked);
+    if (await confirmRepeatedPicks(repeated, options)) return { choices: picked, repeated: repeated.map(r => r.grantIndex) };
+    dialogOptions = { ...options, choices: picked };
+  }
+}
+
 /**
  * The answers to every prompt of a race or class apply, as the planner's `selections`: the choices (from
  * `options.choices`, the choices dialog, or left to the headless default) and the stat pool splits.
  *
  * @param {object} def
  * @param {object} [options]
- * @returns {Promise<{selections: {choices?: *, statPools: object}, overBudget: number[]}|null>} null when cancelled
+ * @returns {Promise<{selections: {choices?: *, statPools: object}, overBudget: number[], repeated: number[]}|null>} null when cancelled
  */
 export async function collectSelections(applier, def, options = {}) {
   const selections = {};
-  const choiceRows = applier.detectChoices(def);
-  if (choiceRows.length > 0) {
-    if (options.choices !== undefined) selections.choices = options.choices;
-    else if (mayOpenDialogs(options)) {
-      const picked = await applier.promptChoicesDialog(def, choiceRows, options);
-      if (picked === null) return null; // User cancelled
-      selections.choices = picked;
-    }
-  }
+  const chosen = await collectChoices(applier, def, options);
+  if (!chosen) return null;
+  if (chosen.choices !== undefined) selections.choices = chosen.choices;
   const pools = await applier.collectStatPools(def, options);
   if (!pools) return null;
   selections.statPools = pools.statPools;
-  return { selections, overBudget: pools.overBudget };
+  return { selections, overBudget: pools.overBudget, repeated: chosen.repeated };
 }

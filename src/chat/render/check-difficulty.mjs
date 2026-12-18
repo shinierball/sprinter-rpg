@@ -9,7 +9,7 @@ import { craftGradeOf } from '../../utils/crafting/craft-flags.mjs';
 import { readCheckRecord, effectiveCheck } from '../../utils/roll/check-assists.mjs';
 import { COG_OUTCOME_CONFIG } from '../../documents/session/roll-outcomes.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
-import { difficultyFor, defaultModeFor, canSetDifficulty, offersFormulas, difficultyLineText, difficultyText, reachedLineText, SURPRISE_STAT } from '../../utils/roll/check-difficulty.mjs';
+import { difficultyFor, defaultModeFor, opposingStatOf, canSetDifficulty, offersFormulas, difficultyLineText, difficultyText, reachedLineText, SURPRISE_STAT } from '../../utils/roll/check-difficulty.mjs';
 import { presetFoeEntryFor, knownFoes } from '../actions/check-difficulty.mjs';
 import { escalatingReached } from '../../data/rules/difficulty-rules.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
@@ -39,7 +39,7 @@ function badge(doc, outcome) {
 
 /** The formula buttons with their worked numbers, the default mode first. */
 function formulaButtons(doc, message, record, floor) {
-  const rolledStat = record.stat || '';
+  const rolledStat = opposingStatOf(record);
   const foe = knownFoes(message, record)[0] ?? null;
   const preset = foe ? presetFoeEntryFor(foe, record, rolledStat, null) : null;
   const entry = preset?.entry ?? null;

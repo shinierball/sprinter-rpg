@@ -12,7 +12,7 @@
 import { DEFAULT_SIZE } from './sizes.mjs';
 import { COGRaceClassApplier } from './race-class-applier.mjs';
 import { addAbilityDeltas, addDrAndMovementBonuses } from './race-class-bonuses.mjs';
-import { fixGrantRows, suppliedChoice } from './race-class-choices.mjs';
+import { fixGrantRows, pickValues, repeatedPicks, suppliedChoice } from './race-class-choices.mjs';
 import {
   RACE_CLASS_KINDS, GRANT_SYSTEM, GRANT_DEFAULT_IMG, GRANTED_EFFECT_STATE, appliedKindRecord,
   prefetchGrantDocuments, resolveGrantDocumentSync
@@ -259,14 +259,15 @@ export function planRaceClassKind(view, kind, def, selections = {}, ctx = {}) {
 
   // 2-4. Choices, pools, the fixed-row definition
   const { choiceRows, given, resolved, poolForm, grantDef, bonuses, rows } = deriveGrants(kind, def, sel);
+  const picks = pickValues(A, choiceRows, given);
   const choiceForm = choiceRows.map((ch, idx) => {
     const options = A.getCatalogOptions(ch);
-    const supplied = suppliedChoice(given, ch, idx);
-    const selected = supplied || (options[0]?.value ?? '');
-    const defaulted = !supplied;
+    const selected = picks[idx];
+    const defaulted = !suppliedChoice(given, ch, idx);
     if (defaulted && options.length) choicesNeeded.push({ path: `${kind}.choices.${ch.id}`, label: ch.label, reason: 'choice-open' });
     return { id: ch.id, label: ch.label, rank: ch.rank, sourcePerk: ch.sourcePerk, options, selected, defaulted };
   });
+  for (const row of repeatedPicks(choiceRows, given)) gate(raceClassBreakKey(kind, 'picks', row.grantIndex), row.reason);
   for (const pool of poolForm) {
     if (pool.defaulted) choicesNeeded.push({ path: `${kind}.statPools.${pool.grantIndex}`, label: pool.label || 'Stat points', reason: 'pool-open' });
     else if (pool.incomplete) choicesNeeded.push({ path: `${kind}.statPools.${pool.grantIndex}`, label: pool.label || 'Stat points', reason: 'pool-incomplete' });

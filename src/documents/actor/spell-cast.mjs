@@ -22,12 +22,12 @@ import { confirmHealing, settleHealed } from './healing.mjs';
 import { gateActionBlock, actionBlockApplies, ACTION_BLOCK_CLEAR } from './action-block.mjs';
 import { gateZeroZone, zeroZoneApplies, ZERO_ZONE_CLEAR } from './zero-zone-gate.mjs';
 import { computeManaCost, resolveManaCostSituations } from '../../utils/roll/narrow-modifiers.mjs';
-import { isAuraItem, isAreaTagSet, isHealingItem } from '../../utils/tag/tag-mechanics.mjs';
+import { isAuraItem, isAreaTagSet, isHealingItem, isInterruptItem } from '../../utils/tag/tag-mechanics.mjs';
 import { igniteLight, isLit, isSelfLightSpell, extinguish as extinguishLight } from './light-source.mjs';
 import { auraDismissedMessage, grantItemTempBars, rollHealing, healBonusSlots, isSingleTargetHeal, cleanseListFor } from './use-card-parts.mjs';
 import { spellFailedCardHtml } from './spell-cast-card.mjs';
 import { cardMessageOptions } from '../../utils/card/chat-mode.mjs';
-import { restoredValue } from '../../utils/damage/resource-restore.mjs';
+import { restoredHealth } from '../../utils/damage/slot-math.mjs';
 import { attackTargetEntries } from './attack-targets.mjs';
 import { getItemInflictedConditions } from './inflicted-conditions.mjs';
 import { confirmUnusableSkill, isSkillUnusable } from '../../utils/skill/animal-skills.mjs';
@@ -104,9 +104,10 @@ export async function gateSpellCast(actor, spell, opts) {
   // (asked only when locked: the gates below stay in the same tick as the caller)
   const shapeGate = isSkillUnusable(spell) ? await confirmUnusableSkill(spell, opts) : { proceed: true, ruleBreak: false };
   if (!shapeGate.proceed) return null;
-  const actionBlockGate = carriedByItem || !actionBlockApplies(actor, 'cast', opts)
+  const blockOpts = isInterruptItem(spell) ? { ...opts, interrupt: true } : opts;
+  const actionBlockGate = carriedByItem || !actionBlockApplies(actor, 'cast', blockOpts)
     ? ACTION_BLOCK_CLEAR
-    : await gateActionBlock(actor, 'cast', { options: opts });
+    : await gateActionBlock(actor, 'cast', { options: blockOpts });
   if (!actionBlockGate.proceed) return null;
   const zeroZoneGate = !carriedByItem && zeroZoneApplies(actor, opts)
     ? await gateZeroZone(actor, spell, { verb: 'Cast', options: opts })
@@ -372,7 +373,7 @@ export async function applySpellHealing(actor, spell, opts, updates) {
       const gate = await confirmHealing(actor, { interactive: opts.interactive });
       if (gate.proceed) {
         restBenefit = resolvedBreaks.healing?.restBenefit === 'short';
-        newHp = restoredValue(currentHp, rolled.full ? maxHp - currentHp : barsToHeal * hpPerBar, maxHp);
+        newHp = restoredHealth(actor, currentHp, rolled.full ? maxHp - currentHp : barsToHeal * hpPerBar, maxHp);
         actualHealed = Math.max(0, newHp - currentHp);
         newPct = maxHp > 0 ? Math.min(100, Math.max(0, Math.round((newHp / maxHp) * 100))) : 100;
         if (actor.system?.attributes?.hp) {
@@ -480,7 +481,8 @@ export async function applySpellCastConditions(actor, spell, opts, { auraOnly, c
   }));
   // The cast card's contest block splits its defenders: a mob never rolls the save.
   const contestTargets = !offersAttack && sys.contest?.hasContest ? inRangeTargets() : [];
-  if (!auraOnly && !offersAttack && conditionTags.length > 0 && opts.applyConditions !== false && opts.applyDebuffs !== false) {
+  // A contest decides who takes them: its fail debuffs land when a defender loses (`getContestData`), not at the cast.
+  if (!auraOnly && !offersAttack && !sys.contest?.hasContest && conditionTags.length > 0 && opts.applyConditions !== false && opts.applyDebuffs !== false) {
     const targets = inRangeTargets();
     conditionTargetUuids = targets.filter(t => !spellSkipsCaster(actor, spell, t.actor ?? t, isBurstOrArea)).map(t => (t.actor ?? t)?.uuid).filter(Boolean);
     appliedConditionTargets.push(...await applySpellConditions(actor, spell, targets, { conditionTags, isBurstOrArea, conditionRounds, pending: pendingConditions }));

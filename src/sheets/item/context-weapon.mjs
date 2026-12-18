@@ -7,7 +7,7 @@
 import { listedSkillEntries, skillRefSlug, worldSkillResolver } from '../../utils/skill/weapon-skill-options.mjs';
 import { rankReadout } from '../../data/builders/weapon-spec.mjs';
 import { weaponTypeTags, DEFAULT_TAG_LOOKUP } from '../../utils/item-check/weapon-type.mjs';
-import { baseDamageText, mergeBaseDamage, normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
+import { baseDamageText, mergeBaseDamage, storedBaseDamage, weaponDamageTypes } from '../../utils/damage/base-damage.mjs';
 import { summarizeRow } from '../../utils/item-describer/modifier-summary.mjs';
 import { kindOf } from '../../utils/row-kinds.mjs';
 import { tagCatalog } from '../../utils/tag/tag-list.mjs';
@@ -98,11 +98,11 @@ export function buildWeaponContext(context, item, { resolver = worldSkillResolve
   const first = entries.find((e) => e.inWorld) ?? null;
   const found = holder ? (entries.find((e) => e.inWorld && skillRefSlug(e.identifier) === mobPick) ?? null) : first;
   const mobLacks = holder && !found && first;
-  const defaultBase = normalizeBaseDamage(found?.definition?.system?.baseDamage);
-  const own = normalizeBaseDamage(sys.baseDamage);
-  const hasOverride = Boolean(own.dice || own.stat || own.damageType);
+  const defaultBase = storedBaseDamage(found?.definition?.system?.baseDamage);
+  const own = storedBaseDamage(sys.baseDamage);
+  const hasOverride = Boolean(own.dice || own.stat || own.damageType || own.damageTypes.length);
   const skillText = baseDamageText(defaultBase);
-  const effectiveText = baseDamageText(mergeBaseDamage(defaultBase, own));
+  const effectiveText = baseDamageText({ ...mergeBaseDamage(defaultBase, own), damageTypes: weaponDamageTypes(defaultBase, own) });
   const bonus = bonusDamageRows(sys).map(({ row, index }) => ({ index, text: summarizeRow('damageModifiers', row), disabled: row.disabled === true }));
 
   const selectedTags = (Array.isArray(sys.tags) ? sys.tags : []).filter((id) => typeof id === 'string');

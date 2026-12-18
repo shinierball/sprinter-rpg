@@ -10,7 +10,7 @@ import { langText } from '../../utils/lang-text.mjs';
 import { damageCardAnswers } from '../damage-applications.mjs';
 import { craftGradeOf } from '../../utils/crafting/craft-flags.mjs';
 import { readCheckRecord, effectiveCheck, calledPlayDestination, checkRecordPath } from '../../utils/roll/check-assists.mjs';
-import { difficultyFor, canSetDifficulty, difficultyText, isSurpriseCheck, SURPRISE_STAT } from '../../utils/roll/check-difficulty.mjs';
+import { difficultyFor, canSetDifficulty, opposingStatOf, difficultyText, isSurpriseCheck, SURPRISE_STAT } from '../../utils/roll/check-difficulty.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { CHECK_TAGS } from '../../utils/tag/tag-mechanics.mjs';
@@ -92,7 +92,8 @@ export function findCheckMessageByRollId(rollId) {
  * @returns {{ difficulty: object, perTarget: Array<number|null> }|{ error: string }}
  */
 function workOut(record, spec, floor, roller) {
-  const stat = STATS.includes(spec.stat) ? spec.stat : (STATS.includes(record.stat) ? record.stat : '');
+  const opposing = opposingStatOf(record);
+  const stat = STATS.includes(spec.stat) ? spec.stat : (STATS.includes(opposing) ? opposing : '');
   if (spec.mode !== 'opposed') {
     const difficulty = difficultyFor(spec, { floor });
     return difficulty ? { difficulty, perTarget: record.targets.map(() => difficulty.value) } : { error: 'bad-spec' };
@@ -188,7 +189,7 @@ async function syncLedgerEntry(message, difficulty) {
 
 /**
  * The Opposed dialog: which foe, which Stat (or an "other value"). Pre-selects the card's first known foe and the
- * Stat the check was rolled on. Resolves to a spec for `setCheckDifficulty`, or null when cancelled.
+ * Stat a foe opposes this check with. Resolves to a spec for `setCheckDifficulty`, or null when cancelled.
  */
 export async function askOpposed(message, record = readCheckRecord(message)) {
   const DialogV2 = globalThis.foundry?.applications?.api?.DialogV2;
@@ -197,7 +198,8 @@ export async function askOpposed(message, record = readCheckRecord(message)) {
   const seen = new Set(known.map((a) => a.uuid));
   const others = (globalThis.canvas?.tokens?.placeables ?? []).map((t) => t.actor).filter((a) => a && a.uuid !== record.rollerUuid && !seen.has(a.uuid));
   const foes = [...known, ...others.filter((a) => !seen.has(a.uuid) && seen.add(a.uuid))];
-  const rolled = STATS.includes(record.stat) ? record.stat : STATS[0];
+  const opposing = opposingStatOf(record);
+  const rolled = STATS.includes(opposing) ? opposing : STATS[0];
   const foeRows = foes.map((a, i) => `<option value="${escapeAttr(a.uuid)}"${i === 0 ? ' selected' : ''}>${escapeAttr(a.name)}</option>`).join('');
   const foeOptions = `${foeRows}<option value="${OTHER}"${foes.length ? '' : ' selected'}>${escapeAttr(dialogText('Other'))}</option>`;
   const firstPreset = foes[0] ? presetFoeEntryFor(foes[0], record, rolled, null) : null;

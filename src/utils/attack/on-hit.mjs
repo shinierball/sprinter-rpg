@@ -4,6 +4,7 @@
  * 3.48-4a makes the debuff part three lists (any hit, Evade fail, slot loss), each `all` or `pickOne`.
  */
 import { resolveReachedRankBreaks } from '../skill/rank-breaks.mjs';
+import { upgradeRankOf } from '../skill/rank-source.mjs';
 import { EVADE_FAIL_DEGREES } from './evade-degrees.mjs';
 import { jsonAttr } from '../escape-attr.mjs';
 
@@ -73,9 +74,10 @@ export function collectOnHitEffects({ sources = [] } = {}) {
     seen.add(item);
     const group = `s${index++}`;
     const sourceRank = Number(rank) || 0;
+    const upgradeRank = upgradeRankOf(item, sourceRank);
     const block = item.system?.onHit;
 
-    if (sourceRank >= (Number(block?.debuffMinRank) || 0)) {
+    if (upgradeRank >= (Number(block?.debuffMinRank) || 0)) {
       const refs = refsOf(block?.debuffs);
       if (modeOf(block?.debuffMode) === 'pickOne') {
         if (refs.length) debuffPick.push({ label: item.name ?? '', refs });
@@ -109,13 +111,13 @@ export function collectOnHitEffects({ sources = [] } = {}) {
 
     const steal = block?.lifesteal;
     const baseHeal = wholeNumber(steal?.heal);
-    if (baseHeal > 0 && sourceRank >= wholeNumber(steal?.minRank)) {
+    if (baseHeal > 0 && upgradeRank >= wholeNumber(steal?.minRank)) {
       const bonus = wholeNumber(resolveReachedRankBreaks(item, sourceRank).onHit?.healBonus);
       lifesteal.push({ label: item.name ?? '', minSlotsLost: wholeNumber(steal?.minSlotsLost, 1) || 1, heal: baseHeal + bonus });
     }
 
     const purge = block?.dispel;
-    if (purge?.enabled === true && sourceRank >= wholeNumber(purge?.minRank)) {
+    if (purge?.enabled === true && upgradeRank >= wholeNumber(purge?.minRank)) {
       dispel.push({ label: item.name ?? '', count: wholeNumber(purge?.count), query: cleanQuery(purge?.query) });
     }
   }

@@ -4,7 +4,7 @@ import { STAT_KEYS } from '../ui/field-options.mjs';
 /**
  * When a buff's per-round heal (`system.healingPerRound`) fires. The default cadence is every round, as a buff has always
  * healed. A slower buff heals on every `every`-th round (each `every` x 10 seconds on the world clock); naming a Stat
- * makes it heal every round while the buff's Rank is at least the bearer's score in that Stat. Pure: nothing here reads a document.
+ * makes it heal every round while the buff's Rank is at least the bearer's Mod in that Stat (p. 57: a short Stat name is its Mod). Pure: nothing here reads a document.
  */
 
 const DEFAULT_CADENCE = Object.freeze({ every: 1, fastAtStat: '' });
@@ -34,8 +34,8 @@ export function manaCadenceOf(buff) {
 }
 
 /**
- * Whether it heals every round: the cadence is every round, or it names a Stat and the Rank has reached the score. A Rank of 0
- * (a copy nothing ranked) is below every score.
+ * Whether it heals every round: the cadence is every round, or it names a Stat and the Rank has reached the Mod. A Rank of 0
+ * (a copy nothing ranked) is below every Mod.
  * @param {{ every: number, fastAtStat: string }} cadence
  * @param {{ rank?: number, abilities?: object }} bearer the buff's Rank and the bearer's derived abilities (`system.abilities`)
  * @returns {boolean}
@@ -44,7 +44,7 @@ export function healsFast(cadence, { rank = 0, abilities = {} } = {}) {
   if (cadence.every <= 1) return true;
   if (!cadence.fastAtStat) return false;
   const have = Number(rank) || 0;
-  return have > 0 && have >= (Number(abilities?.[cadence.fastAtStat]?.value) || 0);
+  return have > 0 && have >= (Number(abilities?.[cadence.fastAtStat]?.mod) || 0);
 }
 
 /**

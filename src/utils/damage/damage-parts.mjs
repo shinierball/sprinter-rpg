@@ -8,7 +8,8 @@
  * damage is its Skill's Base Damage with an optional `baseDamage` override, and its bonus damage is `damageModifiers` rows.
  */
 
-import { normalizeBaseDamage, baseDamageStat } from './base-damage.mjs';
+import { normalizeBaseDamage, baseDamageStat, baseDamageTypes } from './base-damage.mjs';
+import { damageTypeChoiceText } from './damage-types.mjs';
 import { escapeAttr, jsonAttr } from '../escape-attr.mjs';
 
 /**
@@ -70,10 +71,14 @@ export function attackDamageDisplay(item, actor) {
     const rollParts = actor.getAttackDamageParts(item);
     const formula = formatDamageFormula(rollParts);
     if (!formula) return '';
-    const type = (rollParts.find(p => p.dice) || rollParts[0])?.type;
+    // An attack with several damage types shows them all ("one of Acid, Electric, Fire or Ice"), not the first listed
+    const listed = typeof actor.getAttackDamageTypes === 'function' ? actor.getAttackDamageTypes(item) : baseDamageTypes(sys.baseDamage);
+    const type = listed.length >= 2 ? damageTypeChoiceText(listed) : (rollParts.find(p => p.dice) || rollParts[0])?.type;
     return type ? `${formula} (${type})` : formula;
   }
-  return formatDamagePart(primaryDamagePart(sys), { withType: true });
+  const own = primaryDamagePart(sys);
+  const ownTypes = baseDamageTypes(sys.baseDamage);
+  return formatDamagePart(ownTypes.length >= 2 ? { ...own, type: damageTypeChoiceText(ownTypes) } : own, { withType: true });
 }
 
 /**

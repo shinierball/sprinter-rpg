@@ -11,7 +11,7 @@
  *
  * No Foundry globals and no text parsing: the row's words are carried as words, never read for meaning (GEMINI §2).
  */
-import { buildEnchantmentWrite } from './crafting-engine.mjs';
+import { buildEnchantmentWrite, enchantmentCount } from './crafting-engine.mjs';
 import { upgradeTemplate, upgradedName } from './upgrade-table.mjs';
 import { getRowKind } from '../row-kinds.mjs';
 import { craftText } from './craft-text.mjs';
@@ -20,6 +20,9 @@ import { rngPick } from '../rng.mjs';
 import { withMagicItem } from '../loot/loot-flags.mjs';
 import { lootBoxTierDef } from '../../data/loot-box-tiers.mjs';
 import { buildPayload } from '../../data/builders/item-payload.mjs';
+import { PET_TAGS, VEHICLE_TAGS } from '../../data/tag-vocabulary.mjs';
+import { USAGE_KINDS } from '../tag/tag-mechanics.mjs';
+import { hasRuleFlag, RULE_FLAGS } from '../tag/tag-behaviour.mjs';
 
 /** The ledger `method` of every enchantment a generated item carries. */
 export const MAGIC_ITEM_METHOD = 'loot-box';
@@ -86,8 +89,33 @@ export function magicRowWords(row) {
   return optionsOf(row).filter((o) => o.kind === 'custom').map((o) => words(o.label)).filter(Boolean).join(' ');
 }
 
+/** Gear row arrays, beyond the enchantment rows `enchantmentCount` reads, that make an item more than a plain one. */
+const SPECIAL_ROW_ARRAYS = Object.freeze(['craftModifiers', 'tradeModifiers', 'vehicleModifiers', 'manaCostModifiers', 'recoveryModifiers',
+  'statSubstitutions', 'popularityTriggers', 'eventTriggers', 'reactions', 'senses', 'outcomes', 'persistentBuffs', 'persistentDebuffs']);
+const filled = (v) => Array.isArray(v) && v.length > 0;
+
 /**
- * The catalog items a base can be made from: those it `matches` that carry no enchantments yet.
+ * Whether an item is plain: a weapon, garment or accessory that does nothing of its own beyond what makes it a weapon or
+ * armour (its Skill, damage and Damage Resistance). The book's magic item is a plain item plus the rolled properties (Core
+ * p. 219), so one that is already magic (any enchantment or bonus row, an activated ability, a critical multiplier), is
+ * used up when thrown or drunk (`usage.consumable`: an explosive is not upgraded as a sword is, p. 226), fits a vehicle
+ * or carries a pet is no base. Neither is one tagged `rule.no-magic-base`: the mark for an item whose magic is in its words
+ * alone. Structured fields and tags only; the name and text are never read.
+ * @param {object} entry item data
+ * @returns {boolean}
+ */
+export function isPlainItem(entry) {
+  const system = isPlain(entry?.system) ? entry.system : {};
+  if (enchantmentCount(system) > 0) return false;
+  if (SPECIAL_ROW_ARRAYS.some((key) => filled(system[key]))) return false;
+  if (system.hasActivatedAbility === true || Number(system.critMultiplier) > 1 || text(system.spellIdentifier)) return false;
+  const tags = Array.isArray(system.tags) ? system.tags.filter((t) => typeof t === 'string') : [];
+  if (hasRuleFlag(tags, RULE_FLAGS.noMagicBase)) return false;
+  return !tags.some((t) => t === USAGE_KINDS.consumable || t === PET_TAGS.carrier || t.startsWith(VEHICLE_TAGS.upgradePrefix));
+}
+
+/**
+ * The catalog items a base can be made from: the plain ones ({@link isPlainItem}) it `matches`.
  * @param {{ matches: Function }|null} baseDef
  * @param {object[]} entries item data (`catalogEntries('items')`)
  * @returns {object[]}
@@ -96,7 +124,7 @@ export function magicBaseCandidates(baseDef, entries) {
   if (typeof baseDef?.matches !== 'function') return [];
   return (Array.isArray(entries) ? entries : []).filter((entry) => {
     if (!isPlain(entry)) return false;
-    if (Array.isArray(entry.system?.enchantments) && entry.system.enchantments.length) return false;
+    if (!isPlainItem(entry)) return false;
     try {
       return baseDef.matches(entry) === true;
     } catch {

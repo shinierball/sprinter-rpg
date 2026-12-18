@@ -9,6 +9,7 @@ import { buildPayload } from '../builders/item-payload.mjs';
 import { buildAttackItem } from '../builders/mob-payload.mjs';
 import { getCOGStatModifier } from '../../documents/actor/actor-constants.mjs';
 import { resolveHpPerBar } from '../../utils/damage/hp-per-bar.mjs';
+import { COG_DAMAGE_TYPES } from '../damage-types.mjs';
 import { normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
 import { debuffIdentifier, itemIdentifier } from '../../utils/identifier.mjs';
 import { isSameOwnedEntry } from '../../utils/character/owned-entry.mjs';
@@ -120,6 +121,7 @@ export const newAttackRow = (name = '') => ({
   die: 'd6',
   damageStat: 'str',
   damageType: 'Physical',
+  damageTypes: [],
   hitDifficulty: null,
   autoHit: false,
   rangeFeet: 0,
@@ -201,6 +203,9 @@ export const ATTACK_LOCK_LISTS = Object.freeze({
   usableWhileAny: 'usableWhile.any',
   usableWhileNone: 'usableWhile.none'
 });
+
+/** The pick list key of an attack row's list of damage types (`baseDamage.damageTypes` of the attack it builds). */
+export const ATTACK_TYPE_LIST = 'attackDamageTypes';
 
 /** The trait type that carries a `reactions` row instead of a damage type. */
 export const REACTION_TRAIT = 'reaction';
@@ -570,6 +575,26 @@ export class MobDraft {
     const at = target ? target.indexOf(registeredTagId(raw)) : -1;
     if (at < 0) return false;
     target.splice(at, 1);
+    return true;
+  }
+
+  /** Add a damage type to an attack's list of types, once (in the registry's spelling when it has one). */
+  addDamageType(index, raw) {
+    const row = this.spec.attacks[Number(index)];
+    const typed = String(raw ?? '').trim();
+    if (!row || !typed) return false;
+    const name = COG_DAMAGE_TYPES.find((t) => t.toLowerCase() === typed.toLowerCase()) ?? typed;
+    if (!Array.isArray(row.damageTypes)) row.damageTypes = [];
+    if (row.damageTypes.some((t) => t.toLowerCase() === name.toLowerCase())) return false;
+    row.damageTypes.push(name);
+    return true;
+  }
+
+  removeDamageType(index, raw) {
+    const row = this.spec.attacks[Number(index)];
+    const at = Array.isArray(row?.damageTypes) ? row.damageTypes.findIndex((t) => t.toLowerCase() === String(raw ?? '').trim().toLowerCase()) : -1;
+    if (at < 0) return false;
+    row.damageTypes.splice(at, 1);
     return true;
   }
 

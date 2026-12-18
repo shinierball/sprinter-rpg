@@ -4,7 +4,7 @@
  * place. `card` is the element carrying a row's `data-index`; `field` the `data-change-action` of its controls (the control's
  * `data-path` names the spec path inside the row); `add` and `remove` the action names of its buttons.
  */
-import { ATTACK_RIDER_LISTS, ATTACK_LOCK_LISTS, REACTION_CONDITION_LISTS } from '../../data/mob-creator/draft.mjs';
+import { ATTACK_RIDER_LISTS, ATTACK_LOCK_LISTS, ATTACK_TYPE_LIST, REACTION_CONDITION_LISTS } from '../../data/mob-creator/draft.mjs';
 
 /** The item types each catalog picker adds, and the button (action name) that opens it. */
 const PICKERS = Object.freeze({
@@ -32,7 +32,7 @@ export const MOB_CREATOR_V2_FORM = Object.freeze({
   tagList: 'actorTags',
   /** The pick list of the mob's nature (the afflictions it is made with; Identity stage). */
   natureList: 'mobNature',
-  riderLists: Object.freeze(Object.fromEntries(Object.entries({ ...ATTACK_RIDER_LISTS, ...ATTACK_LOCK_LISTS }).map(([list, path]) => [path, list]))),
+  riderLists: Object.freeze(Object.fromEntries(Object.entries({ ...ATTACK_RIDER_LISTS, ...ATTACK_LOCK_LISTS, [ATTACK_TYPE_LIST]: 'damageTypes' }).map(([list, path]) => [path, list]))),
   /** The condition pick lists of a reaction trait card, by the condition bucket each fills (`all`, `any`, `none`). */
   reactionLists: Object.freeze(Object.fromEntries(Object.entries(REACTION_CONDITION_LISTS).map(([list, bucket]) => [bucket, list]))),
   rows: Object.freeze({

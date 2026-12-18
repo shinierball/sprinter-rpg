@@ -48,7 +48,7 @@ defineItemSummaryTemplates({
   [`${K}HealPerRound`]: 'Heals {amount} HP each round',
   [`${K}ManaPerRound`]: 'Restores {amount} Mana each round',
   [`${K}HealCadenceEvery`]: 'Heals once every {every} rounds',
-  [`${K}HealCadenceFast`]: 'Heals every round while its Rank is at least {stat}',
+  [`${K}HealCadenceFast`]: 'Heals every round while its Rank is at least the {stat} Mod',
   [`${K}ManaCadenceEvery`]: 'Restores that Mana once every {every} rounds',
   [`${K}ManaScale`]: 'The Mana restored is multiplied {scale}',
   [`${K}DebuffTimer`]: 'From Rank {rank}: debuffs tagged {tags} end {after} after they land',

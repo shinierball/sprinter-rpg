@@ -6,7 +6,8 @@
 import { resolveAreaShape, getCustomTags } from '../../data/tag-definitions.mjs';
 import { COG_TAGS } from '../../data/tag-catalog.mjs';
 import { resolveReachedRankBreaks } from '../skill/rank-breaks.mjs';
-import { durationRounds as configRounds } from '../time/durations.mjs';
+import { statSizeFeet, statSizeHolder, hasStatSize } from '../skill/stat-size.mjs';
+import { durationRounds as configRounds, effectiveDuration } from '../time/durations.mjs';
 import { lineLengthFormulaOf } from './area-line-roll.mjs';
 import { isAuraSwitchedOn } from './aura-config.mjs';
 
@@ -26,7 +27,7 @@ export function resolveAreaShapeId(raw) {
 const feet = (v) => Math.max(0, Number(v) || 0);
 
 /** Whether the base `area` block already carries an area (`hasArea`, or a size). */
-const baseHasArea = (area) => Boolean(area?.hasArea) || Number(area?.radius) > 0 || Number(area?.lineLength) > 0;
+const baseHasArea = (area) => Boolean(area?.hasArea) || Number(area?.radius) > 0 || hasStatSize(area?.radiusPlus) || Number(area?.lineLength) > 0;
 
 /**
  * Whether a reached Rank break switches an area on that the base does not have (core pp. 206, 208): the base names a
@@ -87,7 +88,9 @@ export function resolveAreaGeometry(item, { rank, extra, rolledLength } = {}) {
   const defaults = def.defaults || {};
   const size = def.size === 'length' ? 'length' : 'radius';
 
-  const distance = feet(area.radius) + feet(bonus.radiusBonus) + feet(extra?.radiusBonus);
+  // A radius that adds a Stat of the holder ("10 + Int") reads it from the item's owner; the reached breaks' own Stat sizes are already in `bonus`
+  const baseRadius = Number(area.radius) + statSizeFeet(statSizeHolder(item), area.radiusPlus);
+  const distance = feet(baseRadius) + feet(bonus.radiusBonus) + feet(extra?.radiusBonus);
   const lengthFormula = lineLengthFormulaOf(area);
   const baseLength = lengthFormula ? feet(rolledLength) : feet(area.lineLength);
   const length = baseLength + feet(bonus.lineLengthBonus) + feet(extra?.lineLengthBonus);
@@ -95,12 +98,14 @@ export function resolveAreaGeometry(item, { rank, extra, rolledLength } = {}) {
   const width = feet(baseWidth) + feet(bonus.lineWidthBonus) + feet(extra?.lineWidthBonus);
   const splash = feet(area.splash) + feet(bonus.splashBonus) + feet(extra?.splashBonus);
 
-  const type = sys.durationConfig?.type || 'instant';
+  // A reached Upgrade may replace the duration ("Duration is 5 rounds")
+  const duration = effectiveDuration(item, { rank });
+  const type = duration.type;
   const isInstant = type === 'instant';
   let durationRounds = null;
   if (isInstant) durationRounds = 0;
   else if (type === 'rounds') {
-    durationRounds = feet(configRounds(sys.durationConfig)) + feet(resolveReachedRankBreaks(item, rank).durationBonus);
+    durationRounds = feet(configRounds(duration)) + feet(duration.bonus);
   }
 
   return {

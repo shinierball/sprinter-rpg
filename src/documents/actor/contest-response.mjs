@@ -10,6 +10,7 @@ import { findConditionEntry } from '../../content/catalog-lookup.mjs';
 import { incomingEffectTags } from '../../utils/effects/incoming-effect.mjs';
 import { effectImmunityFor, immuneText } from '../../utils/effects/effect-immunity.mjs';
 import { getSkillByIdentifier } from './actor-skills.mjs';
+import { contestFailDebuffs } from './contest-blocks.mjs';
 import { settleAfterCheck } from './condition-expiry.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 
@@ -75,17 +76,19 @@ export async function rollContestResponse(actor, params = {}) {
   const targetActors = initiator ? [initiator] : [];
 
   const debuffToInflict = params.conditionTag || conditionTag || onFailDebuff || params.onFailDebuff || '';
-  const cleanDebuff = debuffToInflict ? decodeURIComponent(debuffToInflict) : '';
+  const failDebuffs = contestFailDebuffs(debuffToInflict ? decodeURIComponent(debuffToInflict) : '');
   const cleanInitiatorName = decodeURIComponent(initiatorName || 'Initiator');
   const cleanItemName = decodeURIComponent(itemName || 'Ability');
 
   // What the incoming effect carries: the initiating item's and the fail Debuff's tags (effect namespaces only).
   const incomingItem = itemId ? (initiator?.items?.get(itemId) ?? null) : null;
-  const incoming = incomingEffectTags({ item: incomingItem, debuff: cleanDebuff ? (findConditionEntry('debuffs', cleanDebuff) ?? cleanDebuff) : null });
+  const incomingByDebuff = (failDebuffs.length ? failDebuffs : [null]).map(ref => incomingEffectTags({ item: incomingItem, debuff: ref ? (findConditionEntry('debuffs', ref) ?? ref) : null }));
+  const incoming = [...new Set(incomingByDebuff.flat())];
 
-  // An immune defender makes no check and no Debuff lands.
-  const immunity = effectImmunityFor(actor, incoming, { other: initiator });
-  if (immunity.immune) {
+  // A defender immune to everything the effect brings makes no check; one immune to a part of it takes only the rest.
+  const immunities = incomingByDebuff.map(tags => effectImmunityFor(actor, tags, { other: initiator }));
+  const immunity = immunities[0];
+  if (immunities.every(i => i.immune)) {
     const sources = immunity.sources.join(', ');
     const msg = await ChatMessage.create(withFlags({
       speaker: ChatMessage.getSpeaker({ actor: actor }),
@@ -126,13 +129,13 @@ export async function rollContestResponse(actor, params = {}) {
   // The initiator's reached rank breaks' duration bonus, resolved when the contest was rolled (getContestData).
   const conditionRounds = Math.max(0, Math.floor(Number(durationRounds) || 0));
   let debuffButtonHtml = '';
-  if (!isSuccess && cleanDebuff) {
+  for (const cleanDebuff of isSuccess ? [] : failDebuffs.filter((_, i) => !immunities[i].immune)) {
     if (typeof actor.applyCondition === 'function') {
       await actor.applyCondition(cleanDebuff, { source: cleanItemName, durationRounds: conditionRounds });
     }
     const tagDef = getTagDefinition(cleanDebuff);
     const tagLabel = tagDef?.label || cleanDebuff;
-    debuffButtonHtml = `
+    debuffButtonHtml += `
       <div style="margin-top: 6px;">
         <div class="cog-text-accent" style="font-size: 11px; font-weight: bold; margin-bottom: 3px;">
           <i class="fa-solid fa-skull"></i> Inflicted [${escapeAttr(tagLabel)}] on ${escapeAttr(actor.name)}${conditionRounds > 0 ? ` for ${conditionRounds} rounds` : ''}!
@@ -145,8 +148,8 @@ export async function rollContestResponse(actor, params = {}) {
   }
 
   // What the fumble debuff does: the debuff is applied above, so it has happened.
-  const effectSummaryHtml = cleanDebuff && !isSuccess
-    ? await cardSummary(null, OMIT_ALL, { actor: actor, effects: [{ kind: 'debuffs', ref: cleanDebuff }] })
+  const effectSummaryHtml = failDebuffs.length && !isSuccess
+    ? await cardSummary(null, OMIT_ALL, { actor: actor, effects: failDebuffs.map(ref => ({ kind: 'debuffs', ref })) })
     : '';
   const cardContent = `
     <div class="cog-chat-card cog-contest-result-card cog-bg-surface" style="font-family: var(--font-primary, sans-serif); border: 2px solid ${isSuccess ? 'var(--cog-success)' : 'var(--cog-accent)'}; border-radius: 4px; padding: 8px;">

@@ -119,11 +119,14 @@ export function difficultyFor(spec, { floor = 0 } = {}) {
   };
 }
 
-/** The formula button a card puts first: a stat card (or a Stat Check skill's) a Stat Check, a skill card Opposed when it has a target, else Unopposed. */
+/** The formula button a card puts first: a stat card (or a Stat Check skill's) a Stat Check, a skill card Opposed when it has a target or names the opposing Stat, else Unopposed. */
 export function defaultModeFor(record) {
   if (record?.kind === 'stat' || record?.statOnly === true) return 'stat';
-  return Array.isArray(record?.targets) && record.targets.length ? 'opposed' : 'unopposed';
+  return record?.opposedStat || (Array.isArray(record?.targets) && record.targets.length) ? 'opposed' : 'unopposed';
 }
+
+/** The Stat a foe opposes a check with: the one its record names (a Cha-Opposed Int spell), else the Stat rolled. */
+export const opposingStatOf = (record) => record?.opposedStat || record?.stat || '';
 
 /** Whether the GM may put a Difficulty on this card: not a contest leg, a party check member, vehicle, patron, pet or Evade card, an obstacle check (the GM's settle decides it), nor a crafting check (`craftGrade` is the card's crafting grade, `craftGradeOf(message)`). */
 export function canSetDifficulty(record, craftGrade = null) {

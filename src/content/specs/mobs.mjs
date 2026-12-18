@@ -480,6 +480,52 @@ export const COG_MOBS = [
           "tags": []
         },
         "_id": "dcclootmob000005"
+      },
+      {
+        "name": "Ice Weakness",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Ice Weakness",
+              "kind": "vulnerability",
+              "damageType": "Ice"
+            },
+            {
+              "label": "Ice Weakness",
+              "kind": "suppress_dr",
+              "damageType": "Ice"
+            }
+          ],
+          "active": true,
+          "identifier": "dcctrtmob0000201"
+        },
+        "_id": "dcctrtmob0000201"
+      },
+      {
+        "name": "Fire Weakness",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Fire Weakness",
+              "kind": "vulnerability",
+              "damageType": "Fire"
+            },
+            {
+              "label": "Fire Weakness",
+              "kind": "suppress_dr",
+              "damageType": "Fire"
+            }
+          ],
+          "active": true,
+          "identifier": "dcctrtmob0000202"
+        },
+        "_id": "dcctrtmob0000202"
       }
     ],
     "_id": "dccmob0000000002",
@@ -1140,23 +1186,32 @@ export const COG_MOBS = [
       },
       {
         "name": "Heal Others Spell",
-        "type": "attack",
-        "img": "icons/svg/sword.svg",
+        "type": "spell",
+        "img": "icons/svg/heal.svg",
         "system": {
-          "toHitStat": "int",
-          "toHitRank": 0,
+          "rank": 1,
+          "stat": "int",
+          "manaCost": 0,
+          "range": "10 feet",
+          "rangeFeet": 10,
+          "duration": "Instantaneous",
+          "checkType": "none",
+          "healing": {
+            "hasHealing": true,
+            "barsFormula": "1d6",
+            "targetFilter": "ally"
+          },
           "baseDamage": {
-            "dice": "1d6",
-            "stat": "str",
-            "damageType": "Healing"
+            "dice": "",
+            "stat": "none",
+            "damageType": ""
           },
           "effects": "None to hit. Restores 1d6 Health Bar slots to a single target within 10 feet.",
-          "ignoreDR": false,
+          "description": "None to hit. Restores 1d6 Health Bar slots to a single target within 10 feet.",
+          "notes": "",
           "tags": [
-            "action.attack",
             "action.heal"
-          ],
-          "rangeFeet": 10
+          ]
         },
         "_id": "dccatkmob0000015"
       },
@@ -1191,21 +1246,22 @@ export const COG_MOBS = [
           "rank": 1,
           "stat": "int",
           "manaCost": 10,
-          "range": "Touch",
+          "range": "10 feet",
           "duration": "Instantaneous",
           "checkType": "none",
           "healing": {
             "hasHealing": true,
-            "barsFormula": "2"
+            "barsFormula": "1d6",
+            "targetFilter": "ally"
           },
           "baseDamage": {
             "dice": "",
             "stat": "none",
             "damageType": ""
           },
-          "effects": "Restores up to 2 health bars to an adjacent rat or ally.",
-          "description": "Restores up to 2 health bars to an adjacent rat or ally.",
-          "notes": "Restores up to 2 health bars to an adjacent rat or ally.",
+          "effects": "Restores 1d6 Health Bar slots to one rat or ally within 10 feet.",
+          "description": "Restores 1d6 Health Bar slots to one rat or ally within 10 feet.",
+          "notes": "Restores 1d6 Health Bar slots to one rat or ally within 10 feet.",
           "tags": []
         },
         "_id": "dccsplmob0000502"
@@ -1388,20 +1444,30 @@ export const COG_MOBS = [
       },
       {
         "name": "Devour",
-        "type": "attack",
-        "img": "icons/svg/sword.svg",
+        "type": "spell",
+        "img": "icons/svg/heal.svg",
         "system": {
-          "toHitStat": "str",
-          "toHitRank": 0,
+          "rank": 1,
+          "stat": "int",
+          "manaCost": 0,
+          "range": "Self",
+          "rangeFeet": 0,
+          "duration": "Instantaneous",
+          "checkType": "none",
+          "healing": {
+            "hasHealing": true,
+            "barsFormula": "1d4",
+            "targetFilter": "self"
+          },
           "baseDamage": {
-            "dice": "1d4",
-            "stat": "str",
-            "damageType": "Healing"
+            "dice": "",
+            "stat": "none",
+            "damageType": ""
           },
           "effects": "Action. Constant Hunger: Devours any food seen or an already deceased entity to heal 1d4 Health Bar slots.",
-          "ignoreDR": false,
+          "description": "Action. Constant Hunger: Devours any food seen or an already deceased entity to heal 1d4 Health Bar slots.",
+          "notes": "",
           "tags": [
-            "action.attack",
             "action.heal"
           ]
         },
@@ -7167,6 +7233,42 @@ export const COG_MOBS = [
           "tags": []
         },
         "_id": "dcclootmob003502"
+      },
+      {
+        "name": "Ice Immunity",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Ice Immunity",
+              "kind": "immunity",
+              "damageType": "Ice"
+            }
+          ],
+          "active": true,
+          "identifier": "dcctrtmob0003501"
+        },
+        "_id": "dcctrtmob0003501"
+      },
+      {
+        "name": "Fire Weakness",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Fire Weakness",
+              "kind": "vulnerability",
+              "damageType": "Fire"
+            }
+          ],
+          "active": true,
+          "identifier": "dcctrtmob0003502"
+        },
+        "_id": "dcctrtmob0003502"
       }
     ],
     "_id": "dccmob0000000035",

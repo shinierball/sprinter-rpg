@@ -342,7 +342,10 @@ function caughtHitOn(targetActor, params, sourceCard) {
 }
 
 /** Apply the parsed damage (and any condition tags) to one target. Runs on whichever client writes. */
-export async function applyDamageTo(targetActor, params, ctx) {
+export async function applyDamageTo(targetActor, cardParams, ctx) {
+  // `targetFactors` (Step 3 only, never read from a button): what reaches this one target, such as half in an area's Splash
+  const factor = cardParams.targetFactors?.[targetActor.uuid] ?? 1;
+  const params = factor === 1 ? cardParams : { ...cardParams, multiplier: cardParams.multiplier * factor };
   const attacker = resolveActorByUuid(params.attackerUuid);
   // A target the attack card marked out of range (3.48-8, not confirmed as a Rule Break) is not hit: no damage, rider or save.
   const sourceCard = params.sourceMessageId ? game.messages?.get?.(params.sourceMessageId) ?? null : null;

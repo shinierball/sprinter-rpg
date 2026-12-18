@@ -5,7 +5,7 @@
  */
 import { escapeAttr } from '../escape-attr.mjs';
 import { getCurrentFloor } from '../floor/current-floor.mjs';
-import { SKILL_SOFT_CAP, highRankActive } from './rank-limits.mjs';
+import { SKILL_SOFT_CAP, TUTORIAL_UPGRADE_LIMIT, highRankActive, tutorialUpgradesLocked } from './rank-limits.mjs';
 import { isAdvancingType } from './spells-advance.mjs';
 
 const asRank = (v) => Number(v) || 0;
@@ -36,8 +36,11 @@ export function baseRankOf(skill) {
   return Number(skill?.system?.rank ?? skill?.rank) || 0;
 }
 
+/** True when the owner's derivation wrote this item's Modified Rank, from the Rank it has now (an edit not derived yet is stale). */
+const rankIsDerived = (item) => Number.isFinite(item?.modifiedRank) && Number.isFinite(item?.storedRank) && item.storedRank === baseRankOf(item);
+
 /**
- * The Rank an item acts at: the highest of its derived Modified Rank and its stored Rank, with a stored Rank past the
+ * The Rank an item acts at: its Modified Rank when its owner derived one, else the highest Rank it carries, with a stored Rank past the
  * soft cap held at the soft cap (skills only) while its crawler is below the Sixth Floor. A pet's stored Rank is never
  * read: its Rank is the derived one (the Floor plus gear and buffs). Roll, damage and Rank-gated readers use this,
  * never the stored `system.rank` on its own.
@@ -49,7 +52,23 @@ export function actingRank(item) {
   const owner = ownerOf(item);
   let stored = ranksFollowFloorOf(owner) ? 0 : asRank(sys.rank ?? item?.rank);
   if (isAdvancingType(item) && stored > SKILL_SOFT_CAP && owner && !highRankActive(owner)) stored = SKILL_SOFT_CAP;
+  // The owner's derivation has the last word, so a penalty (a negative `rank_bonus`) lowers the Rank as a bonus raises it.
+  if (owner && rankIsDerived(item)) return asRank(item.modifiedRank);
   return Math.max(asRank(item?.modifiedRank), asRank(sys.modifiedRank), asRank(item?.effectiveRank), asRank(sys.effectiveRank), stored);
+}
+
+/**
+ * The Rank an item's own Upgrades are judged at: the Rank itself, held to `TUTORIAL_UPGRADE_LIMIT` while its owner is a crawler
+ * below the Third Floor (Crawlers p. 22: the Rank still counts, its Rank 10 and 15 Upgrades wait). Everything an item gains at a
+ * Rank outside `rankBreaks` (a row's `minRank` and `maxRank`, a rank damage part, a variant, a band, `critMultiplierR15`) reads
+ * this; `resolveReachedRankBreaks` holds the breaks themselves. `Infinity` (list everything) stays.
+ * @param {object} item the item that carries the Upgrade
+ * @param {number} rank the Rank it is used at
+ * @returns {number}
+ */
+export function upgradeRankOf(item, rank) {
+  const held = Number.isFinite(rank) && rank > TUTORIAL_UPGRADE_LIMIT && tutorialUpgradesLocked(ownerOf(item));
+  return held ? TUTORIAL_UPGRADE_LIMIT : rank;
 }
 
 /** A Rank a cast names: a positive whole number (a string from a button's dataset counts), else 0. */

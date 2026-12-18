@@ -13,7 +13,7 @@ import { castRangeText } from '../../utils/attack/cast-range-text.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
 import { cardItemNameHtml } from '../../utils/card/item-name.mjs';
 import { conditionRefName } from '../../utils/item-describer/shared.mjs';
-import { normalizeBaseDamage, baseDamageText } from '../../utils/damage/base-damage.mjs';
+import { normalizeBaseDamage, baseDamageText, baseDamageTypeText } from '../../utils/damage/base-damage.mjs';
 import { schoolLineHtml } from '../../utils/card/school-line.mjs';
 import { ruleBreakBadgeHtml } from '../../utils/rule-break-visibility.mjs';
 import { castLinkFlags } from '../../utils/attack/spell-cast-link.mjs';
@@ -90,7 +90,7 @@ function castHeaderHtml(spell, sys, isFreeCast, itemRuleBreak = false) {
           <img class="cog-bg-icon-box" src="${escapeAttr(spell.img || 'icons/svg/aura.svg')}" style="width: 36px; height: 36px; border: 1px solid var(--cog-border-strong); border-radius: 4px;" />
           <div>
             <h3 class="cog-text-strong" style="margin: 0; font-size: 16px; font-weight: bold;">${cardItemNameHtml(spell)}${itemRuleBreak ? ` ${ruleBreakBadgeHtml()}` : ''}</h3>
-            <span class="cog-text-danger" style="font-size: 11px; text-transform: uppercase; font-weight: bold;">${escapeAttr(spellRoleLabel(spellRole(spell)))}${sys.baseDamage?.damageType ? ` • ${escapeAttr(sys.baseDamage.damageType)}` : ''}${isFreeCast ? ' • FREE CAST' : ''}</span>
+            <span class="cog-text-danger" style="font-size: 11px; text-transform: uppercase; font-weight: bold;">${escapeAttr(spellRoleLabel(spellRole(spell)))}${baseDamageTypeText(sys.baseDamage) ? ` • ${escapeAttr(baseDamageTypeText(sys.baseDamage))}` : ''}${isFreeCast ? ' • FREE CAST' : ''}</span>
           </div>
         </div>
     `;
@@ -198,7 +198,7 @@ function castTextHtml(spell, sys) {
   let content = '';
   content += schoolLineHtml(spell);
   const base = normalizeBaseDamage(sys.baseDamage);
-  const baseText = base.dice ? baseDamageText(base, sys.stat) : '';
+  const baseText = base.dice ? baseDamageText(sys.baseDamage, sys.stat) : '';
   if (baseText) {
     content += `<div class="cog-text-accent" style="margin-bottom: 6px; font-weight: bold; font-size: 13px;">Base Damage: ${escapeAttr(baseText)}</div>`;
   }
@@ -286,7 +286,8 @@ export function spellCastCard(actor, spell, opts, cast, summaryHtml = '', contes
     content += contestHtml;
   }
 
-  if (!offersAttack) {
+  // With a contest, its block inflicts the debuffs on those who lose it
+  if (!offersAttack && !contestData) {
     content += spellConditionActionsHtml(actor, spell, cast.conditionTags, {
       isBurstOrArea: cast.isBurstOrArea, conditionRounds: cast.conditionRounds, appliedTargets: cast.appliedConditionTargets
     });
@@ -311,9 +312,10 @@ function flaggedHealInfo(healInfo) {
  * @param {object} opts
  * @param {object} cast the cast record
  * @param {object|null} contestData from `spellCastCard`
+ * @param {object} [extra] more flags of the cast (an Opposed Spell Check's check record)
  * @returns {object} the `flags` value for `ChatMessage.create`
  */
-export function spellCastFlags(actor, spell, opts, cast, contestData) {
+export function spellCastFlags(actor, spell, opts, cast, contestData, extra = {}) {
   const { cost, cooldownGate, castRange, manaRuleBreak, healInfo, isAura, auraData, offersAttack } = cast;
   const zeroZoneFlags = { ...cast.zeroZoneGate?.flags, ...cast.actionBlockGate?.flags, ...(cast.shapeGate?.ruleBreak ? { ruleBreak: true } : {}) };
   return withFlags({}, {
@@ -348,6 +350,7 @@ export function spellCastFlags(actor, spell, opts, cast, contestData) {
     conditionCasterId: actor?.id ?? null,
     conditionTargetUuids: cast.conditionTargetUuids ?? [],
     ...(cast.buffBlocks?.flags ?? {}),
-    ...(offersAttack ? castLinkFlags(actor, spell) : {})
+    ...(offersAttack ? castLinkFlags(actor, spell) : {}),
+    ...extra
   }).flags;
 }

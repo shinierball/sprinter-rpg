@@ -5,6 +5,7 @@
  * (the aura part), which this part never writes. Drawn past the tip.
  */
 import { isAreaTagSet, offersAreaTemplate } from '../../../utils/tag/tag-mechanics.mjs';
+import { clearStatSize } from '../stat-radius-fields.mjs';
 import { registerWorkbenchPart } from '../registry.mjs';
 
 /** The size a new shape starts with, in feet; the part's blank edits it. */
@@ -59,6 +60,7 @@ for (const shape of SHAPES) {
       'system.area.hasArea': false,
       'system.area.radius': 0,
       'system.area.lineLength': 0,
+      ...clearStatSize('area'),
       ...(areaTagsOf(system).length ? { 'system.tags': (system.tags ?? []).filter((tag) => !areaTagsOf(system).includes(tag)) } : {})
     })
   });

@@ -11,6 +11,7 @@ import { evaluateModifier } from './actor-constants.mjs';
 import { findCatalogEntry } from '../../content/catalog-lookup.mjs';
 import { effectiveCooldown } from '../../utils/time/cooldowns.mjs';
 import { getReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
+import { upgradeRankOf } from '../../utils/skill/rank-source.mjs';
 import { conditionRefName } from '../../utils/item-describer/shared.mjs';
 import { conditionRefTag } from './condition-data.mjs';
 import { resolveWeaponSkills } from './weapon-skills.mjs';
@@ -380,7 +381,7 @@ export function resolveDamageEffect(actor, chosenEffectRaw, baseItem = null, opt
     debuff: debuffs[debuffs.length - 1] || '',
     debuffs,
     condition: tConfig.condition || null,
-    healthMultiplier: reachedHealthMultiplier(tConfig.healthMultipliers, rank),
+    healthMultiplier: reachedHealthMultiplier(tConfig.healthMultipliers, upgradeRankOf(effectItem, rank)),
     cooldown,
     activeBreaks
   };
@@ -488,7 +489,7 @@ export function getCombatTechniques(actor) {
       const debuffName = conditionRefName(debuffs[debuffs.length - 1] || '');
       const damageBonus = cfg.damageBonus || '';
       const icon = cfg.icon || 'fa-burst';
-      const banded = techniqueBandSummary(cfg.summaryBands, rank);
+      const banded = techniqueBandSummary(cfg.summaryBands, upgradeRankOf(s, rank));
       let summary;
 
       if (banded) {

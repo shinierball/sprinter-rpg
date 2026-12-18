@@ -2,11 +2,11 @@
  * The Attacks stage: the mob's own attack cards (selects and numbers, with the dice as a count and a size), the weapons it
  * holds (each with the Skill it rolls from and what the mob rolls with it), and the attacks dropped from other mobs.
  */
-import { ATTACK_DIE_SIZES } from '../../../data/mob-creator/draft.mjs';
+import { ATTACK_DIE_SIZES, ATTACK_TYPE_LIST } from '../../../data/mob-creator/draft.mjs';
 import { getAvailableDebuffs } from '../../../sheets/item/catalogs.mjs';
 import { buildOnHitDebuffPicker } from '../../../sheets/item/context-on-hit.mjs';
 import { unitOptions } from '../../../sheets/item/context-timing.mjs';
-import { identifierEntries, buildPickList } from '../../../sheets/item/context-pick-list.mjs';
+import { identifierEntries, plainEntries, buildPickList } from '../../../sheets/item/context-pick-list.mjs';
 import { SKILL_MAX_RANK } from '../../../utils/skill/rank-limits.mjs';
 import { COG_DAMAGE_TYPES } from '../../../data/damage-types.mjs';
 import { choiceOptions, statOptions } from '../../../utils/ui/field-options.mjs';
@@ -57,6 +57,20 @@ function lockPicker(row, inputId) {
     placeholder: tr(`${WORDS}.LockPlaceholder`),
     inputId,
     lists: [list('usableWhileAll', 'all'), list('usableWhileAny', 'any'), list('usableWhileNone', 'none')]
+  });
+}
+
+/** The damage types an attack may have, one per roll: empty is the one type the select above names. */
+function damageTypesPicker(row, inputId) {
+  return buildPickList({
+    label: tr(`${WORDS}.TypesLabel`),
+    icon: 'fa-droplet',
+    hint: tr(`${WORDS}.TypesHint`),
+    emptyText: tr(`${WORDS}.TypesEmpty`),
+    choose: tr(`${WORDS}.TypesChoose`),
+    placeholder: tr(`${WORDS}.TypesPlaceholder`),
+    inputId,
+    lists: [{ list: ATTACK_TYPE_LIST, stored: row.damageTypes, entries: plainEntries(COG_DAMAGE_TYPES), customLabel: tr(`${WORDS}.TagsButton`) }]
   });
 }
 
@@ -118,6 +132,7 @@ export function attackCard(draft, row, index, { debuffs, evadeBase, rootId }) {
     showLength: Boolean(shape) && shape.size === 'length',
     area: row.area,
     ignoreDR: row.ignoreDR,
+    damageTypes: damageTypesPicker(row, `${rootId}-attack-${index}-types-custom`),
     tags: tagsPicker(row, `${rootId}-attack-${index}-tags-custom`),
     lock: lockPicker(row, `${rootId}-attack-${index}-lock-custom`),
     riders: withInputId(buildOnHitDebuffPicker(row.onHit, debuffs), `${rootId}-attack-${index}-rider-custom`),

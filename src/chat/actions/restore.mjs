@@ -3,6 +3,7 @@
  */
 import { getHpPerBar } from '../../documents/combat-metrics.mjs';
 import { restoredValue } from '../../utils/damage/resource-restore.mjs';
+import { restoredHealth } from '../../utils/damage/slot-math.mjs';
 import { applyCardEffect, registerChatApplier } from '../chat-relay.mjs';
 import { resolveTargetActors } from './targets.mjs';
 import { confirmHealing, settleHealed } from '../../documents/actor/healing.mjs';
@@ -43,7 +44,7 @@ export async function applyHealingTo(targetActor, rawParams, ctx = {}) {
   const maxHp = Number(targetActor.system?.attributes?.hp?.max) || (10 * hpPerBar);
   // `full` heals to this target's own maximum (a pet's bar is not the caster's)
   const healAmt = params.full ? Math.max(0, maxHp - currentHp) : params.bars > 0 ? (params.bars * hpPerBar) : params.flatHealing;
-  const newHp = restoredValue(currentHp, healAmt, maxHp);
+  const newHp = restoredHealth(targetActor, currentHp, healAmt, maxHp);
   const gate = await confirmHealing(targetActor);
   if (!gate.proceed) return { ...base(targetActor), actualHealed: 0, newHp: currentHp, maxHp, blocked: true };
   const actualHealed = Math.max(0, newHp - currentHp);

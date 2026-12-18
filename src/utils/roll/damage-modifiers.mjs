@@ -18,7 +18,7 @@ import { riderPenalty } from '../../data/rules/pet-rules.mjs';
 import { ridingLabel } from '../pet/pet-riding.mjs';
 import { drivingLabel, itemOwnedByVehicle } from '../vehicle/vehicle-combat.mjs';
 import { ROW_ARRAYS, getRowKind, kindOf, rowKindOf, warnRowKindOnce, applyRowKind } from '../row-kinds.mjs';
-import { actingRank } from '../skill/rank-source.mjs';
+import { actingRank, upgradeRankOf } from '../skill/rank-source.mjs';
 import { isRankedItem } from '../document-types.mjs';
 import { rowSourceLabel, sourceLabel } from '../effects/row-source-label.mjs';
 
@@ -109,12 +109,12 @@ function isRanked(source) {
   return isRankedItem(source) || (source?.type === 'buff' && rankOf(source) > 0);
 }
 
-/** A ranked source's rows only apply once it reaches the row's `minRank`; other sources ignore it. */
+/** A ranked source's rows only apply once its Upgrades reach the row's `minRank` (`upgradeRankOf`); other sources ignore it. */
 export function meetsMinRank(origin, row) {
   // A tag source is judged on its carrier (E4.0 R13).
   const source = origin.carrier ?? origin;
   if (!isRanked(source)) return true;
-  return rankOf(source) >= (Number(row.minRank) || 0);
+  return upgradeRankOf(source, rankOf(source)) >= (Number(row.minRank) || 0);
 }
 
 /** The row arrays whose rows honour `scope` (E8.7): the roll arrays, `use` event triggers and Amazing Success trigger rows. Defense, mana cost and the rest are not tied to an action. */
@@ -184,7 +184,9 @@ function meetsMaxRank(source, row, ctxItem) {
   if (!skill) return true;
   // A row on the roll's skill is judged at the stored Rank, held back by a Rank past the soft cap that is not yet active
   const stored = Number(skill.system?.rank ?? skill.rank) || 0;
-  return (own ? rankOf(skill) : Math.min(stored, actingRank(skill))) <= Number(max);
+  const judged = own ? rankOf(skill) : Math.min(stored, actingRank(skill));
+  // A row on its own carrier is the lower half of an Upgrade pair ("Ranks 5 to 9"): it stays while the next Upgrade is held back
+  return (skill === carrier ? upgradeRankOf(skill, judged) : judged) <= Number(max);
 }
 
 /**
@@ -237,7 +239,7 @@ export function evaluateRows(actor, key, context, opts = {}) {
     for (const rbItem of [context.item, context.skill]) {
       if (!rbItem || seen.has(rbItem)) continue;
       seen.add(rbItem);
-      const rows = rankBreakRollRows(rbItem)[key];
+      const rows = rankBreakRollRows(rbItem, context.skill ? actingRank(context.skill) : 0)[key];
       if (rows?.length) {
         sources.push({ id: `rankbreak:${rbItem.id || rbItem._id || rbItem.name}`, type: 'rankbreak', name: `${rbItem.name} (Rank Break)`, carrier: rbItem, system: { [key]: rows } });
       }

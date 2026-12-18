@@ -450,6 +450,15 @@ export const COG_SKILLS = [
       "isAttack": true,
       "isTechnique": false,
       "hasDamage": true,
+      "onHit": {
+        "debuffMinRank": 15,
+        "slotLoss": {
+          "minSlotsLost": 3,
+          "debuffs": [
+            "take-down"
+          ]
+        }
+      },
       "baseDamage": {
         "dice": "1d6",
         "stat": "str",
@@ -501,7 +510,10 @@ export const COG_SKILLS = [
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "take-down",
+          "debuff": "",
+          "noParse": [
+            "debuff"
+          ],
           "notes": "",
           "isArmorPiercing": false,
           "healing": {
@@ -2714,7 +2726,7 @@ export const COG_SKILLS = [
         "baseDiceCountMod": "",
         "flatDamageMod": "",
         "damageBonus": "1d2",
-        "damageType": "Physical",
+        "damageType": "",
         "debuffId": "",
         "isArmorPiercing": false,
         "description": "Deal +1d2 base damage.",
@@ -2756,7 +2768,7 @@ export const COG_SKILLS = [
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "stunned",
+          "debuff": "",
           "notes": "Choose to have target gain Stunned Debuff (the Stun instead of damage variant)",
           "isArmorPiercing": false,
           "healing": {
@@ -3048,10 +3060,10 @@ export const COG_SKILLS = [
           "any": [],
           "none": []
         },
-        "baseDiceCountMod": "+1",
+        "baseDiceCountMod": "",
         "flatDamageMod": "",
         "damageBonus": "1d4",
-        "damageType": "Physical",
+        "damageType": "",
         "debuffId": "",
         "isArmorPiercing": false,
         "icon": "fa-skull",
@@ -3078,7 +3090,7 @@ export const COG_SKILLS = [
       "rankBreaks": {
         "rank5": {
           "damageDice": "1d4",
-          "baseDiceCountMod": "+1",
+          "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
           "debuff": "",
@@ -4075,6 +4087,10 @@ export const COG_SKILLS = [
           }
         },
         "rank15": {
+          "rangePlus": {
+            "stat": "str",
+            "form": "mod"
+          },
           "damageDice": "1d8",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -4502,6 +4518,10 @@ export const COG_SKILLS = [
       },
       "rankBreaks": {
         "rank5": {
+          "rangePlus": {
+            "stat": "str",
+            "form": "mod"
+          },
           "damageDice": "1d2",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
@@ -6948,6 +6968,36 @@ export const COG_SKILLS = [
           "kind": "evade",
           "value": 1,
           "minRank": 15
+        },
+        {
+          "kind": "reduction",
+          "label": "Surprise Attacks",
+          "flat": 1,
+          "scaleBy": {
+            "source": "rank"
+          },
+          "minRank": 5,
+          "condition": {
+            "all": [
+              "situation.surprise_round"
+            ],
+            "any": [],
+            "none": []
+          }
+        },
+        {
+          "kind": "reduction",
+          "label": "Area damage",
+          "percent": 50,
+          "rounding": "down",
+          "minRank": 10,
+          "condition": {
+            "all": [
+              "shape.aoe"
+            ],
+            "any": [],
+            "none": []
+          }
         }
       ],
       "vehicleModifiers": [
@@ -8759,6 +8809,25 @@ export const COG_SKILLS = [
           "kind": "evade",
           "value": 2,
           "minRank": 15
+        }
+      ],
+      "checkModifiers": [
+        {
+          "kind": "advantage",
+          "advantage": "advantage",
+          "minRank": 10,
+          "label": "Dodge",
+          "scope": "owner",
+          "condition": {
+            "all": [
+              "check.evade"
+            ],
+            "any": [
+              "kind.spell",
+              "weaponClass.ranged"
+            ],
+            "none": []
+          }
         }
       ],
       "damageModifiers": [],
@@ -11655,6 +11724,12 @@ export const COG_SKILLS = [
       "limitations": "",
       "upgrades": "Rank 5: Target can only move away until end of next round.\nRank 10: Target also gains Woozy Debuff.\nRank 15: Target drops held items and gains Paralyzed Debuff.",
       "checked": false,
+      "contest": {
+        "hasContest": true,
+        "contestType": "opposed",
+        "targetStat": "cha",
+        "onFailDebuff": "staggered"
+      },
       "damageModifiers": [],
       "rankBreaks": {
         "rank5": {
@@ -17575,7 +17650,7 @@ export const COG_SKILLS = [
           }
         },
         "rank10": {
-          "damageDice": "1d10",
+          "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
@@ -17595,11 +17670,12 @@ export const COG_SKILLS = [
           }
         },
         "rank15": {
-          "damageDice": "1d10",
+          "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "held",
+          "debuff": "take-down",
+          "debuffOn": "crit",
           "notes": "Critical hit knocks the target prone and disarms held weapons.",
           "isArmorPiercing": false,
           "healing": {
@@ -17960,7 +18036,7 @@ export const COG_SKILLS = [
           }
         },
         "rank10": {
-          "damageDice": "1d8",
+          "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
@@ -18344,7 +18420,7 @@ export const COG_SKILLS = [
           }
         },
         "rank10": {
-          "damageDice": "1d6",
+          "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
@@ -18364,11 +18440,12 @@ export const COG_SKILLS = [
           }
         },
         "rank15": {
-          "damageDice": "1d6",
+          "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
           "debuff": "paralyzed",
+          "debuffOn": "crit",
           "notes": "Critical hit inflicts Paralyzed debuff for 1 round.",
           "isArmorPiercing": false,
           "healing": {
@@ -19021,7 +19098,7 @@ export const COG_SKILLS = [
           },
           "rank": 15,
           "critMultiplier": 1,
-          "damageType": "double",
+          "damageType": "",
           "contest": {
             "dcBonus": 0,
             "onFailDebuff": ""
@@ -19115,7 +19192,7 @@ export const COG_SKILLS = [
           }
         },
         "rank10": {
-          "damageDice": "1d6",
+          "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
@@ -19502,7 +19579,7 @@ export const COG_SKILLS = [
           }
         },
         "rank10": {
-          "damageDice": "1d8",
+          "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
@@ -19891,7 +19968,7 @@ export const COG_SKILLS = [
           }
         },
         "rank10": {
-          "damageDice": "1d10",
+          "damageDice": "",
           "baseDiceCountMod": "",
           "rankDamageDice": 0,
           "buffsResistances": "",
@@ -20242,6 +20319,7 @@ export const COG_SKILLS = [
     "system": {
       "identifier": "battlefield-attention",
       "tags": [
+        "action.passive",
         "kind.skill",
         "skillGroup.utility",
         "stat.cha"
@@ -20249,7 +20327,7 @@ export const COG_SKILLS = [
       "rank": 1,
       "boonBonus": 0,
       "stat": "cha",
-      "checkType": "skill",
+      "checkType": "passive",
       "checkNote": "Stat Check",
       "rankSource": "own",
       "isAttack": false,
@@ -20556,6 +20634,15 @@ export const COG_SKILLS = [
       },
       "range": "10 ft",
       "rangeFeet": 10,
+      "onHit": {
+        "debuffMinRank": 15,
+        "slotLoss": {
+          "minSlotsLost": 3,
+          "debuffs": [
+            "take-down"
+          ]
+        }
+      },
       "baseDamage": {
         "dice": "1d6",
         "stat": "str",
@@ -20705,7 +20792,10 @@ export const COG_SKILLS = [
           "baseDiceMultiplier": 1,
           "rankDamageDice": 0,
           "buffsResistances": "",
-          "debuff": "take-down",
+          "debuff": "",
+          "noParse": [
+            "debuff"
+          ],
           "debuffOn": "hit",
           "notes": "",
           "isArmorPiercing": false,
@@ -21474,11 +21564,11 @@ export const COG_SKILLS = [
         "lineLength": 0,
         "lineLengthFormula": "2d10+3",
         "lineWidth": 5,
-        "targetFilter": "enemies"
+        "targetFilter": "both"
       },
       "baseDamage": {
         "dice": "1d12",
-        "stat": "",
+        "stat": "none",
         "damageType": "Bludgeoning"
       },
       "notes": "",
@@ -22626,6 +22716,7 @@ export const COG_SKILLS = [
     "system": {
       "identifier": "dccskl0000000158",
       "tags": [
+        "action.passive",
         "kind.skill",
         "race.perk",
         "skillGroup.utility",
@@ -22634,7 +22725,7 @@ export const COG_SKILLS = [
       "rank": 1,
       "boonBonus": 0,
       "stat": "str",
-      "checkType": "skill",
+      "checkType": "passive",
       "checkNote": "Stat Check",
       "rankSource": "own",
       "isAttack": false,
@@ -22915,6 +23006,7 @@ export const COG_SKILLS = [
     "system": {
       "identifier": "volcanic-sprint",
       "tags": [
+        "action.passive",
         "kind.skill",
         "race.perk",
         "skillGroup.utility",
@@ -22923,7 +23015,7 @@ export const COG_SKILLS = [
       "rank": 1,
       "boonBonus": 0,
       "stat": "dex",
-      "checkType": "skill",
+      "checkType": "passive",
       "checkNote": "Standard",
       "rankLimits": [
         {
@@ -22946,6 +23038,17 @@ export const COG_SKILLS = [
         "value": 1,
         "unit": "day"
       },
+      "appliedBuffs": [
+        {
+          "buff": "speed-burst",
+          "target": "target.self",
+          "range": 0,
+          "minRank": 0,
+          "maxRank": null,
+          "rank": 0,
+          "rankSkill": ""
+        }
+      ],
       "range": "",
       "rangeFeet": 0,
       "baseDamage": {
@@ -23194,8 +23297,8 @@ export const COG_SKILLS = [
         "hpPerSlot": 2
       },
       "durationConfig": {
-        "type": "instant",
-        "value": 0
+        "type": "seconds",
+        "value": 20
       },
       "active": false,
       "appliedAllyUuids": []

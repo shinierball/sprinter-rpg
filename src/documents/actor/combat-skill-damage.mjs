@@ -6,12 +6,13 @@ import { getGrantedRankDamageDie, getEffectRankDice } from '../../data/rank-dice
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { evaluateModifier } from './actor-constants.mjs';
 import { techniqueBonusDiceList, resolveDamageEffect } from './actor-techniques.mjs';
-import { normalizeBaseDamage, baseDamageDice, baseDamageStat } from '../../utils/damage/base-damage.mjs';
+import { normalizeBaseDamage, baseDamageDice, baseDamageStat, baseDamageTypes, damageTypeOfList } from '../../utils/damage/base-damage.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { hasRuleFlag, RULE_FLAGS } from '../../utils/tag/tag-behaviour.mjs';
 import { PRIMARY_ATTACK_TAGS } from '../../utils/tag/tag-mechanics.mjs';
 import { trampleDice, TRAMPLE_DAMAGE_TYPE } from '../../data/rules/pet-rules.mjs';
 import { actorSizeNumber } from '../../data/sizes.mjs';
+import { isNonEmptyTagQuery } from '../../utils/tag/tag-query.mjs';
 import { actingRank } from '../../utils/skill/rank-source.mjs';
 
 /**
@@ -84,7 +85,9 @@ export function getSkillDamageData(actor, skillItem, options = {}) {
 
   let baseCount = diceMatch ? diceMatch.count : 0;
   const baseSides = diceMatch ? diceMatch.sides : 0;
-  let damageType = baseDamage.damageType || (isPrimaryAttack ? 'Bludgeoning' : 'Physical');
+  // A list of types makes this roll's type the one picked (the first listed when nobody picked); a Trample attack has one type
+  const listedTypes = trample ? [] : baseDamageTypes(sys.baseDamage);
+  let damageType = damageTypeOfList(listedTypes, options.damageType, baseDamage.damageType || (isPrimaryAttack ? 'Bludgeoning' : 'Physical'));
 
   // Ensure statKey is valid ability on this actor
   if (!noDamageStat && !actor.system?.abilities?.[statKey]) statKey = validStat(skillStat);
@@ -168,7 +171,10 @@ export function getSkillDamageData(actor, skillItem, options = {}) {
   let tossBonus = null;
   const extraDamageParts = [];
 
-  if (effectData) {
+  // An effect with a condition (same size as you) is not settled here: `getAttackDamageParts` judges it against the roll
+  // or each target, so its dice and debuffs are left out of this unconditional reading.
+  const effectPending = Boolean(effectData) && isNonEmptyTagQuery(effectData.condition);
+  if (effectData && !effectPending) {
     const eName = effectData.identifier;
     const eRank = effectData.rank;
 
@@ -206,7 +212,7 @@ export function getSkillDamageData(actor, skillItem, options = {}) {
       const bonusStatKey = validStat(effectData.stat);
       const bonusStatMod = actor.system?.abilities?.[bonusStatKey]?.mod ?? 0;
       tossBonus = {
-        type: effectData.damageType || 'Bludgeoning',
+        type: effectData.damageType || damageType,
         dice: effectData.damageBonus,
         stat: bonusStatKey,
         statMod: bonusStatMod,
@@ -243,7 +249,7 @@ export function getSkillDamageData(actor, skillItem, options = {}) {
   // Rank Damage Die: added only when a reached rank break or the damage effect grants one. Unnamed grants (the
   // skill's own and the effect's) are all sized by this Attack Skill's rank; a named ('self') effect grant by the
   // effect's rank.
-  const grantedAtAttackRank = extraRankDiceFromBreaks + (effectData?.attackRankDice || 0);
+  const grantedAtAttackRank = extraRankDiceFromBreaks + (effectPending ? 0 : effectData?.attackRankDice || 0);
   const attackRankDie = getGrantedRankDamageDie(rank, grantedAtAttackRank);
   const selfRankDie = effectRankDice.find(d => d.own) || null;
   const rankDie = attackRankDie;
@@ -261,7 +267,7 @@ export function getSkillDamageData(actor, skillItem, options = {}) {
   // Fallback Toss Effect Bonus if not already created
   if (!tossBonus && tossApplied) {
     tossBonus = {
-      type: 'Bludgeoning',
+      type: damageType,
       dice: '1d8',
       stat: 'str',
       statMod: actor.system?.abilities?.str?.mod ?? 0,
@@ -271,7 +277,7 @@ export function getSkillDamageData(actor, skillItem, options = {}) {
 
   const baseDiceStr = baseSides > 0 ? `${baseCount}d${baseSides}` : '';
   // A result multiplier (Powerful Strike) multiplies the rolled base dice, then the modifiers are added (book p. 182).
-  const baseResultMultiplier = effectData?.resultMultiplier ?? null;
+  const baseResultMultiplier = effectPending ? null : effectData?.resultMultiplier ?? null;
   const baseDiceText = baseDiceStr && baseResultMultiplier !== null ? `${baseDiceStr} x ${baseResultMultiplier}` : baseDiceStr;
   const formulaElements = baseDiceText ? [baseDiceText] : [];
   if (combinedRankDieStr) {
@@ -318,6 +324,7 @@ export function getSkillDamageData(actor, skillItem, options = {}) {
     rankDie,
     chosenEffect: isNone ? 'none' : chosenEffect,
     effectData,
+    effectPending,
     chosenEffectItem: effectData?.item || null,
     extraEffectRankDie,
     effectIdentifier: effectData?.identifier || '',

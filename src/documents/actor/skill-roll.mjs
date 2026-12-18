@@ -31,7 +31,7 @@ import { resolveStatSubstitution } from '../../utils/roll/narrow-modifiers.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { buildRollContext, extendContext, resolveRollToggles } from '../../utils/roll/roll-context.mjs';
 import { isGearOnlySkillOffline } from '../../utils/skill/skill-stand-in.mjs';
-import { isAuraItem, isAttackSkill, isHealingItem, isPassiveSkill, offersAreaTemplate } from '../../utils/tag/tag-mechanics.mjs';
+import { isAuraItem, isAttackSkill, isHealingItem, isInterruptItem, isPassiveSkill, offersAreaTemplate } from '../../utils/tag/tag-mechanics.mjs';
 import { extractD20Result, isCriticalHitFace } from '../session/roll-outcomes.mjs';
 import { collectNaturalRange, naturalRangeTag } from '../../utils/roll/natural-range.mjs';
 import { newRollId, standingStampFor, requestedStampFor, noteStandingStamp } from '../../utils/roll/check-difficulty.mjs';
@@ -117,9 +117,11 @@ export async function gateSkillUse(actor, skill, options) {
   // applies); every other skill rolls normally.
   // A bearer who cannot take Actions asks first, so a declined gate asks nothing else (a passive skill is not an Action).
   const blockType = isAttackSkill(skill) ? 'attack' : 'check';
-  const actionBlockGate = isPassiveSkill(skill) || !actionBlockApplies(actor, blockType, options)
+  // An interrupt Skill is an Interrupt whatever it rolls: a bearer who cannot take Interrupt Actions is asked too.
+  const blockOptions = isInterruptItem(skill) ? { ...options, interrupt: true } : options;
+  const actionBlockGate = isPassiveSkill(skill) || !actionBlockApplies(actor, blockType, blockOptions)
     ? ACTION_BLOCK_CLEAR
-    : await gateActionBlock(actor, blockType, { options });
+    : await gateActionBlock(actor, blockType, { options: blockOptions });
   if (!actionBlockGate.proceed) return null;
   const gearOnlyOffline =skill?.isGranted === true && isGearOnlySkillOffline(actor, skill.system?.identifier);
   const zeroZoneGate = (isAttackSkill(skill) || gearOnlyOffline) && zeroZoneApplies(actor, options)

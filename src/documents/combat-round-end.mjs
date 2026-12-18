@@ -14,11 +14,13 @@ import { COGCombatMetrics } from './combat-metrics.mjs';
 import { getCurrentFloor } from './actor/actor-environment.mjs';
 import { zeroHealthOutcome, ZERO_HEALTH } from './actor/dying.mjs';
 import { confirmHealing, settleHealed } from './actor/healing.mjs';
-import { buildRollContext, serializeRollContext, actionTagsOf } from '../utils/roll/roll-context.mjs';
+import { previewDamage } from './actor/damage-math.mjs';
+import { buildRollContext, serializeRollContext } from '../utils/roll/roll-context.mjs';
 import { isBuffSuppressed } from '../utils/effects/dispel.mjs';
 import { debuffInForce } from '../utils/effects/debuff-force.mjs';
 import { isEffectPaused, workingGear } from '../utils/effects/gear-suppression.mjs';
 import { restoredValue } from '../utils/damage/resource-restore.mjs';
+import { restoredHealth } from '../utils/damage/slot-math.mjs';
 import { readEffectFormula } from '../utils/damage/effect-formula.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { firstScalar } from '../utils/first-scalar.mjs';
@@ -41,7 +43,7 @@ const roundEndText = langText(Object.freeze({
   'COG.Buff.HealCadence.KeptBy': 'kept by {skill}',
   'COG.Buff.HealCadence.Fast': 'every round',
   'COG.Buff.HealCadence.Slow': 'every {every} rounds',
-  'COG.Buff.HealCadence.FastAt': 'every round while Rank is at least {stat}',
+  'COG.Buff.HealCadence.FastAt': 'every round while Rank is at least the {stat} Mod',
   'COG.Buff.ManaPerRound.Row': '{name}: +{n} Mana ({after}/{max})'
 }));
 
@@ -54,37 +56,9 @@ const roundEndText = langText(Object.freeze({
  * @returns {{ damageToHp: number, wouldDropToZero: boolean }}
  */
 export function fatalDebuffPreview(actor, damageType, damageVal, rollContext) {
-  const hpBefore = Number(actor.system?.attributes?.hp?.value ?? 0);
-  const tempHp = Number(actor.system?.attributes?.hp?.temp ?? 0);
-
-  let adjustedDamage = damageVal;
-  const defenseContext = buildRollContext({
-    actor, phase: 'defense', tags: actionTagsOf(rollContext), other: null, otherRole: 'attacker'
-  });
-  const red = actor.getDamageReduction(damageType, defenseContext);
-  if (red.isImmune) {
-    adjustedDamage = 0;
-  } else {
-    if (red.percent > 0) {
-      const reduction = red.rounding === 'up'
-        ? Math.ceil(adjustedDamage * red.percent)
-        : Math.floor(adjustedDamage * red.percent);
-      adjustedDamage = Math.max(0, adjustedDamage - reduction);
-    }
-    if (red.flat > 0) {
-      adjustedDamage = Math.max(0, adjustedDamage - red.flat);
-    }
-    // Health Bars ×N (p. 165): the same division the damage pipeline makes before the slot arithmetic
-    adjustedDamage = Math.floor(adjustedDamage / (Number(red.hbFactor) || 1));
-  }
-
-  const damageAfterTemp = Math.max(0, adjustedDamage - tempHp);
-  const hpPerBar = COGCombatMetrics.getHpPerBar(actor);
-
-  const barsRemoved = Math.floor(damageAfterTemp / hpPerBar);
-  const damageToHp = barsRemoved * hpPerBar;
-  const wouldDropToZero = (hpBefore - damageToHp) <= 0;
-  return { damageToHp, wouldDropToZero };
+  // The tick itself ignores DR (`roundEndDebuffEffects`)
+  const { damageToHp, newHp } = previewDamage(actor, { amount: damageVal, damageType, rollContext, ignoreDR: true });
+  return { damageToHp, wouldDropToZero: newHp <= 0 };
 }
 
 /** Whether a round-damage formula is empty. */
@@ -318,7 +292,7 @@ async function healFromBuff(actor, combatant, ctx, buff, { fast, cadence, rank }
   const hpPerBar = COGCombatMetrics.getHpPerBar(actor);
   const hpBefore = Number(actor.system?.attributes?.hp?.value ?? actor.system?.attributes?.hp?.max ?? 0);
   const maxHp = Number(actor.system?.attributes?.hp?.max) || (10 * hpPerBar);
-  const newHp = restoredValue(hpBefore, healVal, maxHp);
+  const newHp = restoredHealth(actor, hpBefore, healVal, maxHp);
   // Nobody is there to confirm a heal at Clean Up: a bearer of `no-healing` is skipped and the row says so
   const gate = await confirmHealing(actor, { interactive: false });
   const actualHealed = gate.proceed ? Math.max(0, newHp - hpBefore) : 0;

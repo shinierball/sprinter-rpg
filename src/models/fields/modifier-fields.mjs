@@ -1,6 +1,7 @@
 import { pickField } from './grant-fields.mjs';
 import { tagQueryField, scaleByField, rowScopeField, enchantmentRef } from './tag-fields.mjs';
 import { SELF_TARGET_TAG } from '../../data/tag-vocabulary.mjs';
+import { VULNERABILITY_MULTIPLIER } from '../../utils/damage/vulnerability.mjs';
 
 /**
  * One outgoing damage modifier row: label, mode, value, dice, stat, multiplier, damageType, minRank, condition.
@@ -73,7 +74,7 @@ export function asTriggersField(fields) {
 const DEFENSE_ONCE_PER = Object.freeze(['', 'combat', 'floor']);
 
 /**
- * Defensive modifier schema row for resistance, immunity, tempHp, reduction, dr, evade, vulnerability (double damage), suppress_dr (DR does not apply).
+ * Defensive modifier schema row for resistance, immunity, tempHp, reduction, dr, evade, vulnerability (double damage, or its `multiplier`), suppress_dr (DR does not apply).
  * @param {object} fields foundry.data.fields
  */
 export function defenseModifierField(fields) {
@@ -83,6 +84,8 @@ export function defenseModifierField(fields) {
     damageType: new fields.StringField({ initial: '' }),
     value: new fields.NumberField({ initial: 0 }),
     percent: new fields.NumberField({ initial: 0, min: 0, max: 100 }),
+    // Read only by `vulnerability`: what the damage is multiplied by
+    multiplier: new fields.NumberField({ initial: VULNERABILITY_MULTIPLIER, min: VULNERABILITY_MULTIPLIER }),
     flat: new fields.NumberField({ initial: 0 }),
     rounding: new fields.StringField({ initial: 'up', choices: ['up', 'down'] }),
     option: new fields.StringField({ initial: '', blank: true }),

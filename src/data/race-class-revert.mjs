@@ -31,6 +31,19 @@ function grantedByRaceOrClass(item) {
   return RACE_CLASS_TYPES.includes(grantedByOf(item));
 }
 
+/**
+ * Deletes the skills or spells whose last Rank went with the race or class. A re-apply passes `held`: they stay at Rank 0
+ * instead and their ids go into it, so a grant that comes back raises the same item (its id, Used mark, study hours and
+ * running aura stay) and the caller deletes the ones that do not.
+ */
+async function dropGranted(actor, ids, held) {
+  if (!ids.length) return;
+  if (held) {
+    for (const id of ids) await actor.items.get(id)?.update?.({ 'system.rank': 0 });
+    held.push(...ids);
+  } else if (typeof actor.deleteEmbeddedDocuments === 'function') await actor.deleteEmbeddedDocuments('Item', ids);
+}
+
 /** True for an item a transformation made (a form race, its traits, a created skill, an added effect): the applier leaves it alone. */
 const isTransformationItem = (item) => Boolean(transformationOfItem(item));
 
@@ -46,9 +59,10 @@ const OWN_DELETE = { [APPLIER_DELETE_OPTION]: true };
  * Reverses and removes the actor's current race benefits.
  *
  * @param {Actor} actor
+ * @param {{ held?: string[] }} [options] `held`: see {@link dropGranted}
  * @returns {Promise<boolean>}
  */
-export async function removeAppliedRace(actor) {
+export async function removeAppliedRace(actor, { held = null } = {}) {
   if (!actor) return false;
 
   // 1. Revert only what the applier recorded. With no flag there is nothing to revert: the
@@ -112,9 +126,7 @@ export async function removeAppliedRace(actor) {
         }
       }
     }
-    if (itemsToDelete.length > 0 && typeof actor.deleteEmbeddedDocuments === 'function') {
-      await actor.deleteEmbeddedDocuments('Item', itemsToDelete);
-    }
+    await dropGranted(actor, itemsToDelete, held);
   }
 
   // 8. Revert Spells
@@ -139,9 +151,7 @@ export async function removeAppliedRace(actor) {
         }
       }
     }
-    if (spellsToDelete.length > 0 && typeof actor.deleteEmbeddedDocuments === 'function') {
-      await actor.deleteEmbeddedDocuments('Item', spellsToDelete);
-    }
+    await dropGranted(actor, spellsToDelete, held);
   }
 
   // 9. Delete embedded Race Item documents
@@ -165,9 +175,10 @@ export async function removeAppliedRace(actor) {
  * Reverses and removes the actor's current class benefits.
  *
  * @param {Actor} actor
+ * @param {{ held?: string[] }} [options] `held`: see {@link dropGranted}
  * @returns {Promise<boolean>}
  */
-export async function removeAppliedClass(actor) {
+export async function removeAppliedClass(actor, { held = null } = {}) {
   if (!actor) return false;
 
   // 1. Revert only what the applier recorded; with no flag only the string and stray class items go.
@@ -224,9 +235,7 @@ export async function removeAppliedClass(actor) {
         }
       }
     }
-    if (itemsToDelete.length > 0 && typeof actor.deleteEmbeddedDocuments === 'function') {
-      await actor.deleteEmbeddedDocuments('Item', itemsToDelete);
-    }
+    await dropGranted(actor, itemsToDelete, held);
   }
 
   // 7. Revert Spells
@@ -251,9 +260,7 @@ export async function removeAppliedClass(actor) {
         }
       }
     }
-    if (spellsToDelete.length > 0 && typeof actor.deleteEmbeddedDocuments === 'function') {
-      await actor.deleteEmbeddedDocuments('Item', spellsToDelete);
-    }
+    await dropGranted(actor, spellsToDelete, held);
   }
 
   // 8. Delete embedded Class Item documents

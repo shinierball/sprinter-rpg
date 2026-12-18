@@ -406,6 +406,7 @@ A blank is a small box beside a sentence or a chip. It is read and written at a 
 | `hands` | select | Hands | `wield`: the weapon's hand options |
 | `amount` | whole number | Amount | none |
 | `stat` | select | Stat | `stats`: the five Stats |
+| `statForm` | select | Adds its | `statForms` |
 | `skill` | pick | Skill | `skills`: the catalog's and the world's Skills |
 | `buff` | pick | Buff | `buffs` |
 | `debuff` | pick | Debuff | `debuffs` |

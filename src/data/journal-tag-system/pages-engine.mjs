@@ -226,7 +226,7 @@ scaled = number &times; (base + per &times; n), kept between min and max
     <tbody>
       <tr><td><code>resistance</code></td><td>Each matching hit is halved, for one damage type or all of it.</td></tr>
       <tr><td><code>immunity</code></td><td>The holder takes no damage of the matching type, or of any type when none is named.</td></tr>
-      <tr><td><code>vulnerability</code></td><td>The holder takes double damage from each matching hit, for one damage type or all of it.</td></tr>
+      <tr><td><code>vulnerability</code></td><td>The holder takes double damage from each matching hit (or the <code>multiplier</code> the row names), for one damage type or all of it.</td></tr>
       <tr><td><code>tempHp</code></td><td>The holder has extra Temp HP while the row's condition matches.</td></tr>
       <tr><td><code>reduction</code></td><td>Each matching hit is cut by a percentage, a flat amount, or both.</td></tr>
       <tr><td><code>dr</code></td><td>Damage Resist: each matching hit loses up to this much damage before it lands.</td></tr>

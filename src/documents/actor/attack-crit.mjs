@@ -5,7 +5,7 @@
 
 import { DEFAULT_CRIT_MULTIPLIER, configuredCritMultiplier } from './actor-constants.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
-import { actingRank } from '../../utils/skill/rank-source.mjs';
+import { actingRank, upgradeRankOf } from '../../utils/skill/rank-source.mjs';
 import { CRIT_UPGRADE_RANK_HIGH, CRIT_UPGRADE_RANK_LOW } from '../../utils/skill/rank-limits.mjs';
 
 /**
@@ -21,14 +21,17 @@ export function attackCrit(attackItem, matchedSkill) {
   let rank = 0;
   if (!matchedSkill) return { multiplier, rank };
   const skillRank = actingRank(matchedSkill);
-  const reachedBreaks = resolveReachedRankBreaks(matchedSkill, skillRank);
-  if (reachedBreaks.critMultiplier > 1) {
-    multiplier = reachedBreaks.critMultiplier;
-    rank = reachedBreaks.critRank;
+  // A gear weapon's own breaks are judged at the Rank of the Skill it is used with; the larger multiplier counts.
+  const sources = attackItem?.type === 'gear' ? [matchedSkill, attackItem] : [matchedSkill];
+  for (const reachedBreaks of sources.map(source => resolveReachedRankBreaks(source, skillRank))) {
+    if (reachedBreaks.critMultiplier > 1 && (rank === 0 || reachedBreaks.critMultiplier > multiplier)) {
+      multiplier = reachedBreaks.critMultiplier;
+      rank = reachedBreaks.critRank;
+    }
   }
   const upgradeHigh = configuredCritMultiplier(matchedSkill.system?.critMultiplierR15);
   const upgradeLow = configuredCritMultiplier(matchedSkill.system?.critMultiplierR5);
-  if (upgradeHigh && skillRank >= CRIT_UPGRADE_RANK_HIGH && multiplier === DEFAULT_CRIT_MULTIPLIER) {
+  if (upgradeHigh && upgradeRankOf(matchedSkill, skillRank) >= CRIT_UPGRADE_RANK_HIGH && multiplier === DEFAULT_CRIT_MULTIPLIER) {
     multiplier = upgradeHigh;
     rank = CRIT_UPGRADE_RANK_HIGH;
   } else if (upgradeLow && skillRank >= CRIT_UPGRADE_RANK_LOW && multiplier === DEFAULT_CRIT_MULTIPLIER) {

@@ -17,6 +17,7 @@ import { equippedSetCounts } from '../../utils/gear/gear-sets.mjs';
 import { gearSetDefinition } from '../../data/rules/gear-sets.mjs';
 import { isMarkerActor } from '../../utils/area/marker.mjs';
 import { restoredValue } from '../../utils/damage/resource-restore.mjs';
+import { restoredHealth } from '../../utils/damage/slot-math.mjs';
 import { conditionRefTag, conditionItemData, withInflictedBy } from './condition-data.mjs';
 import { raceInForce } from '../../utils/character/transform-rules.mjs';
 import { cureByWindow } from './transformations.mjs';
@@ -346,7 +347,7 @@ export async function applyHealingBars(actor, bars = 1, options = {}) {
   const maxHp = Number(actor.system?.attributes?.hp?.max) || (10 * hpPerBar);
   const gate = await confirmHealing(actor, options);
   if (!gate.proceed) return { actualHealed: 0, newHp: currentHp, maxHp, bars, hpPerBar, blocked: true, reason: gate.reason };
-  const newHp = restoredValue(currentHp, healAmt, maxHp);
+  const newHp = Number.isFinite(options?.flatHp) ? restoredValue(currentHp, healAmt, maxHp) : restoredHealth(actor, currentHp, healAmt, maxHp);
   const actualHealed = Math.max(0, newHp - currentHp);
   const hpPct = maxHp > 0 ? Math.min(100, Math.max(0, Math.round((newHp / maxHp) * 100))) : 100;
   await actor.update({

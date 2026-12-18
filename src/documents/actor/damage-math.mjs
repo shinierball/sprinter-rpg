@@ -14,10 +14,12 @@ import { resolveTargetParts, resolveApplyRows, breakdownLines, multiplierOf, cri
 import { clickTargetsOf } from '../../utils/roll/scalars.mjs';
 import { damageTypeToElement, ENGINE_SITUATIONS, ATTACKER_OUTSIDE_PARTY_SITUATION, normalizeElementTag } from '../../data/tag-vocabulary.mjs';
 import { scaledDr } from '../../utils/damage/dr-scale.mjs';
-import { slotsRemoved, topSlotAddOf } from '../../utils/damage/slot-math.mjs';
+import { splitMixedDamage } from '../../utils/damage/damage-types.mjs';
+import { slotsRemoved, slotsStanding, topSlotAddOf } from '../../utils/damage/slot-math.mjs';
 import { sameParty } from '../../utils/combat/party.mjs';
 import { getHpPerBar } from '../combat-metrics.mjs';
 import { amazingNames } from '../../utils/roll/amazing-success.mjs';
+import { vulnerabilityFactor } from '../../utils/damage/vulnerability.mjs';
 
 const HB_PRECISION = 1e9;
 
@@ -122,6 +124,7 @@ export function targetDamageContexts({ targetActor, attackerActor, rollContext, 
 
 /**
  * The damage per type: the card's parts summed per type, else the typed-damage dictionary, else one legacy amount. Slot mode has none.
+ * Damage of several types is split evenly between them (core p. 95).
  * @param {object} params
  * @param {Array<{type?: string, amount?: number}>} params.parts Stage A's resolved parts
  * @param {boolean} params.slotMode
@@ -136,12 +139,30 @@ export function damageBucketsFor({ parts, slotMode, typedDamage, damageType, raw
     const type = String(part?.type || 'Physical');
     partBuckets[type] = (partBuckets[type] || 0) + (Number(part?.amount) || 0);
   }
-  const damageBuckets = slotMode ? {} : Object.keys(partBuckets).length > 0
+  const damageBuckets = slotMode ? {} : splitMixedDamage(Object.keys(partBuckets).length > 0
     ? partBuckets
     : typedDamage && typeof typedDamage === 'object'
       ? { ...typedDamage }
-      : (damageType ? { [damageType]: Number(rawDamage) || 0 } : { 'Physical': Number(rawDamage) || 0 });
+      : (damageType ? { [damageType]: Number(rawDamage) || 0 } : { 'Physical': Number(rawDamage) || 0 }));
   return { damageBuckets };
+}
+
+/**
+ * The damage per type after the click's factors. The hit is scaled once and rounded down once ("half damage" is half of the
+ * hit, p. 92), so points lost to rounding each type on its own go back to the first types that lost a fraction.
+ * @param {Record<string, number>} damageBuckets damage per type
+ * @param {number} factor the button's multiplier times the Evade's
+ * @returns {Record<string, number>} whole numbers that sum to the scaled hit, rounded down
+ */
+function scaledBuckets(damageBuckets, factor) {
+  const exact = Object.entries(damageBuckets).map(([type, raw]) => [type, Math.max(0, (Number(raw) || 0) * factor)]);
+  const out = Object.fromEntries(exact.map(([type, amount]) => [type, Math.floor(amount)]));
+  let rest = Math.floor(exact.reduce((sum, [, amount]) => sum + amount, 0)) - Object.values(out).reduce((sum, n) => sum + n, 0);
+  for (const [type, amount] of exact) {
+    if (rest <= 0) break;
+    if (amount > out[type]) { out[type] += 1; rest -= 1; }
+  }
+  return out;
 }
 
 /**
@@ -165,15 +186,15 @@ export function typeEntriesFor(targetActor, { damageBuckets, factors, defenseCon
   const healthBar = { factor: 1, source: '', add: 0, addSource: '' };
   const damageTaken = { extra: 0, sources: [] };
   const entries = [];
-  for (const [dt, rawAmt] of Object.entries(damageBuckets)) {
-    const scaled = Math.max(0, Math.floor((Number(rawAmt) || 0) * mult * evadeMult));
+  for (const [dt, scaled] of Object.entries(scaledBuckets(damageBuckets, mult * evadeMult))) {
     const initialAmt = scaled * evadeDouble;
-    const entry = { dt, initialAmt, isImmune: false, isResistant: false, vulnerable: false, suppressDr: false, sources: [], percent: 0, flat: 0, rounding: 'up', legacyHalf: false };
+    const entry = { dt, initialAmt, isImmune: false, isResistant: false, vulnerable: false, vulnerableBy: 1, suppressDr: false, sources: [], percent: 0, flat: 0, flatAll: 0, rounding: 'up', legacyHalf: false };
     if (final) {
       // the figure is final: the target's reductions are not read
     } else if (typeof targetActor.getDamageReduction === 'function') {
       const red = targetActor.getDamageReduction(dt, defenseContext);
       entry.vulnerable = Boolean(red.vulnerable);
+      entry.vulnerableBy = Number(red.vulnerableBy) || 1;
       entry.suppressDr = Boolean(red.suppressDr);
       entry.sources = Array.isArray(red.sources) ? red.sources : [];
       conditionalDr = Math.max(conditionalDr, Number(red.dr) || 0);
@@ -182,7 +203,9 @@ export function typeEntriesFor(targetActor, { damageBuckets, factors, defenseCon
       entry.isImmune = Boolean(red.isImmune);
       entry.isResistant = !entry.isImmune && Boolean(red.isResistant);
       entry.percent = Number(red.percent) || 0;
-      entry.flat = Number(red.flat) || 0;
+      // A flat reduction of every damage type comes off the hit once (`spendDr`); one limited to a type stays with its type
+      entry.flatAll = Number(red.flatAll) || 0;
+      entry.flat = (Number(red.flat) || 0) - entry.flatAll;
       entry.rounding = red.rounding;
       // `damageTaken` rows add once per hit, so the largest any damage type met counts, not their sum
       if ((Number(red.extra) || 0) > damageTaken.extra) Object.assign(damageTaken, { extra: Number(red.extra), sources: red.extraSources ?? [] });
@@ -290,7 +313,7 @@ export function totalDrFor(targetActor, { ignoreDR, slotMode, extraDr, condition
  * Resistance and percentage reductions (Resistance counted once per type, see `getDamageReduction`); then
  * Vulnerability doubles; then Immunity zeroes the type.
  *
- * The DR pool is spent in the defender's favour (E6.6): Vulnerable types first (a point saves 2), then plain
+ * The DR pool is spent in the defender's favour (E6.6): Vulnerable types first, the largest multiplier before the rest (a point saves that many), then plain
  * types (saves 1), then types with a percentage reduction / Resistance (saves about half), then types with a
  * flat reduction (a point may be wasted); an immune or `suppress_dr` type takes none. Ties keep card order.
  * The breakdown stays in card order; each type records the DR it took as `drUsed` (set on its entry).
@@ -300,17 +323,23 @@ export function totalDrFor(targetActor, { ignoreDR, slotMode, extraDr, condition
  */
 export function spendDr(entries, dr) {
   const typeBreakdown = {};
+  const factorOf = e => e.vulnerable ? vulnerabilityFactor({ multiplier: e.vulnerableBy }) : 1;
   const drRank = e => e.vulnerable ? 0 : (e.percent > 0 || e.legacyHalf || e.isResistant) ? 2 : e.flat > 0 ? 3 : 1;
   let drLeft = Math.max(0, dr); // DR below 0 spends as 0: it never makes damage larger
-  for (const e of entries.map((entry, i) => ({ entry, i })).sort((a, b) => drRank(a.entry) - drRank(b.entry) || a.i - b.i).map(x => x.entry)) {
+  for (const e of entries.map((entry, i) => ({ entry, i })).sort((a, b) => drRank(a.entry) - drRank(b.entry) || factorOf(b.entry) - factorOf(a.entry) || a.i - b.i).map(x => x.entry)) {
     e.drUsed = 0;
     if (e.isImmune || e.suppressDr) continue;
     e.drUsed = Math.min(drLeft, e.initialAmt);
     drLeft -= e.drUsed;
   }
+  // The flat reduction of every damage type is per hit, like DR: the largest any type met, spent once across them
+  let flatLeft = Math.max(0, ...entries.map(e => Number(e.flatAll) || 0));
   let totalAdjustedRaw = 0;
   let rawTotal = 0; // the damage that reached the target's defenses (an immune type contributes nothing)
-  for (const e of entries) {
+  // Vulnerable types first: a flat reduction, like DR, is spent where a point saves the most. The breakdown keeps card order.
+  const spendOrder = [...entries].sort((a, b) => factorOf(b) - factorOf(a));
+  const finals = new Map();
+  for (const e of spendOrder) {
     let amt = e.initialAmt;
     if (!e.isImmune) rawTotal += e.initialAmt;
     amt -= e.drUsed;
@@ -320,19 +349,28 @@ export function spendDr(entries, dr) {
       amt = Math.max(0, amt - reduction);
     }
     if (e.flat > 0) amt = Math.max(0, amt - e.flat);
-    if (e.vulnerable) amt *= 2;
+    if (e.flatAll > 0 && !e.isImmune) {
+      const taken = Math.min(flatLeft, amt);
+      amt -= taken;
+      flatLeft -= taken;
+    }
+    amt *= factorOf(e);
     if (e.isImmune) amt = 0;
+    finals.set(e, amt);
+    totalAdjustedRaw += amt;
+  }
+  for (const e of entries) {
     typeBreakdown[e.dt] = {
       initial: e.initialAmt,
-      final: amt,
+      final: finals.get(e),
       drUsed: e.drUsed,
       isImmune: e.isImmune,
       isResistant: e.isResistant,
       vulnerable: e.vulnerable,
+      vulnerableBy: factorOf(e),
       suppressDr: e.suppressDr,
       sources: e.sources
     };
-    totalAdjustedRaw += amt;
   }
   return { typeBreakdown, totalAdjustedRaw, rawTotal };
 }
@@ -350,7 +388,7 @@ export function spendDr(entries, dr) {
  * @returns {object} every pool number the result and the update need; `damageAfterDR` is the slot-mode overwrite when
  *   the hit is a slot loss
  */
-export function spendHpPools(targetActor, { damageAfterDR, typeBreakdown, slotMode, slotsToLose, hpPerBar, attackTags = [] }) {
+export function spendHpPools(targetActor, { damageAfterDR, typeBreakdown, slotMode, slotsToLose, hpPerBar, attackTags = [], healthFactor = 1 }) {
   const tb = targetActor.system?.attributes?.hp?.tempBars;
   let tbCount = Number(tb?.count) || 0;
   const tbHpPerSlot = Number(tb?.hpPerSlot) || 0;
@@ -362,9 +400,10 @@ export function spendHpPools(targetActor, { damageAfterDR, typeBreakdown, slotMo
   let passedDamage = 0;
   let absorbableDamage = damageAfterDR;
   if (tbElement) {
-    absorbableDamage = Object.entries(typeBreakdown)
+    // `damageAfterDR` was already divided by the Health Bar factor, so the element's share is too
+    absorbableDamage = Math.min(damageAfterDR, Math.floor(Object.entries(typeBreakdown)
       .filter(([dt]) => damageTypeToElement(dt) === tbElement)
-      .reduce((sum, [, row]) => sum + (Number(row.final) || 0), 0);
+      .reduce((sum, [, row]) => sum + (Number(row.final) || 0), 0) / healthFactor));
     passedDamage = damageAfterDR - absorbableDamage;
   }
   // A pool with a `passTag` (non-magic only: `kind.spell`) lets a hit carrying that tag go by whole, to the regular bars.
@@ -437,12 +476,16 @@ export function spendHpPools(targetActor, { damageAfterDR, typeBreakdown, slotMo
   // Only remove full damage bars rounded down from regular HP. Excess damage is ignored.
   // The top slot a `topSlotAdd` row enlarges (12.43e): the first HP lost at full health are part of that slot
   const topSlotAdd = slotMode ? 0 : topSlotAddOf(targetActor);
+  const bar = { hpPerBar, hpMax: Number(targetActor.system?.attributes?.hp?.max) || 0, topSlotAdd };
   const removed = topSlotAdd > 0
-    ? slotsRemoved(currentHp, damagePenetrating, { hpPerBar, hpMax: Number(targetActor.system?.attributes?.hp?.max) || 0, topSlotAdd })
+    ? slotsRemoved(currentHp, damagePenetrating, bar)
     : null;
   const barsRemoved = removed ? removed.slotsLost : Math.floor(damagePenetrating / hpPerBar);
-  // Slots this hit took: the regular slots plus the temporary slots it emptied (Q164: lifesteal, reflection).
-  const slotsLost = barsRemoved + (hasTempBars ? Math.max(0, tbCountBefore - tbCount) : 0);
+  // Slots this hit took: the regular slots plus the temporary slots it emptied (Q164: lifesteal, reflection). A target
+  // loses no more slots than it had left, however large the hit ("slots lost to this attack").
+  const tempSlotsLost = hasTempBars ? Math.max(0, tbCountBefore - tbCount) : 0;
+  const slotsLost = Math.min(barsRemoved, slotsStanding(currentHp, bar)) + tempSlotsLost;
+  const slotsDealt = barsRemoved + tempSlotsLost; // what the hit was worth, the surplus included: the simulator's targeting reads it
   const damageToHp = removed ? removed.hpLost : barsRemoved * hpPerBar;
   const excessDamage = damagePenetrating - damageToHp;
   const actualDamage = tempDamage + damageToHp;
@@ -452,7 +495,7 @@ export function spendHpPools(targetActor, { damageAfterDR, typeBreakdown, slotMo
   return {
     damageAfterDR, hasTempBars, hasTempBarsField: Boolean(tb), tbCount, tbHpPerSlot, tbCurrentSlotHp, tbElement,
     passedDamage, tempBarsRemainingHp, tempBarsDamage, tempDamage, tempRemaining,
-    barsRemoved, slotsLost, damageToHp, excessDamage, actualDamage, newHp, isLethal
+    barsRemoved, slotsLost, slotsDealt, damageToHp, excessDamage, actualDamage, newHp, isLethal
   };
 }
 
@@ -524,4 +567,27 @@ export function perTargetRecord({ stageA, card, retargeted, factors, isCrit, typ
     ? { ...serializeRollContext(retargeted), appliedRowKeys: [...new Set([...card.appliedRowKeys, ...stageA.matchedRowKeys])] }
     : null;
   return { damagePartsApplied, amazingRecord, lines, evadeRecord, perTargetContext };
+}
+
+/**
+ * What a plain typed amount would do to a target's Health, worked out by the same stages as the real application
+ * (`COGDamage.applyDamageToTarget`) and written nowhere. For a caller that must know before the damage lands.
+ * @param {Actor} targetActor
+ * @param {{ amount: number, damageType: string, rollContext?: object|null, ignoreDR?: boolean }} hit
+ * @returns {object} the pools of `spendHpPools`
+ */
+export function previewDamage(targetActor, { amount, damageType, rollContext = null, ignoreDR = false }) {
+  const factors = hitFactors({ multiplier: 1, evade: null, amazing: null, isCrit: false, slotLoss: 0 });
+  const { attackTags, defenseContext } = targetDamageContexts({
+    targetActor, attackerActor: null, rollContext, isCrit: false, amazingOn: false, targetRows: null, clickTargets: null, parts: null
+  });
+  const { damageBuckets } = damageBucketsFor({ parts: [], slotMode: false, typedDamage: null, damageType, rawDamage: amount });
+  const types = typeEntriesFor(targetActor, { damageBuckets, factors, defenseContext });
+  addDamageTaken(types.entries, types.damageTaken);
+  const { dr } = totalDrFor(targetActor, { ignoreDR, slotMode: false, extraDr: 0, conditionalDr: types.conditionalDr, conditionalDrFactor: types.conditionalDrFactor });
+  const { typeBreakdown, totalAdjustedRaw } = spendDr(types.entries, dr);
+  return spendHpPools(targetActor, {
+    damageAfterDR: Math.floor(totalAdjustedRaw / types.healthBar.factor), typeBreakdown, slotMode: false, slotsToLose: 0,
+    hpPerBar: getHpPerBar(targetActor), attackTags, healthFactor: types.healthBar.factor
+  });
 }

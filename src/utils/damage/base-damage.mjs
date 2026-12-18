@@ -3,7 +3,12 @@
  * Pure helpers, no Foundry globals. `stat` semantics: '' = the item's own stat, 'none' = no stat, else that stat key.
  */
 
+import { damageTypeChoiceText } from './damage-types.mjs';
+
 const PLAIN_DICE = /^(\d+)d(\d+)$/i;
+
+/** The pick that asks for a random one of an attack's listed damage types (never a damage type's name). */
+export const RANDOM_DAMAGE_TYPE = '*random';
 
 /** @param {*} v @returns {string} a trimmed string; the first member of an array; '' for anything else */
 function text(v) {
@@ -21,6 +26,58 @@ function text(v) {
 export function normalizeBaseDamage(raw) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   return { dice: text(src.dice), stat: text(src.stat).toLowerCase(), damageType: text(src.damageType) };
+}
+
+/**
+ * The Base Damage as stored: `normalizeBaseDamage`'s three strings plus the list of types (`baseDamageTypes`). What a
+ * document's data and a payload keep; the roll reads the list through `baseDamageTypes` and the rest through `normalizeBaseDamage`.
+ * @param {*} raw
+ * @returns {{dice: string, stat: string, damageType: string, damageTypes: string[]}}
+ */
+export function storedBaseDamage(raw) {
+  return { ...normalizeBaseDamage(raw), damageTypes: baseDamageTypes(raw) };
+}
+
+/**
+ * The damage types an attack may have, from a stored Base Damage's `damageTypes`: trimmed, no blanks or repeats, case kept.
+ * Empty (the default) means the attack has the one type `damageType` names. Anything that is not an array yields none.
+ * @param {*} raw a Base Damage (any stored value)
+ * @returns {string[]}
+ */
+export function baseDamageTypes(raw) {
+  const list = raw && typeof raw === 'object' && !Array.isArray(raw) && Array.isArray(raw.damageTypes) ? raw.damageTypes : [];
+  const out = [];
+  for (const entry of list) {
+    const name = typeof entry === 'string' ? entry.trim() : '';
+    if (name && !out.some((o) => o.toLowerCase() === name.toLowerCase())) out.push(name);
+  }
+  return out;
+}
+
+/**
+ * The damage types a weapon may have: its own list, else its Skill's unless the weapon names one type of its own.
+ * @param {*} skillBase the chosen Skill's Base Damage
+ * @param {*} ownBase the weapon's own Base Damage
+ * @returns {string[]}
+ */
+export function weaponDamageTypes(skillBase, ownBase) {
+  const own = baseDamageTypes(ownBase);
+  if (own.length) return own;
+  return normalizeBaseDamage(ownBase).damageType ? [] : baseDamageTypes(skillBase);
+}
+
+/**
+ * The type one roll deals out of a list: the pick when it is listed (case-insensitive, in the list's spelling), else the
+ * first listed type. With no list the stored `fallback` stands.
+ * @param {string[]} types `baseDamageTypes` result
+ * @param {string} [pick] the picked type
+ * @param {string} [fallback] the one type the Base Damage names
+ * @returns {string}
+ */
+export function damageTypeOfList(types, pick = '', fallback = '') {
+  if (!types.length) return fallback;
+  const wanted = String(pick ?? '').trim().toLowerCase();
+  return types.find((t) => t.toLowerCase() === wanted) ?? types[0];
 }
 
 /**
@@ -59,13 +116,24 @@ export function baseDamageStat(base, ownStat = '') {
 }
 
 /**
+ * The damage type a Base Damage shows: "one of Acid, Electric or Fire" for a list of two or more, else its one type.
+ * @param {*} base
+ * @returns {string}
+ */
+export function baseDamageTypeText(base) {
+  const types = baseDamageTypes(base);
+  return types.length >= 2 ? damageTypeChoiceText(types) : (types[0] ?? normalizeBaseDamage(base).damageType);
+}
+
+/**
  * Display text such as "1d12 + Int Fire". Stat and type are omitted when absent.
  * @param {*} base
  * @param {string} [ownStat]
  * @returns {string}
  */
 export function baseDamageText(base, ownStat = '') {
-  const { dice, damageType } = normalizeBaseDamage(base);
+  const { dice } = normalizeBaseDamage(base);
+  const damageType = baseDamageTypeText(base);
   const stat = baseDamageStat(base, ownStat);
   const statLabel = stat ? stat.charAt(0).toUpperCase() + stat.slice(1) : '';
   const head = [dice, statLabel].filter(Boolean).join(' + ');

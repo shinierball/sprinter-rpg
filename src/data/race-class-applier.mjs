@@ -19,7 +19,7 @@ import { pauseOriginalTraits } from '../documents/actor/transformation-traits.mj
 import { transformText } from '../utils/character/transform-text.mjs';
 import { grantStartingItems } from './starting-items.mjs';
 import { offerClassCompanions } from '../documents/actor/class-companion-offer.mjs';
-import { RACE_CLASS_KINDS, writeKindPlan } from './race-class-grants.mjs';
+import { RACE_CLASS_KINDS, grantedPlayState, restoreGrantedPlayState, writeKindPlan } from './race-class-grants.mjs';
 import { planRaceClassKind, raceClassView, raceClassBreakKey, prefetchKindDocuments } from './race-class-plan.mjs';
 import { statGrantFloor, statGrantValue } from '../utils/character/stat-grant-value.mjs';
 import { getCurrentFloor } from '../utils/floor/current-floor.mjs';
@@ -287,20 +287,22 @@ export class COGRaceClassApplier {
    * Reverses and removes the actor's current race benefits.
    *
    * @param {Actor} actor
+   * @param {{ held?: string[] }} [options] a re-apply's list of the skills and spells kept at Rank 0
    * @returns {Promise<boolean>}
    */
-  static async removeRace(actor) {
-    return removeAppliedRace(actor);
+  static async removeRace(actor, options) {
+    return removeAppliedRace(actor, options);
   }
 
   /**
    * Reverses and removes the actor's current class benefits.
    *
    * @param {Actor} actor
+   * @param {{ held?: string[] }} [options] a re-apply's list of the skills and spells kept at Rank 0
    * @returns {Promise<boolean>}
    */
-  static async removeClass(actor) {
-    return removeAppliedClass(actor);
+  static async removeClass(actor, options) {
+    return removeAppliedClass(actor, options);
   }
 
   /**
@@ -310,7 +312,8 @@ export class COGRaceClassApplier {
    * @param {Actor} actor
    * @param {'race'|'class'} kind
    * @param {string|object} identifier
-   * @param {object} [options] `createOptions` go to every embedded create (`{ cogHomebrew: true }` stamps the new items)
+   * @param {object} [options] `createOptions` go to every embedded create (`{ cogHomebrew: true }` stamps the new items);
+   *   `keepPlayState`: the same race or class again after its text changed, so what it granted keeps its play state
    * @returns {Promise<boolean>}
    */
   static async applyKind(actor, kind, identifier, options = {}) {
@@ -328,6 +331,11 @@ export class COGRaceClassApplier {
     }
 
     const def = profile.find(this, identifier, actor, options);
+    if (!def && options.keepPlayState) {
+      // A re-apply that cannot find its text (the catalog is still loading, or its theme is off) leaves the crawler as it is
+      console.warn(`Sprinter RPG | ${profile.label} "${identifier}" is not in the catalog; ${actor.name ?? 'an actor'} keeps it as it was`);
+      return false;
+    }
 
     // Race and Class are chosen on the Third Floor: below it a crawler confirms a Rule Break
     const floorGate = await confirmRaceClassFloor(actor, kind, def || { name: String(identifier) }, options);
@@ -354,10 +362,13 @@ export class COGRaceClassApplier {
     if (!collected) return false; // User cancelled
     const { selections } = collected;
     for (const grantIndex of collected.overBudget) confirmed.push(raceClassBreakKey(kind, 'pool', grantIndex));
+    for (const grantIndex of collected.repeated) confirmed.push(raceClassBreakKey(kind, 'picks', grantIndex));
 
     // Grant documents (packs are async), then the previous one is reverted: the first write
     const lookup = await prefetchKindDocuments(kind, def, selections);
-    await profile.remove(this, actor);
+    const held = options.keepPlayState ? [] : null;
+    const playState = options.keepPlayState ? grantedPlayState(actor, kind) : null;
+    await profile.remove(this, actor, { held });
 
     const planCtx = { lookup, worldFloor: getCurrentFloor(), confirmed, startingItems: false, strict: true };
     let plan = planRaceClassKind(raceClassView(actor), kind, def, selections, planCtx);
@@ -375,7 +386,11 @@ export class COGRaceClassApplier {
       else for (const w of plan.wastedRanks) globalThis.ui?.notifications?.warn?.(`${w.name}: stopped at Rank ${PRE_RACE_CLASS_RANK_LIMIT}, ${w.wasted} Rank(s) wasted.`);
     }
     for (const warning of plan.warnings) console.warn(`Sprinter RPG | ${warning}`);
+    if (playState) restoreGrantedPlayState(plan, playState);
     await writeKindPlan(actor, plan, { allowOffTheme: options.allowOffTheme === true, createOptions: options.createOptions });
+    // What was held for the re-apply and is not granted any more
+    const dropped = (held ?? []).filter(id => !plan.itemUpdates.some(u => u._id === id));
+    if (dropped.length) await actor.deleteEmbeddedDocuments('Item', dropped);
     // Under a transformation the new race's traits are set aside like the old race's (D11 c); they return at the revert
     const overlay = kind === 'race' ? overlayOf(actor.items) : null;
     if (overlay) await pauseOriginalTraits(actor, overlay);

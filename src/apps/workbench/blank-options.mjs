@@ -13,6 +13,7 @@ import { TRAP_DEGREE_LISTS } from '../../data/workbench/parts/trap-springs.mjs';
 import { LIGHT_GATES } from '../../utils/attack/situation-marks.mjs';
 import { DEBUFF_ESCAPE_DIFFICULTIES } from '../../models/items/debuff-model.mjs';
 import { STAT_KEYS } from '../../models/actors/actor-derivation.mjs';
+import { STAT_SIZE_FORMS } from '../../utils/skill/stat-size.mjs';
 import { WORKBENCH_BLANKS } from '../../data/workbench/blanks.mjs';
 import { OUTCOME_TARGET_TYPES } from '../../utils/loot/outcome-defaults.mjs';
 import { buffTargetTags } from '../../utils/effects/applied-buff.mjs';
@@ -28,6 +29,8 @@ const PROVIDERS = {
   damageTypes: () => [{ value: '', label: t('COG.Workbench.Sentences.SkillOwn') }, ...configuredDamageTypes().map((type) => ({ value: type, label: type }))],
   moments: () => ON_HIT_MOMENTS.map((moment) => ({ value: moment.id, label: t(`COG.Workbench.Moment.${moment.id}`) })),
   stats: () => STAT_KEYS.map((value) => ({ value, label: t(`COG.Ability.${value[0].toUpperCase()}${value.slice(1)}Short`) })),
+  // What a size adds of a Stat: its Mod or its score (the sheet's own words).
+  statForms: () => Object.values(STAT_SIZE_FORMS).map((value) => ({ value, label: t(`COG.AbilitySheet.AreaShape.PlusStat${value[0].toUpperCase()}${value.slice(1)}`) })),
   lightGates: () => Object.keys(LIGHT_GATES).map((value) => ({ value, label: t(`COG.Debuff.LightGate.Needs.${value}`) })),
   escapeDifficulties: () => DEBUFF_ESCAPE_DIFFICULTIES.map((value) => ({ value, label: t(`COG.ItemSummary.Effects.EscapeDifficulty.${value}`) })),
   outcomeTargets: () => OUTCOME_TARGET_TYPES.map((value) => ({ value, label: t(`COG.Workbench.Uses.Target.${value}`) })),

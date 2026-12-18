@@ -27,6 +27,16 @@
   </fieldset>
   {{/if}}
 
+  {{#if showDamageTypes}}
+  <fieldset class="cog-attack-options-section cog-attack-damage-type">
+    <legend>{{text.damageType}}</legend>
+    <select name="damageType" class="cog-field-input">
+      {{#each damageTypes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    <small class="cog-situation-source">{{text.damageTypeHint}}</small>
+  </fieldset>
+  {{/if}}
+
   {{#if showEffects}}
   <fieldset class="cog-attack-options-section cog-attack-effects">
     <legend>{{text.damageEffect}}</legend>

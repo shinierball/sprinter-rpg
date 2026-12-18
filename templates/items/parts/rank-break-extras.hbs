@@ -93,6 +93,7 @@
       <span class="cog-field-label">{{localize "COG.AbilitySheet.RankBreakExtras.Range"}}</span>
       <input class="cog-field-input" type="number" min="0" name="system.rankBreaks.{{key}}.rangeBonus" value="{{data.rangeBonus}}" placeholder="0" style="font-size: 11px;" />
     </div>
+    {{> "systems/sprinter-rpg/templates/items/parts/stat-size.hbs" view=statSize.range label="COG.AbilitySheet.RankBreaks.RangePlusStat"}}
     <div class="cog-field-group" style="flex: 1;">
       <span class="cog-field-label">{{localize "COG.AbilitySheet.RankBreakExtras.Duration"}}</span>
       <input class="cog-field-input" type="number" min="0" name="system.rankBreaks.{{key}}.durationBonus" value="{{data.durationBonus}}" placeholder="0" style="font-size: 11px;" />

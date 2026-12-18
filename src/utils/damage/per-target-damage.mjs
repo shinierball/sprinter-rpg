@@ -8,6 +8,7 @@ import { evadeLine, evadeBonusLines } from '../attack/evade-link.mjs';
 import { asTriggerLines } from '../roll/amazing-success.mjs';
 import { escapeAttr, jsonAttr } from '../escape-attr.mjs';
 import { rowSourceLabel } from '../effects/row-source-label.mjs';
+import { vulnerabilityFactor } from './vulnerability.mjs';
 
 /**
  * Per-target damage rows. A damage row whose condition mentions
@@ -279,7 +280,7 @@ const noZero = (n) => String(Math.round(n * 100) / 100);
  * (the button's multiplier), dr (DR spent, DR ignored), then defense (resistance and reduction sources per damage type,
  * Vulnerability, Immunity). Plain strings of at most 120 characters, never HTML; row labels are user text.
  * @param {{ stageA?: { lines?: BreakdownLine[] }, multiplier?: number, isCrit?: boolean,
- *   typeBreakdown?: Record<string, { isImmune?: boolean, vulnerable?: boolean, sources?: Array<{ kind: string, label: string }> }>,
+ *   typeBreakdown?: Record<string, { isImmune?: boolean, vulnerable?: boolean, vulnerableBy?: number, sources?: Array<{ kind: string, label: string }> }>,
  *   dr?: number, ignoreDR?: boolean, evade?: object|null, amazing?: object|null }} input (`evade`: the target's linked Evade,
  *   E6.3; `amazing`: this target's Amazing Success, E6.9 `{ floorBonus, immune, triggers, found }`: the +Floor line and one
  *   line per AS trigger)
@@ -303,10 +304,13 @@ export function breakdownLines({ stageA = null, multiplier = 1, isCrit = false, 
   }
 
   // The book's order: DR first, then Resistance and reductions, then Vulnerability, then Immunity.
-  if (ignoreDR) lines.push({ stage: 'dr', text: 'DR ignored' });
+  // A hit whose every type ignores DR (`suppress_dr` rows) reads like an Armor-Piercing one: the DR took nothing off
+  const met = Object.values(typeBreakdown ?? {}).filter(info => !info?.isImmune);
+  const suppressed = met.length > 0 && met.every(info => info?.suppressDr);
+  if (ignoreDR || suppressed) lines.push({ stage: 'dr', text: 'DR ignored' });
   else if (Number(dr) > 0) lines.push({ stage: 'dr', text: `DR ${noZero(Number(dr))}` });
 
-  let vulnerable = false;
+  let vulnerableBy = 1;
   const immune = [];
   for (const [type, info] of Object.entries(typeBreakdown ?? {})) {
     if (info?.isImmune) { immune.push({ stage: 'defense', text: clip(`Immune (${type})`) }); continue; }
@@ -315,9 +319,9 @@ export function breakdownLines({ stageA = null, multiplier = 1, isCrit = false, 
       const label = String(src.label ?? '');
       lines.push({ stage: 'defense', text: clip(src.kind === 'resistance' && label === 'Resistant' ? `Resistant (${type}) −50%` : `${label} (${type})`) });
     }
-    if (info?.vulnerable) vulnerable = true;
+    if (info?.vulnerable) vulnerableBy = Math.max(vulnerableBy, vulnerabilityFactor({ multiplier: info.vulnerableBy }));
   }
-  if (vulnerable) lines.push({ stage: 'defense', text: 'Vulnerable ×2' });
+  if (vulnerableBy > 1) lines.push({ stage: 'defense', text: `Vulnerable ×${vulnerableBy}` });
   lines.push(...immune);
   return lines.slice(0, MAX_TARGET_LINES);
 }

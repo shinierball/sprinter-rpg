@@ -488,6 +488,16 @@ export const EXAMPLE_SET_META = Object.freeze([
     id: 'sure-thing', symbol: 'AH', code: 'ah', label: 'Sure Thing', release: '8.11.0',
     authorship: 'ai',
     premise: 'A mob with two attacks, one that must be dodged and one that hits automatically, so the card with no Evade can be set beside the card with one.'
+  }),
+  Object.freeze({
+    id: 'scale-model', symbol: 'SZ', code: 'sz', label: 'Scale Model', release: '8.12.0',
+    authorship: 'ai',
+    premise: 'Sizes that borrow a Stat from whoever holds them: a Burst of ten feet plus the caster\'s Int Mod that widens by the whole score at Rank 10, a small spot whose radius is the Intelligence score, an aura that grows with Charisma, and a rubber-glove attack whose Range gains the Str Mod at Rank 5 and the Str score at Rank 15.'
+  }),
+  Object.freeze({
+    id: 'wild-card', symbol: 'WC', code: 'wc', label: 'Wild Card', release: '8.12.0',
+    authorship: 'ai',
+    premise: 'A saboteur whose first attack deals acid, electric, fire or ice depending on what he tampered with that morning, so the attacker names the type each time it is rolled; his second attack has one type, to set beside it. Also the fuel he was doused in, a pair of cufflinks no loot box may copy, and the missed cue that leaves a contestant with no Interrupts.'
   })
 ]);
 

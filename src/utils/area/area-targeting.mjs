@@ -93,6 +93,8 @@ const identityOf = (row) => ({ actor: row.actor, actorId: row.actorId, actorName
  * One row of an area judged by the foe: the neighbour's own row, rewritten from the foe's verdict.
  * A miss on the foe misses everyone; a hit lands on everyone, except that an Auto-Hit whose Evade is rolled later (a mob's attack on a
  * crawler, a vehicle's driver) keeps its own row.
+ * `recordDC` and `recordBonus` are what the check record keeps for it: the foe's, so an assist, a reroll and the Amazing
+ * Success at the apply judge it as the foe is judged.
  * @param {object} own the neighbour's row as the resolver built it
  * @param {object} foe the chosen foe's row
  * @returns {object}
@@ -106,7 +108,9 @@ export function areaNeighbourRow(own, foe) {
     diff: foe.diff,
     outcome: foe.outcome,
     outcomeId: foe.outcomeId,
-    areaJudged: true
+    areaJudged: true,
+    recordDC: foe.targetDC,
+    recordBonus: foe.toHitBonus ?? 0
   };
 }
 

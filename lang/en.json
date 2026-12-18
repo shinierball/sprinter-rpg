@@ -1347,6 +1347,7 @@
           "targetFilter": "Affects",
           "amount": "Amount",
           "stat": "Stat",
+          "statForm": "Adds its",
           "skill": "Skill",
           "buff": "Buff",
           "debuff": "Debuff",
@@ -1558,6 +1559,12 @@
         "MobAttackPierce": { "Label": "Ignores DR", "Hint": "The attack's damage ignores the target's Damage Reduction." },
         "MobAttackClass": { "Label": "{name} attack", "Hint": "The attack is a {name} attack; it keeps one class, so this replaces the one it had." },
         "MobMultiplier": { "Label": "Damage multiplier", "Hint": "The mob's own damage of a type is multiplied. Choose the type and the factor beside its sentence." },
+        "StatRadius": {
+          "Label": "A Stat on the size",
+          "Hint": "Adds one of the holder's Stats to the radius of the area or the aura. Pick the Stat, and its Mod or its score, beside the sentence.",
+          "NoArea": "This has no area or aura yet: the Stat counts once it has one.",
+          "NoRadius": "A line has no radius, so the Stat changes nothing here."
+        },
         "AttackShape": {
           "Burst": { "Label": "Burst", "Hint": "Every attack with this weapon bursts out in a circle." },
           "Cone": { "Label": "Cone", "Hint": "Every attack with this weapon covers a cone." },
@@ -3860,6 +3867,8 @@
         "OnHitDebuff": "Debuff on a hit",
         "None": "-- None --",
         "RadiusBonus": "+ Radius Bonus (ft)",
+        "RadiusPlusStat": "+ Stat to Radius",
+        "RangePlusStat": "+ Stat to Range",
         "TempHp": "Health per temporary bar",
         "TempBars": "+ Temp Bars Granted",
         "HealingBars": "+ Healing Bars",
@@ -3992,6 +4001,11 @@
       "AreaShape": {
         "Shape": "Shape",
         "Radius": "Base Radius (ft)",
+        "PlusStat": "Plus a Stat",
+        "PlusStatHint": "Adds a Stat of the one holding the item to the size: the Mod (\"Int\") or the score (\"Intelligence\").",
+        "PlusStatNone": "No Stat",
+        "PlusStatMod": "Mod",
+        "PlusStatScore": "Score",
         "Length": "Length (ft)",
         "LengthFormula": "Rolled length",
         "LengthFormulaHint": "Dice rolled when the area is placed (for example 2d10+3); it replaces the length above.",
@@ -4533,8 +4547,8 @@
         "ManaPerRoundHint": "Mana restored to the bearer each combat round (a number or a dice formula), and every 10 seconds of the clock outside combat. Written in Mana, not in Bars.",
         "HealingEvery": "Heals every N rounds",
         "HealingEveryHint": "1 heals every round. 2 heals every other round (every 20 seconds on the world clock outside combat). Needs the Endless Heal test flag.",
-        "HealingFastAtStat": "Every round while Rank is at least",
-        "HealingFastAtStatHint": "While this buff's Rank is at least the bearer's score in the chosen Stat, it heals every round whatever the number above says.",
+        "HealingFastAtStat": "Every round while Rank is at least the Mod of",
+        "HealingFastAtStatHint": "While this buff's Rank is at least the bearer's Mod in the chosen Stat, it heals every round whatever the number above says.",
         "HealingFastNever": "Never",
         "ManaEvery": "Mana every N rounds",
         "ManaEveryHint": "1 restores every round. 60 restores every 10 minutes (every 600 seconds on the world clock outside combat). Counted from the combat's round number.",
@@ -5161,6 +5175,7 @@
         "Cleanse": "Cleanses {list}",
         "Delivery": "Delivery: {label}",
         "AuraRadius": "Aura: {feet} ft",
+        "AuraRadiusPlus": "Aura: {feet} ft + {stat}",
         "AreaAffects": "Affects {filter}",
         "AreaPeriodic": "Each round: {formula} damage",
         "AreaPeriodicTyped": "Each round: {formula} {type} damage",
@@ -5225,6 +5240,7 @@
         "TierIgnoresDr": "Ignores DR",
         "TierTags": "Adds tags: {tags}",
         "TierCooldown": "Cooldown: {text}",
+        "TierNoCooldown": "No cooldown",
         "TierDuration": "Duration: {text}",
         "TierInterruptRange": "+{n}ft interrupt range",
         "TierInterruptDr": "+{n} DR while interrupting",
@@ -5414,7 +5430,7 @@
         "HealPerRound": "Heals {amount} HP each round",
         "ManaPerRound": "Restores {amount} Mana each round",
         "HealCadenceEvery": "Heals once every {every} rounds",
-        "HealCadenceFast": "Heals every round while its Rank is at least {stat}",
+        "HealCadenceFast": "Heals every round while its Rank is at least the {stat} Mod",
         "ManaCadenceEvery": "Restores that Mana once every {every} rounds",
         "ManaScale": "The Mana restored is multiplied {scale}",
         "DebuffTimer": "From Rank {rank}: debuffs tagged {tags} end {after} after they land",
@@ -5612,6 +5628,7 @@
       "Scaled": "{text} {per}",
       "ScaleInert": "{text} (cannot scale: does not apply)",
       "Vulnerability": "Double damage{type}",
+      "VulnerabilityTimes": "×{factor} damage{type}",
       "SuppressDr": "DR does not apply{type}",
       "ManaCostAdd": "{value} Mana cost",
       "ManaCostMultiply": "x{multiplier} Mana cost",
@@ -6267,6 +6284,11 @@
         "CooldownUnit": "Cooldown unit",
         "AreaShape": "Area shape",
         "NoShape": "None (single target)",
+        "TypesLabel": "Damage types it may have",
+        "TypesHint": "Leave empty for the one type above. With two or more, the attacker picks one for each roll (or takes a random one); with nobody to ask, the first listed is used.",
+        "TypesEmpty": "None: the attack deals the type above. Pick one below, or type one.",
+        "TypesChoose": "+ Add damage type...",
+        "TypesPlaceholder": "Or another damage type...",
         "TagsLabel": "Attack tags",
         "TagsHint": "Tags this attack carries, such as its weapon class (weaponClass.unarmed for a fist, weaponClass.natural for a claw). The attack bench draws from them.",
         "TagsEmpty": "No tags. Pick one below, or type one.",
@@ -7067,7 +7089,17 @@
       "From": "from {source}",
       "Used": "(already used this floor: Rule Break)",
       "ReadsAs": "Reads as: {text}",
-      "SkipHint": "Shift-click an attack to roll your last pick without this window."
+      "SkipHint": "Shift-click an attack to roll your last pick without this window.",
+      "DamageType": "Damage type",
+      "DamageTypeHint": "This attack deals one of these types, set by the moment. The pick is the type of the roll, the card and every Apply button.",
+      "DamageTypeRandom": "Random",
+      "DamageTypePicked": "Damage type: {type}",
+      "DamageTypeRolled": "Damage type: {type} (random)",
+      "DamageTypeFirst": "Damage type: {type} (first listed, nobody was asked)"
+    },
+    "DamageTypes": {
+      "OneOf": "one of {list}",
+      "ListEnd": "{head} or {last}"
     },
     "AttackProfile": {
       "Title": "ATTACK PROFILE",
@@ -7650,6 +7682,7 @@
         "RangeUnset": "A ranged weapon with no range set is treated as reaching the far band.",
         "CooldownUnit": "A cooldown that is not in rounds is played as once per fight.",
         "Contest": "Opposed effects are not played.",
+        "DamageTypeChoice": "This attack deals one of several damage types, picked by the attacker; nobody is asked here, so the first listed is played.",
         "Scatter": "A missed attack that scatters lands nowhere.",
         "AreaEach": "An area attack rolls once, not once per target.",
         "Reload": "Ammunition and reloading are not counted.",
@@ -8740,7 +8773,7 @@
           },
           "vulnerability": {
             "Label": "Vulnerability",
-            "Hint": "The holder takes double damage from each matching hit, for one damage type or all of it."
+            "Hint": "The holder takes double damage from each matching hit, or the multiplier the row names, for one damage type or all of it."
           },
           "suppress_dr": {
             "Label": "Suppress DR",
@@ -8792,7 +8825,12 @@
           },
           "reflect": {
             "Label": "Damage Reflection",
-            "Hint": "When one blow costs the holder at least this many Health Bar slots, the holder may make the attacker lose slots."
+            "Hint": "When one blow costs the holder at least this many Health Bar slots, the holder may make the attacker lose slots.",
+            "OptionLabel": "A bigger blow",
+            "Option": {
+              "once": "Reflects once",
+              "each": "Reflects again for every multiple"
+            }
           },
           "retaliate": {
             "Label": "Retaliate",

@@ -38,14 +38,21 @@ const BLOCKS = Object.freeze([
 const TYPED_BLOCKS = Object.freeze([
   Object.freeze({ flag: RULE_FLAGS.noMove, types: Object.freeze(['move']), cause: 'Cannot take Move Actions' }),
   Object.freeze({ flag: RULE_FLAGS.noCast, types: Object.freeze(['cast']), cause: 'Cannot cast Spells' }),
-  Object.freeze({ flag: RULE_FLAGS.onlyAttackMove, except: Object.freeze(['attack', 'move']), cause: 'Can only take Attack and Move Actions' })
+  Object.freeze({ flag: RULE_FLAGS.onlyAttackMove, except: Object.freeze(['attack', 'move']), cause: 'Can only take Attack and Move Actions' }),
+  // An Interrupt is an Evade, or a Skill or Spell use its caller marks with `interrupt: true` (an interrupt item).
+  Object.freeze({ flag: RULE_FLAGS.noInterrupt, interrupts: true, cause: 'Cannot take Interrupt Actions' })
 ]);
 
 /** The restrictions in force. */
 const blocksInForce = () => [...BLOCKS, ...TYPED_BLOCKS];
 
-/** Does this restriction cover an Action of this type? */
-const blockCovers = (block, actionType) => (block.except ? !block.except.includes(actionType) : !block.types || block.types.includes(actionType));
+/** The ledger type of the Interrupt every creature has. */
+const EVADE_TYPE = 'evade';
+/** Does this restriction cover an Action of this type? `extra.interrupt` says the Action is an Interrupt whatever its type. */
+function blockCovers(block, actionType, extra) {
+  if (block.interrupts) return actionType === EVADE_TYPE || extra?.interrupt === true;
+  return block.except ? !block.except.includes(actionType) : !block.types || block.types.includes(actionType);
+}
 
 const DYING_CONDITION = conditionTagId('dying');
 const carriesDying = (src) => Array.from(src?.allTags ?? getItemAllTags(src) ?? []).includes(DYING_CONDITION);
@@ -61,6 +68,9 @@ function dyingMoveLifts(actor, block, actionType) {
   const sources = collectItemSources(actor).filter((src) => hasRuleFlag(src, block.flag));
   return sources.length > 0 && sources.every(carriesDying);
 }
+
+/** The `extra` of a gate call whose options mark an Interrupt use. */
+const interruptExtra = (options) => (options?.interrupt === true ? { interrupt: true } : undefined);
 
 /** Does this restriction ask for this Action now? */
 const blockBites = (actor, block, actionType) => hasRuleFlag(actor, block.flag) && !dyingMoveLifts(actor, block, actionType);
@@ -86,7 +96,7 @@ function actionBlockCauses(actor, actionType, extra) {
   if (!actor) return [];
   const causes = [];
   for (const block of blocksInForce()) {
-    if (!blockCovers(block, actionType)) continue;
+    if (!blockCovers(block, actionType, extra)) continue;
     if (blockBites(actor, block, actionType)) causes.push(block.cause);
   }
   // A pet that is not guided (or hides, or has used its one attack) is a restriction of the same kind (core book p. 232);
@@ -138,14 +148,14 @@ export function movementLimits(actor) {
 /**
  * The plain-text lines a confirm shows for this actor's blocks: who, the rule, and the debuff that causes it
  * ("Test Crawler: Cannot take Actions (Dying)"). Plain text: escape it where it goes into HTML.
- * @param {{ hasAttacked?: boolean }} [extra] a guided pet's attack count for the round when the caller has it (the ledger)
+ * @param {{ hasAttacked?: boolean, interrupt?: boolean }} [extra] a guided pet's attack count for the round when the caller has it (the ledger); `interrupt` marks an Interrupt use
  * @returns {string[]}
  */
 export function actionBlockLines(actor, actionType, extra) {
   const name = actor?.name || 'This actor';
   const lines = [];
   for (const block of blocksInForce()) {
-    if (!blockCovers(block, actionType)) continue;
+    if (!blockCovers(block, actionType, extra)) continue;
     if (!blockBites(actor, block, actionType)) continue;
     const debuffs = blockSourceNames(actor, block.flag).join(', ');
     lines.push(debuffs
@@ -159,11 +169,11 @@ export function actionBlockLines(actor, actionType, extra) {
 /**
  * Synchronous: does the gate ask now? Callers await `gateActionBlock` only when it does, so an ordinary action keeps
  * reaching its later gates in the same tick.
- * @param {object} [options] `actionBlockChecked` skips (the caller already asked)
+ * @param {object} [options] `actionBlockChecked` skips (the caller already asked); `interrupt` marks an Interrupt use
  */
 export function actionBlockApplies(actor, actionType, options = {}) {
   if (options?.actionBlockChecked === true) return false;
-  return actionBlockCauses(actor, actionType).length > 0;
+  return actionBlockCauses(actor, actionType, interruptExtra(options)).length > 0;
 }
 
 /**
@@ -175,9 +185,10 @@ export function actionBlockApplies(actor, actionType, options = {}) {
  */
 export async function gateActionBlock(actor, actionType, { options = {} } = {}) {
   if (!actionBlockApplies(actor, actionType, options)) return ACTION_BLOCK_CLEAR;
-  const reasons = actionBlockCauses(actor, actionType);
+  const extra = interruptExtra(options);
+  const reasons = actionBlockCauses(actor, actionType, extra);
   const name = actor?.name || 'This actor';
-  const debuffs = [...new Set(blocksInForce().flatMap((b) => blockCovers(b, actionType) && blockBites(actor, b, actionType) ? blockSourceNames(actor, b.flag) : []))].join(', ');
+  const debuffs = [...new Set(blocksInForce().flatMap((b) => blockCovers(b, actionType, extra) && blockBites(actor, b, actionType) ? blockSourceNames(actor, b.flag) : []))].join(', ');
   // The message and the reason are plain text; the confirm escapes the message where it shows it.
   // A type-limited restriction names its own rule ("Cannot cast Spells"), not "cannot take Actions".
   const guidance = companionCauses(actor, actionType);
@@ -193,7 +204,7 @@ export async function gateActionBlock(actor, actionType, { options = {} } = {}) 
   const res = await confirmRuleBreak({
     title: text('COG.ActionBlockGate.Title'),
     message,
-    reason: actionBlockLines(actor, actionType).join('; '),
+    reason: actionBlockLines(actor, actionType, extra).join('; '),
     options
   });
   if (!res.confirmed) {

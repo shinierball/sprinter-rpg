@@ -1,4 +1,5 @@
 import { BASE_HEALTH_BAR_SLOTS } from '../row-kinds/defense.mjs';
+import { restoredValue } from './resource-restore.mjs';
 
 /**
  * The Health Bar of a crawler from the `healthBarCount` and `topSlotAdd` rows in force (12.43e): ten slots plus the counts
@@ -21,6 +22,35 @@ export function topSlotAddOf(actor) {
 /** The slot count the sheet draws for a crawler (ten when no row changed it). */
 export function drawnSlots(actor) {
   return Number(actor?.system?.attributes?.hp?.slots) || BASE_HEALTH_BAR_SLOTS;
+}
+
+/**
+ * Health after a heal of `amount`. Healing is by slots (core p. 94), so a heal that refills the enlarged top slot refills all
+ * of it, its extra HP too: Con Mod 4 with a +10 top slot at 36 of 50, healed one slot, is whole again.
+ * @param {Actor} actor
+ * @param {number} current
+ * @param {number} amount
+ * @param {number} max
+ * @returns {number}
+ */
+export function restoredHealth(actor, current, amount, max) {
+  const healed = restoredValue(current, amount, max);
+  const top = topSlotAddOf(actor);
+  return top > 0 && healed > current && healed >= max - top ? Math.max(healed, max) : healed;
+}
+
+/**
+ * How many slots are still unmarked: the most a hit can make the target lose. A part-empty slot counts as one. Pure.
+ * @param {number} hp current Health
+ * @param {{ hpPerBar: number, hpMax?: number, topSlotAdd?: number }} bar `hpMax` includes `topSlotAdd`
+ * @returns {number}
+ */
+export function slotsStanding(hp, { hpPerBar, hpMax = 0, topSlotAdd = 0 }) {
+  const perBar = Number(hpPerBar) > 0 ? Number(hpPerBar) : 1;
+  const left = Math.max(0, Number(hp) || 0);
+  const top = Math.max(0, Number(topSlotAdd) || 0);
+  const topWhole = top > 0 && left > Number(hpMax) - perBar - top;
+  return Math.ceil((topWhole ? Math.max(1, left - top) : left) / perBar);
 }
 
 /**

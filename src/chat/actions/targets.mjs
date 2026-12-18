@@ -27,7 +27,7 @@ export function resolveTargetActors(targetUuid) {
 }
 
 /**
- * The one actor a card is bound to (`data-bound-target-uuid`, a fall card's faller), read before any target search so
+ * The one actor a card, or one button, is bound to (`data-bound-target-uuid`: a fall card's faller, a foe an Opposed Spell Check beat), read before any target search so
  * every button of the card lands on that actor whatever the user has targeted or selected. Null for any other card.
  * @param {{ dataset?: object }|null} card
  * @returns {Actor[]|null}

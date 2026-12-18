@@ -1,4 +1,4 @@
-import { normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
+import { normalizeBaseDamage, storedBaseDamage } from '../../utils/damage/base-damage.mjs';
 import { normalizeTransform } from '../../utils/character/transform-rules.mjs';
 import { outcomeHealBars, outcomeRounds, outcomeRankBonus, outcomeLearnRank, outcomeStatValue, outcomeEnchantments, outcomeEnchantTable, ENCHANT_ITEM_OUTCOME, RECHARGE_OUTCOME, COAT_WEAPON_OUTCOME, outcomeRecharge, outcomeCoatBonus } from '../../utils/loot/outcome-defaults.mjs';
 import { normalizeGrants, toRowArray } from './grant-validation.mjs';
@@ -122,7 +122,7 @@ export function normalizeItemSystemData(type, system) {
   }
 
   if (RANKED_ITEM_TYPES.includes(type)) {
-    system.baseDamage = normalizeBaseDamage(system.baseDamage);
+    system.baseDamage = storedBaseDamage(system.baseDamage);
   }
 
   if (RANKED_ITEM_TYPES.includes(type)) {

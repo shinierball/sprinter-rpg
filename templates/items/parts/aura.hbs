@@ -18,6 +18,7 @@
         <span class="cog-field-label">{{localize "COG.AuraSheet.Radius"}}</span>
         <input class="cog-field-input" type="number" name="{{block.base}}.radius" value="{{block.data.radius}}" placeholder="5" min="0" />
       </div>
+      {{> "systems/sprinter-rpg/templates/items/parts/stat-size.hbs" view=block.radiusPlus label="COG.AbilitySheet.AreaShape.PlusStat"}}
       <div class="cog-field-group small">
         <span class="cog-field-label">{{localize "COG.AbilitySheet.AreaShape.Absorb"}}</span>
         {{> "systems/sprinter-rpg/templates/items/parts/absorb-element-select.hbs" base=block.base}}

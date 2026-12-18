@@ -1,4 +1,4 @@
-import { actingRank } from '../skill/rank-source.mjs';
+import { actingRank, upgradeRankOf } from '../skill/rank-source.mjs';
 import { effectiveDuration } from '../time/durations.mjs';
 import { timingAmount, TIME_UNITS } from '../time/timing.mjs';
 import { findConditionEntry } from '../../content/catalog-lookup.mjs';
@@ -82,7 +82,7 @@ export function rowRecipients(row, itemReach = 0) {
  * @returns {Array<{ index: number, row: object }>} each row with its place in the array
  */
 export function appliedBuffRowsAt(item, rank) {
-  const at = Number(rank) || 0;
+  const at = upgradeRankOf(item, Number(rank) || 0);
   if (at <= 0) return [];
   const rows = item?.system?.appliedBuffs;
   if (!Array.isArray(rows)) return [];
@@ -197,7 +197,8 @@ export function buildAppliedBuff(holder, item, { index, row }, { rank, messageId
   data.system = {
     ...data.system,
     rank: appliedBuffRank(holder, row, rank),
-    ...(duration ? { durationConfig: { ...(data.system.durationConfig ?? {}), ...duration } } : {})
+    // The catalog buff's printed length (`duration`) would still show beside the item's own, so it is dropped
+    ...(duration ? { duration: '', durationConfig: { ...(data.system.durationConfig ?? {}), ...duration } } : {})
   };
   return withFlags(data, {
     appliedBy: { messageId, row: index, sourceUuid: item?.uuid ?? '', sourceName: sourceLabel(item), casterUuid: holder?.uuid ?? '' }

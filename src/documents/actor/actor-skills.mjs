@@ -26,6 +26,7 @@ import { isFatigueDebuff, restLevelOf, clearedOnRest } from '../../utils/time/re
 import { ruleSkillOf, ruleSkillRank } from '../../utils/skill/rule-skills.mjs';
 import { collectCheckModifiers } from '../../utils/roll/damage-modifiers.mjs';
 import { restoredValue } from '../../utils/damage/resource-restore.mjs';
+import { restoredHealth } from '../../utils/damage/slot-math.mjs';
 import {
   dismissSkillAura, gateSkillUse, skillRankParts, earlySkillMessage, prepareSkillCheck,
   rollSkillCheckDice, skillUseParts, skillCardTailHtml, postSkillCheckMessage
@@ -288,7 +289,7 @@ export async function rest(actor, restType = 'long', options = {}) {
     color = 'var(--cog-header-fill)';
 
     const healAmount = scaleRecovery(hpPerBar, hpRecovery.multiplier);
-    newHP = restoredValue(currentHP, healAmount, maxHP);
+    newHP = restoredHealth(actor, currentHP, healAmount, maxHP);
     const manaAmount = scaleRecovery(5, manaRecovery.multiplier);
     newMana = restoredValue(currentMana, manaAmount, maxMana);
 
@@ -302,7 +303,7 @@ export async function rest(actor, restType = 'long', options = {}) {
     color = 'var(--cog-info-fill)';
 
     const healAmount = scaleRecovery(5 * hpPerBar, hpRecovery.multiplier);
-    newHP = restoredValue(currentHP, healAmount, maxHP);
+    newHP = restoredHealth(actor, currentHP, healAmount, maxHP);
     const manaGain = scaleRecovery(Math.floor(maxMana / 2), manaRecovery.multiplier);
     newMana = restoredValue(currentMana, manaGain, maxMana);
 

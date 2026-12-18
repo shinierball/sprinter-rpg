@@ -7,7 +7,7 @@ import { castTargetText } from '../actor/spell-cast-card.mjs';
 import { itemTouchFeet } from '../../utils/attack/touch-reach.mjs';
 import { castRangeText } from '../../utils/attack/cast-range-text.mjs';
 import { damageSourcesPreviewHtml } from '../actor/use-card-parts.mjs';
-import { normalizeBaseDamage, baseDamageText } from '../../utils/damage/base-damage.mjs';
+import { normalizeBaseDamage, baseDamageText, baseDamageTypeText } from '../../utils/damage/base-damage.mjs';
 import { schoolLineHtml } from '../../utils/card/school-line.mjs';
 import { withFlags } from '../../utils/flags.mjs';
 import { favoredLabels, spellRole, spellRoleLabel, isAuraItem } from '../../utils/tag/tag-mechanics.mjs';
@@ -19,7 +19,7 @@ import { castsAuraOnly } from '../../utils/area/aura-only.mjs';
 /** The Base Damage line of a spell card ('' for a spell with no base dice). */
 function baseDamageLineHtml(sys) {
   const base = normalizeBaseDamage(sys.baseDamage);
-  return base.dice ? `<div class="cog-text-accent" style="margin-bottom: 6px; font-weight: bold; font-size: 13px;">Base Damage: ${escapeAttr(baseDamageText(base, sys.stat))}</div>` : '';
+  return base.dice ? `<div class="cog-text-accent" style="margin-bottom: 6px; font-weight: bold; font-size: 13px;">Base Damage: ${escapeAttr(baseDamageText(sys.baseDamage, sys.stat))}</div>` : '';
 }
 
 /** The damage-sources preview of an owned spell ('' for an unowned one, or one with no parts). */
@@ -60,7 +60,7 @@ export async function rollSpellCard(spellItem, options = {}) {
         <img class="cog-bg-icon-box" src="${escapeAttr(spellItem.img || 'icons/svg/aura.svg')}" style="width: 36px; height: 36px; border: 1px solid var(--cog-border-strong); border-radius: 4px;" />
         <div>
           <h3 class="cog-text-strong" style="margin: 0; font-size: 16px; font-weight: bold;">${cardItemNameHtml(spellItem)}</h3>
-          <span class="cog-text-danger" style="font-size: 11px; text-transform: uppercase; font-weight: bold;">${escapeAttr(spellRoleLabel(spellRole(spellItem)))}${sys.baseDamage?.damageType ? ` • ${escapeAttr(sys.baseDamage.damageType)}` : ''}${isFreeCast ? ' • FREE CAST' : ''}</span>
+          <span class="cog-text-danger" style="font-size: 11px; text-transform: uppercase; font-weight: bold;">${escapeAttr(spellRoleLabel(spellRole(spellItem)))}${baseDamageTypeText(sys.baseDamage) ? ` • ${escapeAttr(baseDamageTypeText(sys.baseDamage))}` : ''}${isFreeCast ? ' • FREE CAST' : ''}</span>
         </div>
       </div>
       ${sys.quote ? `<div class="cog-text-secondary" style="font-style: italic; font-size: 12px; margin-bottom: 8px; border-left: 3px solid var(--cog-gold); padding-left: 6px;">“${escapeAttr(sys.quote)}”</div>` : ''}

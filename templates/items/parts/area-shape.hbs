@@ -13,6 +13,7 @@
     <span class="cog-field-label">{{localize "COG.AbilitySheet.AreaShape.Radius"}}</span>
     <input class="cog-field-input" type="number" name="system.area.radius" value="{{system.area.radius}}" placeholder="5" min="0" />
   </div>
+  {{> "systems/sprinter-rpg/templates/items/parts/stat-size.hbs" view=areaShapeView.radiusPlus label="COG.AbilitySheet.AreaShape.PlusStat"}}
   {{/if}}
   {{#if areaShapeView.showLength}}
   <div class="cog-field-group small">

@@ -12,6 +12,7 @@ import { isBuffSuppressed } from '../../utils/effects/dispel.mjs';
 import { healCadenceOf, healsFast, healsOverClock, manaCadenceOf, strongestHealSources } from '../../utils/effects/heal-cadence.mjs';
 import { scaledMana } from '../../utils/effects/mana-scale.mjs';
 import { restoredValue } from '../../utils/damage/resource-restore.mjs';
+import { restoredHealth } from '../../utils/damage/slot-math.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { inRunningCombat } from '../combat/combatants.mjs';
 import { evaluateEffectFormula } from '../combat-round-end.mjs';
@@ -104,7 +105,7 @@ async function sweepBuffRestores(now, previous) {
     if (!(total > 0)) continue;
     const hp = actor.system?.attributes?.hp;
     const before = Number(hp?.value ?? hp?.max ?? 0);
-    const after = restoredValue(before, total, Number(hp?.max) || 0);
+    const after = restoredHealth(actor, before, total, Number(hp?.max) || 0);
     if (!(after > before)) continue;
     const gate = await confirmHealing(actor, { interactive: false });
     if (!gate.proceed) continue;
