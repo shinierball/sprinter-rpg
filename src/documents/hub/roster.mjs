@@ -98,3 +98,8 @@ export async function hubBosses(hub) {
 export async function hubItems(hub) {
   return Promise.all(rowsOf(systemOf(hub).items).map(resolveRow));
 }
+
+/** @param {object} hub a hub page, or its `system` @returns {Promise<Array<object>>} each row with `doc` and `missing` */
+export async function hubTraps(hub) {
+  return Promise.all(rowsOf(systemOf(hub).traps).map(resolveRow));
+}

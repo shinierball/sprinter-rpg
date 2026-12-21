@@ -490,6 +490,7 @@ export const COG_TAGS = [
 
   // --- Weapon Types ---
   { id: 'weapon.axe', label: 'Axe', namespace: 'weapon', description: 'Axe weapon type. A weapon of this type and the Skill that uses it share the tag, which is how the system finds that Skill for the weapon.' },
+  { id: 'weapon.boomerang', label: 'Boomerang', namespace: 'weapon', description: 'Boomerang weapon type. A weapon of this type and the Skill that uses it share the tag, which is how the system finds that Skill for the weapon.' },
   { id: 'weapon.bow', label: 'Bow', namespace: 'weapon', description: 'Bow weapon type. A weapon of this type and the Skill that uses it share the tag, which is how the system finds that Skill for the weapon.' },
   { id: 'weapon.club', label: 'Club', namespace: 'weapon', description: 'Club weapon type. A weapon of this type and the Skill that uses it share the tag, which is how the system finds that Skill for the weapon.' },
   { id: 'weapon.crossbow', label: 'Crossbow', namespace: 'weapon', description: 'Crossbow weapon type. A weapon of this type and the Skill that uses it share the tag, which is how the system finds that Skill for the weapon.' },

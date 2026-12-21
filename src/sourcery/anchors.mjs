@@ -48,7 +48,8 @@
  *               With `head` (only into `name`, with `last: k` and `skip: j`) the selector keeps the k words that start j words after the
  *               START of the picked line: a list bullet that opens with its name and runs on in a long parenthesis
  *               With `word` (into `name`, `word: n` 1-40, with `last: k`) the selector keeps the k words that start at the nth
- *               word of the picked line: a name the book prints mid-paragraph. With `word` and no `last` (into a text key, never
+ *               word of the picked line: a name the book prints mid-paragraph; with `stat` too, of a stat-block paragraph (a skill
+ *               a crawler's block lists after a label, 10.96l3). With `word` and no `last` (into a text key, never
  *               `name`) it keeps the line from its nth word to its end (10.80f). A name pick drops a trailing comma or colon
  *   as          the kind whose grammar slices this entry's anchor, when it is not the document's own (a debuff anchored at a
  *               mob's heading)
@@ -176,7 +177,7 @@ export function readPicks(raw) {
     // a colon: the `last` words that end `skip` words before the line's end (a name the book prints inside a sentence, in front
     // of a fixed-length ending: a prerequisite naming an achievement).
     // `word` (only into `name`, with `last`): the `last` words that start at the `word`th word of the line (1-based): a name the
-    // book prints mid-paragraph, in front of a comma or a clause. Never beside `skip`, `head`, `tail` or another selector.
+    // book prints mid-paragraph, in front of a comma or a clause. Never beside `skip`, `head`, `tail` or another selector but `stat`.
     // `word` with no `last` (into a text key, never `name`): the line from its `word`th word to its end: a paragraph whose
     // first words are another target's (a quest box's title line set in one run with the box's first paragraph, 10.80f).
     if (p.word !== undefined && p.last === undefined && into !== 'name') {
@@ -186,10 +187,13 @@ export function readPicks(raw) {
       picks.push(pick);
       continue;
     }
+    // `word` + `last` with `stat` (10.96l3): the same words, from a paragraph of the stat block: a name the block prints after a
+    // paragraph's label (a skill in `Label: Skill (n), Skill (n)`).
     if (p.word !== undefined) {
       const word = readInt(p.word, 40);
       const last = readInt(p.last, 8);
-      if (into !== 'name' || !word || !last || p.skip !== undefined || p.tail === true || p.head === true || p.stat === true || p.after !== undefined || p.label === true || p.other === true || p.lead === true) { bad++; continue; }
+      if (into !== 'name' || !word || !last || p.skip !== undefined || p.tail === true || p.head === true || p.after !== undefined || p.label === true || p.other === true || p.lead === true) { bad++; continue; }
+      if (p.stat === true) pick.stat = true;
       pick.word = word;
       pick.last = last;
       picks.push(pick);

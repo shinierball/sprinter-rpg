@@ -30,6 +30,12 @@ const KIT_WEAPON_NAME_PATH = ['weapon', 'name'].join('.');
 /** A mob's creature words: filled from the printed type line. */
 const CREATURE_TYPE_PATH = 'system.details.creatureType';
 
+/**
+ * A canon character's name (10.96, B6): the name cell joined with the generated level, so the level-1 and level-8 documents of one
+ * character are named apart. Fills only when the name cell has text, so an unresolved sheet keeps its placeholder.
+ */
+const NAME_WITH_LEVEL = { sep: ' ', parts: [{ from: 'name' }, { gen: 'level' }] };
+
 export const FIELD_MAPS = Object.freeze({
   skill: [
     NAME,
@@ -132,6 +138,18 @@ export const FIELD_MAPS = Object.freeze({
   ],
   // A loot-box kind (the word a quest achievement's box carries): the name alone.
   boxKind: [NAME],
+  // A canon character (10.96): the printed sheet's words, read from its cells. The embedded names and riders are restored by item
+  // `_id` (`block.items`), not mapped here.
+  character: [
+    { path: 'name', join: NAME_WITH_LEVEL, as: 'text' },
+    { path: 'prototypeToken.name', join: NAME_WITH_LEVEL, as: 'text' },
+    { path: 'system.details.crawlerNumber', from: 'fields.crawlerNumber', as: 'text' },
+    { path: 'system.details.gender', from: 'fields.gender', as: 'text' },
+    { path: 'system.details.pastTrauma', from: 'fields.pastTrauma', as: 'text' },
+    { path: 'system.details.looseEnds', from: 'fields.looseEnds', as: 'text' },
+    { path: 'system.details.regrets', from: 'fields.regrets', as: 'text' },
+    { path: 'system.details.notes', from: 'fields.notes', as: 'text' }
+  ],
   // The specialty is the whole Performance Skills line (the printed specialty and its examples). The book prints no role
   // line, so `system.title` is not asked.
   patron: [
@@ -231,6 +249,27 @@ export const FIELD_CLASSES = Object.freeze({
     name: N, 'system.title': S, 'system.availability': S, 'system.specialty': S, 'system.venues': S, 'system.quests': S,
     'system.favours': S, 'system.rewards': S, 'system.description': S
   },
+  // Every character word is the sheet's own (withheld below). An embedded row's name takes a placeholder in the public spec; a gear
+  // or loot row's rider is its `notes`, emptied and restored by `_id`.
+  character: {
+    name: N, 'prototypeToken.name': N, 'system.details.crawlerNumber': N, 'system.details.gender': S, 'system.details.pastTrauma': S,
+    'system.details.looseEnds': S, 'system.details.regrets': S, 'system.details.notes': S,
+    'items.gear.name': N, 'items.gear.system.notes': S, 'items.loot.name': N, 'items.loot.system.notes': S,
+    'items.buff.name': N, 'items.skill.name': N,
+    // The catalog copies (a skill, a spell, a buff) carry the class of their source kind's table: the imported document's own text.
+    'items.skill.system.description': S, 'items.skill.system.notes': R, 'items.skill.system.limitations': R, 'items.skill.system.upgrades': R, 'items.skill.system.checkNote': R, 'items.skill.system.range': R,
+    ...Object.fromEntries(RANKS.map(n => [`items.skill.system.rankBreaks.rank${n}.notes`, R])),
+    'items.spell.name': N, 'items.spell.system.quote': S, 'items.spell.system.description': S, 'items.spell.system.notes': R, 'items.spell.system.limitations': R,
+    'items.spell.system.duration': R, 'items.spell.system.range': R,
+    ...Object.fromEntries(RANKS.flatMap(n => [[`items.spell.system.upgrades.rank${n}`, R], [`items.spell.system.rankBreaks.rank${n}.notes`, R]])),
+    'items.skill.system.techniqueConfig.description': R, 'items.skill.system.techniqueConfig.notes': R, 'items.skill.system.techniqueConfig.summaryBands.*.text': R,
+    'items.buff.system.description': S, 'items.buff.system.duration': R,
+    'items.gear.system.description': S, 'items.loot.system.description': S,
+    // A block crawler (10.96k) embeds its Race and Class by ref, a copy of the imported document, and its attacks by name (restored from the mob's printed attack lines).
+    'items.race.name': N, 'items.race.system.description': S, 'items.race.system.prerequisites': R, 'items.race.system.grantedEffects.*.system.duration': R,
+    'items.class.name': N, 'items.class.system.description': S, 'items.class.system.prerequisites': R,
+    'items.attack.name': N
+  },
   // No grammar and no import path; listed for completeness and for the coverage test. Never redacted (src/data/*.mjs).
   pet: { name: N, 'prototypeToken.name': N, 'system.details.notes': S, ...EMBEDDED_ROWS },
   mercenary: { name: N, 'prototypeToken.name': N, 'system.details.notes': S, 'system.details.special': R, ...EMBEDDED_ROWS }
@@ -244,7 +283,9 @@ export const WITHHELD_PATHS = Object.freeze({
   patron: Object.freeze([
     'system.availability', 'system.specialty', 'system.venues', 'system.quests', 'system.favours', 'system.rewards',
     'system.description'
-  ])
+  ]),
+  // A character's story paths. Its number and name are name-class and emptied by the redaction all the same.
+  character: Object.freeze(['system.details.gender', 'system.details.pastTrauma', 'system.details.looseEnds', 'system.details.regrets', 'system.details.notes'])
 });
 
 const COMPILED = new Map();
@@ -290,6 +331,15 @@ export function classPathOf(doc, leafPath) {
  * `effects`), by kind, as the class path of the leaf. Not in the field map: its path holds the embedded item's own id.
  */
 export const STAT_LINE_TEXT_PATHS = Object.freeze({ mob: Object.freeze(['items.attack.system.effects']) });
+
+/**
+ * The embedded text the importer fills from an embedded item's own rider cell (`block.items[id].text`), by kind, as the class path of the leaf:
+ * a character's gear and loot `notes`. The same rule as {@link STAT_LINE_TEXT_PATHS}: the leaf must be one the redaction emptied.
+ */
+export const EMBEDDED_TEXT_PATHS = Object.freeze({ character: Object.freeze(['items.gear.system.notes', 'items.loot.system.notes']) });
+
+/** The leaf path of an embedded item's `notes`, `items.<id>.system.notes`: what the redaction lists when it empties a rider. */
+export const itemNotesPath = id => `items.${id}.system.notes`;
 
 /** The leaf path of an embedded item's `effects`, `items.<id>.system.effects`: what the redaction lists when it empties it. */
 export const itemEffectsPath = id => `items.${id}.system.effects`;

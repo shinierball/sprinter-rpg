@@ -1,0 +1,7 @@
+{
+  "book": "par",
+  "entries": [
+    {"id":"dccchr1600000001","anchor":{"kind":"heading","hash":"8464c27ad29f9cc6a817f0d9e8083106be4486fe5967530a4b9da786b019cd60"},"pageHint":18,"as":"mob","fields":["name"],"items":[{"id":"dccce16000010002","hash":"1dfd8f7d40b2cb7f","words":1}],"check":{"name":"a322048269279fe4","prototypeToken.name":"a322048269279fe4"}},
+    {"id":"dccskl1600000001","anchor":{"kind":"heading","hash":"8464c27ad29f9cc6a817f0d9e8083106be4486fe5967530a4b9da786b019cd60"},"as":"mob","pageHint":18,"fields":["name"],"pick":[{"hash":"72d0746603f4cf3c","into":"name","words":1,"stat":true,"word":2,"last":3}],"check":{"name":"271e4b3d8152c521"}}
+  ]
+}

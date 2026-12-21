@@ -6,13 +6,16 @@
  * Reads neither `quarter` nor `stage`: where tokens land is the scene, the anchor and the zones (a group's `zone` names a `spawnZone` Region on the scene, 10.78f). GM only.
  */
 import { hubTag } from '../../utils/hub/key.mjs';
-import { planScenario } from '../../utils/hub/scenario-plan.mjs';
+import { WARN_NOTE, planScaledScenario } from '../../utils/hub/scenario-scale.mjs';
+import { entryRowOf, parseScenarioEntry } from '../../utils/hub/scenario-entry.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { localiseKey } from '../../utils/lang-text.mjs';
 import { hubMobs } from './roster.mjs';
-import { placeGroups, scenarioTokens } from './place.mjs';
+import { placeGroups, placeScenario, scenarioTokens } from './place.mjs';
+import { sceneHubTrapKeys } from './scenario-regions.mjs';
 import { sceneSpawnZones } from './spawn-zone.mjs';
 import { loadActors } from '../combat/sim/sim-session.mjs';
+import { isBossTags } from '../combat/sim/mob-pool.mjs';
 
 const dialogApi = () => globalThis.foundry?.applications?.api?.DialogV2;
 
@@ -31,22 +34,54 @@ const warnGm = (key, data) => globalThis.ui?.notifications?.warn(localiseKey(key
 const scenarioOf = (page, scenarioId) => (Array.isArray(page?.system?.scenarios) ? page.system.scenarios : []).find((row) => row?.id === scenarioId) ?? null;
 
 /** The party the Table 49 band is drawn for: the crawlers a player owns (never less than one). */
-function partySizeNow() {
+export function partySizeNow() {
   const crawlers = Array.from(globalThis.game?.actors ?? []).filter((a) => a.type === 'crawler' && Array.from(globalThis.game?.users ?? []).some((u) => !u.isGM && a.testUserPermission?.(u, 'OWNER')));
   return Math.max(1, crawlers.length);
 }
 
+/** What a pinned actor is for scaling: a crawler (any non-mob) and a boss never resize (10.95 D3). */
+function actorKindOf(doc) {
+  if (doc.type !== 'mob') return 'character';
+  const tags = Array.isArray(doc.system?.tags) ? doc.system.tags.filter((t) => typeof t === 'string') : [];
+  return isBossTags(tags) ? 'boss' : 'mob';
+}
+
 /**
- * What a scenario would place now: its groups with rolled counts, for the run dialog to show. The same plan is then handed to
- * `runScenario`, so the counts the GM saw are the counts placed.
- * @returns {Promise<{ scenario: object, plan: object, partySize: number }|null>}
+ * The scaled preview (10.95 D3): the plan at a chosen Table 49 band, with the documents loaded once so `replan(band)` can redraw
+ * synchronously for the run dialog. The same plan is then handed to `runScenario`.
+ * @returns {Promise<{ scenario: object, partySize: number, band: string, plan: object, names: Map<string, string>, replan: (band: string) => object }|null>}
+ *   `names` maps a uuid to the name the dialog shows; `replan` returns a fresh plan (dice rolled again) at that band
  */
-export async function previewScenario(page, scenarioId, { partySize = partySizeNow(), rng, rollCount } = {}) {
+export async function previewScenario(page, scenarioId, { partySize = partySizeNow(), band, rng, rollCount } = {}) {
   const scenario = scenarioOf(page, scenarioId);
   if (!scenario) return null;
-  const roster = scenario.groups?.some((g) => g?.roster) ? await hubMobs(page) : [];
-  const plan = planScenario(scenario, { partySize, roster, rng, rollCount });
-  return { scenario, partySize, plan: withApproaches(page, plan) };
+  const system = page.system ?? {};
+  const hub = hubTag(String(system.kind ?? ''), String(system.key ?? ''));
+  const groups = Array.isArray(scenario.groups) ? scenario.groups : [];
+  const roster = groups.some((g) => g?.roster) ? await hubMobs(page) : [];
+  const entries = groups.map((g) => (parseScenarioEntry(g?.entry) ? entryRowOf(system, g.entry) : null));
+  const pinned = groups.filter((g, i) => !entries[i] && !g?.roster && String(g?.uuid ?? '').trim()).map((g) => String(g.uuid).trim());
+  const entryUuids = entries.map((row) => String(row?.uuid ?? '').trim()).filter(Boolean);
+  const docs = await loadActors([...pinned, ...entryUuids]);
+  const actorKinds = new Map(pinned.filter((uuid) => docs.has(uuid)).map((uuid) => [uuid, actorKindOf(docs.get(uuid))]));
+  const names = new Map(roster.filter((e) => e.uuid && e.name).map((e) => [e.uuid, e.name]));
+  for (const [uuid, doc] of docs) names.set(uuid, String(doc.name ?? ''));
+  entries.forEach((row) => { const uuid = String(row?.uuid ?? '').trim(); if (uuid && !names.has(uuid)) names.set(uuid, String(row.name ?? '')); });
+  // A trap the scene already holds (its key is on a Region) is shown as there; a targeted trap is placed for anyone, so say so
+  const trapDocs = await loadActors(entries.map((row, i) => (parseScenarioEntry(groups[i]?.entry)?.list === 'traps' ? String(row?.uuid ?? '').trim() : '')).filter(Boolean));
+  const keys = sceneHubTrapKeys((await rowScene(page, scenario)) ?? globalThis.canvas?.scene);
+  const replan = (chosen) => {
+    const planned = planScaledScenario(scenario, { system, hub, partySize, band: chosen, roster, actorKinds, rng, rollCount });
+    const warnings = [...planned.warnings];
+    const marked = planned.groups.map((g) => {
+      if (g.kind !== 'trap') return g;
+      if (trapDocs.get(g.members[0]?.uuid)?.system?.trap?.targeted === true) warnings.push({ kind: WARN_NOTE, group: groups.findIndex((row) => row?.id === g.id) + 1, text: localiseKey('COG.Hub.Fight.Plan.TargetedTrap', { name: g.label || trapDocs.get(g.members[0]?.uuid)?.name || '' }) });
+      return { ...g, present: keys.has(g.trapKey) };
+    });
+    return withApproaches(page, { ...planned, groups: marked, warnings });
+  };
+  const plan = replan(band);
+  return { scenario, partySize, band: plan.band, plan, names, replan };
 }
 
 /** Each group with the approach text (10.78g, D7) of its mobs' pinned rows, so the GM sees how they deal with crawlers before choosing a side. */
@@ -89,18 +124,18 @@ async function combatFor(scene) {
 }
 
 /**
- * @param {{ page: object, scenarioId: string, scene?: object, sides?: Record<string, string>, anchor?: { x: number, y: number }, plan?: object, partySize?: number, rng?: object, rollCount?: Function }} request
+ * @param {{ page: object, scenarioId: string, scene?: object, sides?: Record<string, string>, anchor?: { x: number, y: number }, plan?: object, partySize?: number, band?: string, rng?: object, rollCount?: Function }} request
  *   `sides` maps a group id to the side the GM chose for it; `plan` is a `previewScenario` plan to place as it is
  * @returns {Promise<{ tokenIds: string[], combat: object|null }|null>} null for a non-GM, an unknown scenario, or when the GM cancelled
  */
-export async function runScenario({ page, scenarioId, scene, sides = {}, anchor, plan, partySize, rng, rollCount } = {}) {
+export async function runScenario({ page, scenarioId, scene, sides = {}, anchor, plan, partySize, band, rng, rollCount } = {}) {
   if (globalThis.game?.user?.isGM !== true) return null;
-  const preview = plan ? { scenario: scenarioOf(page, scenarioId), plan } : await previewScenario(page, scenarioId, { partySize, rng, rollCount });
+  const preview = plan ? { scenario: scenarioOf(page, scenarioId), plan } : await previewScenario(page, scenarioId, { partySize, band, rng, rollCount });
   const scenario = preview?.scenario;
   if (!scenario) { warnGm('COG.Hub.Fight.ScenarioGone'); return null; }
   // With no run dialog (a chat button), the plan's warnings have not been shown yet
   const planWarnings = preview.plan.warnings ?? [];
-  if (!plan && planWarnings.length) warnGm('COG.Hub.Fight.PlanWarnings', { name: scenario.name, warnings: planWarnings.join('; ') });
+  if (!plan && planWarnings.length) warnGm('COG.Hub.Fight.PlanWarnings', { name: scenario.name, warnings: planWarnings.map((w) => w.text).join('; ') });
   if (!preview.plan.groups.some((g) => g.members.some((m) => m.count > 0))) { warnGm('COG.Hub.Fight.NoTokens', { name: scenario.name }); return null; }
   const viewed = globalThis.canvas?.scene ?? null;
 
@@ -143,8 +178,10 @@ export async function runScenario({ page, scenarioId, scene, sides = {}, anchor,
   const needsAnchor = groups.some((g) => g.members.length && !Object.hasOwn(zones, g.zone));
   const point = anchor ?? (needsAnchor ? await pickAnchor(target) : { x: 0, y: 0 });
   if (!point) return null;
-  const placed = await placeGroups(target, { groups }, { anchor: point, hub, scenario: scenarioId, hidden: scenario.hidden === true, zones });
+  const options = { anchor: point, hub, scenario: scenarioId, hidden: scenario.hidden === true, zones };
+  const placed = await placeScenario(target, { groups }, options);
   if (!placed) return null;
+  if (placed.skippedTraps?.length) tellGm('COG.Hub.Fight.TrapsSkipped', { traps: placed.skippedTraps.map((key) => { const g = groups.find((row) => row.trapKey === key); return g?.label || found.get(g?.members?.[0]?.uuid)?.name || key; }).join(', ') });
 
   let combat = null;
   if (scenario.startCombat === true && placed.tokenIds.length) {

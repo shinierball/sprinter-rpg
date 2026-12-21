@@ -39,7 +39,7 @@ import { buildPayload } from '../data/builders/item-payload.mjs';
 import { CrawlerCreatorController, INDUCTION_STOP, RACE_CLASS_STOP, unsavedActorSnapshot } from './crawler-creator/controller.mjs';
 import { readControl, stageFooter, stagePanel, stagePreview, stageRail } from './crawler-creator/stage-context.mjs';
 // The builder module also registers the `crawler` payload delegate that `buildPayload('crawler')` reaches.
-import { missingCatalogRefOf, resolveCreatorSpecies, starterHotlist } from '../data/builders/crawler-payload.mjs';
+import { missingCatalogRefOf, resolveCreatorSpecies, starterHotlist, hotlistOrStarter } from '../data/builders/crawler-payload.mjs';
 import { launcher } from '../data/launchers.mjs';
 
 const LAUNCHER = launcher('crawler-creator');
@@ -115,8 +115,9 @@ function creatorSpec(options = {}) {
     pastTrauma: options.pastTrauma || '',
     looseEnds: options.looseEnds || '',
     regrets: options.regrets || '',
-    // The crawler's description (the sheet's Notes field)
+    // The crawler's description (the sheet's Notes field) and gender (the sheet's Gender / Pronouns field)
     description: options.description || '',
+    gender: options.gender || '',
 
     // Starter combat loadout (Level 1)
     starterMode: options.starterMode || 'weapon', // 'weapon' | 'spell' | 'unarmed'
@@ -178,6 +179,7 @@ export class COGCrawlerCreatorApp extends COGToolApp {
       pickTrait: COGCrawlerCreatorApp.#onPickTrait,
       setTrait: COGCrawlerCreatorApp.#onSetTrait,
       setDescription: COGCrawlerCreatorApp.#onSetDescription,
+      setGender: COGCrawlerCreatorApp.#onSetGender,
       addGearRow: COGCrawlerCreatorApp.#onAddGearRow,
       removeGearRow: COGCrawlerCreatorApp.#onRemoveGearRow,
       setGearField: COGCrawlerCreatorApp.#onSetGearField,
@@ -537,6 +539,7 @@ export class COGCrawlerCreatorApp extends COGToolApp {
       looseEnds: this.spec.looseEnds,
       regrets: this.spec.regrets,
       description: this.spec.description,
+      gender: this.spec.gender,
       hasBackgroundTables,
       // Decision 323: on the cog theme an empty stage points at the Sourcery import that fills it
       sourceryImportHint: contentRegistry.getPrimaryThemeId() === 'cog',
@@ -793,6 +796,11 @@ export class COGCrawlerCreatorApp extends COGToolApp {
     if (TRAITS.includes(trait)) this.spec[trait] = target.value;
   }
 
+  /** The crawler's gender or pronouns free text (`system.details.gender`); DOM-only. */
+  static #onSetGender(event, target) {
+    this.spec.gender = target.value;
+  }
+
   /** The crawler's description free text; DOM-only. */
   static #onSetDescription(event, target) {
     this.spec.description = target.value;
@@ -881,6 +889,7 @@ export class COGCrawlerCreatorApp extends COGToolApp {
     this.spec.looseEnds = '';
     this.spec.regrets = '';
     this.spec.description = '';
+    this.spec.gender = '';
     this.spec.startingGear = [];
     this.spec.starterWeaponName = '';
     this.spec.starterWeaponBaseDamage = '';
@@ -1018,7 +1027,7 @@ export class COGCrawlerCreatorApp extends COGToolApp {
       payloadWarnings.push(...built.payloadWarnings);
       for (const w of built.warnings ?? []) ui.notifications?.warn(w.message ?? String(w));
       // Every item has its id, so the hotlist slots are part of the one create
-      actorPayload.system = { ...actorPayload.system, hotlist: { ...(actorPayload.system?.hotlist ?? {}), ...starterHotlist(actorPayload.items) } };
+      actorPayload.system = { ...actorPayload.system, hotlist: hotlistOrStarter(actorPayload.system?.hotlist, actorPayload.items) };
     } else {
       actorPayload = buildPayload('crawler', { ...this.spec, ruleBreak: isRuleBreak }, { warnings: payloadWarnings });
     }
@@ -1059,7 +1068,9 @@ export class COGCrawlerCreatorApp extends COGToolApp {
       if (actor) {
         if (!staged) {
           // Hotlist slots by the starter-role flag the payload stamped, shared with the pack shaper
-          const hotlistUpdates = Object.fromEntries(
+          // (an authored hotlist, a spec's `hotlist`, is kept: the starter fills only an empty one)
+          const authored = Object.values(actor.system?.hotlist ?? {}).some(Boolean);
+          const hotlistUpdates = authored ? {} : Object.fromEntries(
             Object.entries(starterHotlist(actor.items)).map(([slot, id]) => [`system.hotlist.${slot}`, id])
           );
           if (Object.keys(hotlistUpdates).length > 0) {

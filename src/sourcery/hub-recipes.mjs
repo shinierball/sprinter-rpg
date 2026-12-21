@@ -5,21 +5,30 @@
  *
  * File: { "book", "version": 1, "hubs": [ Hub ] }
  * Hub:  { id (16 of a-z0-9: the journal `_id`, the hub key and the page id stem), kind, floor, scope, table, mobs[], bosses[],
- *         npcs[] (optional: one `dccmob` id or '' per NPC row, as many as `counts.npcs`),
- *         items[{ id, pack, role }], counts { quarters, stages, npcs, clues[] }, parts[] }
+ *         npcs[] (optional: one `dccmob` or `dccchr` id or '' per NPC row, as many as `counts.npcs`),
+ *         items[{ id, pack, role }], counts { quarters, stages, npcs, clues[] }, parts[],
+ *         scenarios[] (optional, 10.95k D11: canon encounters; see `readScenarios`) }
  * Part: an anchors entry (readAnchorsEntry) without id, items, more, as, fields, map, prefixFrom, plus
  *       target, stop ('heading'), before (true, summary only), after ('table', with a `{ kind: 'table', number }` anchor).
  *       `check` is `{ name?, body? }` of 16 hex characters. Parts sharing a target are one block, in recipe order.
+ *       A `scenarios.<i>` target (i = the scenario's position in the recipe's list) hydrates that scenario's name and text.
+ * Scenario: { tag (`<hub id>-e<n>`, n 1-99: the neutral tag; the spec row id is `s<n>`), band?, boss?, startCombat?, scene? ('v<n>'),
+ *             groups[1..] }. Group: { mob ('m<n>': the n-th of the hub's `mobs`) | entry ('bosses:b<n>' | 'npcs:n<n>' | 'items:i<n>' | 'traps:r<n>'),
+ *             band?, count? (a pinned count, 1-99), fixed?, side?, zone? ('z<n>') }. Ids, numbers and closed words only.
+ *             A scenario naming a row the hub does not have is dropped with a problem line.
  */
 import { readAnchorsEntry } from './anchors.mjs';
 import { HUB_KINDS } from '../data/hub/kinds.mjs';
-import { HUB_ITEM_ROLES, QUEST_SCOPES } from '../data/hub/states.mjs';
+import { HUB_ITEM_ROLES, QUEST_SCOPES, SCENARIO_SIDES } from '../data/hub/states.mjs';
+import { ADVERSARY_BAND_IDS } from '../data/rules/adversary-power.mjs';
+import { ID_PREFIX } from '../data/builders/hub-payload.mjs';
+import { parseScenarioEntry } from '../utils/hub/scenario-entry.mjs';
 import { firstScalar } from '../utils/first-scalar.mjs';
 
 const HUB_ID = /^[a-z0-9]{16}$/;
 const DOC_ID = /^[A-Za-z0-9_-]{1,64}$/;
-/** A canon mob's id: an NPC row links only these (10.82 D10). */
-const MOB_ID = /^dccmob\d{10}$/;
+/** An NPC row links a canon mob or a canon character (a printed pre-gen level, 10.96 B9: `dccchr` + block + serial). */
+const NPC_REF = /^dcc(mob|chr)\d{10}$/;
 const TABLE_ID = /^t-[a-z0-9]{1,24}-\d{1,4}$/;
 const PACK = /^[a-z0-9-]{1,40}$/;
 const CHECK = /^[0-9a-f]{16}$/;
@@ -28,8 +37,15 @@ const MAX_PAGE_N = 97;
 const MAX_PAGE_M = 99;
 const MAX_PARTS = 200;
 const MAX_LINKS = 200;
+const MAX_SCENARIOS = 99;
+const MAX_GROUPS = 20;
+const SCENARIO_KEYS = new Set(['tag', 'band', 'boss', 'startCombat', 'scene', 'groups']);
+const GROUP_KEYS = new Set(['mob', 'entry', 'band', 'count', 'fixed', 'side', 'zone']);
+const ZONE = /^z\d{1,2}$/;
+const SCENE_ROW = new RegExp(`^${ID_PREFIX.scenes}\\d{1,2}$`);
+const MOB_ROW = new RegExp(`^${ID_PREFIX.mobs}(\\d{1,3})$`);
 
-const HUB_KEYS = new Set(['id', 'kind', 'floor', 'scope', 'table', 'mobs', 'bosses', 'npcs', 'items', 'counts', 'parts']);
+const HUB_KEYS = new Set(['id', 'kind', 'floor', 'scope', 'table', 'mobs', 'bosses', 'npcs', 'items', 'counts', 'parts', 'scenarios']);
 const PART_KEYS = new Set(['anchor', 'pageHint', 'prefixHash', 'casing', 'nameEdits', 'pick', 'check', 'target', 'stop', 'before', 'after']);
 const PLAIN_TARGETS = new Set(['name', 'theme', 'summary', 'epigraph', 'pitch', 'reward']);
 
@@ -41,7 +57,7 @@ const int = (raw, max, min = 0) => (Number.isInteger(raw) && raw >= min && raw <
 function parseHubTarget(target) {
   if (typeof target !== 'string') return null;
   if (PLAIN_TARGETS.has(target)) return { root: target };
-  let m = /^(quarters|stages|npcs|bosses)\.(\d{1,2})(\.clues)?$/.exec(target);
+  let m = /^(quarters|stages|npcs|bosses|scenarios)\.(\d{1,2})(\.clues)?$/.exec(target);
   if (m && (!m[3] || m[1] === 'bosses')) return { root: m[1], i: Number(m[2]), clues: !!m[3] };
   m = /^pages\.(\d{1,2})(?:\.(\d{1,2}))?$/.exec(target);
   if (m) return { root: 'pages', n: Number(m[1]), ...(m[2] !== undefined ? { m: Number(m[2]) } : {}) };
@@ -61,7 +77,7 @@ function readCounts(raw, bossCount) {
 }
 
 /** One part, or `{ part: null, problem }`. `index` is its position in the raw list (the entry id's suffix). */
-function readPart(hub, raw, index) {
+function readPart(hub, raw, index, scenarioAts = new Set()) {
   const at = `${hub.id}[${index}]`;
   if (!isRecord(raw)) return { problem: `${at}: part is not an object` };
   const stray = Object.keys(raw).find(k => !PART_KEYS.has(k));
@@ -75,6 +91,7 @@ function readPart(hub, raw, index) {
     return { problem: `${at}: part dropped, target ${t.root} does not fit a ${hub.kind}` };
   }
   const limit = { quarters: hub.counts.quarters, stages: hub.counts.stages, npcs: hub.counts.npcs, bosses: hub.bosses.length }[t.root];
+  if (t.root === 'scenarios' && !scenarioAts.has(t.i)) return { problem: `${at}: part dropped, no scenario at that index` };
   if (limit !== undefined && t.i >= limit) return { problem: `${at}: part dropped, ${t.root} index past its count` };
   if (t.root === 'pages' && (t.n > MAX_PAGE_N || (t.m !== undefined && t.m > MAX_PAGE_M))) return { problem: `${at}: part dropped, page index out of range` };
   if (raw.stop !== undefined && raw.stop !== 'heading') return { problem: `${at}: part dropped, stop must be "heading"` };
@@ -90,6 +107,77 @@ function readPart(hub, raw, index) {
   const { entry, problems } = readAnchorsEntry({ ...anchored, id: `${hub.id}-${index}` });
   if (!entry) return { problem: `${at}: part dropped, ${problems[0] ?? 'bad anchor'}` };
   return { part: { target, ...(stop ? { stop } : {}), ...(before ? { before: true } : {}), ...(after ? { after } : {}), entry }, problems: problems.map(p => `${at}: ${p}`) };
+}
+
+/** One group of a scenario: `{ group }` or `{ problem }` (the scenario is then dropped). `at` is the group's 1-based position (its id `g<at>`). */
+function readGroup(hub, raw, at) {
+  if (!isRecord(raw)) return { problem: 'group is not an object' };
+  const stray = Object.keys(raw).find(k => !GROUP_KEYS.has(k));
+  if (stray) return { problem: `unknown group key ${stray.slice(0, 24)}` };
+  const mob = raw.mob === undefined ? '' : scalar(raw.mob);
+  const entry = raw.entry === undefined ? '' : scalar(raw.entry);
+  if (!mob === !entry) return { problem: 'a group names one of mob and entry' };
+  const group = { at, mob: '', entry: '', band: '', count: null, fixed: false, side: '', zone: '' };
+  if (mob) {
+    const n = Number(MOB_ROW.exec(mob)?.[1]);
+    if (!(n >= 1 && n <= hub.mobs.length)) return { problem: 'mob is not a row of this hub' };
+    group.mob = mob;
+  } else {
+    const parsed = parseScenarioEntry(entry);
+    const n = parsed && new RegExp(`^${ID_PREFIX[parsed.list]}(\\d{1,2})$`).exec(parsed.id)?.[1];
+    const rows = parsed && { bosses: hub.bosses.length, npcs: hub.counts.npcs, items: hub.items.length, traps: MAX_COUNT }[parsed.list];
+    if (!n || Number(n) < 1 || Number(n) > rows) return { problem: 'entry is not a row of this hub' };
+    group.entry = entry;
+  }
+  const problems = [];
+  if (raw.band !== undefined) {
+    const band = scalar(raw.band);
+    if (ADVERSARY_BAND_IDS.includes(band)) group.band = band; else problems.push('unknown band dropped');
+  }
+  if (raw.count !== undefined) {
+    const count = int(raw.count, MAX_COUNT, 1);
+    if (count === null) problems.push('count dropped, it needs a whole number from 1 to 99'); else group.count = count;
+  }
+  if (group.count !== null && group.band) { group.band = ''; problems.push('band dropped, a pinned count wins'); }
+  if (raw.fixed !== undefined) { if (typeof raw.fixed === 'boolean') group.fixed = raw.fixed; else problems.push('fixed dropped, it must be true or false'); }
+  if (raw.side !== undefined) { const side = scalar(raw.side); if (SCENARIO_SIDES.includes(side)) group.side = side; else problems.push('unknown side dropped'); }
+  if (raw.zone !== undefined) { const zone = scalar(raw.zone); if (ZONE.test(zone)) group.zone = zone; else problems.push('zone dropped, it must look like z1'); }
+  return { group, problems };
+}
+
+/**
+ * The hub's canon scenarios (10.95k D11). Each keeps `at`, its position in the raw list (a `scenarios.<at>` part names it), and
+ * `id` (`s<n>` from the tag's number, so a dropped or reordered neighbour never renumbers it).
+ * @returns {{ scenarios: object[], problems: string[] }}
+ */
+function readScenarios(hub, raw) {
+  const problems = [];
+  if (!Array.isArray(raw) || raw.length > MAX_SCENARIOS) return { scenarios: [], problems: [`${hub.id}: scenarios list dropped, it must be a list of at most ${MAX_SCENARIOS}`] };
+  const tagForm = new RegExp(`^${hub.id}-e(\\d{1,2})$`);
+  const scenarios = [];
+  raw.forEach((r, at) => {
+    const lead = `${hub.id}.scenarios[${at}]`;
+    if (!isRecord(r)) { problems.push(`${lead}: scenario dropped, not an object`); return; }
+    const stray = Object.keys(r).find(k => !SCENARIO_KEYS.has(k));
+    if (stray) { problems.push(`${lead}: scenario dropped, unknown key ${stray.slice(0, 24)}`); return; }
+    const tag = scalar(r.tag);
+    const n = Number(tagForm.exec(tag)?.[1]);
+    if (!(n >= 1)) { problems.push(`${lead}: scenario dropped, tag must be the hub id, -e and a number`); return; }
+    if (scenarios.some(s => s.tag === tag)) { problems.push(`${lead}: scenario dropped, duplicate tag`); return; }
+    const scenario = { at, id: `${ID_PREFIX.scenarios}${n}`, tag, band: '', boss: r.boss === true, startCombat: r.startCombat === true, scene: '', groups: [] };
+    for (const key of ['boss', 'startCombat']) if (r[key] !== undefined && typeof r[key] !== 'boolean') problems.push(`${lead}: ${key} dropped, it must be true or false`);
+    if (r.band !== undefined) { const band = scalar(r.band); if (ADVERSARY_BAND_IDS.includes(band)) scenario.band = band; else problems.push(`${lead}: unknown band dropped`); }
+    if (r.scene !== undefined) { const scene = scalar(r.scene); if (SCENE_ROW.test(scene)) scenario.scene = scene; else problems.push(`${lead}: scene dropped, it must look like v1`); }
+    if (!Array.isArray(r.groups) || !r.groups.length || r.groups.length > MAX_GROUPS) { problems.push(`${lead}: scenario dropped, groups must be a list of 1 to ${MAX_GROUPS}`); return; }
+    for (const [j, g] of r.groups.entries()) {
+      const res = readGroup(hub, g, j + 1);
+      if (res.problem) { problems.push(`${lead}.groups[${j}]: scenario dropped, ${res.problem}`); return; }
+      scenario.groups.push(res.group);
+      problems.push(...res.problems.map(p => `${lead}.groups[${j}]: ${p}`));
+    }
+    scenarios.push(scenario);
+  });
+  return { scenarios, problems };
 }
 
 function readHub(raw) {
@@ -120,12 +208,19 @@ function readHub(raw) {
   const hub = { id, kind, floor, scope, table, mobs, bosses, items, counts, parts: [] };
   const problems = [];
   if (raw.npcs !== undefined) {
-    const npcs = Array.isArray(raw.npcs) && raw.npcs.length === counts.npcs && raw.npcs.every(v => typeof v === 'string' && (v === '' || MOB_ID.test(v))) ? [...raw.npcs] : null;
+    const npcs = Array.isArray(raw.npcs) && raw.npcs.length === counts.npcs && raw.npcs.every(v => typeof v === 'string' && (v === '' || NPC_REF.test(v))) ? [...raw.npcs] : null;
     if (npcs) hub.npcs = npcs;
-    else problems.push(`${id}: npcs list dropped, it needs one dccmob id or blank per NPC row`);
+    else problems.push(`${id}: npcs list dropped, it needs one dccmob or dccchr id, or blank, per NPC row`);
+  }
+  let scenarioAts = new Set();
+  if (raw.scenarios !== undefined) {
+    const read = readScenarios(hub, raw.scenarios);
+    problems.push(...read.problems);
+    hub.scenarios = read.scenarios;
+    scenarioAts = new Set(read.scenarios.map(s => s.at));
   }
   raw.parts.forEach((p, i) => {
-    const r = readPart(hub, p, i);
+    const r = readPart(hub, p, i, scenarioAts);
     if (r.problem) problems.push(r.problem);
     if (r.problems) problems.push(...r.problems);
     if (r.part) hub.parts.push(r.part);

@@ -58,9 +58,10 @@ export class HubPageModel extends BaseType {
         clues: rows(fields, { text: html(fields) })
       }),
       items: rows(fields, { uuid: text(fields), name: text(fields), note: text(fields), ...refFields(fields), role: text(fields, { initial: 'found' }) }),
+      traps: rows(fields, { uuid: text(fields), name: text(fields), note: text(fields), ...refFields(fields) }),
       grind: new fields.SchemaField({ table: text(fields) }),
       scenarios: rows(fields, {
-        name: text(fields), text: text(fields), ...refFields(fields), scene: text(fields),
+        name: text(fields), text: text(fields), ...refFields(fields), scene: text(fields), band: text(fields),
         boss: new fields.BooleanField({ initial: false }),
         startCombat: new fields.BooleanField({ initial: false }),
         hidden: new fields.BooleanField({ initial: false }),
@@ -68,7 +69,8 @@ export class HubPageModel extends BaseType {
         groups: rows(fields, {
           uuid: text(fields),
           roster: new fields.BooleanField({ initial: false }),
-          count: text(fields), band: text(fields), side: text(fields), zone: text(fields)
+          count: text(fields), band: text(fields), side: text(fields), zone: text(fields),
+          entry: text(fields), fixed: new fields.BooleanField({ initial: false })
         })
       }),
       quest: new fields.SchemaField({

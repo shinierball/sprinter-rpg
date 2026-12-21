@@ -12,6 +12,7 @@ import { renderForcedMoves } from './render/forced-move-records.mjs';
 import { renderSafeFall } from './render/safe-fall-record.mjs';
 import { renderCheckAssists } from './render/check-assists.mjs';
 import { renderGradedHealLabel } from './render/graded-heal.mjs';
+import { renderHubRunBand } from './render/hub-run-band.mjs';
 import { renderCheckDifficulty } from './render/check-difficulty.mjs';
 import { renderCheckOffers, renderCheckRerollApply } from './render/check-offers.mjs';
 import { renderEvadeAftermath } from './render/evade-aftermath.mjs';
@@ -58,6 +59,7 @@ export function onRenderChatMessage(message, root, data) {
   hideForeignContestButtons(root);
   renderContestDifficulty(root, message);
   hideForeignPartyCheckButtons(root);
+  renderHubRunBand(root, message);
   hideGmOnlyButtons(root);
   addSenderBadges(root, message);
   hideGmRuleBreakBadges(root, message);

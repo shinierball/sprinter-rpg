@@ -30,7 +30,7 @@ import { COGHubCreatorApp } from './creator-app.mjs';
 import { previewScenario, runScenario, placeNpc } from '../../documents/hub/run-scenario.mjs';
 import { scenarioTokens, removeScenarioTokens } from '../../documents/hub/place.mjs';
 import { hubTag } from '../../utils/hub/key.mjs';
-import { askFightSides } from './fight-dialog.mjs';
+import { askFightRun } from './fight-dialog.mjs';
 import { COGGrindApp } from '../grind-app.mjs';
 import { getGrindTablePick, setGrindTablePick } from '../../content/grind-tables.mjs';
 
@@ -353,10 +353,8 @@ export class COGHubApp extends COGToolApp {
     const page = this.#page();
     const preview = page && await previewScenario(page, target.dataset.id);
     if (!preview) return;
-    const names = new Map();
-    for (const group of preview.plan.groups) for (const m of group.members) names.set(m.uuid, (await resolveDocument(m.uuid))?.name ?? m.uuid);
-    const sides = await askFightSides(preview, (uuid) => names.get(uuid) ?? uuid);
-    if (sides) await runScenario({ page, scenarioId: target.dataset.id, sides, plan: preview.plan });
+    const run = await askFightRun(preview);
+    if (run) await runScenario({ page, scenarioId: target.dataset.id, sides: run.sides, plan: run.plan });
     await this.render({ parts: ['detail'] });
   }
 

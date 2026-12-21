@@ -13,16 +13,17 @@ const identifierOf = (entry) => String(entry?.system?.identifier ?? '').trim();
  * Item payloads for every catalog skill tagged `kind.core` that `existingItems` does not already hold.
  * Match is by `system.identifier`; payloads are deep clones with `_id`/`id` stripped.
  * @param {Iterable<object>} [existingItems] an actor's items, or the creator's item payloads
+ * @param {{ list: (kind: string) => object[] }} [catalog] where the skills come from (default: the content registry's catalog; a build with no registry passes its own)
  * @returns {object[]}
  */
-export function coreSkillPayloads(existingItems = []) {
+export function coreSkillPayloads(existingItems = [], catalog = { list: catalogEntries }) {
   const have = new Set();
   for (const item of existingItems ?? []) {
     const id = identifierOf(item);
     if (id) have.add(id);
   }
   const payloads = [];
-  for (const entry of catalogEntries('skills')) {
+  for (const entry of catalog.list('skills')) {
     const identifier = identifierOf(entry);
     if (!identifier || have.has(identifier)) continue;
     if (!getItemAllTags({ type: 'skill', system: entry.system ?? {} }).has(CORE_KIND_TAG)) continue;

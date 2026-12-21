@@ -42,6 +42,10 @@
   </div>
   <div class="cog-trait-card flexcol">
     <div class="cog-trait-input-wrapper flexcol">
+      <label><small>{{localize "COG.CrawlerCreator.Gender.Label"}}</small></label>
+      <input type="text" class="cog-trait-input" data-input-action="setGender" data-prop="gender" name="creator-gender" value="{{gender}}" placeholder="{{localize "COG.CrawlerCreator.Gender.Placeholder"}}" />
+    </div>
+    <div class="cog-trait-input-wrapper flexcol">
       <label><small>{{localize "COG.CrawlerCreator.Description.Label"}}</small></label>
       <textarea class="cog-trait-input" data-input-action="setDescription" data-prop="description" name="creator-description" rows="3" placeholder="{{localize "COG.CrawlerCreator.Description.Placeholder"}}">{{description}}</textarea>
     </div>

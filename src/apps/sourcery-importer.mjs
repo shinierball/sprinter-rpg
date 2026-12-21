@@ -17,11 +17,17 @@ import { COG_BOOK_KITS } from '../content/specs/book-kits.mjs';
 import { COG_BOX_KINDS } from '../content/specs/box-kinds.mjs';
 import { buildIndex } from '../sourcery/indexer.mjs';
 import { PdfJsTextSource, openPdfJsDocument } from '../sourcery/pdfjs-source.mjs';
-import { compileCanon, WORLD_PACK_PREFIX, BOOKS, worldPackId } from '../sourcery/canon.mjs';
-import { loadRecipes, loadHubRecipes } from '../sourcery/recipes.mjs';
+import { compileCanon, WORLD_PACK_PREFIX, BOOKS, CHARACTER_PACK, worldPackId } from '../sourcery/canon.mjs';
+import { loadRecipes, loadHubRecipes, loadMapRecipes, loadSheetRecipes } from '../sourcery/recipes.mjs';
 import { recognise, planImport, planHubs, summarizePlan } from '../sourcery/import-plan.mjs';
+import { recogniseSheets } from '../sourcery/sheet-cells.mjs';
+import { planCharacters } from '../sourcery/characters.mjs';
 import { buildReport } from '../sourcery/report.mjs';
 import { buildCommitSet, buildCatalog, commitImport } from '../sourcery/commit.mjs';
+import { bookMapPresence, planBookMapJobs, sceneLinksOf, mapSummary } from '../sourcery/maps/plan.mjs';
+import { readBookMaps } from '../sourcery/maps/read.mjs';
+import { writeBookMaps } from '../sourcery/maps/write.mjs';
+import { bookMapsIO } from '../documents/book-maps/io.mjs';
 import { syncCompendiumItemToWorld } from '../data/compendium-sync.mjs';
 import { syncImportedItems, importedItemDocuments } from '../sourcery/sync-existing.mjs';
 import { outdatedMobs, updateWorldMob } from '../sourcery/sync-mobs.mjs';
@@ -37,7 +43,7 @@ import { launcher } from '../data/launchers.mjs';
 const LAUNCHER = launcher('sourcery-importer');
 
 const TPL = `${SYSTEM_PATH}/templates/apps/sourcery-importer`;
-const KIND_LABELS = { skill: 'Skills', spell: 'Spells', race: 'Races', class: 'Classes', mob: 'Mobs', gear: 'Items', buff: 'Buffs', debuff: 'Debuffs', achievement: 'Achievements', space: 'Space upgrades', table: 'Tables', deity: 'Deities', patron: 'Patrons', hub: 'Neighborhoods and Quests' };
+const KIND_LABELS = { skill: 'Skills', spell: 'Spells', race: 'Races', class: 'Classes', mob: 'Mobs', gear: 'Items', buff: 'Buffs', debuff: 'Debuffs', achievement: 'Achievements', space: 'Space upgrades', table: 'Tables', deity: 'Deities', patron: 'Patrons', hub: 'Neighborhoods and Quests', character: 'Characters' };
 const RENDER_INTERVAL_MS = 250;
 const ALL_PARTS = ['header', 'files', 'preview', 'footer'];
 const STEP_OF_PHASE = { pick: 'choose', indexing: 'reading', preview: 'check', committing: 'writing', done: 'done' };
@@ -180,6 +186,8 @@ function defaultServices() {
     },
     packSpecs: PACK_SPECS,
     io: foundryImportIO,
+    mapsIO: bookMapsIO,
+    readMaps: readBookMaps,
     applyCatalog: async (catalog) => {
       await applySourceryCatalog(undefined, catalog);
       await refreshTagIndexAfterImport();
@@ -269,6 +277,7 @@ export class COGSourceryImporterApp extends COGToolApp {
     this.canon = null;
     this.recipes = null;
     this.progress = { done: 0, total: 0, label: '' };
+    this.mapProgress = null;
     this.result = null;
     this.error = '';
     this.declined = false;
@@ -281,6 +290,30 @@ export class COGSourceryImporterApp extends COGToolApp {
     if (now - this.lastRender < RENDER_INTERVAL_MS) return;
     this.lastRender = now;
     this.render({ parts });
+  }
+
+  /**
+   * The canon characters (10.96): a book that ships characters only (the adventure, 10.96l) is
+   * recognised with its recipe, then the pre-gens file is recognised among the files no rulebook
+   * took, then each character is built against the hydrated catalog and its sheet's words filled. A problem here never stops the
+   * import: `plan.characters` stays absent and the rest of the plan is as ever.
+   * 10.96l3: such a book also anchors canon documents only it prints (the adventure's knowledge skill), so the documents are planned
+   * again over the merged recognition: they are hydrated and written like any book document, and the characters are built against them.
+   */
+  async #planCharacters() {
+    try {
+      const { sheets: sheetFiles } = await loadSheetRecipes(this.services.fetchJson);
+      const { recipes: characterRecipes } = await loadRecipes(this.services.fetchJson, { characters: true });
+      const anchored = recognise(this.loaded, { ...this.recipes, ...characterRecipes }, this.canon);
+      const recognition = recogniseSheets(this.loaded, sheetFiles, anchored);
+      const documents = planImport({ loaded: this.loaded, recognition: anchored, canon: this.canon });
+      const specs = this.services.packSpecs.find(e => e.pack === CHARACTER_PACK.pack)?.specs ?? [];
+      const planned = planCharacters({ loaded: this.loaded, recognition, sheetFiles, specs, plan: documents, canon: this.canon });
+      this.recognition = recognition;
+      Object.assign(this.plan, documents, { books: recognition.books, files: recognition.files, ...planned });
+    } catch (err) {
+      console.warn('Sprinter RPG | The canon characters were not planned:', err);
+    }
   }
 
   /** Index the chosen files one after another (a 684-page book stays in memory only as its index), then plan. */
@@ -302,7 +335,7 @@ export class COGSourceryImporterApp extends COGToolApp {
           const source = new PdfJsTextSource(doc, { onProgress: (page, total) => { row.page = page; row.pages = total; this.#throttledRender(['files']); } });
           const index = await buildIndex(source, { keepItems: true });
           await doc.destroy?.();
-          this.loaded.push({ file: file.name, index });
+          this.loaded.push({ file: file.name, index, handle: file });
           row.status = 'done';
         } catch (err) {
           row.status = 'error';
@@ -313,6 +346,8 @@ export class COGSourceryImporterApp extends COGToolApp {
       this.plan = planImport({ loaded: this.loaded, recognition: this.recognition, canon: this.canon });
       const { hubs: hubFiles } = await loadHubRecipes(this.services.fetchJson);
       Object.assign(this.plan, { hubFiles, ...planHubs({ loaded: this.loaded, recognition: this.recognition, hubFiles }) });
+      await this.#planCharacters();
+      await this.#readMaps(pdfjs);
       this.phase = 'preview';
     } catch (err) {
       // Show the failure (header) and mark the rows, instead of leaving them on "queued".
@@ -321,6 +356,44 @@ export class COGSourceryImporterApp extends COGToolApp {
       this.phase = 'pick';
     }
     await this.render({ parts: ALL_PARTS });
+  }
+
+  /**
+   * Read the book maps (10.94 D3, D5): what the world already holds, then each map still needed from its book, held as encoded
+   * pictures until Import. A problem here never stops the import: `plan.maps` stays absent and the hubs link no scene.
+   */
+  async #readMaps(pdfjs) {
+    try {
+      const { maps: mapFiles } = await loadMapRecipes(this.services.fetchJson);
+      const io = this.services.mapsIO();
+      const dir = io.mapsDir();
+      const files = await io.listFiles(dir);
+      const presence = id => bookMapPresence(id, { scene: io.findScene(id), files, dir });
+      const jobs = planBookMapJobs({ mapFiles, hubFiles: this.plan.hubFiles, recognition: this.recognition, hubResults: this.plan.hubResults, presence, canUpload: io.canUpload() });
+      this.mapProgress = { done: 0, total: jobs.filter(job => job.state === 'pending').length };
+      this.plan.maps = await this.services.readMaps(jobs, {
+        pdfjs,
+        handles: this.loaded.map(entry => entry.handle),
+        readBytes: this.services.readBytes,
+        onProgress: (done, total) => { this.mapProgress = { done, total }; this.#throttledRender(['files']); }
+      });
+    } catch (err) {
+      console.warn('Sprinter RPG | Sourcery: reading the book maps failed:', err);
+      delete this.plan.maps;
+    } finally {
+      this.mapProgress = null;
+    }
+  }
+
+  /** Write the maps after the compendiums (10.94 D6): one Scene per found map, never stopping the import. */
+  async #writeMaps() {
+    try {
+      this.plan.maps = await writeBookMaps(this.plan.maps, this.services.mapsIO(), {
+        onProgress: (p) => { this.progress = p; this.#throttledRender(['footer']); }
+      });
+    } catch (err) {
+      console.warn('Sprinter RPG | Sourcery: writing the book maps failed:', err);
+    }
   }
 
   /** Read the chosen files; write them straight away unless the read is doubtful (`readConcerns`). Returns the phase. */
@@ -341,7 +414,7 @@ export class COGSourceryImporterApp extends COGToolApp {
     this.progress = { done: 0, total: 0, label: '' };
     await this.render({ parts: ALL_PARTS });
     try {
-      const set = buildCommitSet(this.plan, { canon: this.canon });
+      const set = buildCommitSet(this.plan, { canon: this.canon, ...(this.plan.maps ? { sceneOf: sceneLinksOf(this.plan.maps) } : {}) });
       const catalog = buildCatalog(this.plan, set);
       this.result = await commitImport(set, catalog, this.services.io(), {
         confirm: this.services.confirm,
@@ -351,6 +424,7 @@ export class COGSourceryImporterApp extends COGToolApp {
         this.declined = true;
         this.phase = 'preview';
       } else {
+        if (this.plan.maps) await this.#writeMaps();
         this.phase = 'done';
         this.loaded = [];
         await Promise.resolve(this.services.applyCatalog?.(this.result.catalog ?? catalog)).catch(err => console.warn('Sprinter RPG | Sourcery catalog refresh failed:', err));
@@ -455,6 +529,7 @@ export class COGSourceryImporterApp extends COGToolApp {
     if (this.phase !== 'indexing') return '';
     const current = this.files.find(f => f.status === 'indexing');
     if (current) return `Reading ${current.name}…`;
+    if (this.mapProgress) return `Reading the maps… (${this.mapProgress.done} of ${this.mapProgress.total})`;
     return this.files.every(f => f.status === 'queued') ? "Preparing the system's content…" : 'Matching the books…';
   }
 
@@ -498,7 +573,8 @@ export class COGSourceryImporterApp extends COGToolApp {
       writingLine: this.phase === 'committing' ? this.#writingLine() : '',
       doneLine: pastTense && plan ? `Imported. ${context.summary.totals.withText} of ${context.summary.totals.asked} documents have their text; the compendiums are ready.` : '',
       pastTense,
-      kindRows: plan ? context.summary.kinds.map(k => ({ ...k, line: kindLine(k, pastTense) })) : []
+      kindRows: plan ? context.summary.kinds.map(k => ({ ...k, line: kindLine(k, pastTense) })) : [],
+      mapRows: plan?.maps ? mapSummary(plan.maps) : []
     });
   }
 

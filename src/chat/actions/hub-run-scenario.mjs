@@ -7,6 +7,8 @@ import { parseHubTag } from '../../data/tag-vocabulary.mjs';
 import { findHub } from '../../documents/hub/find.mjs';
 import { localiseKey } from '../../utils/lang-text.mjs';
 import { runScenario } from '../../documents/hub/run-scenario.mjs';
+import { cardRunBand } from '../../utils/hub/band-options.mjs';
+import { HUB_RUN_BAND_SELECTOR } from '../render/hub-run-band.mjs';
 
 /** @param {Event} event @param {HTMLElement} button @param {ChatMessage} message */
 export async function handleHubRunScenario(event, button, message) {
@@ -14,5 +16,12 @@ export async function handleHubRunScenario(event, button, message) {
   const parsed = parseHubTag(String(button?.dataset?.hub ?? ''));
   const found = parsed ? findHub(parsed.kind, parsed.key) : null;
   if (!found) { globalThis.ui?.notifications?.warn(localiseKey('COG.Hub.Fight.HubGone')); return null; }
-  return runScenario({ page: found.page, scenarioId: String(button?.dataset?.scenario ?? '') });
+  const scenarioId = String(button?.dataset?.scenario ?? '');
+  // The select beside the button (drawn at render time) is read now; a card with none, or a headless one with no value, runs at the reference band
+  const select = button?.previousElementSibling?.matches?.(HUB_RUN_BAND_SELECTOR) ? button.previousElementSibling : null;
+  const raw = typeof select?.value === 'string' ? select.value : '';
+  const scenario = (found.page.system?.scenarios ?? []).find((row) => row?.id === scenarioId) ?? null;
+  const { band, known } = cardRunBand(raw, scenario);
+  if (!known) globalThis.ui?.notifications?.warn(localiseKey('COG.Hub.Fight.CardBandUnknown', { band: localiseKey(`COG.CombatSim.Band.${band}`) }));
+  return runScenario({ page: found.page, scenarioId, band });
 }

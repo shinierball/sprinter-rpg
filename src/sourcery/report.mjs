@@ -5,6 +5,7 @@
  */
 import { summarizePlan } from './import-plan.mjs';
 
+const BYTES_PER_KB = 1024;
 const clean = v => String(v ?? '').replace(/[\r\n\t]+/g, ' ').trim();
 
 /**
@@ -29,6 +30,14 @@ export function buildReport(plan, { version = '', date = new Date().toISOString(
   for (const e of [...plan.entities, ...plan.tables]) {
     if (e.state === 'complete') continue;
     lines.push([e.id, e.kind, e.state, e.reason ?? '-', e.book ?? '-'].map(clean).join(', '));
+  }
+  if (plan.characters?.length) {
+    lines.push('', 'Characters (id, state, reason, book, refs left off):');
+    for (const e of plan.characters) lines.push([e.id, e.state, e.reason ?? '-', e.book ?? '-', (e.leftOffRefs ?? []).map(r => r.ref).join(' ') || '-'].map(clean).join(', '));
+  }
+  if (plan.maps?.length) {
+    lines.push('', 'Maps (id, book, state, page, distance, KB):');
+    for (const m of plan.maps) lines.push([m.id, m.book, m.state, m.page ?? '-', m.distance ?? '-', m.bytes ? (m.bytes / BYTES_PER_KB).toFixed(1) : '-'].map(clean).join(', '));
   }
   return lines.join('\n');
 }

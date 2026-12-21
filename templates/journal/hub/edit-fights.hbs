@@ -12,6 +12,7 @@
         {{> "systems/sprinter-rpg/templates/journal/hub/ref-select.hbs" ref}}
         <label class="cog-field-group"><span class="cog-field-label">{{localize "COG.Hub.View.Scenes"}}</span>
           <select class="cog-field-input" data-hub-field="scene" data-list="{{list}}" data-row="{{id}}">{{#each sceneOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+        {{> "systems/sprinter-rpg/templates/journal/hub/band-select.hbs" options=bands}}
         <label class="cog-field-group"><span class="cog-field-label">{{localize "COG.Hub.Edit.SideLabel"}}</span>
           <select class="cog-field-input" data-hub-field="side" data-list="{{list}}" data-row="{{id}}">{{#each sides}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
       </div>
@@ -25,16 +26,25 @@
         {{#each groups}}
         <div class="cog-hub-row cog-hub-row-block">
           <div class="cog-hub-row-head">
-            {{> "systems/sprinter-rpg/templates/journal/hub/row-doc.hbs" clearable=true}}
-            <label><input type="checkbox" data-hub-field="roster" data-list="{{list}}" data-row="{{id}}" {{#if roster}}checked{{/if}} /> {{localize "COG.Hub.Edit.Roster"}}</label>
+            {{#unless isEntry}}{{> "systems/sprinter-rpg/templates/journal/hub/row-doc.hbs" clearable=true}}
+            <label><input type="checkbox" data-hub-field="roster" data-list="{{list}}" data-row="{{id}}" {{#if roster}}checked{{/if}} /> {{localize "COG.Hub.Edit.Roster"}}</label>{{/unless}}
+            <label class="cog-field-group"><span class="cog-field-label">{{localize "COG.Hub.Edit.Entry"}}</span>
+              <select class="cog-field-input" data-hub-field="entry" data-list="{{list}}" data-row="{{id}}">
+                <option value="{{entries.blank.id}}" {{#if entries.blank.selected}}selected{{/if}}>{{entries.blank.label}}</option>
+                {{#each entries.groups}}<optgroup label="{{label}}">{{#each options}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</optgroup>{{/each}}
+                {{#if entries.unknown}}<option value="{{entries.unknown.id}}" selected>{{entries.unknown.label}}</option>{{/if}}
+              </select></label>
             {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
           </div>
           <div class="cog-field-row">
+            {{#unless isEntry}}
             {{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="count" label=(localize "COG.Hub.Edit.Count") value=count size="small"}}
-            {{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="band" label=(localize "COG.Hub.Edit.Band") value=band size="small"}}
+            {{> "systems/sprinter-rpg/templates/journal/hub/band-select.hbs" options=bands}}
+            {{/unless}}
             {{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="zone" label=(localize "COG.Hub.Edit.Zone") value=zone}}
             <label class="cog-field-group"><span class="cog-field-label">{{localize "COG.Hub.Edit.SideLabel"}}</span>
               <select class="cog-field-input" data-hub-field="side" data-list="{{list}}" data-row="{{id}}">{{#each sides}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+            <label><input type="checkbox" data-hub-field="fixed" data-list="{{list}}" data-row="{{id}}" {{#if fixed}}checked{{/if}} /> {{localize "COG.Hub.Edit.Fixed"}}</label>
           </div>
         </div>
         {{/each}}

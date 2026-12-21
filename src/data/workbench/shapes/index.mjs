@@ -13,6 +13,7 @@ import './haft.mjs';
 import './crossbow.mjs';
 import './firearm.mjs';
 import './shuriken.mjs';
+import './boomerang.mjs';
 import './explosive.mjs';
 import './loot/treasure-chest.mjs';
 import './gear/index.mjs';

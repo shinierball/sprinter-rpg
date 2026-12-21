@@ -32,7 +32,7 @@ export function boonLineHtml({ event, npc, buff, names }) {
 }
 
 /** The chat action of a "Start the fight" button; its handler runs the named scenario (chat/actions/hub-run-scenario.mjs). */
-const HUB_RUN_SCENARIO_ACTION = 'crawlerHubRunScenario';
+export const HUB_RUN_SCENARIO_ACTION = 'crawlerHubRunScenario';
 
 /**
  * The GM's button that runs one of a hub's scenarios. Without a hub and scenario id there is no button.

@@ -20,8 +20,8 @@ import { LOOT_BOX_KIND_NAMESPACE } from '../data/loot-box-kinds.mjs';
 import { getTagDefinition } from '../data/tag-definitions.mjs';
 import { withSourcery } from '../sourcery/redacted.mjs';
 import { setPath } from '../utils/set-path.mjs';
-import { COG_THEME_ID } from './default-content-provider.mjs';
-import { TABLE_PACK } from '../sourcery/canon.mjs';
+import { COG_THEME_ID, BOOK_SYMBOLS } from './default-content-provider.mjs';
+import { TABLE_PACK, BOOKS } from '../sourcery/canon.mjs';
 import { registerUserQuery } from '../utils/gm-relay.mjs';
 import { optionOf, tableKeyOf } from '../utils/rolltable/table-flags.mjs';
 
@@ -175,6 +175,11 @@ export function registerSourceryContent(registry = contentRegistry, catalog = re
       kind: pack.kind, label: pack.label, theme: COG_THEME_ID, priority: SOURCERY_PRIORITY, provider: SOURCERY_PROVIDER, supersedes: true
     });
     n++;
+  }
+  // A `sheets` or `characters` book (Pre-gens, the adventure) has a source set only once an import stored it (10.96h, 10.96l): the bundled provider registers none, as it runs before the settings exist.
+  for (const book of catalog.books ?? []) {
+    const def = BOOKS.find(b => b.id === book.id);
+    if (def?.sheets || def?.characters) registry.registerSourceSet(COG_THEME_ID, def.id, { label: def.label, symbol: BOOK_SYMBOLS[def.id] ?? def.id.slice(0, 2).toUpperCase() });
   }
   return n;
 }

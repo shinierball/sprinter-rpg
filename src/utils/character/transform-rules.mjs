@@ -123,6 +123,24 @@ function refList(raw) {
   return out;
 }
 
+/** Whether a stored form row names a race: rows that do not are dropped from the form list. */
+const hasRace = (row) => Boolean(text(row?.race));
+
+/**
+ * The form index (into `formEntries`, as `formIndex` counts) of a stored form row, or -1 when that row names no race and
+ * so is not a form. A sheet lists the stored rows, blank ones included, so its row numbers differ from form indexes
+ * whenever a blank row comes first (7.1k).
+ * @param {*} rawForms the stored `forms` rows
+ * @param {number} storedIndex
+ * @returns {number}
+ */
+export function formIndexOfRow(rawForms, storedIndex) {
+  const rows = asList(rawForms);
+  const at = Number(storedIndex);
+  if (!Number.isInteger(at) || at < 0 || at >= rows.length || !hasRace(rows[at])) return -1;
+  return rows.slice(0, at).filter(hasRace).length;
+}
+
 /**
  * A stored `transform` block as clean data (CONTRIBUTING §4): `cue`, `curable` and each form's `race` take the first
  * entry of an array or comma list; form rows with no race are dropped; `effects` are trimmed and deduplicated (a comma
@@ -134,8 +152,8 @@ export function normalizeTransform(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const forms = [];
   for (const row of asList(raw.forms)) {
-    const race = text(row?.race);
-    if (!race) continue;
+    if (!hasRace(row)) continue;
+    const race = text(row.race);
     forms.push({
       race,
       label: typeof row.label === 'string' ? row.label.trim() : '',

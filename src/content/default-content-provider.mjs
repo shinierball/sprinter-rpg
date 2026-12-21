@@ -19,7 +19,7 @@ import { COG_GRIND_COMPLICATION_TABLES } from './specs/grind-complications.mjs';
 import { COG_POINT_BUILD_ENTRIES } from './specs/point-build.mjs';
 import { compilePackSpecs } from '../data/builders/item-payload.mjs';
 import { COG_SPACE_TYPES, COG_SPACE_UPGRADES } from '../data/personal-spaces.mjs';
-import { COG_SPECIES_DATA } from '../data/crawler-creation.mjs';
+import { COG_SPECIES_DATA, speciesDefinition } from '../data/crawler-creation.mjs';
 import { COG_PERK_TAGS } from '../data/perk-tags.mjs';
 import { COG_CREATION_LOADOUTS } from './specs/creation-loadouts.mjs';
 import { gearSets as EXAMPLE_GEAR_SETS } from './specs/examples/items/spokesmodel-ensemble.mjs';
@@ -28,7 +28,8 @@ import { BUNDLED_SET_ID } from '../utils/content-source.mjs';
 import './migrate-creature-types.mjs';
 
 /** The badge symbol of each book (7.7c). */
-const BOOK_SYMBOLS = Object.freeze({ core: 'CO', toolkit: 'TK', crawlers: 'CW', survival: 'SV', atlas: 'AT' });
+// Exported for `registerSourceryContent`, which registers the Pre-gens and adventure source sets from it (10.96h, 10.96l).
+export const BOOK_SYMBOLS = Object.freeze({ core: 'CO', toolkit: 'TK', crawlers: 'CW', survival: 'SV', atlas: 'AT', pregens: 'PG', par: 'PA' });
 
 /**
  * Registers the bundled descriptive perk tags (3.9a). build:packs and the golden tests call this before compiling,
@@ -68,7 +69,8 @@ export function registerBundledCOGContent(registry = contentRegistry) {
 
   // The source sets of the theme (7.7c): the bundled documents, and one per book a Sourcery import fills.
   registry.registerSourceSet(COG_THEME_ID, BUNDLED_SET_ID, { label: 'Bundled', symbol: 'BD', note: 'Bundled with the system' });
-  for (const book of BOOKS) registry.registerSourceSet(COG_THEME_ID, book.id, { label: book.label, symbol: BOOK_SYMBOLS[book.id] ?? book.id.slice(0, 2).toUpperCase() });
+  // A `sheets` book (Pre-gens) is registered by `registerSourceryContent` once an import has stored it (10.96h): content registration runs before settings exist, so a live flag cannot gate it here.
+  for (const book of BOOKS.filter((b) => !b.sheets && !b.characters)) registry.registerSourceSet(COG_THEME_ID, book.id, { label: book.label, symbol: BOOK_SYMBOLS[book.id] ?? book.id.slice(0, 2).toUpperCase() });
 
   const opts = { theme: COG_THEME_ID, priority: 5, provider: PROVIDER };
   // `origin` is the pack a catalog entry lives in, so a uuid is built from the entry's own pack (`getCatalogOrigin`).
@@ -111,12 +113,8 @@ export function registerBundledCOGContent(registry = contentRegistry) {
 
   // 3. Playable Species & Background Creation Matrices
   if (COG_SPECIES_DATA) {
-    for (const [id, spec] of Object.entries(COG_SPECIES_DATA)) {
-      registry.registerSpecies(id, {
-        ...spec,
-        matrices: {},
-        tags: [`species.${id}`]
-      }, opts);
+    for (const id of Object.keys(COG_SPECIES_DATA)) {
+      registry.registerSpecies(id, speciesDefinition(id), opts);
     }
   }
 

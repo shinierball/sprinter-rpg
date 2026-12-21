@@ -55,6 +55,7 @@ export class COGHubPageSheet extends COGWindowMixin(BaseSheet) {
     people: part('edit-people'),
     boss: part('edit-boss'),
     items: part('edit-items'),
+    traps: part('edit-traps'),
     grinding: part('edit-grinding'),
     fights: part('edit-fights')
   };

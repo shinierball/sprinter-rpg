@@ -498,6 +498,16 @@ export const EXAMPLE_SET_META = Object.freeze([
     id: 'wild-card', symbol: 'WC', code: 'wc', label: 'Wild Card', release: '8.12.0',
     authorship: 'ai',
     premise: 'A saboteur whose first attack deals acid, electric, fire or ice depending on what he tampered with that morning, so the attacker names the type each time it is rolled; his second attack has one type, to set beside it. Also the fuel he was doused in, a pair of cufflinks no loot box may copy, and the missed cue that leaves a contestant with no Interrupts.'
+  }),
+  Object.freeze({
+    id: 'second-season', symbol: 'SSN', code: 'ss', label: 'Second Season', release: '8.13.0',
+    authorship: 'ai',
+    premise: 'A crawler on Floor 2 at level 7, written the way a printed sheet is: her level, skills and spells by reference, worn gear with a Stat grant and one with Damage Reduction, an active buff her external slot names, and a hotlist.'
+  }),
+  Object.freeze({
+    id: 'last-call', symbol: 'LC', code: 'lc', label: 'Last Call', release: '8.13.0',
+    authorship: 'ai',
+    premise: 'A one-bar neighborhood and a Strong fight in it: a roster draw, pinned bar-backs that scale with the difficulty chosen at run time, a boss, a regular, a found wristband and a sticky floor that are placed as written, and one group marked as written.'
   })
 ]);
 

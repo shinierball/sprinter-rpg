@@ -935,6 +935,7 @@
 .cog-hub-window .cog-hub-where { color: var(--cog-text-muted); }
 
 /* A group's approach under its side select in the Run dialog (10.78g): prose the GM reads at the table. */
+.cog-hub-run-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5em; margin-bottom: 0.5em; }
 .cog-hub-approach { margin: -0.25em 0 0.5em; font-size: 0.9em; color: var(--cog-text-muted); white-space: pre-line; }
 
 .cog-hub-window .cog-hub-tab.active,

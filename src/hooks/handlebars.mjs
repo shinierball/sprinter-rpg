@@ -125,6 +125,8 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/journal/hub/edit-people.hbs`,
   `${SYSTEM_PATH}/templates/journal/hub/edit-boss.hbs`,
   `${SYSTEM_PATH}/templates/journal/hub/edit-items.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/edit-traps.hbs`,
+  `${SYSTEM_PATH}/templates/journal/hub/band-select.hbs`,
   `${SYSTEM_PATH}/templates/journal/hub/edit-grinding.hbs`,
   `${SYSTEM_PATH}/templates/journal/hub/edit-fights.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/companions.hbs`,

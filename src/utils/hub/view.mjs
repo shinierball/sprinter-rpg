@@ -75,6 +75,9 @@ export async function hubViewContext(system, deps) {
     roleGroups.push({ id: role, label: unknown(role), rows: itemRows.filter((r) => r.role === role) });
   }
 
+  const trapRows = [];
+  for (const row of rowsOf(hub.traps)) trapRows.push(await named(row, { note: str(row.note) }));
+
   const html = (value) => enrich(str(value));
 
   const people = [];
@@ -110,6 +113,7 @@ export async function hubViewContext(system, deps) {
     people,
     bosses,
     items: roleGroups.filter((group) => group.rows.length),
+    traps: trapRows,
     scenarios
   };
   const grindRef = str(hub.grind?.table);

@@ -57,8 +57,17 @@ function baseDamage(spec) {
   return `Base Damage: ${dice}${stat ? ` + ${stat}` : ''}${type ? ` ${type}` : ''}.`;
 }
 
+/**
+ * `(Level N)` when `system.details.level` is 1 or more: the level a canon character document is named with (10.96 B6), so one
+ * character's level-1 and level-8 documents are named apart. Not in `GENERATOR_LABELS`: it has no colon and never sits in notes.
+ */
+function level(spec) {
+  const n = num(spec?.system?.details?.level);
+  return n >= 1 ? `(Level ${n})` : '';
+}
+
 /** Generator id -> `(spec) => string` ('' when the structure is absent). */
-export const GENERATORS = Object.freeze({ range, cooldown, aiFavor, baseDamage });
+export const GENERATORS = Object.freeze({ range, cooldown, aiFavor, baseDamage, level });
 
 /** Whether a field-map entry is a join with at least one generator part. */
 export const hasGenerator = m => !!m?.join?.parts?.some(p => p.gen);

@@ -23,13 +23,24 @@
  *    `generated` and `emptied` paths it did not fill.
  *  - `generators`: `{ [path]: (spec) => string }` fills mechanics-in-disguise text from the spec's own numbers (rule 3).
  */
-import { fieldMapFor, fieldClass, askedPaths, classPathOf, itemEffectsPath, STAT_LINE_TEXT_PATHS, FIELD_CLASS } from './field-maps.mjs';
+import { fieldMapFor, fieldClass, askedPaths, classPathOf, itemEffectsPath, itemNotesPath, STAT_LINE_TEXT_PATHS, EMBEDDED_TEXT_PATHS, FIELD_CLASS } from './field-maps.mjs';
 import { isSourceKey, readTargetPath } from './anchors.mjs';
 import { displayName, paragraphsHtml, stripControls, titleCaseHeading } from './text.mjs';
 import { schemaFieldKind } from './schema-kind.mjs';
 import { isRedacted, generatedPaths, emptiedPaths, withSourcery } from './redacted.mjs';
 import { GENERATORS } from './generators.mjs';
 import { textCheck } from './hash.mjs';
+import { splitItemLine } from './item-line.mjs';
+
+/**
+ * The embedded text a block item can carry beyond its name: `block.items[id][from]` fills `item.system[field]` when the kind lists the
+ * leaf's class path in `paths` and the redaction emptied the leaf (`leafPath`). An attack's `effects` (the stat line) and a character's
+ * gear or loot `notes` (the rider cell) are the same rule.
+ */
+const EMBEDDED_TEXT = Object.freeze([
+  { from: 'effects', field: 'effects', paths: STAT_LINE_TEXT_PATHS, leafPath: itemEffectsPath },
+  { from: 'text', field: 'notes', paths: EMBEDDED_TEXT_PATHS, leafPath: itemNotesPath }
+]);
 
 const isEmpty = v => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
 
@@ -83,7 +94,8 @@ const checkOf = text => textCheck(stripControls(text));
  * @param {{ kind: string, casing?: string, nameEdits?: Array, map?: object, provided?: string[], source?: string, resolved?: boolean, generators?: object }} options
  *   `provided`: the source keys the entry lends (its `fields` plus its `more[]` keys); omitted means all of them
  *   an embedded item's text the redaction emptied (`items.<id>.system.effects` of an attack) takes the text after its
- *   stat-block paragraph's head, as printed, and is checked like any filled path
+ *   stat-block paragraph's head, as printed, and a character's gear or loot rider (`items.<id>.system.notes`) takes its rider
+ *   cell's text; each is checked like any filled path
  * @returns {{ spec: object, filled: string[], emptiedNow: string[], itemNames: string[], itemsKept: string[], skipped: {path:string, reason:string}[], verified: string[], unverified: string[] }}
  */
 export function hydrateWithReport(spec, block, options = {}) {
@@ -155,13 +167,22 @@ export function hydrateWithReport(spec, block, options = {}) {
     for (const [id, r] of Object.entries(block.items)) {
       const item = embedded.find(i => i && typeof i === 'object' && i._id === id);
       if (!item) continue;
-      const name = r.name ? stripControls(r.name) : '';
+      let name = r.name ? stripControls(r.name) : '';
+      // A character's gear or loot line carries its modifiers after the name: the name is cut before the first "+N", colon or comma
+      // and the rest leads its notes (Question 6081 b). An item whose notes the kind does not import keeps its whole line as the name.
+      const cuts = EMBEDDED_TEXT_PATHS[kind]?.includes(classPathOf(out, itemNotesPath(id)));
+      const split = cuts && name ? splitItemLine(name) : { name, rest: '' };
+      name = split.name;
       if (name) { item.name = name; itemNames.push(id); }
-      const effectsPath = itemEffectsPath(id);
-      if (r.effects && STAT_LINE_TEXT_PATHS[kind]?.includes(classPathOf(out, effectsPath)) && emptiedPaths(spec).includes(effectsPath) && item.system && typeof item.system.effects === 'string') {
-        item.system.effects = stripControls(r.effects);
-        checks[effectsPath] = checkOf(r.effects);
-        filled.push(effectsPath);
+      for (const { from, field, paths, leafPath } of EMBEDDED_TEXT) {
+        const path = leafPath(id);
+        const lead = from === 'text' ? split.rest : '';
+        const text = [lead, typeof r[from] === 'string' ? r[from] : ''].filter(Boolean).join('\n');
+        if (text && paths[kind]?.includes(classPathOf(out, path)) && emptiedPaths(spec).includes(path) && item.system && typeof item.system[field] === 'string') {
+          item.system[field] = stripControls(text);
+          checks[path] = checkOf(text);
+          filled.push(path);
+        }
       }
       if (name) continue;
       item.flags = withSourcery(item, { kept: r.missed ? 'missed' : 'unprinted' }).flags;

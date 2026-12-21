@@ -10,7 +10,8 @@ import '../../../data/builders/point-buy-payload.mjs'; // registers the race and
 import { buildPayload } from '../../../data/builders/item-payload.mjs';
 import { tableSnapshotFromRollTable } from '../../../data/floor-simulator/tables.mjs';
 import { FLOOR_TABLE_SPECS } from '../floor-tables/index.mjs';
-import { contentIds } from '../../../utils/stable-id.mjs';
+import { bundledCatalog } from '../characters-build.mjs';
+import { speciesDefinition } from '../../../data/crawler-creation.mjs';
 import { EXAMPLE_SETS } from './index.mjs';
 
 /** The Base Set's item specs as the set collector stamps them, so a Race or Class copy carries the stamp. */
@@ -57,30 +58,16 @@ export function exampleDebuffLookup() {
 const PACK_LANDING = Object.freeze({ landedAt: 0, landedFloor: 1 });
 
 /**
- * The extra `buildPayload` options for one example spec: floor tables and definitions for a crawler, the debuff lookup
+ * The extra `buildPayload` options for one example spec: floor tables and definitions for a floor-start crawler, the bundled catalog and species for a crawler that authors `skills`, `spells` or `gear`, the debuff lookup
  * and the landing stamp for a mob with a nature, nothing else.
  */
 export function exampleCrawlerBuildOptions(spec) {
   if (spec?.type === 'mob' && Array.isArray(spec.nature) && spec.nature.length) {
     return { debuffs: exampleDebuffLookup(), landed: { ...PACK_LANDING } };
   }
-  if (spec?.type !== 'crawler' || !spec.floorStart) return {};
-  return { tables: exampleFloorTables(), definitions: exampleRaceClassDefinitions(), ...keptIdOptions(spec) };
-}
-
-/**
- * `spec.keptIds` is `[{ type, identifier, _id }]`: the item of that type and identifier the build makes takes that `_id`
- * instead of its content-derived one. A crawler whose loot item changed (a release gave a book item the place of an
- * invented one) keeps the id the world imported; every other item keeps `contentIds` of the crawler's name.
- */
-function keptIdOptions(spec) {
-  const kept = Array.isArray(spec.keptIds) ? spec.keptIds.filter((row) => row?._id) : [];
-  if (!kept.length) return {};
-  const derived = contentIds(String(spec.name ?? '').trim() || 'New Crawler');
-  return {
-    ids: (item) => {
-      const row = kept.find((r) => r.type === item?.type && r.identifier === String(item?.system?.identifier ?? '').trim());
-      return row ? row._id : derived(item);
-    }
-  };
+  if (spec?.type !== 'crawler') return {};
+  // A crawler that authors its skills, spells or gear by ref resolves them against the bundled catalog (build:packs registers no content).
+  // One that authors none keeps the empty-registry build it always had, so its pack documents do not change.
+  if (!spec.floorStart) return [spec.skills, spec.spells, spec.gear].some(Array.isArray) ? { catalog: bundledCatalog(), species: speciesDefinition } : {};
+  return { tables: exampleFloorTables(), definitions: exampleRaceClassDefinitions() };
 }

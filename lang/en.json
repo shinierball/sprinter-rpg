@@ -29,6 +29,7 @@
         "NoPeople": "No people yet.",
         "NoBoss": "No boss yet.",
         "NoItems": "No items yet.",
+        "NoTraps": "No traps yet.",
         "NoGrind": "No grinding table is set.",
         "NoFights": "No fights yet.",
         "OpenGrind": "Open the Grind window",
@@ -70,8 +71,17 @@
         "RunTitle": "Run: {name}",
         "RunHint": "A party of {size}. Choose the side each group stands on, then click the scene to place them.",
         "Run": "Place the fight",
+        "Band": "Difficulty",
+        "BandOption": "{band} ({mobs})",
+        "Scaled": "{from} to {to}",
+        "AsWritten": "As written",
+        "Clamped": "Held at {to}",
+        "TrapRow": "Trap: {name}",
+        "ItemRow": "Item: {name}",
+        "TrapThere": "Already on the scene, so it is not placed again.",
         "Group": "Group {n}",
         "Warnings": "Not placed",
+        "Notes": "Notes",
         "OtherSceneTitle": "Another scene",
         "OtherScene": "This fight is set on {scene}. View it, or place it here?",
         "ViewIt": "View it",
@@ -82,8 +92,19 @@
         "NoScene": "View a scene first: there is nowhere to place it.",
         "ScenarioGone": "That fight is no longer on its hub, so nothing was placed.",
         "HubGone": "That hub is gone, so its fight cannot run.",
+        "CardBandUnknown": "The card's difficulty was not one of the four, so the fight runs at {band}.",
         "NoTokens": "{name} plans no tokens, so nothing was placed.",
         "PlanWarnings": "{name}: {warnings}",
+        "Plan": {
+          "NoActor": "{group}: no actor, no roster draw and no entry, so it was skipped.",
+          "NoRoster": "{group}: the roster draw found no mobs ({band}, a party of {size}, {pool} in the roster).",
+          "UnknownBand": "{group}: \"{band}\" is not one of the four difficulties, so nothing was drawn.",
+          "UnknownEntry": "{group}: \"{entry}\" names no row of this hub, so it was skipped.",
+          "ListedOnly": "{group}: {name} is listed only, with nothing linked to place, so it was skipped.",
+          "Clamped": "{group}: the difficulty cannot go past {to}, so it is held there.",
+          "TargetedTrap": "{name} is a targeted trap, so it is placed for anyone; set \"only target\" in its Region."
+        },
+        "TrapsSkipped": "Already on the scene, so not placed again: {traps}.",
         "AgainTitle": "Already on the scene",
         "Again": "{name} is already on the scene. Place it again?",
         "Side": {
@@ -181,6 +202,13 @@
         "DropActor": "Drop an Actor here to add it.",
         "DropBoss": "Drop an Actor here to add it as a boss.",
         "DropItem": "Drop an Item here to add it.",
+        "DropTrap": "Drop a trap Item here to add it.",
+        "NotATrap": "{name} is not a trap item; added anyway.",
+        "BandDefault": "Moderate unless set",
+        "BandFollows": "The fight's band",
+        "EntryNone": "An actor or the roster",
+        "Entry": "Places",
+        "Fixed": "As written (never scaled)",
         "NotABoss": "{name} has no boss tier tag; added anyway.",
         "MoveSceneTitle": "Move scene",
         "MoveScene": "This scene is in {name}. Move it here?",
@@ -191,6 +219,7 @@
           "people": "People",
           "boss": "Boss",
           "items": "Items",
+          "traps": "Traps",
           "grinding": "Grinding",
           "fights": "Fights"
         },
@@ -233,6 +262,7 @@
         "Boss": "Boss",
         "Clues": "Clues (GM only)",
         "Items": "Items",
+        "Traps": "Traps",
         "Role": {
           "found": "Found here",
           "key": "Key items",
@@ -841,6 +871,11 @@
       "AttackPicker": {
         "Banner": "PICKING A SKILL TO ATTACK WITH: {item}",
         "Added": "Added {skill} to the Skills this weapon attacks with."
+      }
+    },
+    "Sourcery": {
+      "Maps": {
+        "Folder": "Book maps"
       }
     },
     "Library": {
@@ -6450,6 +6485,10 @@
       "Description": {
         "Label": "Description (the crawler's Notes)",
         "Placeholder": "Who this crawler is, in a few sentences."
+      },
+      "Gender": {
+        "Label": "Gender / Pronouns",
+        "Placeholder": "How the crawler is addressed."
       },
       "UnarmedBox": {
         "Name": "Bronze Weapon Box",

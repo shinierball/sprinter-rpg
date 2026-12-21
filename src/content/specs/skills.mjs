@@ -23684,5 +23684,244 @@ export const COG_SKILLS = [
         }
       }
     }
+  },
+  {
+    "_id": "dccskl0010000001",
+    "name": "Boomerang",
+    "type": "skill",
+    "img": "icons/svg/target.svg",
+    "system": {
+      "rank": 0,
+      "stat": "dex",
+      "checkType": "attack",
+      "checkNote": "Ranged Attack, Dex",
+      "notes": "Range: 80 feet. Base Damage: 1d4 + Str Bludgeoning. A boomerang always returns to the thrower.",
+      "rangeFeet": 80,
+      "limitations": "",
+      "upgrades": "Rank 5: +1d4 base damage.\nRank 10: +1d4 base damage.\nRank 15: +1d4 base damage, add 1 Rank damage die.",
+      "checked": false,
+      "damageModifiers": [],
+      "isAttack": true,
+      "isTechnique": false,
+      "hasDamage": true,
+      "baseDamage": {
+        "dice": "1d4",
+        "stat": "str",
+        "damageType": "Bludgeoning"
+      },
+      "rankBreaks": {
+        "rank5": {
+          "damageDice": "1d4",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "+1d4 base damage.",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 5,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank10": {
+          "damageDice": "1d4",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "+1d4 base damage.",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 10,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank15": {
+          "damageDice": "1d4",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 1,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "+1d4 base damage, add 1 Rank damage die.",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 15,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank20": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 20,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        }
+      },
+      "identifier": "boomerang",
+      "tags": [
+        "action.attack",
+        "element.bludgeoning",
+        "kind.skill",
+        "rule.requires-weapon",
+        "skillGroup.combat",
+        "skillGroup.weapon",
+        "stat.dex",
+        "weapon.boomerang",
+        "weaponClass.ranged",
+        "weaponGroup.ranged"
+      ],
+      "techniqueConfig": {
+        "isArmorPiercing": false
+      },
+      "healing": {
+        "hasHealing": false,
+        "barsFormula": "1",
+        "targetFilter": "allies",
+        "isHoT": false,
+        "hotRounds": 3,
+        "cleanseDebuffs": []
+      }
+    }
+  },
+  {
+    "_id": "dccskl1600000001",
+    "name": "",
+    "type": "skill",
+    "img": "icons/svg/book.svg",
+    "system": {
+      "identifier": "dccskl1600000001",
+      "tags": [
+        "kind.skill",
+        "skillGroup.utility",
+        "stat.int"
+      ],
+      "rank": 0,
+      "stat": "int",
+      "checkType": "skill",
+      "checkNote": "Unopposed",
+      "rankBreaks": {
+        "rank5": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 5,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank10": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 10,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank15": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 15,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank20": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 20,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        }
+      }
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true
+        }
+      }
+    }
   }
 ];

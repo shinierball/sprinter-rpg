@@ -18,6 +18,30 @@ const ADVERSARY_BANDS = Object.freeze([
   { id: 'overwhelming', percent: 200 }
 ]);
 
+/** The four band ids, lowest first (the ids a scenario's or a group's `band` may name). */
+export const ADVERSARY_BAND_IDS = Object.freeze(ADVERSARY_BANDS.map((b) => b.id));
+
+/** The band a scenario with no band of its own is read at (core p. 268: Moderate fights "are typical"). */
+export const DEFAULT_ADVERSARY_BAND = 'moderate';
+
+/** @returns {number|null} the band's percent of the party (50, 100, 150, 200); null for an unknown id */
+export function bandPercent(id) {
+  return ADVERSARY_BANDS.find((b) => b.id === id)?.percent ?? null;
+}
+
+/**
+ * @param {string} id a band id
+ * @param {number} steps rows to move: positive is harder, negative easier
+ * @returns {{ id: string, clamped: boolean }|null} the band `steps` rows away, held at Weak or Overwhelming (`clamped` true when held); null for an unknown id
+ */
+export function shiftBand(id, steps) {
+  const at = ADVERSARY_BAND_IDS.indexOf(id);
+  if (at < 0) return null;
+  const wanted = at + (Math.trunc(Number(steps)) || 0);
+  const held = Math.min(ADVERSARY_BAND_IDS.length - 1, Math.max(0, wanted));
+  return { id: ADVERSARY_BAND_IDS[held], clamped: held !== wanted };
+}
+
 const wholeNumber = (raw) => {
   const n = Number(firstScalar(raw, NaN));
   return Number.isInteger(n) ? n : NaN;

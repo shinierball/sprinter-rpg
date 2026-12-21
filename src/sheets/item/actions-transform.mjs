@@ -5,7 +5,7 @@
  */
 import { getFilePicker } from '../../compat.mjs';
 import { confirmAfflictionEdit } from '../../documents/actor/transformations.mjs';
-import { transformState } from '../../utils/character/transform-rules.mjs';
+import { formIndexOfRow, transformState } from '../../utils/character/transform-rules.mjs';
 import { rowIndex, storedTransform } from './util.mjs';
 
 /** A blank `transform` block: an affliction that changes nothing yet. */
@@ -44,8 +44,10 @@ export const TRANSFORM_ACTIONS = {
     const forms = cloneForms(this.item);
     const index = rowIndex(target);
     if (index < 0 || index >= forms.length) return;
-    // A changed affliction whose form in force is this row, or a later one, is reverted by losing it: the cure gate first
-    if (Number(transformState(this.item).formIndex) >= index
+    // A changed affliction whose form in force is this row, or a later one, is reverted by losing it: the cure gate first.
+    // The sheet's row numbers count blank rows; the form in force counts only rows with a race, and a blank row shifts none.
+    const form = formIndexOfRow(forms, index);
+    if (form >= 0 && Number(transformState(this.item).formIndex) >= form
       && !(await confirmAfflictionEdit(this.item.actor, this.item, { keep: 'pending' }))) return;
     forms.splice(index, 1);
     await this.item.update({ 'system.transform.forms': forms });

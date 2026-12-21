@@ -8,7 +8,7 @@
 import { buildPayload } from '../data/builders/item-payload.mjs';
 import { bookTableSpecs, defaultDocUuid } from './table-builders.mjs';
 import { bookHubSpecs } from './hub-specs.mjs';
-import { BOOKS, IMPORT_PACKS, TABLE_PACK, JOURNAL_PACK, VEHICLE_PACK, HUB_PACK, worldPackId, worldPackName } from './canon.mjs';
+import { BOOKS, IMPORT_PACKS, TABLE_PACK, JOURNAL_PACK, VEHICLE_PACK, HUB_PACK, CHARACTER_PACK, worldPackId, worldPackName } from './canon.mjs';
 import { isLeftOut } from './import-plan.mjs';
 import { setSourceStamp } from '../utils/content-source.mjs';
 import { sourceryOf, withSourcery } from './redacted.mjs';
@@ -45,14 +45,15 @@ function bookOfEntity(plan, e) {
 /**
  * Build everything the commit writes.
  * @param {object} plan from `planImport`
- * @param {{ canon: object[], warnings?: Array }} ctx the `compileCanon` result the plan was made from
+ * @param {{ canon: object[], warnings?: Array, sceneOf?: (hubId: string) => { uuid: string }[] }} ctx the `compileCanon` result the plan
+ *   was made from; `sceneOf` (optional, 10.94) lists the book-map scenes each hub links, and without it the hubs are as ever
  * @returns {{ packs: { pack, packId, documentName, label, category, kind, docs: object[] }[], warnings: Array, keepable: Set<string>, borrowed: Map<string, string>, tableBooks: Set<string> }}
  *   the entity packs, then the tables pack and the journals pack when any book supplied tables; what `commitImport`
  *   may keep from an earlier import: `keepable`, the documents this run left unresolved because their book was not
  *   provided; `borrowed`, document id -> book for the documents this run read from another book's file;
  *   `tableBooks`, the books whose tables this run writes
  */
-export function buildCommitSet(plan, { canon, warnings = [] }) {
+export function buildCommitSet(plan, { canon, warnings = [], sceneOf }) {
   const packs = [];
   const owned = new Set();
   // a hidden (book) document is written only when its plan state is not `unresolved`; ours are written as always.
@@ -102,8 +103,30 @@ export function buildCommitSet(plan, { canon, warnings = [] }) {
   if (rollTables.length) packs.push({ ...TABLE_PACK, packId: worldPackId(TABLE_PACK.pack), docs: rollTables });
   if (journals.length) packs.push({ ...JOURNAL_PACK, packId: worldPackId(JOURNAL_PACK.pack), docs: journals });
   if (vehicles.length) packs.push({ ...VEHICLE_PACK, packId: worldPackId(VEHICLE_PACK.pack), docs: vehicles });
-  const hubBooks = plan.hubs ? writeHubs(plan, packs, { warnings, tableUuid }) : null;
-  return { packs, warnings, keepable, borrowed, tableBooks: new Set(Object.keys(plan.tableResults ?? {})), ...(hubBooks ? { hubBooks } : {}), loadouts: buildWordStore(plan, 'kit'), boxKinds: buildWordStore(plan, 'boxKind') };
+  // The characters come before the hubs: a hub's NPC row links the character written (`writeHubs` gets `characters.characterIds`).
+  const characters = plan.characters ? writeCharacters(plan, packs) : null;
+  const hubBooks = plan.hubs ? writeHubs(plan, packs, { warnings, tableUuid, sceneOf, characterIds: characters?.characterIds }) : null;
+  return { packs, warnings, keepable, borrowed, tableBooks: new Set(Object.keys(plan.tableResults ?? {})), ...(characters ? { characterBooks: characters.characterBooks } : {}), ...(hubBooks ? { hubBooks } : {}), loadouts: buildWordStore(plan, 'kit'), boxKinds: buildWordStore(plan, 'boxKind') };
+}
+
+/**
+ * The canon characters of the provided pre-gens (10.96; `plan.characters` is present when the window planned them): one crawler
+ * Actor per sheet that resolved, stamped as a hub is (the `book` inside the `sourcery` flag is what `keptIds` reads). A character
+ * its sheet did not resolve is left out (`isLeftOut`), as a hidden document is. Pushes the characters pack onto `packs` when any
+ * was written.
+ * @returns {{ characterBooks: Set<string>, characterIds: Set<string> }} the books whose characters this run writes, and their `_id`s
+ */
+function writeCharacters(plan, packs) {
+  const docs = [];
+  const characterBooks = new Set();
+  for (const e of plan.characters) {
+    const doc = isLeftOut(e) ? null : plan.characterDocs?.get(e.id);
+    if (!doc) continue;
+    characterBooks.add(e.book);
+    docs.push(stampedWithBook(withSourcery(structuredClone(doc), { resolved: true, source: 'pdf', book: e.book }), e.book));
+  }
+  if (docs.length) packs.push({ ...CHARACTER_PACK, packId: worldPackId(CHARACTER_PACK.pack), docs });
+  return { characterBooks, characterIds: new Set(docs.map(d => d._id)) };
 }
 
 /**
@@ -112,7 +135,7 @@ export function buildCommitSet(plan, { canon, warnings = [] }) {
  * the mobs pack written by this run. Pushes the hubs pack onto `packs` when any hub was built.
  * @returns {Set<string>} the books whose hubs this run writes (`keptIds` keeps the hubs of the others)
  */
-function writeHubs(plan, packs, { warnings, tableUuid }) {
+function writeHubs(plan, packs, { warnings, tableUuid, sceneOf, characterIds = new Set() }) {
   const docsOf = pack => packs.find(p => p.pack === pack)?.docs ?? [];
   const mobDocs = docsOf('mobs');
   const mobIds = new Set(mobDocs.map(d => d._id));
@@ -120,7 +143,10 @@ function writeHubs(plan, packs, { warnings, tableUuid }) {
   const links = {
     mobUuid: id => (mobIds.has(id) ? `Compendium.${worldPackId('mobs')}.Actor.${id}` : ''),
     itemUuid: item => (itemPacks.get(item.pack)?.has(item.id) ? `Compendium.${worldPackId(item.pack)}.Item.${item.id}` : ''),
-    tableUuid
+    // An NPC row names a mob or a character; a character this run did not write leaves the row listed-only (10.96 B9).
+    npcUuid: id => (id.startsWith('dccchr') ? (characterIds.has(id) ? `Compendium.${worldPackId(CHARACTER_PACK.pack)}.Actor.${id}` : '') : links.mobUuid(id)),
+    tableUuid,
+    ...(sceneOf ? { sceneOf } : {})
   };
   const tagsByMob = new Map();
   const docs = [];
@@ -129,6 +155,7 @@ function writeHubs(plan, packs, { warnings, tableUuid }) {
     if (plan.books?.[bookId]?.own !== true) continue;
     books.add(bookId);
     const built = bookHubSpecs(file, plan.hubResults ?? new Map(), links);
+    for (const message of built.problems) warnings.push({ path: `hubs.${bookId}`, message, code: 'hub-recipe' });
     for (const { sourcery, ...spec } of built.specs) {
       docs.push(stampedWithBook(withSourcery(buildPayload(spec.type, spec, { warnings }), { resolved: true, source: 'pdf', book: bookId, ...sourcery }), bookId));
     }
@@ -237,7 +264,8 @@ export function buildCatalog(plan, set, { now = new Date().toISOString() } = {})
   const entries = {};
   // Hubs of a book that was not provided are listed for the summary only (as the waiting tables are), never stored.
   const hubs = (plan.hubs ?? []).filter(e => e.reason !== 'no-book');
-  for (const e of [...plan.entities, ...plan.tables, ...hubs]) if (e.state !== 'complete') entries[e.id] = { k: e.kind, s: e.state, b: e.book ?? '' };
+  const characters = (plan.characters ?? []).filter(e => e.reason !== 'no-book');
+  for (const e of [...plan.entities, ...plan.tables, ...hubs, ...characters]) if (e.state !== 'complete') entries[e.id] = { k: e.kind, s: e.state, b: e.book ?? '' };
   return readCatalog({
     importedAt: now,
     books: Object.values(plan.books).map(b => ({ id: b.id, file: b.file, fraction: b.fraction, own: b.own === true })),
@@ -258,13 +286,15 @@ const readBetter = (before, now) => !!before && !now?.own && (before.own || befo
 function keptIds(def, docs, set, betterBefore) {
   const tables = def.pack === TABLE_PACK.pack || def.pack === JOURNAL_PACK.pack || def.pack === VEHICLE_PACK.pack;
   const hubs = def.pack === HUB_PACK.pack;
+  const characters = def.pack === CHARACTER_PACK.pack;
   const keep = new Set();
   for (const doc of docs) {
     const flag = sourceryOf(doc);
     const book = set.borrowed?.get(doc._id);
     const canon = flag.resolved === true && (set.keepable?.has(doc._id) || (!!book && betterBefore(book)));
     // Hubs go by book, as tables do: a run that provides a book rewrites its hubs. A run with no hub plan keeps none.
-    if (hubs ? !!set.hubBooks && typeof flag.book === 'string' && !set.hubBooks.has(flag.book) : tables ? typeof flag.book === 'string' && !set.tableBooks?.has(flag.book) : canon) keep.add(doc._id);
+    // Characters go by book, as hubs do: a run that provides the pre-gens rewrites its characters; one without keeps them.
+    if (characters ? !!set.characterBooks && typeof flag.book === 'string' && !set.characterBooks.has(flag.book) : hubs ? !!set.hubBooks && typeof flag.book === 'string' && !set.hubBooks.has(flag.book) : tables ? typeof flag.book === 'string' && !set.tableBooks?.has(flag.book) : canon) keep.add(doc._id);
   }
   return keep;
 }

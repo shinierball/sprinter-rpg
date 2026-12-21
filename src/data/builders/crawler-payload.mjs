@@ -13,7 +13,10 @@ import {
 } from '../../content/creation-loadouts.mjs';
 import { baseDamageDice, normalizeBaseDamage } from '../../utils/damage/base-damage.mjs';
 import { starterWeaponSkillFields } from '../../utils/skill/starter-weapon-skill.mjs';
-import { findCatalogEntry } from '../../content/catalog-lookup.mjs';
+import { findCatalogEntry, catalogEntries } from '../../content/catalog-lookup.mjs';
+import { collectGearBonuses, collectBuffBonuses, statBonuses } from '../../models/actors/actor-derivation.mjs';
+import { firstScalar } from '../../utils/first-scalar.mjs';
+import { SKILL_MAX_RANK } from '../../utils/skill/rank-limits.mjs';
 import { getCOGStatModifier } from '../../documents/actor/actor-constants.mjs';
 import { DEFAULT_SIZE, sanitizeSizeId } from '../sizes.mjs';
 import { parseFloorNumber, floorLabel } from '../../utils/floor/floor-number.mjs';
@@ -36,6 +39,10 @@ import { getTagDefinition } from '../tag-definitions.mjs';
 
 /** The tag namespace of ammunition: a weapon loadout whose `ammunition` tag is registered here gets a starter stack named by the tag's label. */
 const AMMUNITION_NAMESPACE = 'ammo';
+
+/** The crawler's Hotlist has this many slots (`system.hotlist.slot1..slot10`), and the sheet takes this many external buffs (`buff1..buff3`). */
+const HOTLIST_SLOTS = 10;
+const EXTERNAL_BUFF_SLOTS = 3;
 
 /** The identifier of the Bronze Weapon Box an unarmed start earns (core p. 109); it never stacks with an ordinary Bronze box. */
 const UNARMED_START_BOX_ID = 'unarmed-start-weapon-box';
@@ -102,6 +109,17 @@ export function starterHotlist(items) {
 }
 
 /**
+ * The hotlist slots a crawler starts with: its own, when the payload or document already holds a filled slot (a spec's authored `hotlist`),
+ * else the starter hotlist read from the items' roles. Shared by the creator's two writers and the pack shaper, so none overwrites an authored hotlist.
+ * @param {object} [current] a `system.hotlist` object
+ * @param {Array<object>} items Item documents or payloads
+ * @returns {Object<string, string>}
+ */
+export function hotlistOrStarter(current, items) {
+  return Object.values(current ?? {}).some(Boolean) ? { ...current } : { ...current, ...starterHotlist(items) };
+}
+
+/**
  * Resolve a species id against the registry. An unknown or empty id falls back to the first
  * registered species (the baseline generic crawler when nothing is registered).
  * @param {string} [id]
@@ -111,19 +129,63 @@ export function resolveCreatorSpecies(id) {
   return (id ? contentRegistry.getSpecies(id) : null) || contentRegistry.getSpeciesList()[0];
 }
 
-/**
- * A copy of the catalog skill with this identifier, ids stripped; null when the catalog lacks it (or no identifier).
- * @param {string} [identifier]
- * @returns {object|null}
- */
-function starterSkillCopy(identifier) {
-  const canonical = findCatalogEntry('skills', identifier);
-  if (!canonical) return null;
-  const copy = globalThis.foundry?.utils?.deepClone ? globalThis.foundry.utils.deepClone(canonical) : structuredClone(canonical);
+/** The catalog a build reads when `options.catalog` is not given: the registry's (`{ find, list }`, the shape `compiledCatalogResolver` returns). */
+const REGISTRY_CATALOG = Object.freeze({ find: findCatalogEntry, list: catalogEntries });
+
+const cloneDoc = (value) => (globalThis.foundry?.utils?.deepClone ? globalThis.foundry.utils.deepClone(value) : structuredClone(value));
+
+/** A copy of a catalog document with its ids stripped (the copy gets its own `_id`). */
+function catalogCopy(canonical) {
+  const copy = cloneDoc(canonical);
   delete copy._id;
   delete copy.id;
   return copy;
 }
+
+/**
+ * A copy of the catalog skill with this identifier, ids stripped; null when the catalog lacks it (or no identifier).
+ * @param {string} [identifier]
+ * @param {{ find: Function }} [catalog]
+ * @returns {object|null}
+ */
+function starterSkillCopy(identifier, catalog = REGISTRY_CATALOG) {
+  const canonical = catalog.find('skills', identifier);
+  return canonical ? catalogCopy(canonical) : null;
+}
+
+/**
+ * The Health Bar HP and the Mana a crawler starts with, from the stats **as enhanced by the payload's own worn gear and
+ * active buffs** (the sheet's Stat Budget: enhanced Con gives the HP, enhanced Int the Mana). It uses the model's own pure
+ * helpers (`collectGearBonuses`, `collectBuffBonuses`, `statBonuses`), so the numbers the sheet derives on first prepare
+ * are the ones stored. With no equipped gear and no active buff it is `10 x` the Con modifier and the Int score, as before.
+ * Not handled: Health Bar slot rows and stat substitutions (rare; the model still derives the true maximum on prepare).
+ * @param {{ con?: number, int?: number }} stats the unenhanced stats
+ * @param {object[]} payloadItems the payload's items (gear with `system.equipped`, buffs with `system.active`)
+ * @returns {{ hp: number, mana: number }}
+ */
+function startingPools(stats, payloadItems) {
+  const list = Array.from(payloadItems ?? []);
+  const gear = collectGearBonuses(list.filter((item) => item?.type === 'gear' && item.system?.equipped === true));
+  const buffs = collectBuffBonuses(list.filter((item) => item?.type === 'buff' && item.system?.active === true));
+  const enhanced = (key) => {
+    const base = Number(stats?.[key]) || 0;
+    const { gearBonus, buffBonus } = statBonuses(base, gear.stats[key], buffs.stats[key], buffs.pct[key], buffs.early[key], buffs.late[key]);
+    return base + gearBonus + buffBonus;
+  };
+  return { hp: 10 * getCOGStatModifier(enhanced('con')), mana: enhanced('int') };
+}
+
+/** A finite integer from a spec value, else null. */
+const integerOrNull = (raw) => (raw === undefined || raw === null || raw === '' || !Number.isFinite(Number(raw)) ? null : Math.trunc(Number(raw)));
+
+/** The catalog kind a `gear` row of a Race or Class (10.96k, a block crawler) resolves its `ref` in; any other row is an item. */
+const GEAR_ROW_CATALOG_KIND = Object.freeze({ race: 'races', class: 'classes' });
+
+/** The trimmed ref a spec row names (read through `firstScalar`, Principle 4); '' when none. */
+const refOf = (raw) => String(firstScalar(raw, '') ?? '').trim();
+
+/** The embedded `_id` a spec row asks for, or ''. */
+const rowIdOf = (row) => (typeof row?._id === 'string' ? row._id.trim() : '');
 
 /**
  * Pure compiler function that builds a complete Crawler Actor document payload
@@ -134,6 +196,14 @@ function starterSkillCopy(identifier) {
  * Every item then has an `_id`. A Floor 3+ `spec.floor` without `floorStart` compiles the same run with every answer open
  * (the lowest legal values and a warning each, or the dice `options.rng` rolls).
  *
+ * Optional spec keys a canon character needs (10.96c; a spec without them compiles as before): `level` (wins over the floor's start level; ignored by a
+ * floor run), `gender`, `aiFavor` (wins over the species'), `popularity`, `externalBuffs` (up to 3 buff refs: an embedded buff's `_id` or a catalog buff),
+ * `starterMode: 'none'` (no starter skill, weapon, spell, potions or box), `skills` (`[{ ref, rank, stat?, name?, _id? }]`, replaces every tier and inherent skill; a Rank
+ * above `SKILL_MAX_RANK` is written and warned), `spells` (same shape; a Heal in it replaces the builder's own), `gear` (`[{ _id?, ref?, type?, name?, slot?, equipped?,
+ * quantity?, system? }]`, embedded gear, loot or buffs, never through `spec.items`), `hotlist` (up to 10 embedded `_id`s), `keptIds` (`[{ type, identifier, _id }]`).
+ * Item ids: `options.ids`, else `contentIds(name)` for a floor run, else `contentIds(spec._id)` for a spec that authors `skills`, `spells` or `gear` (and `contentIds(name)`
+ * for one with only `keptIds`); a `keptIds` row wins over all of them.
+ *
  * @param {object} spec
  * @param {object} [options]
  * @param {(item?: object) => string} [options.ids] item id source, called with the item it names; when given, every item without an `_id` gets one (the creator passes
@@ -143,20 +213,32 @@ function starterSkillCopy(identifier) {
  * @param {Function} [options.lookup] sync grant document lookup for Race and Class
  * @param {object} [options.tables] floor table snapshots by key
  * @param {{ race?: Function, class?: Function }} [options.definitions] finds a Race or Class definition by reference before the catalog and world items are asked (a build with no registry, such as build:packs)
+ * @param {{ find: (kind: string, ref: string) => object|null, list: (kind: string) => object[] }} [options.catalog] the catalog the refs (tier skills, `skills`, `spells`,
+ *   `gear`, Heal, the starter skill, the core skills) resolve against (default: the content registry's). A build with no registry (`build:packs`, the import) passes one.
+ * @param {(id?: string) => object|null} [options.species] finds a species definition (default `resolveCreatorSpecies`)
+ * @param {'plain'|'drop'} [options.missingRef] a `skills`/`spells`/`gear` ref the catalog lacks: `'plain'` (default) builds a plain item with a warning; `'drop'` does not build
+ *   it, pushes `{ ref, _id }` to `options.out.leftOffRefs` and clears its `_id` from `hotlist` and `externalBuffs`, with no warning
  * @param {Array} [options.warnings] receives the loadout warnings (a pack build collects them and fails on any); without it they are printed
  * @param {object} [options.out] receives `{ results, raceClass, raceClassBase, ruleBreaks, choicesNeeded, warnings }` of a floor start
  * @returns {object} Actor creation payload for a Crawler
  */
 export function buildCrawlerPayload(spec = {}, options = {}) {
-  const speciesData = resolveCreatorSpecies(spec.species);
+  const catalog = options.catalog ?? REGISTRY_CATALOG;
+  const dropMissing = options.missingRef === 'drop';
+  const dropped = new Set();
+  const speciesData = options.species?.(spec.species) ?? resolveCreatorSpecies(spec.species);
   const species = speciesData.id;
+  const skillRows = Array.isArray(spec.skills) ? spec.skills : null;
+  const spellRows = Array.isArray(spec.spells) ? spec.spells : null;
+  const gearRows = Array.isArray(spec.gear) ? spec.gear : null;
   const tierSelections = spec.tierSelections || {
     tier1: { background: '', skills: [] },
     tier2: { background: '', skills: [] },
     tier3: { background: '', skills: [] },
     tier4: { background: '', skills: [] }
   };
-  const resolved = contentRegistry.resolveSkillRanks(species, tierSelections);
+  // `skills` replaces the whole tier resolution, the species' inherent skill included (a sheet lists the one it prints)
+  const resolved = skillRows ? { skills: [] } : contentRegistry.resolveSkillRanks(species, tierSelections);
   const floorNumber = parseFloorNumber(spec.floorStart?.startFloor ?? spec.floor) || 1;
   const hasRun = runForStartFloor(floorNumber).length > 0;
   // A Floor 3+ start builds the Floor 1 crawler first; the run is folded in below
@@ -177,6 +259,48 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
   const spellEntry = findLoadout('spell', spec.starterSpell) ?? defaultLoadout('spell');
   const unarmedEntry = findLoadout('unarmed', spec.starterUnarmed) ?? defaultLoadout('unarmed');
   const loadoutWarnings = [];
+  if (skillRows && spec.tierSelections) loadoutWarnings.push('both `skills` and `tierSelections` are given; `skills` is used');
+
+  // `skills`, `spells` and `gear` rows name catalog documents by ref. A row whose ref the catalog lacks is built as a plain item with a warning, or (`missingRef: 'drop'`)
+  // left off and reported on `options.out.leftOffRefs`, its `_id` cleared from the hotlist and the external buffs.
+  const leftOff = (ref, id) => {
+    if (id) dropped.add(id);
+    if (options.out && typeof options.out === 'object') (options.out.leftOffRefs ??= []).push({ ref, _id: id });
+  };
+  const rowRank = (row, label) => {
+    const rank = Math.max(0, integerOrNull(row?.rank) ?? 0);
+    if (rank > SKILL_MAX_RANK) loadoutWarnings.push(`${label} "${row?.name || row?.ref}" has Rank ${rank}, above the highest Rank (${SKILL_MAX_RANK}); written as given`);
+    return rank;
+  };
+  /** The embedded copy of a `skills` or `spells` row, or null when it is left off. */
+  const catalogRowItem = (row, kind, type) => {
+    const ref = refOf(row?.ref);
+    const rowId = rowIdOf(row);
+    const entry = ref ? catalog.find(kind, ref) : null;
+    if (ref && !entry && dropMissing) { leftOff(ref, rowId); return null; }
+    const rank = rowRank(row, type);
+    const name = typeof row?.name === 'string' ? row.name.trim() : '';
+    let item;
+    if (entry) {
+      item = catalogCopy(entry);
+      item.system = { ...(item.system ?? {}), rank };
+      if (type === 'skill' && row.stat && row.stat !== 'none') item.system.stat = String(row.stat).toLowerCase();
+      if (name) item.name = name;
+    } else {
+      if (ref) loadoutWarnings.push(`${type} "${name || ref}" (${ref}) is not in the ${type} catalog; added as a plain ${type}`);
+      item = {
+        name: name || ref || (type === 'skill' ? 'New Skill' : 'New Spell'),
+        type,
+        img: type === 'skill' ? 'icons/svg/book.svg' : 'icons/svg/heal.svg',
+        system: type === 'skill'
+          ? { rank, stat: String(row?.stat || 'str').toLowerCase(), checkType: 'skill', damageModifiers: [] }
+          : { rank, stat: String(row?.stat || 'int').toLowerCase(), checkType: 'none' }
+      };
+      if (ref) item = withFlags(item, { [MISSING_CATALOG_REF]: ref });
+    }
+    if (rowId) item._id = rowId;
+    return item;
+  };
 
   // Merge skills with starter combat loadout
   const finalSkillsMap = new Map();
@@ -196,12 +320,12 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
   for (const s of finalSkillsMap.values()) {
     // A skill is a catalog skill only through its `ref` (an id). A row without one, or whose ref the catalog lacks, is
     // built from the row's own name and stat; a ref that misses the catalog is reported (never matched by name).
-    const canonical = s.ref ? findCatalogEntry('skills', s.ref) : null;
+    const canonical = s.ref ? catalog.find('skills', s.ref) : null;
     const catalogMiss = Boolean(s.ref) && !canonical;
     if (catalogMiss) loadoutWarnings.push(`skill "${s.name}" (${s.ref}) is not in the skill catalog; added as a plain skill`);
 
     if (canonical) {
-      const itemObj = (globalThis.foundry?.utils?.deepClone ? globalThis.foundry.utils.deepClone(canonical) : structuredClone(canonical));
+      const itemObj = cloneDoc(canonical);
       itemObj.system = itemObj.system || {};
       itemObj.system.rank = s.rank;
       if (s.stat && s.stat !== 'none') {
@@ -228,12 +352,18 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
     }
   }
 
+  // The sheet's own skills (`skills`), after the tier ones (none when `skills` is given)
+  for (const row of skillRows ?? []) {
+    const item = catalogRowItem(row, 'skills', 'skill');
+    if (item) itemPayloads.push(item);
+  }
+
   // The starter skills (weapon skill, or unarmed skill and Damage Effect) at Rank 3. A skill the background already
   // gave is raised instead of duplicated (same identifier, else same name).
   const starterSkills = [];
   let unarmedBox = false;
   if (starterMode === 'weapon') {
-    const copy = starterSkillCopy(wDef.skillIdentifier);
+    const copy = starterSkillCopy(wDef.skillIdentifier, catalog);
     // An imported book name replaces the example Skill's name; identifier, tags and rules stay the system's.
     const importedName = importedWeaponName(wDef);
     if (copy && importedName) copy.name = importedName;
@@ -274,10 +404,18 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
     itemPayloads.push(payload);
   }
 
+  // The sheet's own spells (`spells`). One that resolves to Heal is the crawler's Heal at the sheet's Rank, so the builder's own is not added.
+  const sheetSpells = (spellRows ?? []).map((row) => catalogRowItem(row, 'spells', 'spell')).filter(Boolean);
+  const sheetHeal = sheetSpells.find((spell) => spell.system?.identifier === 'heal');
+  if (sheetHeal) withRole(sheetHeal, 'heal');
+  itemPayloads.push(...sheetSpells);
+
   // All crawlers start with the Heal spell at Rank 1 (the catalog spell with identifier `heal`)
-  const healCanonical = findCatalogEntry('spells', 'heal');
-  if (healCanonical) {
-    const healItem = (globalThis.foundry?.utils?.deepClone ? globalThis.foundry.utils.deepClone(healCanonical) : structuredClone(healCanonical));
+  const healCanonical = sheetHeal ? null : catalog.find('spells', 'heal');
+  if (sheetHeal) {
+    // the sheet's Heal stands
+  } else if (healCanonical) {
+    const healItem = cloneDoc(healCanonical);
     healItem.system = healItem.system || {};
     healItem.system.rank = 1;
     healItem.system.rankCeiling = 1;
@@ -339,7 +477,10 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
     if (ammunition) itemPayloads.push(ammunition);
   } else if (starterMode === 'spell') {
     const spellItem = starterSpellPayload(spellEntry, loadoutWarnings);
-    if (spellItem) {
+    // A `spells` row of the same identifier is the one copy: its rank wins, and it takes the starter role
+    const sheetCopy = spellItem?.system?.identifier ? sheetSpells.find((spell) => spell.system?.identifier === spellItem.system.identifier) : null;
+    if (sheetCopy) withRole(sheetCopy, 'starterSpell');
+    else if (spellItem) {
       spellItem.system = { ...(spellItem.system ?? {}), rank: STARTER_RANK };
       withRole(spellItem, 'starterSpell');
       itemPayloads.push(spellItem);
@@ -361,11 +502,38 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
       : { name: gearName, type: 'loot', system: { quantity, lootType: 'consumable' } }, 'startingGear'));
   }
 
+  // The sheet's gear, loot and buffs (`gear`): a copy of a catalog item (`ref`) or one built as given, with the row's slot, equipped state and quantity written over it.
+  // Pushed here, never through `spec.items`.
+  for (const row of gearRows ?? []) {
+    const ref = refOf(row?.ref);
+    const rowId = rowIdOf(row);
+    const isBuff = row?.type === 'buff';
+    const entry = ref ? catalog.find(isBuff ? 'buffs' : GEAR_ROW_CATALOG_KIND[row?.type] ?? 'items', ref) : null;
+    if (ref && !entry && dropMissing) { leftOff(ref, rowId); continue; }
+    const name = typeof row?.name === 'string' ? row.name.trim() : '';
+    let item;
+    if (entry) {
+      item = catalogCopy(entry);
+    } else {
+      if (ref) loadoutWarnings.push(`item "${name || ref}" (${ref}) is not in the item catalog; added as given`);
+      item = { name: name || ref || 'New Item', type: typeof row?.type === 'string' && row.type ? row.type : 'gear', system: {} };
+      if (ref) item = withFlags(item, { [MISSING_CATALOG_REF]: ref });
+    }
+    if (name) item.name = name;
+    item.system = { ...(item.system ?? {}), ...(row?.system && typeof row.system === 'object' ? structuredClone(row.system) : {}) };
+    if (typeof row?.slot === 'string') item.system.slot = row.slot;
+    if (typeof row?.equipped === 'boolean') item.system.equipped = row.equipped;
+    if (row?.quantity !== undefined && integerOrNull(row.quantity) !== null) item.system.quantity = integerOrNull(row.quantity);
+    if (rowId) item._id = rowId;
+    itemPayloads.push(item);
+  }
+
   // A caller that collects warnings (the pack build, which fails on any) gets them; a world prints them.
-  for (const message of loadoutWarnings) {
+  const emit = (message) => {
     if (Array.isArray(options.warnings)) options.warnings.push({ path: 'Crawler creation', message, code: 'spec' });
     else console.warn(`Sprinter RPG | Crawler creation: ${message}`);
-  }
+  };
+  for (const message of loadoutWarnings) emit(message);
 
   // Append any extra items passed in spec
   if (Array.isArray(spec.items)) {
@@ -373,11 +541,15 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
   }
 
   // Core skills (`kind.core`: Intervene, Call a Play) every crawler has, skipping any already in the payload (E7.9 D9)
-  itemPayloads.push(...coreSkillPayloads(itemPayloads));
+  itemPayloads.push(...coreSkillPayloads(itemPayloads, catalog));
 
-  const conMod = getCOGStatModifier(stats.con);
-  const maxHp = 10 * conMod;
-  const maxMana = Number(stats.int) || 0;
+  const pools = startingPools(stats, itemPayloads);
+  const maxHp = pools.hp;
+  const maxMana = pools.mana;
+  const aiFavor = integerOrNull(spec.aiFavor) ?? speciesData.aiFavor;
+  const popularity = integerOrNull(spec.popularity);
+  const gender = typeof spec.gender === 'string' ? spec.gender.trim() : '';
+  const level = integerOrNull(spec.level);
 
   const ownership = spec.ownership || {
     default: globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.NONE ?? 0,
@@ -407,7 +579,7 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
         cha: { value: stats.cha, unenhanced: stats.cha }
       },
       attributes: {
-        aiFavor: speciesData.aiFavor,
+        aiFavor,
         size: sanitizeSizeId(spec.size) || DEFAULT_SIZE,
         hp: {
           value: maxHp,
@@ -426,8 +598,10 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
       tags: Array.isArray(speciesData.tags) ? [...speciesData.tags] : [],
       details: {
         floor,
-        level: hasRun ? 1 : startLevelForFloor(floorNumber),
+        level: hasRun ? 1 : level >= 1 ? level : startLevelForFloor(floorNumber),
         crawlerNumber: spec.crawlerNumber || '',
+        ...(gender || (typeof spec.gender === 'string' && Object.hasOwn(spec, 'gender')) ? { gender } : {}),
+        ...(popularity !== null ? { popularity } : {}),
         // The Top Ten place (core p. 282): one of the ten places, else left unset (not listed)
         ...(topTenPlace(spec.topTen) ? { topTen: topTenPlace(spec.topTen) } : {}),
         // Free prose (commas are text, never a list): the sheet's Notes field
@@ -445,8 +619,37 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
     items: itemPayloads
   };
 
-  const ids = options.ids ?? (hasRun ? contentIds(name) : null);
+  // Item ids: the caller's source, else the floor run's (by name), else (a spec that authors its own skills, spells or gear) by the crawler's `_id`.
+  // A `keptIds` row gives the item of that type and identifier the `_id` it names (a build keeps an id a world already imported); with no other source the rest take `contentIds(name)`.
+  const keptRows = Array.isArray(spec.keptIds) ? spec.keptIds.filter((row) => row?._id) : [];
+  const authored = Boolean(skillRows || spellRows || gearRows);
+  const seeded = options.ids ?? (hasRun ? contentIds(name) : authored && spec._id ? contentIds(spec._id) : keptRows.length ? contentIds(name) : null);
+  const keptRow = (item) => keptRows.find((row) => row.type === item?.type && row.identifier === String(item?.system?.identifier ?? '').trim());
+  const ids = seeded && keptRows.length ? (item) => keptRow(item)?._id ?? seeded(item) : seeded;
   if (ids) for (const item of payload.items) if (!item._id) item._id = ids(item);
+
+  // Slots that name an embedded item by `_id`: an id the payload lacks is dropped with a warning (silently when the build itself left that row off)
+  const embeddedIds = new Set(payload.items.map((item) => item._id).filter(Boolean));
+  if (Array.isArray(spec.hotlist)) {
+    const hotlist = {};
+    spec.hotlist.slice(0, HOTLIST_SLOTS).forEach((raw, index) => {
+      const id = refOf(raw);
+      if (!id || dropped.has(id)) return;
+      if (embeddedIds.has(id)) hotlist[`slot${index + 1}`] = id;
+      else emit(`hotlist slot ${index + 1} names "${id}", which is no embedded item; dropped`);
+    });
+    if (Object.keys(hotlist).length) payload.system.hotlist = hotlist;
+  }
+  if (Array.isArray(spec.externalBuffs)) {
+    const externalBuffs = {};
+    spec.externalBuffs.slice(0, EXTERNAL_BUFF_SLOTS).forEach((raw, index) => {
+      const ref = refOf(raw);
+      if (!ref || dropped.has(ref)) return;
+      if (embeddedIds.has(ref) || catalog.find('buffs', ref)) externalBuffs[`buff${index + 1}`] = ref;
+      else emit(`external buff ${index + 1} names "${ref}", which is no embedded buff or catalog buff; dropped`);
+    });
+    if (Object.keys(externalBuffs).length) payload.system.attributes.externalBuffs = externalBuffs;
+  }
   if (!hasRun) return payload;
 
   const compiled = compileFloorStart(payload, { ...floorStart, startFloor: floorNumber }, {

@@ -1,0 +1,3 @@
+{{!-- A Table 49 band select of a scenario or a group row (10.95 D8). Hash: `options` (`{ id, label, selected }`, a blank first). The row's `list` and `id` come from the context. --}}
+<label class="cog-field-group small"><span class="cog-field-label">{{localize "COG.Hub.Edit.Band"}}</span>
+  <select class="cog-field-input" data-hub-field="band" data-list="{{list}}" data-row="{{id}}">{{#each options}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>

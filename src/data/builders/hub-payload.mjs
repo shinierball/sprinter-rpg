@@ -16,6 +16,8 @@
 import { buildJournalPayload, PAGE_SORT_STEP } from './journal-payload.mjs';
 import { HUB_KINDS, hubKind } from '../hub/kinds.mjs';
 import { HUB_ITEM_ROLES, QUEST_SCOPES, SCENARIO_SIDES } from '../hub/states.mjs';
+import { ADVERSARY_BAND_IDS } from '../rules/adversary-power.mjs';
+import { entryRowOf } from '../../utils/hub/scenario-entry.mjs';
 import { hubKey, hubTag } from '../../utils/hub/key.mjs';
 import { finiteOrNull, firstScalar, proseText } from '../../utils/first-scalar.mjs';
 import { cleanTagQuery, normalizeTagList } from '../../utils/tag/tag-query.mjs';
@@ -23,7 +25,7 @@ import { cleanTagQuery, normalizeTagList } from '../../utils/tag/tag-query.mjs';
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** The id prefix of each list's rows, used when a spec row gives no `id`. */
-export const ID_PREFIX = Object.freeze({ quarters: 'q', stages: 't', scenes: 'v', mobs: 'm', npcs: 'n', bosses: 'b', clues: 'c', items: 'i', scenarios: 's', groups: 'g' });
+export const ID_PREFIX = Object.freeze({ quarters: 'q', stages: 't', scenes: 'v', mobs: 'm', npcs: 'n', bosses: 'b', clues: 'c', items: 'i', traps: 'r', scenarios: 's', groups: 'g' });
 
 export function buildHubPayload(spec = {}, options = {}) {
   const warnings = Array.isArray(options?.warnings) ? options.warnings : null;
@@ -114,13 +116,19 @@ export function buildHubPayload(spec = {}, options = {}) {
     role: knownOrWarn(str(row.role), HUB_ITEM_ROLES, `${path}.role`, 'item role') || 'found'
   }));
 
+  const traps = listOf(input.traps, 'traps', (row, i, path) => ({
+    id: id(row, ID_PREFIX.traps, i), uuid: str(row.uuid), name: str(row.name), note: str(row.note), ...refsOf(row, path)
+  }));
+
   const scenarios = listOf(input.scenarios, 'scenarios', (row, i, path) => ({
     id: id(row, ID_PREFIX.scenarios, i), name: str(row.name), text: str(row.text), ...refsOf(row, path), scene: str(row.scene),
+    band: knownOrWarn(str(row.band), ADVERSARY_BAND_IDS, `${path}.band`, 'band'),
     boss: Boolean(row.boss), startCombat: Boolean(row.startCombat), hidden: Boolean(row.hidden),
     side: knownOrWarn(str(row.side), SCENARIO_SIDES, `${path}.side`, 'side') || 'hostile',
     groups: listOf(row.groups, `${path}.groups`, (group, j, groupPath) => ({
-      id: id(group, ID_PREFIX.groups, j), uuid: str(group.uuid), roster: Boolean(group.roster), count: str(group.count), band: str(group.band),
-      side: knownOrWarn(str(group.side), SCENARIO_SIDES, `${groupPath}.side`, 'side'), zone: str(group.zone)
+      id: id(group, ID_PREFIX.groups, j), uuid: str(group.uuid), roster: Boolean(group.roster), count: str(group.count), band: knownOrWarn(str(group.band), ADVERSARY_BAND_IDS, `${groupPath}.band`, 'band'),
+      side: knownOrWarn(str(group.side), SCENARIO_SIDES, `${groupPath}.side`, 'side'), zone: str(group.zone),
+      entry: str(group.entry), fixed: Boolean(group.fixed)
     }))
   }));
 
@@ -130,10 +138,17 @@ export function buildHubPayload(spec = {}, options = {}) {
     const value = row[kind.ref];
     if (value && !known[kind.ref].has(value)) warn(`${listName}[${i}].${kind.ref}`, `no ${kind.ref} has id "${value}"; kept`);
   });
-  [['scenes', scenes], ['npcs', npcs], ['bosses', bosses], ['items', items], ['scenarios', scenarios]].forEach(([listName, rowsList]) => checkRefs(rowsList, listName));
+  [['scenes', scenes], ['npcs', npcs], ['bosses', bosses], ['items', items], ['traps', traps], ['scenarios', scenarios]].forEach(([listName, rowsList]) => checkRefs(rowsList, listName));
   scenarios.forEach((row, i) => {
     if (row.scene && !scenes.some((s) => s.id === row.scene)) warn(`scenarios[${i}].scene`, `no scenes row has id "${row.scene}"; kept`);
   });
+
+  // An entry names one row of this hub's own npcs, bosses, items or traps (D5); one that does not is kept and warned about.
+  scenarios.forEach((row, i) => row.groups.forEach((group, j) => {
+    if (group.entry && !entryRowOf({ npcs, bosses, items, traps }, group.entry)) {
+      warn(`scenarios[${i}].groups[${j}].entry`, `no row matches entry "${group.entry}"; kept`);
+    }
+  }));
 
   const questIn = isPlainObject(input.quest) ? input.quest : {};
   if (input.quest !== undefined && kind.id !== 'quest') warn('quest', 'a neighborhood has no quest block; kept as given');
@@ -154,7 +169,7 @@ export function buildHubPayload(spec = {}, options = {}) {
     kind: kind.id, key, floor,
     theme: str(input.theme), summary: str(input.summary), pitch: str(input.pitch),
     tags: normalizeTagList(input.tags), vocabulary: normalizeTagList(input.vocabulary),
-    quarters, stages, scenes, mobs, npcs, bosses, items,
+    quarters, stages, scenes, mobs, npcs, bosses, items, traps,
     grind: { table: str(isPlainObject(input.grind) ? input.grind.table : '') },
     scenarios, quest, handout: ''
   };

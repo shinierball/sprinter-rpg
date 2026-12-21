@@ -7,7 +7,7 @@
  */
 import { hubKind } from '../../data/hub/kinds.mjs';
 import { hubViewContext } from '../../utils/hub/view.mjs';
-import { hubMobs, hubPeople, hubBosses, hubItems } from '../../documents/hub/roster.mjs';
+import { hubMobs, hubPeople, hubBosses, hubItems, hubTraps } from '../../documents/hub/roster.mjs';
 import { hubScenes } from '../../documents/hub/scenes.mjs';
 import { MOB_TIER_PREFIX } from '../../utils/tag/tag-mechanics.mjs';
 import { NPC_HELP_STATES, QUEST_STATES } from '../../data/hub/states.mjs';
@@ -20,6 +20,7 @@ const COMMON_TABS = Object.freeze([
   ['people', 'COG.Hub.View.People'],
   ['boss', 'COG.Hub.View.Boss'],
   ['items', 'COG.Hub.View.Items'],
+  ['traps', 'COG.Hub.View.Traps'],
   ['grinding', 'COG.Hub.View.Grinding'],
   ['fights', 'COG.Hub.View.Scenarios']
 ]);
@@ -150,11 +151,11 @@ function questContext(system, t) {
 export async function hubDetailContext(page, { name, tab = FIRST_HUB_TAB, currentKey = '', deps, floor, holders = () => 0, canTrade = () => false, grindPick = null, placed = () => 0 }) {
   const system = page.system ?? {};
   const kind = hubKind(system.kind);
-  const [mobs, people, bosses, items, scenes] = await Promise.all([
-    hubMobs(page, floor === undefined ? undefined : { floor }), hubPeople(page), hubBosses(page), hubItems(page), hubScenes(page)
+  const [mobs, people, bosses, items, traps, scenes] = await Promise.all([
+    hubMobs(page, floor === undefined ? undefined : { floor }), hubPeople(page), hubBosses(page), hubItems(page), hubTraps(page), hubScenes(page)
   ]);
   const docs = new Map();
-  for (const row of [...people, ...bosses, ...items]) if (row.uuid && row.doc) docs.set(row.uuid, row.doc);
+  for (const row of [...people, ...bosses, ...items, ...traps]) if (row.uuid && row.doc) docs.set(row.uuid, row.doc);
   for (const entry of scenes) if (entry.scene) docs.set(String(entry.scene.uuid ?? ''), entry.scene);
   const resolve = (uuid) => (docs.has(uuid) ? docs.get(uuid) : deps.resolve(uuid));
   // The window is the GM's: clue text is shown.

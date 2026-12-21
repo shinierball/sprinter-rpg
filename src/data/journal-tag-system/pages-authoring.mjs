@@ -138,6 +138,7 @@ Disadvantage Attack: 2d20kl + 12 (DEX +4 + Bow Rank 5 + Aiming Rank 3)
         <li>Rank 10–14: <code>+3d4 Piercing</code></li>
         <li>Rank 15+: <code>+4d4 Piercing</code></li>
       </ul>
+      On the Tutorial Floors (below the Third Floor) a crawler's Upgrades above Rank 5 wait (Crawlers p. 22): the full Rank still adds to hit, but the Rank 10 and Rank 15 dice start on the Third Floor, so a Rank 10 crawler on the First Floor adds <code>+2d4 Piercing</code>.
     </li>
   </ul>
 

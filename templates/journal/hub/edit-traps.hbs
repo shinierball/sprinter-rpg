@@ -1,0 +1,19 @@
+<div class="cog-hub-edit" data-hub-tab="traps">
+  <p class="cog-hub-hint">{{localize "COG.Hub.Edit.DropTrap"}}</p>
+  <ul class="cog-hub-rows">
+    {{#each traps}}
+    <li class="cog-hub-row cog-hub-row-block">
+      <div class="cog-hub-row-head">
+        {{> "systems/sprinter-rpg/templates/journal/hub/row-doc.hbs" clearable=true}}
+        {{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="name" label=(localize "COG.Hub.Edit.Name") value=name}}
+        {{> "systems/sprinter-rpg/templates/journal/hub/row-controls.hbs"}}
+      </div>
+      <div class="cog-field-row">
+        {{> "systems/sprinter-rpg/templates/journal/hub/field.hbs" field="note" label=(localize "COG.Hub.Edit.Note") value=note}}
+        {{> "systems/sprinter-rpg/templates/journal/hub/ref-select.hbs" ref}}
+      </div>
+    </li>
+    {{/each}}
+  </ul>
+  <button type="button" class="cog-btn" data-action="hubAddRow" data-list="traps"><i class="fa-solid fa-plus"></i> {{localize "COG.Hub.Edit.AddRow"}}</button>
+</div>

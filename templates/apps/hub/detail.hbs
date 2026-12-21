@@ -181,6 +181,18 @@
   </section>
   {{/if}}
 
+  {{#if tabIs.traps}}
+  <section class="cog-hub-tabbody" data-hub-tab="traps">
+    {{#if traps.length}}
+    <ul class="cog-hub-rows">
+      {{#each traps}}
+      <li class="cog-hub-row">{{> "systems/sprinter-rpg/templates/journal/hub/link.hbs"}}{{#if where}} <span class="cog-hub-where">({{where}})</span>{{/if}}{{#if note}} <span class="cog-hub-prose">{{note}}</span>{{/if}}</li>
+      {{/each}}
+    </ul>
+    {{else}}<p class="cog-label-hint">{{localize "COG.Hub.Window.NoTraps"}}</p>{{/if}}
+  </section>
+  {{/if}}
+
   {{#if tabIs.grinding}}
   <section class="cog-hub-tabbody" data-hub-tab="grinding">
     {{#if grind.ref}}<p>{{> "systems/sprinter-rpg/templates/journal/hub/link.hbs" grind}}</p>

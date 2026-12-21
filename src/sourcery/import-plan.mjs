@@ -29,7 +29,7 @@ import { hydrateBookHubs } from './hubs.mjs';
 import { BOOKS } from './canon.mjs';
 
 /** A recipe book is matched to a PDF only when this share of its anchors resolved (booklike, not an edition gate). */
-const MIN_FRACTION = 0.2;
+export const MIN_FRACTION = 0.2;
 /** A file that matches fewer anchors than this is only taken as a book when nothing matches better. */
 const LOW_FRACTION = 0.5;
 /**
@@ -348,7 +348,7 @@ export function planHubs({ loaded, recognition, hubFiles }) {
  * @returns {{ books: object[], kinds: object[], totals: object, unrecognised: { file: string, pct: number }[] }}
  */
 export function summarizePlan(plan) {
-  const books = BOOKS.map(({ id, label }) => {
+  const books = BOOKS.filter((book) => !(book.sheets || book.characters) || plan.characters).map(({ id, label }) => {
     const b = plan.books[id];
     const provided = !!b && b.own !== false;
     const pct = provided ? Math.round(b.fraction * 100) : 0;
@@ -359,7 +359,7 @@ export function summarizePlan(plan) {
     const tablesNote = tablesWaiting ? `${tablesWaiting} ${tablesWaiting === 1 ? 'table waits' : 'tables wait'} for this book.` : '';
     return { id, label, provided, file: provided ? b.file : '', pct, low, tablesWaiting, tablesNote, note: low ? `Matched ${pct}% of this book. It may be another printing.` : '', differs, differsNote };
   });
-  const all = [...plan.entities, ...plan.tables, ...(plan.waitingTableList ?? []), ...(plan.hubs ?? [])];
+  const all = [...plan.entities, ...plan.tables, ...(plan.waitingTableList ?? []), ...(plan.hubs ?? []), ...(plan.characters ?? [])];
   const order = [...new Set(all.map(e => e.kind))];
   const kinds = order.map((kind) => {
     // A hidden document the import found nothing for is left out, not written empty: counted apart, not as asked.

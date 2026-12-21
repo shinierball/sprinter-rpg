@@ -126,6 +126,11 @@ import { SPECS as sureThingMobs } from './mobs/sure-thing.mjs';
 import { SPECS as scaleModelItems } from './items/scale-model.mjs';
 import { SPECS as wildCardItems } from './items/wild-card.mjs';
 import { SPECS as wildCardMobs } from './mobs/wild-card.mjs';
+import { SPECS as secondSeasonActors } from './actors/second-season.mjs';
+import { SPECS as lastCallItems } from './items/last-call.mjs';
+import { SPECS as lastCallActors } from './actors/last-call.mjs';
+import { SPECS as lastCallMobs } from './mobs/last-call.mjs';
+import { SPECS as lastCallJournals } from './journals/last-call.mjs';
 import { SPECS as stagehandsLockerItems } from './items/stagehands-locker.mjs';
 import { SPECS as movingPartsItems } from './items/moving-parts.mjs';
 import { SPECS as balanceCheckActors } from './actors/balance-check.mjs';
@@ -282,7 +287,12 @@ const RELEASE_FILES = Object.freeze([
   { set: 'sure-thing', kind: 'mobs', specs: sureThingMobs },
   { set: 'scale-model', kind: 'items', specs: scaleModelItems },
   { set: 'wild-card', kind: 'items', specs: wildCardItems },
-  { set: 'wild-card', kind: 'mobs', specs: wildCardMobs }
+  { set: 'wild-card', kind: 'mobs', specs: wildCardMobs },
+  { set: 'second-season', kind: 'actors', specs: secondSeasonActors },
+  { set: 'last-call', kind: 'items', specs: lastCallItems },
+  { set: 'last-call', kind: 'actors', specs: lastCallActors },
+  { set: 'last-call', kind: 'mobs', specs: lastCallMobs },
+  { set: 'last-call', kind: 'journals', specs: lastCallJournals }
 ]);
 
 /** Kind order inside a set's `specs`: referenced documents come first. `mobs` are Actors (the examples-actors pack); `journals` are the neighborhoods and quests (the examples-journals pack). */

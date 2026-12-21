@@ -58,3 +58,14 @@ export const COG_SPECIES_DATA = {
     }
   }
 };
+
+/**
+ * The species definition the content registry holds for a bundled species: its dataset entry, no creation matrices, and the
+ * `species.<id>` tag. One shaping for the bundled provider and for a build with no registry (`characters-build.mjs`).
+ * @param {string} [id]
+ * @returns {object|null} null for an unknown id
+ */
+export function speciesDefinition(id) {
+  const spec = COG_SPECIES_DATA[id];
+  return spec ? { ...spec, matrices: {}, tags: [`species.${id}`] } : null;
+}

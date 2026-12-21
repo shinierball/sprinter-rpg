@@ -10,9 +10,10 @@
       "table": "t-core-77",
       "mobs": ["dccmob1000000001","dccmob1000000002","dccmob1000000003","dccmob1000000004","dccmob1000000005","dccmob1000000006"],
       "bosses": ["dccmob1000000009"],
-      "npcs": ["dccmob1000000007","dccmob1000000008"],
+      "npcs": ["dccmob1000000007","dccchr1000000001"],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":2,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000011-e1","band":"strong","scene":"v1","groups":[{"mob":"m1","band":"strong"}]},{"tag":"dcchub0000000011-e2","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":334,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"e4b2ae6b4364f6df"}},
         {"target":"name","anchor":{"kind":"heading","hash":"a61b9d08765b5118dbd7aef23d924ce0eb0149c62e5b229123b559d8ac746113"},"pageHint":334,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"c2f2299d783ee594"}},
@@ -35,7 +36,10 @@
         {"target":"npcs.1","anchor":{"kind":"heading","hash":"a12d31cdfa3866421d58fa7a87306a735a4e20dadd68b40e58c70b3d2d251ce3"},"pageHint":343,"stop":"heading","check":{"name":"b258a4e3ce1f7446","body":"c17d22b81cf716c8"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":344,"pick":[{"hash":"05ae1068ae2bdbf2","into":"body"},{"hash":"246dabe5292707dc","into":"body"},{"hash":"d19b7625b0337807","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"1ed85632b8fad2f9"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":344,"nameEdits":[[14,1,""]],"pick":[{"hash":"96a8e3ab0bab571e","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"10b5a956dd402054","body":"808ab1cd7fae274a"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":343,"nameEdits":[[0,1,""]],"pick":[{"hash":"8588bfbf7482000e","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":343,"nameEdits":[[0,1,""]],"pick":[{"hash":"8588bfbf7482000e","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"31e975ff6a7383f6451bbce83c9cc09a61f1badd38f8d3c73f1815d2e0ae0969"},"pageHint":342,"nameEdits":[[0,21,""]],"pick":[{"hash":"c9f1ec91ca8caeeb","into":"body"}],"stop":"heading","check":{"body":"8b6c4d96a5bc5ee3"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":344,"nameEdits":[[0,5,""]],"pick":[{"hash":"0c810d3b9a6f39de","into":"body"},{"hash":"cdb1d64e59641239","into":"body"},{"hash":"8588bfbf7482000e","into":"body"}],"stop":"heading","check":{"body":"9becf57f0705101a"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":343,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -49,6 +53,7 @@
       "npcs": ["dccmob1000000016",""],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":2,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000012-e1","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":346,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"d7dc0ac000cce7b8"}},
         {"target":"name","anchor":{"kind":"heading","hash":"c8cd2cbd632de7e82e76429154a7e148e768a2a0af3f074e1836a5885214d73e"},"pageHint":346,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"754786488298e4a1"}},
@@ -74,7 +79,9 @@
         {"target":"npcs.1","anchor":{"kind":"heading","hash":"1c2c5ad720fcfef6ca138467f381553c1b623945dffde7d5e5bf90bf9a5f5fd5"},"pageHint":355,"pick":[{"hash":"049381fc30cada59","into":"body"},{"hash":"7774cc55ce494432","into":"body"},{"hash":"a7c094fd4f98337a","into":"body"},{"hash":"b7e678b1e7a5ed87","into":"body"},{"hash":"d0c58c42a32d0755","into":"body"}],"stop":"heading","check":{"name":"95039025dfac4ff9","body":"4a45a7237a379e2e"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":356,"pick":[{"hash":"cc8369c86f23aa3f","into":"body"},{"hash":"dd94e25eccff4627","into":"body"},{"hash":"eb138bd9471f499c","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"fca902d1a4b3c991"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":356,"nameEdits":[[11,1,""]],"pick":[{"hash":"d9b7de9dde4dde0c","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"53e4560ab845f2f8","body":"6a57e5c5abba506a"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":355,"nameEdits":[[0,1,""]],"pick":[{"hash":"839ab2c4fc02b801","into":"body"},{"hash":"bcd2ff671ae69c4c","into":"body"},{"hash":"2bdc109c2d50ad97","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":355,"nameEdits":[[0,1,""]],"pick":[{"hash":"839ab2c4fc02b801","into":"body"},{"hash":"bcd2ff671ae69c4c","into":"body"},{"hash":"2bdc109c2d50ad97","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":356,"nameEdits":[[0,5,""]],"pick":[{"hash":"36f51e6e61e4e9bd","into":"body"},{"hash":"b308dac0e4041451","into":"body"},{"hash":"a85afb858a84b34e","into":"body"},{"hash":"cbbb87048b33ed3c","into":"body"},{"hash":"839ab2c4fc02b801","into":"body"},{"hash":"bcd2ff671ae69c4c","into":"body"},{"hash":"2bdc109c2d50ad97","into":"body"}],"stop":"heading","check":{"body":"b2269f67312cf4be"}},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":355,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -88,6 +95,7 @@
       "npcs": ["dccmob1000000023",""],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":2,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000013-e1","band":"strong","scene":"v1","groups":[{"mob":"m1","band":"strong"}]},{"tag":"dcchub0000000013-e2","band":"overwhelming","scene":"v1","groups":[{"mob":"m1","band":"overwhelming","side":"neutral"}]},{"tag":"dcchub0000000013-e3","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"},{"mob":"m4","count":8,"fixed":true}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":358,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"edc4bbcfc1d31c79"}},
         {"target":"name","anchor":{"kind":"heading","hash":"b200d9fdfd14f696f1aeb475daff7587e1eae9bf05f1ac7b7d71a7c7f3db2dcd"},"pageHint":358,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"9e6da35d9bbfcc75"}},
@@ -110,7 +118,10 @@
         {"target":"npcs.1","anchor":{"kind":"heading","hash":"5a64ddd1c653663e9736007d4e2fa51a334ed801ecb68c6f138b705b75f85149"},"pageHint":367,"stop":"heading","check":{"name":"cc2801e13f6f3dbe","body":"a718df9ecdba7a3e"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":368,"pick":[{"hash":"33c1e620d1f1b201","into":"body"},{"hash":"ec6b9183e79a09c6","into":"body"},{"hash":"54563517f6fe0f1f","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"05e2bdf99de5020d"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":368,"pick":[{"hash":"fcef6c8bd7080823","into":"name","word":1,"last":3}],"stop":"heading","check":{"name":"6bb8e2f5497bd46b","body":"fe5f1607b645f55e"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":367,"nameEdits":[[0,1,""]],"pick":[{"hash":"814a960b9ab0cacd","into":"body"},{"hash":"c0caf6ff484012db","into":"body"},{"hash":"153bac3bc17b240f","into":"body"},{"hash":"e5d82f04e9244b9c","into":"body"},{"hash":"2fdb98dcafbeab9d","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":367,"nameEdits":[[0,1,""]],"pick":[{"hash":"814a960b9ab0cacd","into":"body"},{"hash":"c0caf6ff484012db","into":"body"},{"hash":"153bac3bc17b240f","into":"body"},{"hash":"e5d82f04e9244b9c","into":"body"},{"hash":"2fdb98dcafbeab9d","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"8e60a475e357b06adb2f5b1962d9112a96784944161c3858e6ed0e9330c94f14"},"pageHint":364,"nameEdits":[[0,17,""]],"pick":[{"hash":"0de0f1486fcad1d6","into":"body"},{"hash":"745b724ea860130a","into":"body"}],"stop":"heading","check":{"body":"0fdb8dd74a5b676d"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":368,"nameEdits":[[0,5,""]],"pick":[{"hash":"d6c76fac28ee1b39","into":"body"},{"hash":"612f3d990b3532c7","into":"body"},{"hash":"15bb1477ac86dfee","into":"body"},{"hash":"814a960b9ab0cacd","into":"body"},{"hash":"c0caf6ff484012db","into":"body"},{"hash":"153bac3bc17b240f","into":"body"},{"hash":"e5d82f04e9244b9c","into":"body"},{"hash":"2fdb98dcafbeab9d","into":"body"}],"stop":"heading","check":{"body":"9ee01cfc822104e1"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":367,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -124,6 +135,7 @@
       "npcs": ["dccmob1000000029","",""],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":3,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000014-e3","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":370,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"c3cf678f4d29b61e"}},
         {"target":"name","anchor":{"kind":"heading","hash":"bdbd2e45d49515166795e3dd697bbe53d4deea0ac26675d4112b4cf4ea79ca33"},"pageHint":370,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"f66d706da78088c4"}},
@@ -151,7 +163,9 @@
         {"target":"pages.10","anchor":{"kind":"heading","hash":"b14d68b54628c43c67467adcc81aee6f582bb30790c37180b8785a8cbb2a3c23"},"pageHint":379,"casing":"100001110","pick":[{"hash":"4ce90f2811a0d848","into":"body"},{"hash":"23d042faad4fb75e","into":"body"},{"hash":"89610434ebc3050c","into":"body"},{"hash":"732f438c06fe542e","into":"body"},{"hash":"a5c6d87a1e90b284","into":"body"},{"hash":"7068e3cb0f8bc81b","into":"body"}],"stop":"heading","check":{"name":"49020ad155dc0efa","body":"944a870f43e26250"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":379,"pick":[{"hash":"dd117814002f5aa9","into":"body"},{"hash":"87dc89df3db7c4c4","into":"body"},{"hash":"271629ab96b90351","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"776efa7a3198fcf6"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":379,"nameEdits":[[13,1,""]],"pick":[{"hash":"c31ef795a175b0d4","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"f90bb08da18c08c5","body":"3c689f05e11d4405"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":379,"nameEdits":[[0,1,""]],"pick":[{"hash":"3b78773d57fcd845","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":379,"nameEdits":[[0,1,""]],"pick":[{"hash":"3b78773d57fcd845","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":379,"nameEdits":[[0,5,""]],"pick":[{"hash":"9eef1c82dcc0d920","into":"body"},{"hash":"6d1b9d495a10d2fb","into":"body"},{"hash":"3b78773d57fcd845","into":"body"}],"stop":"heading","check":{"body":"b2dc24da4597e1b9"}},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":379,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -165,6 +179,7 @@
       "npcs": ["dccmob1000000036",""],
       "items": [],
       "counts": {"quarters":0,"stages":4,"npcs":2,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000015-e1","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":382,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"acab9f525d342320"}},
         {"target":"name","anchor":{"kind":"heading","hash":"4f4cb8eda4395a802df89232c0a06102a1cbb96e854e1dd4d458ca59d0c3ca79"},"pageHint":382,"nameEdits":[[0,7,""]],"stop":"heading","check":{"name":"1c5a0e00862a8a3d"}},
@@ -185,7 +200,9 @@
         {"target":"stages.3","anchor":{"kind":"heading","hash":"79f583a31874544f03cb6f820453d7e0d2cfd50e70dcb4a771fc396bf16902d0"},"pageHint":389,"nameEdits":[[0,9,""]],"pick":[{"hash":"d1eebc56ff619fb4","into":"body"},{"hash":"b231dae1c9f335a4","into":"body"},{"hash":"6f441017569f22bd","into":"body"},{"hash":"e442c0b22be3a130","into":"body"}],"stop":"heading","check":{"name":"fb2f75cdca6519b9","body":"8d0c8efc57995a15"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":389,"pick":[{"hash":"a06e63eccba5aa57","into":"body"},{"hash":"abb4b6e7207f2bb6","into":"body"},{"hash":"1d5642ede20b2e42","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"52441f58f9bb1eea"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":389,"nameEdits":[[5,1,""]],"pick":[{"hash":"8d67a7162506b2e6","into":"name","word":1,"last":1}],"stop":"heading","check":{"name":"bc51a8fca54dfbc9","body":"4464a2cc837e27b8"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":389,"nameEdits":[[0,1,""]],"pick":[{"hash":"3c0636ab2cf8db62","into":"body"},{"hash":"1a9e9aa37d91d8af","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":389,"nameEdits":[[0,1,""]],"pick":[{"hash":"3c0636ab2cf8db62","into":"body"},{"hash":"1a9e9aa37d91d8af","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":389,"nameEdits":[[0,5,""]],"pick":[{"hash":"8bf74ab1851624cb","into":"body"},{"hash":"bcd25415cf92a5b0","into":"body"},{"hash":"bee65a5a5bfeef79","into":"body"},{"hash":"87f8e45f7036ee3f","into":"body"},{"hash":"3c0636ab2cf8db62","into":"body"},{"hash":"1a9e9aa37d91d8af","into":"body"}],"stop":"heading","check":{"body":"9681d150e9de1e22"}},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":389,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -199,6 +216,7 @@
       "npcs": ["dccmob1000000043","dccmob1000000044",""],
       "items": [],
       "counts": {"quarters":0,"stages":4,"npcs":3,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000016-e1","band":"moderate","scene":"v1","groups":[{"mob":"m2","band":"moderate"}]},{"tag":"dcchub0000000016-e2","scene":"v1","groups":[{"mob":"m5","count":3,"side":"neutral"}]},{"tag":"dcchub0000000016-e3","band":"overwhelming","scene":"v1","groups":[{"mob":"m2","band":"overwhelming"}]},{"tag":"dcchub0000000016-e4","scene":"v1","groups":[{"mob":"m5","count":5}]},{"tag":"dcchub0000000016-e5","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":392,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"16fcd5ca8c9a9f69"}},
         {"target":"name","anchor":{"kind":"heading","hash":"9406890cb789e749c1b303d3f83abaf3bcaa8234386027732d783de50f4c74b6"},"pageHint":392,"nameEdits":[[0,7,""]],"stop":"heading","check":{"name":"40284efd803a3181"}},
@@ -228,7 +246,12 @@
         {"target":"pages.11","anchor":{"kind":"heading","hash":"b6b96c72a980eb19f77c91fbf722f61e2cd3ea197fff5a0833c9746f78c94f97"},"pageHint":400,"pick":[{"hash":"402c409de710f09d","into":"body"},{"hash":"1e9e9686db54375c","into":"body"},{"hash":"0df9d43b5c6a3656","into":"body"},{"hash":"453f567bc680197f","into":"body"},{"hash":"ea18f476e8567a5b","into":"body"}],"stop":"heading","check":{"name":"126f1917e4cb2a1a","body":"619812c6641220e4"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":401,"pick":[{"hash":"017c5207ce8526f0","into":"body"},{"hash":"984544e1f2b5c685","into":"body"},{"hash":"81c5cbc32b2299f1","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"afd714cabf9360e0"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":401,"nameEdits":[[11,1,""]],"pick":[{"hash":"5d20b42a37cba4da","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"9afceca63f2d3d93","body":"16b834b7780c95bb"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":401,"nameEdits":[[0,1,""]],"pick":[{"hash":"6e76f13f43e0bcc0","into":"body"},{"hash":"e4252eda87e6cd76","into":"body"},{"hash":"9c0a0aaf8a5b09df","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":401,"nameEdits":[[0,1,""]],"pick":[{"hash":"6e76f13f43e0bcc0","into":"body"},{"hash":"e4252eda87e6cd76","into":"body"},{"hash":"9c0a0aaf8a5b09df","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"ef122c73953abb4ea57f2e2a52623251eba7084a87ced6a25b798f4dbac6828c"},"pageHint":398,"nameEdits":[[0,17,""]],"pick":[{"hash":"cbeee1cdf2066dc7","into":"body"},{"hash":"6d72dcd262f59156","into":"body"}],"stop":"heading","check":{"body":"02b60b0b4a925020"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"b20c056afffd0debae23ccd5e790581d179e6ab1a7b889ff4737417e8fa82973"},"pageHint":400,"nameEdits":[[0,16,""]],"pick":[{"hash":"d788a3a549569b64","into":"body"},{"hash":"c2f29d61c9bc9c82","into":"body"}],"stop":"heading","check":{"body":"2e199d3fe353afa9"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"b6b96c72a980eb19f77c91fbf722f61e2cd3ea197fff5a0833c9746f78c94f97"},"pageHint":400,"nameEdits":[[0,12,""]],"stop":"heading"},
+        {"target":"scenarios.4","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":401,"nameEdits":[[0,5,""]],"pick":[{"hash":"5b4aa4995fe6b37e","into":"body"},{"hash":"e7a3332f0a416111","into":"body"},{"hash":"5f9883a31843a0c4","into":"body"},{"hash":"6e76f13f43e0bcc0","into":"body"},{"hash":"e4252eda87e6cd76","into":"body"},{"hash":"9c0a0aaf8a5b09df","into":"body"}],"stop":"heading","check":{"body":"24c63294090df72a"}},
+        {"target":"scenarios.4","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":401,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -242,6 +265,7 @@
       "npcs": ["","dccmob1000000049",""],
       "items": [],
       "counts": {"quarters":0,"stages":4,"npcs":3,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000017-e1","scene":"v1","groups":[{"mob":"m1","count":10,"side":"neutral"}]},{"tag":"dcchub0000000017-e3","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":404,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"5a2a4eaf70ab434d"}},
         {"target":"name","anchor":{"kind":"heading","hash":"fcf130ed3c5f88aa844c83a427457e770f8f411be9c774225f8f74735497e952"},"pageHint":404,"nameEdits":[[0,7,""]],"stop":"heading","check":{"name":"e21b1ae8c1e99d62"}},
@@ -270,7 +294,10 @@
         {"target":"stages.3","anchor":{"kind":"heading","hash":"8709f3f889b8d9602fd604968e39c3fc058e7d98f4d3859731aa4d09a94836e9"},"pageHint":411,"casing":"100100001000000","nameEdits":[[0,9,""]],"pick":[{"hash":"7bb586f777898a1e","into":"body"},{"hash":"9be9264da0bc793a","into":"body"},{"hash":"5cf64da0cecb9c84","into":"body"},{"hash":"a0b4346150320d84","into":"body"},{"hash":"04162a076ef9efc5","into":"body"},{"hash":"f21cccf29f426808","into":"body"},{"hash":"62a853ee6fb2c31d","into":"body"}],"stop":"heading","check":{"name":"a03eaaae375618a2","body":"7144dcc30d46d80a"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":411,"pick":[{"hash":"f75b1a885da6ad6f","into":"body"},{"hash":"0b9f3485b8f2aee2","into":"body"},{"hash":"b73a45df372e8a42","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"f353b8f9713cce1c"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":411,"nameEdits":[[32,1,""]],"pick":[{"hash":"845cd40fb34d4932","into":"name","word":1,"last":4}],"stop":"heading","check":{"name":"189b99abc03ba7f7","body":"218b49068da35b82"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":411,"nameEdits":[[0,1,""]],"pick":[{"hash":"d26b51a64937a16b","into":"body"},{"hash":"bc3e3a6675d71d32","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":411,"nameEdits":[[0,1,""]],"pick":[{"hash":"d26b51a64937a16b","into":"body"},{"hash":"bc3e3a6675d71d32","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"b6b96c72a980eb19f77c91fbf722f61e2cd3ea197fff5a0833c9746f78c94f97"},"pageHint":409,"nameEdits":[[0,12,""]],"pick":[{"hash":"ada703941b1e1740","into":"body"}],"stop":"heading","check":{"body":"8d71209093920eda"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":411,"nameEdits":[[0,5,""]],"pick":[{"hash":"10dd2c1081ed137a","into":"body"},{"hash":"5735c6ce7d12f73b","into":"body"},{"hash":"6f15e4ff9c33e8b5","into":"body"},{"hash":"ba7029aab87549de","into":"body"},{"hash":"4bf27ce2cb381ad8","into":"body"},{"hash":"5c5f354a96d6817e","into":"body"},{"hash":"d26b51a64937a16b","into":"body"},{"hash":"bc3e3a6675d71d32","into":"body"}],"stop":"heading","check":{"body":"89c8593c9df6e21e"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":411,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -283,6 +310,7 @@
       "bosses": ["dccmob1000000057","dccmob1000000058"],
       "items": [],
       "counts": {"quarters":0,"stages":4,"npcs":0,"clues":[3,3]},
+      "scenarios": [{"tag":"dcchub0000000018-e1","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]},{"tag":"dcchub0000000018-e2","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b2"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":414,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"f3aea2aa898ba1b2"}},
         {"target":"name","anchor":{"kind":"heading","hash":"089c8088b087a1866c4adf8578e1353faa98f7b9a7f47ffaa599104a209567ab"},"pageHint":414,"nameEdits":[[0,7,""]],"stop":"heading","check":{"name":"f1c0d1c296e02879"}},
@@ -312,7 +340,10 @@
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":422,"nameEdits":[[0,1,""]],"stop":"heading"},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":423,"pick":[{"hash":"ae0b4c4e683c352c","into":"body"},{"hash":"1eccee0b8358c3fe","into":"body"},{"hash":"548984135f79ef45","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"3ada49b48c4a95c8"}},
         {"target":"bosses.1","anchor":{"kind":"heading","hash":"032bd2b29dcb3f8390d4ba527cf41a44e44c830495a48ec88fc7435a4c097849"},"pageHint":423,"pick":[{"hash":"bad0d8587b419e15","into":"body"},{"hash":"cf7bed040b52e5c9","into":"body"},{"hash":"50bdbcb2527006c2","into":"body"},{"hash":"7c24aa1eea4e5448","into":"body"}],"stop":"heading","check":{"name":"7cb35d6517dcbfc2","body":"9e336709045d4fed"}},
-        {"target":"bosses.1.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":424,"pick":[{"hash":"57e0fdd4157b8bcc","into":"body"},{"hash":"c2b7f9e5c3a7df0d","into":"body"},{"hash":"1d27c6bef4c63e46","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"93e280e1cee317e2"}}
+        {"target":"bosses.1.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":424,"pick":[{"hash":"57e0fdd4157b8bcc","into":"body"},{"hash":"c2b7f9e5c3a7df0d","into":"body"},{"hash":"1d27c6bef4c63e46","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"93e280e1cee317e2"}},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"ad61fccaacda7c480b8c3d1a50c75c2c5d723adf22595b59acf31a3fe1e2c8d7"},"pageHint":422,"nameEdits":[[0,16,""]],"pick":[{"hash":"9b0c4586fba15377","into":"body"},{"hash":"6f9b25656a601438","into":"body"},{"hash":"0f56b9eb17f13a2d","into":"body"},{"hash":"5a84f5d75871bf49","into":"body"}],"stop":"heading","check":{"body":"432d375db0e544b5"}},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":422,"nameEdits":[[0,1,""]],"stop":"heading"},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"032bd2b29dcb3f8390d4ba527cf41a44e44c830495a48ec88fc7435a4c097849"},"pageHint":423,"nameEdits":[[0,8,""]],"pick":[{"hash":"bad0d8587b419e15","into":"body"},{"hash":"cf7bed040b52e5c9","into":"body"},{"hash":"50bdbcb2527006c2","into":"body"},{"hash":"7c24aa1eea4e5448","into":"body"}],"stop":"heading","check":{"body":"9e336709045d4fed"}}
       ]
     },
     {
@@ -326,6 +357,7 @@
       "npcs": ["","dccmob1000000063","dccmob1000000064","dccmob1000000065","dccmob1000000066","dccmob1000000067"],
       "items": [],
       "counts": {"quarters":0,"stages":0,"npcs":6,"clues":[4,3,3,2,3]},
+      "scenarios": [{"tag":"dcchub0000000019-e1","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]},{"tag":"dcchub0000000019-e2","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b2"}]},{"tag":"dcchub0000000019-e3","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b3"}]},{"tag":"dcchub0000000019-e4","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b4"}]},{"tag":"dcchub0000000019-e5","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b5"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":430,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"529f987719e8826d"}},
         {"target":"name","anchor":{"kind":"heading","hash":"b55d5b46261ae07d0cbb4023fc424fb51cc95ecc6fad6d39964df2f1a8aa205e"},"pageHint":430,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"f881e4494ecf590c"}},
@@ -354,7 +386,12 @@
         {"target":"bosses.3","anchor":{"kind":"heading","hash":"80845d53a4918f8cc6fdf543a1bde2ea92da488ab866eef015b5c7bcbdd9669c"},"pageHint":442,"pick":[{"hash":"30459f60914bd33b","into":"body"}],"stop":"heading","check":{"name":"f605c255c1b197c7","body":"5017522b1d15deed"}},
         {"target":"bosses.3.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":442,"pick":[{"hash":"cb8bb95f3a87ca0c","into":"body"},{"hash":"22b6fee0f0da80e9","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"e1b8d50441b22c37"}},
         {"target":"bosses.4","anchor":{"kind":"heading","hash":"d1d2949eaad15372c62102edb9880901481f043fa59f4bd4bc0e96e817cae2aa"},"pageHint":444,"pick":[{"hash":"c69b05494f469af3","into":"body"}],"stop":"heading","check":{"name":"52291bc56328bfc8","body":"b11d72c770e89ae3"}},
-        {"target":"bosses.4.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":444,"pick":[{"hash":"6ccc22551e40c893","into":"body"},{"hash":"b997e9bcd55c725c","into":"body"},{"hash":"0a44aae9d2e906e9","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"9f91b4631e9bfcdc"}}
+        {"target":"bosses.4.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":444,"pick":[{"hash":"6ccc22551e40c893","into":"body"},{"hash":"b997e9bcd55c725c","into":"body"},{"hash":"0a44aae9d2e906e9","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"9f91b4631e9bfcdc"}},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"c65d15dfbc7a2966ae420bf3ed3ba01aff0ee142354430a407a3e395a936806b"},"pageHint":439,"nameEdits":[[0,13,""]],"pick":[{"hash":"c0f512ba0140b961","into":"body"}],"stop":"heading","check":{"body":"14a1a37c9e298a19"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"34d45ee5b9512d97ad6bea91b6c7f451fa79a623dc44c8729c746c5f59114dc7"},"pageHint":440,"nameEdits":[[0,8,""]],"pick":[{"hash":"991efcd0cd654752","into":"body"}],"stop":"heading","check":{"body":"f7c1c993dfe0f65b"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"13e0cc6d4dccfae55aa37c1da456ff702feafc3bbfd27c81b673785755c85079"},"pageHint":441,"nameEdits":[[0,7,""]],"pick":[{"hash":"92600a80eb9491cf","into":"body"}],"stop":"heading","check":{"body":"6540a807940fb3b5"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"80845d53a4918f8cc6fdf543a1bde2ea92da488ab866eef015b5c7bcbdd9669c"},"pageHint":442,"nameEdits":[[0,14,""]],"pick":[{"hash":"30459f60914bd33b","into":"body"}],"stop":"heading","check":{"body":"5017522b1d15deed"}},
+        {"target":"scenarios.4","anchor":{"kind":"heading","hash":"d1d2949eaad15372c62102edb9880901481f043fa59f4bd4bc0e96e817cae2aa"},"pageHint":444,"nameEdits":[[0,5,""]],"pick":[{"hash":"c69b05494f469af3","into":"body"}],"stop":"heading","check":{"body":"b11d72c770e89ae3"}}
       ]
     },
     {
@@ -368,6 +405,7 @@
       "npcs": ["dccmob1000000076","","dccmob1000000077"],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":3,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000020-e1","band":"overwhelming","scene":"v1","groups":[{"mob":"m1","band":"overwhelming"}]},{"tag":"dcchub0000000020-e2","band":"overwhelming","scene":"v1","groups":[{"mob":"m2","band":"overwhelming"}]},{"tag":"dcchub0000000020-e3","band":"overwhelming","scene":"v1","groups":[{"mob":"m2","band":"overwhelming"}]},{"tag":"dcchub0000000020-e4","band":"moderate","scene":"v1","groups":[{"mob":"m3","band":"moderate"},{"entry":"bosses:b1"}]},{"tag":"dcchub0000000020-e5","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":446,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"eab0965a40668141"}},
         {"target":"name","anchor":{"kind":"heading","hash":"d156eac3726cb0e303a27d0819448ecc671648fdabb9aa5ae2b9302c67d6a9e5"},"pageHint":446,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"764b8a316bc97c83"}},
@@ -395,7 +433,13 @@
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":455,"pick":[{"hash":"6d69326d3c123a95","into":"body"},{"hash":"1a0af957df3281a4","into":"body"},{"hash":"880e0665c0c38100","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"489fdd7a91a6dc88"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":455,"nameEdits":[[19,1,""]],"pick":[{"hash":"94d7ec83be2bd4de","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"eb4e51082e3e5c8c","body":"86045a14904b8a97"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":455,"nameEdits":[[0,1,""]],"pick":[{"hash":"16569c74418cb236","into":"body"}],"stop":"heading"},
-        {"target":"pages.1","anchor":{"kind":"heading","hash":"02847968909098027f2cab3cedfe0876b9b4f836f0307c88f7be94263c0090a5"},"pageHint":446,"nameEdits":[[0,42,""]],"stop":"heading"}
+        {"target":"pages.1","anchor":{"kind":"heading","hash":"02847968909098027f2cab3cedfe0876b9b4f836f0307c88f7be94263c0090a5"},"pageHint":446,"nameEdits":[[0,42,""]],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":446,"nameEdits":[[0,13,""]],"pick":[{"hash":"0e2bd8a1030689a7","into":"body"}],"stop":"heading","check":{"body":"32f2455632d606d8"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"5e207545a12a3a58f67db4a9f443b8574c6ed99f129044c40a97dfd655b198ab"},"pageHint":451,"nameEdits":[[0,21,""]],"pick":[{"hash":"d808803b5b2babe1","into":"body"}],"stop":"heading","check":{"body":"12037a8972f8f3a6"}},
+        {"target":"scenarios.1","anchor":{"kind":"table","number":88},"pageHint":451,"after":"table"},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"28999a4ee336d09519fd18ed2909284f356a94b92ba898bb92bac9e30ecf753b"},"pageHint":453,"nameEdits":[[0,23,""]],"pick":[{"hash":"e387b43e897c4b4e","into":"body"},{"hash":"0023f344a5b78940","into":"body"}],"stop":"heading","check":{"body":"bf3035e9899326b5"}},
+        {"target":"scenarios.4","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":455,"nameEdits":[[0,5,""]],"pick":[{"hash":"ee8ecfa453532f17","into":"body"},{"hash":"af276261b7d7f4f3","into":"body"},{"hash":"f8a81401969e7969","into":"body"},{"hash":"f21df34abafd16fc","into":"body"},{"hash":"16569c74418cb236","into":"body"}],"stop":"heading","check":{"body":"ff28009d2bc8e109"}},
+        {"target":"scenarios.4","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":455,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -409,6 +453,7 @@
       "npcs": ["dccmob1000000082","dccmob1000000083","dccmob1000000084"],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":3,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000021-e1","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"},{"entry":"npcs:n1","side":"neutral"},{"entry":"npcs:n2","side":"neutral"},{"entry":"npcs:n3","side":"neutral"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":458,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"616db9b6e466500f"}},
         {"target":"name","anchor":{"kind":"heading","hash":"f0188f495b0b9125b84bd5cc2720d5aed42e33e2407c661823fdd1a9c0f6123d"},"pageHint":458,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"4c4e970d9014ec00"}},
@@ -435,7 +480,9 @@
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":468,"pick":[{"hash":"fdd24485a78601ad","into":"body"},{"hash":"145f65cd4b657ac7","into":"body"},{"hash":"26a1271ca3a855b5","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"4652b17b8306a7e2"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":468,"nameEdits":[[7,1,""]],"pick":[{"hash":"963b8cf2ac53af83","into":"name","word":1,"last":1}],"stop":"heading","check":{"name":"bef11c36ea7ec431","body":"2f86229de0ac5aa3"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":467,"nameEdits":[[0,1,""]],"pick":[{"hash":"5aea73aa55ed2055","into":"body"},{"hash":"812ab9f45d70f04a","into":"body"},{"hash":"a560de975deafa06","into":"body"},{"hash":"328dbbe420a87edc","into":"body"}],"stop":"heading"},
-        {"target":"pages.9","anchor":{"kind":"heading","hash":"69bfe1e6e44821df7f8a0927bd7e61ef208fdb25deaa4353450bc3fb904abd52"},"pageHint":468,"nameEdits":[[0,5,""]],"stop":"heading"}
+        {"target":"pages.9","anchor":{"kind":"heading","hash":"69bfe1e6e44821df7f8a0927bd7e61ef208fdb25deaa4353450bc3fb904abd52"},"pageHint":468,"nameEdits":[[0,5,""]],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":468,"nameEdits":[[0,5,""]],"pick":[{"hash":"742cce5e3fb9720e","into":"body"},{"hash":"60205022d52e67a5","into":"body"},{"hash":"4eb8b2a3b5819f8c","into":"body"},{"hash":"5aea73aa55ed2055","into":"body"},{"hash":"812ab9f45d70f04a","into":"body"},{"hash":"a560de975deafa06","into":"body"},{"hash":"328dbbe420a87edc","into":"body"}],"stop":"heading","check":{"body":"561d9452bcd0e73f"}},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":467,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -448,6 +495,7 @@
       "bosses": ["dccmob1000000091"],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":3,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000022-e1","band":"moderate","scene":"v1","groups":[{"mob":"m1","band":"moderate"}]},{"tag":"dcchub0000000022-e2","scene":"v1","groups":[{"mob":"m1","count":12}]},{"tag":"dcchub0000000022-e3","band":"strong","scene":"v1","groups":[{"mob":"m3","band":"strong"},{"mob":"m2","count":1}]},{"tag":"dcchub0000000022-e5","band":"moderate","scene":"v1","groups":[{"mob":"m2","band":"moderate"},{"mob":"m1","band":"weak"}]},{"tag":"dcchub0000000022-e6","band":"weak","scene":"v1","groups":[{"mob":"m4","band":"weak"},{"mob":"m4","band":"weak"}]},{"tag":"dcchub0000000022-e7","scene":"v1","groups":[{"mob":"m2","count":2}]},{"tag":"dcchub0000000022-e8","band":"moderate","scene":"v1","groups":[{"mob":"m5","band":"moderate"}]},{"tag":"dcchub0000000022-e9","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":470,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"7efe94eec284835b"}},
         {"target":"name","anchor":{"kind":"heading","hash":"da9f3d9e0ccfbd80db1aff4b1b92213653f81765f461334ea07c76d1e3f2f190"},"pageHint":470,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"e50f216ac044c229"}},
@@ -473,7 +521,14 @@
         {"target":"npcs.2","anchor":{"kind":"heading","hash":"254dc5b4cc6404712076d475877a1111398d2060db0f457bb5fb32baea3dc1bc"},"pageHint":477,"pick":[{"hash":"00fcd689657c69e3","into":"body"},{"hash":"1889b5d0d0b37be1","into":"body"},{"hash":"018a1508f898a917","into":"body"},{"hash":"af0b25e1bddc50f9","into":"body"}],"stop":"heading","check":{"name":"99ce5e0b2a2d6b65","body":"f05492e0e2581af1"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":478,"pick":[{"hash":"5e0336e75d380c1b","into":"body"},{"hash":"61e524115f792c6d","into":"body"},{"hash":"3869e88298db755c","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"8c34d9a2a4b15fd8"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":478,"nameEdits":[[15,1,""]],"pick":[{"hash":"0ea6968ffef9f93b","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"4913f6773801ee18","body":"8a4962c92e9f1a51"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":477,"nameEdits":[[0,1,""]],"pick":[{"hash":"221dadfb86a84de6","into":"body"},{"hash":"2f9707611a77eb98","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":477,"nameEdits":[[0,1,""]],"pick":[{"hash":"221dadfb86a84de6","into":"body"},{"hash":"2f9707611a77eb98","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":470,"nameEdits":[[0,13,""]],"pick":[{"hash":"1e5bfcd4f725cc48","into":"body"}],"stop":"heading","check":{"body":"c39df4345e6afe8d"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"6d2f8a4411798cb3276b9a02653ea0225ead2d430102f51afbc6f99ea663b616"},"pageHint":475,"nameEdits":[[0,23,""]],"pick":[{"hash":"cd64fd50f4f8f7a2","into":"body"},{"hash":"a93595f5c0692b85","into":"body"},{"hash":"8c5438ee74bef92b","into":"body"}],"stop":"heading","check":{"body":"cea81eb10f39a00f"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"8e60a475e357b06adb2f5b1962d9112a96784944161c3858e6ed0e9330c94f14"},"pageHint":475,"nameEdits":[[0,17,""]],"stop":"heading"},
+        {"target":"scenarios.5","anchor":{"kind":"heading","hash":"8e60a475e357b06adb2f5b1962d9112a96784944161c3858e6ed0e9330c94f14"},"pageHint":475,"nameEdits":[[0,17,""]],"pick":[{"hash":"73770490b456143a","into":"body"},{"hash":"ab257b4ace17531c","into":"body"}],"stop":"heading","check":{"body":"850a4dea225e6945"}},
+        {"target":"scenarios.6","anchor":{"kind":"heading","hash":"41a5404d69326aaf30cb9063aa5fae8c5300ea8cb2f9dc799bd1fc27d1141a61"},"pageHint":476,"nameEdits":[[0,31,""]],"pick":[{"hash":"f6d57c7d7c7b31b5","into":"body"}],"stop":"heading","check":{"body":"13a076a80ffa6ca6"}},
+        {"target":"scenarios.7","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":478,"nameEdits":[[0,5,""]],"pick":[{"hash":"41faf76c1c5d28e5","into":"body"},{"hash":"d9f980e4bbaccb4f","into":"body"},{"hash":"8ee9a5310750096c","into":"body"},{"hash":"221dadfb86a84de6","into":"body"},{"hash":"2f9707611a77eb98","into":"body"}],"stop":"heading","check":{"body":"f4e67c191e329fbb"}},
+        {"target":"scenarios.7","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":477,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -484,9 +539,10 @@
       "table": "t-core-91",
       "mobs": ["dccmob1000000092","dccmob1000000093","dccmob1000000062","dccmob1000000094","dccmob1000000095"],
       "bosses": ["dccmob1000000098"],
-      "npcs": ["dccmob1000000096","","dccmob1000000097",""],
+      "npcs": ["dccmob1000000096","","dccchr1000000002",""],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":4,"clues":[2]},
+      "scenarios": [{"tag":"dcchub0000000023-e1","band":"overwhelming","scene":"v1","groups":[{"mob":"m3","band":"overwhelming"}]},{"tag":"dcchub0000000023-e2","band":"weak","scene":"v1","groups":[{"mob":"m4","band":"weak","side":"neutral"}]},{"tag":"dcchub0000000023-e3","scene":"v1","groups":[{"mob":"m2","count":1},{"mob":"m2","count":2}]},{"tag":"dcchub0000000023-e4","band":"moderate","scene":"v1","groups":[{"mob":"m4","band":"moderate"}]},{"tag":"dcchub0000000023-e5","band":"weak","scene":"v1","groups":[{"mob":"m3","band":"weak"}]},{"tag":"dcchub0000000023-e6","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":480,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"99e16456a80578cd"}},
         {"target":"name","anchor":{"kind":"heading","hash":"9f3d9def058b7b6f0cf9dce107d7418bc054d8a64aa17635860a103ee9131e62"},"pageHint":480,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"0dc461162698911f"}},
@@ -514,7 +570,13 @@
         {"target":"npcs.3","anchor":{"kind":"heading","hash":"adafb449e23d0fef21afb8f6a348c40bfc0b12825802ecc1f2233f5ba1e9fd4a"},"pageHint":489,"pick":[{"hash":"9082ac29cb42a680","into":"body"},{"hash":"6f5aa2b6916872ff","into":"body"},{"hash":"60c88c4ca065c30f","into":"body"}],"stop":"heading","check":{"name":"5ee4d542b88a2c6d","body":"e4d3a6f9493486f9"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":489,"pick":[{"hash":"f8b27fe8d5771929","into":"body"},{"hash":"8e7dc246452f0b3d","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"4c7765194aa017ce"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":489,"nameEdits":[[22,1,""]],"pick":[{"hash":"d4bd08437b5737d6","into":"name","word":1,"last":3}],"stop":"heading","check":{"name":"8fc229ca99962f12","body":"3396b82351fc2806"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":489,"nameEdits":[[0,1,""]],"pick":[{"hash":"1ae923d2f10c4108","into":"body"},{"hash":"9df0253678d23a29","into":"body"},{"hash":"12140f1bb240122e","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":489,"nameEdits":[[0,1,""]],"pick":[{"hash":"1ae923d2f10c4108","into":"body"},{"hash":"9df0253678d23a29","into":"body"},{"hash":"12140f1bb240122e","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"8e60a475e357b06adb2f5b1962d9112a96784944161c3858e6ed0e9330c94f14"},"pageHint":486,"nameEdits":[[0,17,""]],"pick":[{"hash":"41c2ea0af1c3cdef","into":"body"},{"hash":"1406a86ef45e0ddc","into":"body"}],"stop":"heading","check":{"body":"8a4324cfc5937f28"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"89c131dd7b5111dd523f3b3bbf89d064a6dc313753611f5e4e5f926a35901482"},"pageHint":487,"nameEdits":[[0,31,""]],"pick":[{"hash":"578e214f10597805","into":"body"}],"stop":"heading","check":{"body":"3f5341f97d68c203"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"89c131dd7b5111dd523f3b3bbf89d064a6dc313753611f5e4e5f926a35901482"},"pageHint":487,"nameEdits":[[0,31,""]],"pick":[{"hash":"91b97ddc635f2d49","into":"body"}],"stop":"heading","check":{"body":"e56e7b77db369cc1"}},
+        {"target":"scenarios.4","anchor":{"kind":"heading","hash":"d4ec3d8a47b04476001b4f3b1a3a18758d0298b097cc4f70e6345e637d9bb655"},"pageHint":487,"nameEdits":[[0,21,""]],"pick":[{"hash":"766df7457edbbf16","into":"body"}],"stop":"heading","check":{"body":"4b21022a8f25e140"}},
+        {"target":"scenarios.5","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":489,"nameEdits":[[0,5,""]],"pick":[{"hash":"aeea8c82941a7693","into":"body"},{"hash":"c5065cd2fc250e0d","into":"body"},{"hash":"6be20de0e8768373","into":"body"},{"hash":"36bde412c9d858b7","into":"body"},{"hash":"ff1949e8b98229b4","into":"body"},{"hash":"1ae923d2f10c4108","into":"body"},{"hash":"9df0253678d23a29","into":"body"},{"hash":"12140f1bb240122e","into":"body"}],"stop":"heading","check":{"body":"996ec21025f710c3"}},
+        {"target":"scenarios.5","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":489,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -527,6 +589,7 @@
       "bosses": ["dccmob1000000104"],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":2,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000024-e1","band":"overwhelming","scene":"v1","groups":[{"mob":"m1","band":"overwhelming"}]},{"tag":"dcchub0000000024-e2","band":"overwhelming","scene":"v1","groups":[{"mob":"m1","band":"overwhelming"}]},{"tag":"dcchub0000000024-e3","band":"moderate","scene":"v1","groups":[{"mob":"m1","band":"moderate"},{"mob":"m2","count":1}]},{"tag":"dcchub0000000024-e4","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"cf2ff9b06d5822a404f40b0f83260ff552813bbe92d89ad448eb95f5b04f034a"},"pageHint":492,"stop":"heading","check":{"name":"083013f5d5aad0f3","body":"da7a0f392a3e42d8"}},
         {"target":"name","anchor":{"kind":"heading","hash":"ac2ddde8d821834a32273e7d2291128845f0430eddd2a7ad448430f3fe997364"},"pageHint":492,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"02d34e471cb1881d"}},
@@ -551,7 +614,10 @@
         {"target":"npcs.1","anchor":{"kind":"heading","hash":"fbf19fc460e80d64abc0cae0667d7b0c89bc30ac3a60a089ad0955ba8a14b5e8"},"pageHint":499,"pick":[{"hash":"18d21ee528ed26c1","into":"body"},{"hash":"bf91f235f9802420","into":"body"},{"hash":"2eddbb8681f79c7c","into":"body"},{"hash":"1f2d2421729c4d72","into":"body"},{"hash":"a2adae5675a13225","into":"body"}],"stop":"heading","check":{"name":"13a50b5c54b5f954","body":"d045dc4fa8465cb2"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":499,"pick":[{"hash":"82f9d742c7dcc347","into":"body"},{"hash":"9f56e0d6c420c5c3","into":"body"},{"hash":"379b16d7efb7e919","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"9fe963f50e1a7f74"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":499,"nameEdits":[[15,1,""]],"pick":[{"hash":"f1a53d8672951ca8","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"9fefe346d978fd37","body":"f0de904979959f20"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":499,"nameEdits":[[0,1,""]],"pick":[{"hash":"ed039e7d9987260d","into":"body"},{"hash":"c49c84a29eb33710","into":"body"},{"hash":"66a05af667633e9c","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":499,"nameEdits":[[0,1,""]],"pick":[{"hash":"ed039e7d9987260d","into":"body"},{"hash":"c49c84a29eb33710","into":"body"},{"hash":"66a05af667633e9c","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"f3798fac822fa7207fa6043bdce5f8fe2925fd88ce618d25cd029d545690addf"},"pageHint":496,"nameEdits":[[0,29,""]],"pick":[{"hash":"1b5416c196e5c7f1","into":"body"}],"stop":"heading","check":{"body":"136604f5ad5081e7"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":499,"nameEdits":[[0,5,""]],"pick":[{"hash":"dedc90f410645417","into":"body"},{"hash":"c9eb252ab0babfc8","into":"body"},{"hash":"a9352c7c706a26c2","into":"body"},{"hash":"e39df6d4c6410fa8","into":"body"},{"hash":"46f41d1de2b4fdf6","into":"body"},{"hash":"ed039e7d9987260d","into":"body"},{"hash":"c49c84a29eb33710","into":"body"},{"hash":"66a05af667633e9c","into":"body"}],"stop":"heading","check":{"body":"414cf839f5e1b572"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":499,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -564,6 +630,7 @@
       "bosses": ["dccmob1000000111"],
       "items": [],
       "counts": {"quarters":0,"stages":3,"npcs":0,"clues":[2]},
+      "scenarios": [{"tag":"dcchub0000000025-e1","band":"overwhelming","scene":"v1","groups":[{"mob":"m2","band":"overwhelming"}]},{"tag":"dcchub0000000025-e2","band":"moderate","scene":"v1","groups":[{"mob":"m2","band":"moderate"},{"mob":"m2","band":"moderate"}]},{"tag":"dcchub0000000025-e3","band":"weak","scene":"v1","groups":[{"mob":"m5","count":2},{"mob":"m5","band":"weak"}]},{"tag":"dcchub0000000025-e4","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":502,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"43826a49e2ecaf75"}},
         {"target":"name","anchor":{"kind":"heading","hash":"611c7da07fa3c8882f53dcde794bd06a1183fcb5ce53b71f51f4e20263bcee38"},"pageHint":502,"nameEdits":[[0,7,""]],"stop":"heading","check":{"name":"d8e3e25cd5c4e9cc"}},
@@ -591,7 +658,12 @@
         {"target":"pages.12","anchor":{"kind":"heading","hash":"855bd220dac97cf40b9552148ae4b295cd9b47909302badfac3ddd0b5a8610c7"},"pageHint":509,"stop":"heading","check":{"name":"08162a426a80da14","body":"b81d707d4c9d2eaf"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":510,"pick":[{"hash":"81fee67e7d62d4cd","into":"body"},{"hash":"0f4e3be12b60f5db","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"65790231d68e453e"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":510,"nameEdits":[[14,1,""]],"pick":[{"hash":"80845d53a4918f8c","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"f605c255c1b197c7","body":"61a7dc4dcf6d2494"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":509,"nameEdits":[[0,1,""]],"pick":[{"hash":"579d4f01c0127c85","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":509,"nameEdits":[[0,1,""]],"pick":[{"hash":"579d4f01c0127c85","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"8b979dca374664683f37d69981d5b6a691a222687f28d59699fc326dcdb52bf6"},"pageHint":507,"nameEdits":[[0,20,""]],"pick":[{"hash":"4dc009c414b8cec1","into":"body"},{"hash":"5174d2cceddc5c64","into":"body"},{"hash":"cffbe29ac4978b29","into":"body"}],"stop":"heading","check":{"body":"3c871afe1897779f"}},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"b6b96c72a980eb19f77c91fbf722f61e2cd3ea197fff5a0833c9746f78c94f97"},"pageHint":508,"nameEdits":[[0,12,""]],"stop":"heading"},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"434514581db63f91fb315ff4f6b652c81a558abc0d88fc19a6ed00e0d9d10d5f"},"pageHint":509,"nameEdits":[[0,31,""]],"pick":[{"hash":"8b14d121a80bcb94","into":"body"},{"hash":"19264412e7f8d47e","into":"body"}],"stop":"heading","check":{"body":"2bcc9141e2b879d5"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":510,"nameEdits":[[0,5,""]],"pick":[{"hash":"a8981e5ad4ac110c","into":"body"},{"hash":"6ed9281195f550f7","into":"body"},{"hash":"18b126cae69fe0c1","into":"body"},{"hash":"579d4f01c0127c85","into":"body"}],"stop":"heading","check":{"body":"6e0ae343cc6ab1f8"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":509,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -604,6 +676,7 @@
       "bosses": ["dccmob1000000119"],
       "items": [],
       "counts": {"quarters":0,"stages":4,"npcs":0,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000026-e1","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":512,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"77c3ea9c6c7564ec"}},
         {"target":"name","anchor":{"kind":"heading","hash":"207d988b3381e736f0d04b78f9422b77b01a00c81228e6750deea27645189858"},"pageHint":512,"nameEdits":[[0,7,""]],"stop":"heading","check":{"name":"28cc31b22cef9df6"}},
@@ -626,7 +699,9 @@
         {"target":"stages.3","anchor":{"kind":"heading","hash":"7e695c0afa4021ee81a59b1d48d7b4bb5d0cf022f4d502f5d14edee3c775714c"},"pageHint":521,"casing":"1001000","nameEdits":[[0,9,""]],"pick":[{"hash":"2a03a91d1cf1b5ea","into":"body"},{"hash":"cb793dd218d9992a","into":"body"},{"hash":"5f89f2b1eb2d64eb","into":"body"}],"stop":"heading","check":{"name":"0c7c1e8b2f0ed061","body":"19754acc1a57797b"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":522,"pick":[{"hash":"65ac7f557449cec4","into":"body"},{"hash":"7c10b55c5c2673b3","into":"body"},{"hash":"ba153f4e6528668e","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"3071888460f4dfd4"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":522,"pick":[{"hash":"d0cef6a10a101e8d","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"47dac12a2afe5e71","body":"94ddc3303ec06951"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":521,"nameEdits":[[0,1,""]],"pick":[{"hash":"6849ef1e02e314b7","into":"body"},{"hash":"cbcd88954b600bb1","into":"body"},{"hash":"11e46c2a5276d5d7","into":"body"},{"hash":"bb8c1abcc4689dbf","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":521,"nameEdits":[[0,1,""]],"pick":[{"hash":"6849ef1e02e314b7","into":"body"},{"hash":"cbcd88954b600bb1","into":"body"},{"hash":"11e46c2a5276d5d7","into":"body"},{"hash":"bb8c1abcc4689dbf","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":522,"nameEdits":[[0,5,""]],"pick":[{"hash":"fa2bab6ae59e3a04","into":"body"},{"hash":"1a23489b695fbc9b","into":"body"},{"hash":"6849ef1e02e314b7","into":"body"},{"hash":"cbcd88954b600bb1","into":"body"},{"hash":"11e46c2a5276d5d7","into":"body"},{"hash":"bb8c1abcc4689dbf","into":"body"}],"stop":"heading","check":{"body":"2b50ecb101a9a4e9"}},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":521,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -637,9 +712,10 @@
       "table": "t-core-97",
       "mobs": ["dccmob1000000122","dccmob1000000128","dccmob1000000123","dccmob1000000124","dccmob1000000125","dccmob1000000126"],
       "bosses": ["dccmob1000000129"],
-      "npcs": ["","","dccmob1000000127",""],
+      "npcs": ["","","dccchr1000000005","dccmob1000000128"],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":4,"clues":[2]},
+      "scenarios": [{"tag":"dcchub0000000027-e1","band":"strong","scene":"v1","groups":[{"mob":"m5","band":"strong"}]},{"tag":"dcchub0000000027-e4","band":"moderate","scene":"v1","groups":[{"mob":"m1","band":"moderate"}]},{"tag":"dcchub0000000027-e6","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":528,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"8d2c78d77318110f"}},
         {"target":"name","anchor":{"kind":"heading","hash":"e1b199f9eeb447c89f28a87ae44e90dbd4d56f93671a1faf8b426210b4cc787f"},"pageHint":528,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"dfcae3a5eda8d7a5"}},
@@ -668,7 +744,11 @@
         {"target":"npcs.3","anchor":{"kind":"heading","hash":"bcc7edf4477449a1b6d232fff9aaed820a62b8d844ec9109a509dbc5b2130eca"},"pageHint":537,"stop":"heading","check":{"name":"30904352b766b191","body":"cdef081308f73fc4"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":538,"pick":[{"hash":"98901091cc725261","into":"body"},{"hash":"68f52932a793cc72","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"786ad4d38c5f9606"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":538,"nameEdits":[[6,1,""]],"pick":[{"hash":"81314a8f141d067a","into":"name","word":1,"last":1}],"stop":"heading","check":{"name":"8b99483221c40679","body":"3c69eea558479d82"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":537,"nameEdits":[[0,1,""]],"pick":[{"hash":"6f43f10fea5f137e","into":"body"},{"hash":"b9b7166b902a4855","into":"body"},{"hash":"150e8f04487df1df","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":537,"nameEdits":[[0,1,""]],"pick":[{"hash":"6f43f10fea5f137e","into":"body"},{"hash":"b9b7166b902a4855","into":"body"},{"hash":"150e8f04487df1df","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"e8bae1695764b699bd7f95b85af0e89b5056576e2464fcb843f7b34a392a96e6"},"pageHint":534,"nameEdits":[[0,21,""]],"pick":[{"hash":"200640f83bcd4fc1","into":"body"}],"stop":"heading","check":{"body":"3206219bb07d5d60"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"6c5438b433018a0b386f5c8329ae7337dfda3c105e5c1715127afaca1ecc5ecd"},"pageHint":535,"nameEdits":[[0,23,""]],"pick":[{"hash":"8cf67f79f77d419d","into":"body"}],"stop":"heading","check":{"body":"487483adfc80c414"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":538,"nameEdits":[[0,5,""]],"pick":[{"hash":"a3399176424fe479","into":"body"},{"hash":"72e2e2f587528a9c","into":"body"},{"hash":"8a6ff0726c909d25","into":"body"},{"hash":"7faa900be70d628a","into":"body"},{"hash":"12f5d9b6c6e16b37","into":"body"},{"hash":"6f43f10fea5f137e","into":"body"},{"hash":"b9b7166b902a4855","into":"body"},{"hash":"150e8f04487df1df","into":"body"}],"stop":"heading","check":{"body":"fd7ef055e064d4d7"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":537,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -679,9 +759,10 @@
       "table": "t-core-98",
       "mobs": ["dccmob1000000130","dccmob1000000131","dccmob1000000132","dccmob1000000133","dccmob1000000134","dccmob1000000135","dccmob1000000136"],
       "bosses": ["dccmob1000000140"],
-      "npcs": ["","","","dccmob1000000137","dccmob1000000138","dccmob1000000139",""],
+      "npcs": ["","","","dccmob1000000137","dccchr1000000006","dccchr1000000007",""],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":7,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000028-e1","band":"moderate","scene":"v1","groups":[{"mob":"m7","band":"moderate"}]},{"tag":"dcchub0000000028-e2","band":"moderate","scene":"v1","groups":[{"mob":"m4","band":"moderate","side":"neutral"}]},{"tag":"dcchub0000000028-e3","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":540,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"b2b09c0e1eed7ff7"}},
         {"target":"name","anchor":{"kind":"heading","hash":"4a9fee0fe2c6764cdb3275a1b72941baaef4260e77e7d9871a594cd12596ada3"},"pageHint":540,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"09ad4f2859b4d5d0"}},
@@ -714,7 +795,12 @@
         {"target":"npcs.6","anchor":{"kind":"heading","hash":"dc01f3724a517e6ca85c2a0b511e3bb31d92e5c4bd7db85953d76b9fe36c367b"},"pageHint":549,"pick":[{"hash":"9434a436fad00738","into":"body"},{"hash":"ba44be28e0bf858e","into":"body"},{"hash":"31adbfc81beb9465","into":"body"},{"hash":"07f4ebc97069be64","into":"body"}],"stop":"heading","check":{"name":"e7fc2c1629ce8e75","body":"1f8711f9ab743816"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":549,"pick":[{"hash":"4c64aebf19587324","into":"body"},{"hash":"8fdb356f11779eff","into":"body"},{"hash":"8c50b592b266231e","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"3dc723583d2c7700"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":549,"nameEdits":[[11,1,""]],"pick":[{"hash":"3df46d415d6df259","into":"name","word":1,"last":1}],"stop":"heading","check":{"name":"56cc4b0ca1733957","body":"510310e6d97bd93a"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":549,"nameEdits":[[0,1,""]],"pick":[{"hash":"87f92e4635ae0d55","into":"body"},{"hash":"a5a752edfe6e4c26","into":"body"},{"hash":"e8d76be67b102f7b","into":"body"},{"hash":"68688610e7dfc70f","into":"body"},{"hash":"b8d9849c0813ba96","into":"body"},{"hash":"08b0ebff4533bd0c","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":549,"nameEdits":[[0,1,""]],"pick":[{"hash":"87f92e4635ae0d55","into":"body"},{"hash":"a5a752edfe6e4c26","into":"body"},{"hash":"e8d76be67b102f7b","into":"body"},{"hash":"68688610e7dfc70f","into":"body"},{"hash":"b8d9849c0813ba96","into":"body"},{"hash":"08b0ebff4533bd0c","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"a289be7d6057767342e552bcb77c9a8bb05f470312827aa715b202ea3dc2f746"},"pageHint":545,"nameEdits":[[0,22,""]],"pick":[{"hash":"c0ca45fb72210f8a","into":"body"}],"stop":"heading","check":{"body":"ba08c2c39d1e5baa"}},
+        {"target":"scenarios.0","anchor":{"kind":"table","number":98},"pageHint":545,"after":"table"},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"8e60a475e357b06adb2f5b1962d9112a96784944161c3858e6ed0e9330c94f14"},"pageHint":546,"nameEdits":[[0,17,""]],"pick":[{"hash":"1d9d9b603a208792","into":"body"}],"stop":"heading","check":{"body":"26afd8b5818d3135"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":549,"nameEdits":[[0,5,""]],"pick":[{"hash":"9c827e29ab06be12","into":"body"},{"hash":"6e1e34f0123efb26","into":"body"},{"hash":"cdf9c063671fe4dd","into":"body"},{"hash":"579d063ceee74736","into":"body"},{"hash":"34bbf60f9ff76fa2","into":"body"},{"hash":"87f92e4635ae0d55","into":"body"},{"hash":"a5a752edfe6e4c26","into":"body"},{"hash":"e8d76be67b102f7b","into":"body"},{"hash":"68688610e7dfc70f","into":"body"},{"hash":"b8d9849c0813ba96","into":"body"},{"hash":"08b0ebff4533bd0c","into":"body"}],"stop":"heading","check":{"body":"2fc79c880b96b279"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":549,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -725,9 +811,10 @@
       "table": "t-core-99",
       "mobs": ["dccmob1000000141","dccmob1000000142","dccmob1000000143","dccmob1000000144"],
       "bosses": ["dccmob1000000148"],
-      "npcs": ["dccmob1000000145","dccmob1000000146","dccmob1000000147"],
+      "npcs": ["dccmob1000000145","dccchr1000000008","dccchr1000000009"],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":3,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000029-e1","band":"weak","scene":"v1","groups":[{"mob":"m3","band":"weak"}]},{"tag":"dcchub0000000029-e2","band":"moderate","scene":"v1","groups":[{"mob":"m4","band":"moderate"},{"mob":"m4","count":1}]},{"tag":"dcchub0000000029-e3","scene":"v1","groups":[{"mob":"m3","count":1},{"mob":"m3","count":2}]},{"tag":"dcchub0000000029-e4","band":"moderate","scene":"v1","groups":[{"mob":"m4","band":"moderate"},{"mob":"m4","count":1}]},{"tag":"dcchub0000000029-e5","band":"moderate","scene":"v1","groups":[{"mob":"m1","band":"moderate"}]},{"tag":"dcchub0000000029-e6","band":"moderate","scene":"v1","groups":[{"mob":"m4","band":"moderate"},{"mob":"m3","band":"weak"}]},{"tag":"dcchub0000000029-e7","band":"moderate","scene":"v1","groups":[{"mob":"m3","band":"moderate"}]},{"tag":"dcchub0000000029-e8","band":"moderate","scene":"v1","groups":[{"mob":"m1","band":"moderate"},{"mob":"m2","band":"weak"},{"mob":"m3","band":"weak"}]},{"tag":"dcchub0000000029-e9","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"},{"mob":"m2","count":1,"fixed":true},{"entry":"npcs:n2","side":"friendly"},{"entry":"npcs:n3","side":"friendly"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":552,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"9adef15c91af5b04"}},
         {"target":"name","anchor":{"kind":"heading","hash":"ee6cbcdc61e7e96ee65f6e00420a8474c9236855e683ef53d26e14285931fff5"},"pageHint":552,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"4f8cc6ffb48efb75"}},
@@ -751,7 +838,15 @@
         {"target":"npcs.2","anchor":{"kind":"heading","hash":"2a9694f1b32c5cb76a1a1eb5dcd6214809d49d59386e908f4565a4365bb24668"},"pageHint":559,"nameEdits":[[13,2,""]],"stop":"heading","check":{"name":"8328e9c3d895e9b9","body":"fd22aaf1981b4a2d"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":560,"pick":[{"hash":"ddd985f2338d1ff0","into":"body"},{"hash":"43b0f15b0949a881","into":"body"},{"hash":"6390db70f82ac892","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"194da9fd0eeb8593"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":560,"nameEdits":[[7,1,""]],"pick":[{"hash":"a8b65379a1a3790d","into":"name","word":1,"last":1}],"stop":"heading","check":{"name":"98ced8fd0316cf53","body":"0a822bcc95cf129f"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":559,"nameEdits":[[0,1,""]],"pick":[{"hash":"2b67ccc8596628e2","into":"body"},{"hash":"ccf705a660486091","into":"body"},{"hash":"b9d0deae05f51f7f","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":559,"nameEdits":[[0,1,""]],"pick":[{"hash":"2b67ccc8596628e2","into":"body"},{"hash":"ccf705a660486091","into":"body"},{"hash":"b9d0deae05f51f7f","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"265fb3c2c0b365c127e56b257fc95ed2c22b7582fe891d4b4cafb8052c1cf520"},"pageHint":555,"nameEdits":[[0,5,""]],"pick":[{"hash":"0b0e6cade0faa10c","into":"body"}],"stop":"heading","check":{"body":"701deb83d8376142"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"340266bc1400613d4d6fed24b627a706f2195d175c2f0a9b2338d74480eca57c"},"pageHint":556,"nameEdits":[[0,22,""]],"pick":[{"hash":"8a44371a24820c6a","into":"body"}],"stop":"heading","check":{"body":"7876da6ff6177ce3"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"8e60a475e357b06adb2f5b1962d9112a96784944161c3858e6ed0e9330c94f14"},"pageHint":556,"nameEdits":[[0,17,""]],"stop":"heading"},
+        {"target":"scenarios.5","anchor":{"kind":"heading","hash":"4408a07a487732a369f695debd101c2765f64a6acdee07c553b0ea71f689c93b"},"pageHint":557,"nameEdits":[[0,22,""]],"pick":[{"hash":"9c2d2b88f36f17e0","into":"body"}],"stop":"heading","check":{"body":"9bd4d35a08139166"}},
+        {"target":"scenarios.6","anchor":{"kind":"heading","hash":"2b341387e33f845c4724acc3701eb1fb24514aacb5be7078cfef3bab6f1efd04"},"pageHint":557,"nameEdits":[[0,25,""]],"pick":[{"hash":"00dc8341bfb27199","into":"body"}],"stop":"heading","check":{"body":"934213536c09e38a"}},
+        {"target":"scenarios.7","anchor":{"kind":"heading","hash":"deeb1e5d7ea46891ae0be12b2d2970e58c3c4266fc1533906cbfd045c069e403"},"pageHint":558,"nameEdits":[[0,19,""]],"pick":[{"hash":"aa9555a8711087f3","into":"body"}],"stop":"heading","check":{"body":"1303ea818f4a011a"}},
+        {"target":"scenarios.8","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":560,"nameEdits":[[0,5,""]],"pick":[{"hash":"608ee930eb52b6a0","into":"body"},{"hash":"ed3edb3b212a5621","into":"body"},{"hash":"8d05f865d9486c01","into":"body"},{"hash":"ff496d8f505da6bc","into":"body"},{"hash":"2b67ccc8596628e2","into":"body"},{"hash":"ccf705a660486091","into":"body"},{"hash":"b9d0deae05f51f7f","into":"body"}],"stop":"heading","check":{"body":"1828d857414196af"}},
+        {"target":"scenarios.8","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":559,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -764,6 +859,7 @@
       "bosses": ["dccmob1000000154"],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":5,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000030-e1","band":"weak","scene":"v1","groups":[{"mob":"m1","band":"weak"},{"mob":"m1","band":"strong"}]},{"tag":"dcchub0000000030-e2","scene":"v1","groups":[{"mob":"m5","count":1},{"mob":"m1","count":2}]},{"tag":"dcchub0000000030-e3","band":"weak","scene":"v1","groups":[{"mob":"m4","band":"weak","side":"neutral"},{"mob":"m4","count":1,"side":"neutral"}]},{"tag":"dcchub0000000030-e6","band":"weak","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"},{"mob":"m1","band":"weak"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":562,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"02b31f019718406f"}},
         {"target":"name","anchor":{"kind":"heading","hash":"58e61a8482a67e983edf392eff93d5bdff23fb8d0e2a384ce1db8dc1b6139c0c"},"pageHint":562,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"917bf29644a372f6"}},
@@ -790,7 +886,10 @@
         {"target":"npcs.4","anchor":{"kind":"heading","hash":"48b818d9be2d6ae12275d1ebfbe898b1f45b633ddec5214687a7ffe2c85d539a"},"pageHint":569,"pick":[{"hash":"affd850daf46f10f","into":"body"},{"hash":"dc7c0a737af75497","into":"body"},{"hash":"19ea6089e8710335","into":"body"}],"stop":"heading","check":{"name":"c0b005ede061500f","body":"90c62984fd3f52bc"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":570,"pick":[{"hash":"7d6fe2739abf5b1b","into":"body"},{"hash":"e32acadccf04fff9","into":"body"},{"hash":"4b2694ba041a4c97","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"b566b36defda346b"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":570,"nameEdits":[[14,1,""]],"pick":[{"hash":"88e133ee93824f0d","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"1cc2f2b02b8d7818","body":"8da9bcf43bc6e29f"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":570,"nameEdits":[[0,1,""]],"pick":[{"hash":"748ac1d7e6af4b52","into":"body"},{"hash":"ff6ff9f7178a73bf","into":"body"},{"hash":"341e1663fb963493","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":570,"nameEdits":[[0,1,""]],"pick":[{"hash":"748ac1d7e6af4b52","into":"body"},{"hash":"ff6ff9f7178a73bf","into":"body"},{"hash":"341e1663fb963493","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"293dcf7ccc9b2401df6db0f8583c9502a2888cb71d0829297919335e17907608"},"pageHint":568,"nameEdits":[[0,20,""]],"pick":[{"hash":"8c80f3ded28faa5a","into":"body"}],"stop":"heading","check":{"body":"d83f124bb5dd429e"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":570,"nameEdits":[[0,5,""]],"pick":[{"hash":"dfa066886f308399","into":"body"},{"hash":"49054b14c4e46df0","into":"body"},{"hash":"8283925d60fa0fc6","into":"body"},{"hash":"748ac1d7e6af4b52","into":"body"},{"hash":"ff6ff9f7178a73bf","into":"body"},{"hash":"341e1663fb963493","into":"body"}],"stop":"heading","check":{"body":"92ca0684c20fe7e9"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":570,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -804,6 +903,7 @@
       "npcs": ["dccmob1000000160","",""],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":3,"clues":[3,2]},
+      "scenarios": [{"tag":"dcchub0000000031-e1","band":"weak","scene":"v1","groups":[{"mob":"m4","band":"weak"}]},{"tag":"dcchub0000000031-e2","scene":"v1","groups":[{"entry":"npcs:n1"}]},{"tag":"dcchub0000000031-e3","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]},{"tag":"dcchub0000000031-e4","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b2"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":572,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"6204b99511c2a671"}},
         {"target":"name","anchor":{"kind":"heading","hash":"6627b50303e0a8cdd51bb1f5df207a9f8b7b72b1d9260da2e1e7d0a574a61e18"},"pageHint":572,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"c773ae378c981263"}},
@@ -833,7 +933,14 @@
         {"target":"bosses.1.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":581,"pick":[{"hash":"f17a7ec88b1fa970","into":"body"},{"hash":"5c09d4762effc1b1","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"a6e8f3f1010ac4b8"}},
         {"target":"bosses.1","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":581,"pick":[{"hash":"6a3529fd63712294","into":"name","word":1,"last":1}],"stop":"heading","check":{"name":"1e8ff13d8bacae26","body":"d7a1c309559e4af6"}},
         {"target":"bosses.1","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":581,"nameEdits":[[0,1,""]],"pick":[{"hash":"43c69a25c5b8be63","into":"body"},{"hash":"c15abe1da7ee09ae","into":"body"},{"hash":"8c9504f255078223","into":"body"},{"hash":"b21148677d194e51","into":"body"}],"stop":"heading"},
-        {"target":"pages.0","anchor":{"kind":"heading","hash":"fddfc826597108b058d2b5956f1c27d426cfe85790743f456a197f376b46fbe7"},"pageHint":572,"nameEdits":[[0,40,""]],"stop":"heading"}
+        {"target":"pages.0","anchor":{"kind":"heading","hash":"fddfc826597108b058d2b5956f1c27d426cfe85790743f456a197f376b46fbe7"},"pageHint":572,"nameEdits":[[0,40,""]],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"a63ffde12e7a16e16defe8e996c593c7528004472ad2489b5070e2ebe99df94e"},"pageHint":577,"nameEdits":[[0,20,""]],"pick":[{"hash":"e49fa61e18d4bc07","into":"body"}],"stop":"heading","check":{"body":"7709eb2cbf6f0b95"}},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"8e60a475e357b06adb2f5b1962d9112a96784944161c3858e6ed0e9330c94f14"},"pageHint":577,"nameEdits":[[0,17,""]],"stop":"heading"},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"dbfc2d9f86618db73a9c96e3f32c07f72659d14f693e9451fb452b44a1093eaf"},"pageHint":578,"nameEdits":[[0,21,""]],"pick":[{"hash":"23dc037cdc61b4aa","into":"body"},{"hash":"c15ab84be08a2aee","into":"body"}],"stop":"heading","check":{"body":"01f59a2916f3b839"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":580,"nameEdits":[[0,5,""]],"pick":[{"hash":"bf48b1f553a7f11c","into":"body"},{"hash":"3b549eb0bb253b6b","into":"body"},{"hash":"da48e0cca81b978c","into":"body"},{"hash":"8195375af76fc402","into":"body"},{"hash":"1366a58e7fd1566c","into":"body"},{"hash":"07d930709eccca64","into":"body"},{"hash":"aa84e2b7f9c54d11","into":"body"}],"stop":"heading","check":{"body":"cd6676a77529e6f4"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":580,"nameEdits":[[0,1,""]],"stop":"heading"},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":581,"nameEdits":[[0,5,""]],"pick":[{"hash":"02be99e39922cb8f","into":"body"},{"hash":"891bd7f291e43f77","into":"body"},{"hash":"6a67dbd6058b870b","into":"body"},{"hash":"f4806426a5d02fb4","into":"body"},{"hash":"7bb4ca3dcc1533b4","into":"body"},{"hash":"b70e8fa7fb2798bd","into":"body"},{"hash":"979bf4458f6533ef","into":"body"},{"hash":"73d9732b0a67671a","into":"body"},{"hash":"43c69a25c5b8be63","into":"body"},{"hash":"c15abe1da7ee09ae","into":"body"},{"hash":"8c9504f255078223","into":"body"},{"hash":"b21148677d194e51","into":"body"}],"stop":"heading","check":{"body":"4932cb441c2d3c2a"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":581,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -846,6 +953,7 @@
       "bosses": ["dccmob1000000168"],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":1,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000032-e1","band":"weak","scene":"v1","groups":[{"mob":"m1","band":"weak"}]},{"tag":"dcchub0000000032-e2","scene":"v1","groups":[{"mob":"m4","count":2}]},{"tag":"dcchub0000000032-e4","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":584,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"c5067cefdc0e2852"}},
         {"target":"name","anchor":{"kind":"heading","hash":"7e3833c83608cf5992a798bebf4d8dc9915a3d57dc835ca278a50e371c1d2502"},"pageHint":584,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"79bfc3d0a61d0d0c"}},
@@ -870,7 +978,12 @@
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":592,"pick":[{"hash":"39b9c452ed40367f","into":"body"},{"hash":"21128fe8ceb81964","into":"body"},{"hash":"743dcdc31e83aded","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"28cbf8cee75fc221"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":592,"nameEdits":[[13,1,""]],"pick":[{"hash":"2ffa54a6f7a6ca0b","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"20f31f9966e0619a","body":"c778382f756edb9f"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":591,"nameEdits":[[0,1,""]],"pick":[{"hash":"598ccd093210b76c","into":"body"},{"hash":"1b71a37cc4ab9ac7","into":"body"}],"stop":"heading"},
-        {"target":"pages.0","anchor":{"kind":"heading","hash":"a9c1d4ee2f84dc7655c30463d1e35079846e3853c2824643e199f93be7cb73b0"},"pageHint":584,"nameEdits":[[0,44,""]],"stop":"heading"}
+        {"target":"pages.0","anchor":{"kind":"heading","hash":"a9c1d4ee2f84dc7655c30463d1e35079846e3853c2824643e199f93be7cb73b0"},"pageHint":584,"nameEdits":[[0,44,""]],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"1b027dd4e8f009e7eb8d539630beecc13137d3358ce8b8196c9ac9bb70a317c9"},"pageHint":588,"nameEdits":[[0,25,""]],"pick":[{"hash":"2f2dd2c195d87cac","into":"body"}],"stop":"heading","check":{"body":"24b1ed33d9c09d47"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"5f0708225fbca89b8a140fc1a8ada49925ff6bc0c9af0145b1df69106f1b981a"},"pageHint":589,"nameEdits":[[0,25,""]],"pick":[{"hash":"48b55a813525e040","into":"body"},{"hash":"4d885a226cc0b736","into":"body"},{"hash":"2815a41ed029dbb7","into":"body"}],"stop":"heading","check":{"body":"07ccca536caaa9a0"}},
+        {"target":"scenarios.1","anchor":{"kind":"table","number":102},"pageHint":589,"after":"table"},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":592,"nameEdits":[[0,5,""]],"pick":[{"hash":"25b9cea99b18b3b6","into":"body"},{"hash":"d1d55a1de18f714a","into":"body"},{"hash":"30a438d41f3b5086","into":"body"},{"hash":"b5698ecb6821adf4","into":"body"},{"hash":"598ccd093210b76c","into":"body"},{"hash":"1b71a37cc4ab9ac7","into":"body"}],"stop":"heading","check":{"body":"8ae777f2e6689ad7"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":591,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -883,6 +996,7 @@
       "bosses": ["dccmob1000000176"],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":2,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000033-e2","scene":"v1","groups":[{"mob":"m4","count":12}]},{"tag":"dcchub0000000033-e3","band":"weak","scene":"v1","groups":[{"mob":"m6","band":"weak"}]},{"tag":"dcchub0000000033-e4","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":594,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"c8c6581f36a51c43"}},
         {"target":"name","anchor":{"kind":"heading","hash":"dbf08a2a420d061c42f8f6eb74d0328e27367a04ef2926e59f0697df1c36de8b"},"pageHint":594,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"703458b9a8824e61"}},
@@ -908,7 +1022,11 @@
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":602,"pick":[{"hash":"cf319d6f89a9c9bc","into":"body"},{"hash":"b0a2aaf8264e0940","into":"body"},{"hash":"b067d0dd7e782102","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"0a87af080a659f09"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":602,"nameEdits":[[10,1,""]],"pick":[{"hash":"4fa67bac3f3e2788","into":"name","word":1,"last":1}],"stop":"heading","check":{"name":"ee9ad85f8e67f39a","body":"83c24aac9e15ff6a"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":601,"nameEdits":[[0,1,""]],"pick":[{"hash":"6c8ca1d3da8fa1d1","into":"body"},{"hash":"67b2ec1863263c8b","into":"body"},{"hash":"c5676298fd42c5c6","into":"body"},{"hash":"946fa2bcea8af251","into":"body"},{"hash":"badaee2c0cd6aff9","into":"body"},{"hash":"45288d9b8abc2c72","into":"body"},{"hash":"94c52396e007aa3d","into":"body"},{"hash":"93e2600f5d28f031","into":"body"},{"hash":"6ffb722daee4e84e","into":"body"},{"hash":"22a2b776bfe70599","into":"body"},{"hash":"897ef2e730771802","into":"body"},{"hash":"ad71ff7cf3ea29f7","into":"body"}],"stop":"heading"},
-        {"target":"pages.0","anchor":{"kind":"heading","hash":"2f6a69b2c027021727c4a3b69a4eb910104f9f9c24137836362478dbb576ce40"},"pageHint":594,"nameEdits":[[0,52,""]],"stop":"heading"}
+        {"target":"pages.0","anchor":{"kind":"heading","hash":"2f6a69b2c027021727c4a3b69a4eb910104f9f9c24137836362478dbb576ce40"},"pageHint":594,"nameEdits":[[0,52,""]],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"0a15cda83f95071872fa1dd485a2abd8777394dd96fae070d8b43c39308ba01a"},"pageHint":600,"nameEdits":[[0,25,""]],"pick":[{"hash":"4a2a06da840727bb","into":"body"}],"stop":"heading","check":{"body":"c7ae3d211bc64cba"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"e1dbcb0ed0394dd64e64c0804c8c74402025919c187ebff12eb432a18f1717d1"},"pageHint":600,"nameEdits":[[0,32,""]],"pick":[{"hash":"bcfa1f81a4f8a5f2","into":"body"}],"stop":"heading","check":{"body":"74add04402c2e426"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":602,"nameEdits":[[0,5,""]],"pick":[{"hash":"dcf3cad3fd059379","into":"body"},{"hash":"eb35d3aae9ab504d","into":"body"},{"hash":"f5329df301156579","into":"body"},{"hash":"6c8ca1d3da8fa1d1","into":"body"},{"hash":"67b2ec1863263c8b","into":"body"},{"hash":"c5676298fd42c5c6","into":"body"},{"hash":"946fa2bcea8af251","into":"body"},{"hash":"badaee2c0cd6aff9","into":"body"},{"hash":"45288d9b8abc2c72","into":"body"},{"hash":"94c52396e007aa3d","into":"body"},{"hash":"93e2600f5d28f031","into":"body"},{"hash":"6ffb722daee4e84e","into":"body"},{"hash":"22a2b776bfe70599","into":"body"},{"hash":"897ef2e730771802","into":"body"},{"hash":"ad71ff7cf3ea29f7","into":"body"}],"stop":"heading","check":{"body":"89434169ccccfba5"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":601,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -921,6 +1039,7 @@
       "bosses": ["dccmob1000000182"],
       "items": [],
       "counts": {"quarters":4,"stages":0,"npcs":4,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000034-e1","band":"strong","scene":"v1","groups":[{"mob":"m1","band":"strong"}]},{"tag":"dcchub0000000034-e2","band":"strong","scene":"v1","groups":[{"mob":"m3","band":"strong"}]},{"tag":"dcchub0000000034-e3","band":"moderate","scene":"v1","groups":[{"mob":"m2","band":"moderate","side":"neutral"}]},{"tag":"dcchub0000000034-e4","band":"weak","scene":"v1","groups":[{"mob":"m3","band":"weak"}]},{"tag":"dcchub0000000034-e5","band":"moderate","scene":"v1","groups":[{"mob":"m2","band":"moderate"}]},{"tag":"dcchub0000000034-e6","band":"moderate","scene":"v1","groups":[{"mob":"m3","band":"moderate","side":"neutral"}]},{"tag":"dcchub0000000034-e7","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":604,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"bc667fc139d43e54"}},
         {"target":"name","anchor":{"kind":"heading","hash":"0ea4d7bdd115bf87af5f9b3589cbe664353206fea04ab79121020d540d2ae176"},"pageHint":604,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"cc5af74277425c00"}},
@@ -946,7 +1065,13 @@
         {"target":"npcs.3","anchor":{"kind":"heading","hash":"1b2fc9341a16ae4e30082965d537ae47c21a0f27fd43eab78330ed81751ae6db"},"pageHint":611,"pick":[{"hash":"f63fb6e96d85a5ea","into":"body"},{"hash":"e57bb88911c84c84","into":"body"},{"hash":"f49037454e76ec1e","into":"body"}],"stop":"heading","check":{"name":"b554d1a66d41abf7","body":"14904ac3f74726ec"}},
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":612,"pick":[{"hash":"75755c3683362e57","into":"body"},{"hash":"6f26649f1747cc65","into":"body"},{"hash":"264c5e04a18e28a6","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"6b78b23a79baefb4"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":612,"nameEdits":[[12,1,""]],"pick":[{"hash":"5c4d171484e2d127","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"6e9ecf58287cf5a9","body":"0ca0814995a5ecd4"}},
-        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":611,"nameEdits":[[0,1,""]],"pick":[{"hash":"08b86676c3cc22c4","into":"body"},{"hash":"edafe206d73b4978","into":"body"},{"hash":"2b76a371e760a6d5","into":"body"}],"stop":"heading"}
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":611,"nameEdits":[[0,1,""]],"pick":[{"hash":"08b86676c3cc22c4","into":"body"},{"hash":"edafe206d73b4978","into":"body"},{"hash":"2b76a371e760a6d5","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"4b88370be3a209b69c9ee2875fd7722a164707ce340795a30cf906e3c216667f"},"pageHint":609,"nameEdits":[[0,22,""]],"pick":[{"hash":"423ee102b3c41229","into":"body"}],"stop":"heading","check":{"body":"c69b75773188ac33"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"f09599509a80296cdbd0fc61e10ab82766a7313b3bc603ea8585bdbce6d3530d"},"pageHint":610,"nameEdits":[[0,19,""]],"pick":[{"hash":"12b04e1526d8933b","into":"body"}],"stop":"heading","check":{"body":"b44103687416dea7"}},
+        {"target":"scenarios.4","anchor":{"kind":"heading","hash":"8e60a475e357b06adb2f5b1962d9112a96784944161c3858e6ed0e9330c94f14"},"pageHint":610,"nameEdits":[[0,17,""]],"pick":[{"hash":"b5eae1c4fa919d59","into":"body"},{"hash":"dbefff58506203a5","into":"body"}],"stop":"heading","check":{"body":"0bba65f10d839a03"}},
+        {"target":"scenarios.5","anchor":{"kind":"heading","hash":"8e60a475e357b06adb2f5b1962d9112a96784944161c3858e6ed0e9330c94f14"},"pageHint":610,"nameEdits":[[0,17,""]],"pick":[{"hash":"48f356b7bdba686f","into":"body"},{"hash":"fe98dd47e36d5000","into":"body"}],"stop":"heading","check":{"body":"91548e07ee6a8628"}},
+        {"target":"scenarios.6","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":612,"nameEdits":[[0,5,""]],"pick":[{"hash":"ef7f30f773ed4f7b","into":"body"},{"hash":"73f9da77fd537380","into":"body"},{"hash":"ec6505cf6fc4cca8","into":"body"},{"hash":"08b86676c3cc22c4","into":"body"},{"hash":"edafe206d73b4978","into":"body"},{"hash":"2b76a371e760a6d5","into":"body"}],"stop":"heading","check":{"body":"3d8ef3c3f7d66cc5"}},
+        {"target":"scenarios.6","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":611,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -959,6 +1084,7 @@
       "bosses": ["dccmob1000000188"],
       "items": [],
       "counts": {"quarters":0,"stages":4,"npcs":2,"clues":[2]},
+      "scenarios": [{"tag":"dcchub0000000035-e1","band":"strong","scene":"v1","groups":[{"mob":"m3","band":"strong"}]},{"tag":"dcchub0000000035-e2","band":"moderate","scene":"v1","groups":[{"mob":"m3","band":"moderate"},{"mob":"m4","count":1}]},{"tag":"dcchub0000000035-e3","band":"weak","scene":"v1","groups":[{"mob":"m5","band":"weak"},{"mob":"m2","count":1}]},{"tag":"dcchub0000000035-e4","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":614,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"196d9e33bc67cdf8"}},
         {"target":"name","anchor":{"kind":"heading","hash":"5931da5dd902e2697a0c1acc9b017dd9f48b8845abd78bb9d0144b9b16541200"},"pageHint":614,"nameEdits":[[0,7,""]],"stop":"heading","check":{"name":"783b310f92b7cb0b"}},
@@ -986,7 +1112,11 @@
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":622,"nameEdits":[[19,1,""]],"pick":[{"hash":"4b3327500023a90b","into":"name","word":1,"last":3}],"stop":"heading","check":{"name":"d9870919fb1d5a9a","body":"dbbcd3aa0b99d2d8"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":621,"nameEdits":[[0,1,""]],"pick":[{"hash":"18b6619a923d55f8","into":"body"}],"stop":"heading"},
         {"target":"pages.10","anchor":{"kind":"heading","hash":"14f8b056b5d09168bb553de409081f991ad9f45e0ab9cf323771786044433b52"},"pageHint":622,"stop":"heading","check":{"name":"9f4cbc9a1af19ee1","body":"d924bc8b55f60ea8"}},
-        {"target":"pages.11","anchor":{"kind":"heading","hash":"e73f936fc2aa26dffe2bcf99929040a1871a5b4084aed85406978dc5f920cced"},"pageHint":622,"stop":"heading","check":{"name":"d92f95fac2824abf","body":"7d3d3967aad2defa"}}
+        {"target":"pages.11","anchor":{"kind":"heading","hash":"e73f936fc2aa26dffe2bcf99929040a1871a5b4084aed85406978dc5f920cced"},"pageHint":622,"stop":"heading","check":{"name":"d92f95fac2824abf","body":"7d3d3967aad2defa"}},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"d20c10469d253ef031128fa942ccd2213d3653663c4f97bfd1b9d2cfa1db1ccb"},"pageHint":619,"nameEdits":[[0,21,""]],"pick":[{"hash":"5108ca1a88492980","into":"body"}],"stop":"heading","check":{"body":"d873864776181888"}},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"e5fe6f922d9ebbf92b7dff95df3bb1f7a23b71a58a76ceb020486e04858d4181"},"pageHint":619,"nameEdits":[[0,17,""]],"pick":[{"hash":"e47f956ba5c01708","into":"body"}],"stop":"heading","check":{"body":"c4bea9c50f6f66d7"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":622,"nameEdits":[[0,5,""]],"pick":[{"hash":"9bb3dd3c280f729d","into":"body"},{"hash":"d2bbd182dcb34bb7","into":"body"},{"hash":"ce60917d6a3fc7e8","into":"body"},{"hash":"1bccf05250b1e8df","into":"body"},{"hash":"50af9da827ffac07","into":"body"},{"hash":"419bca617b1dadc7","into":"body"},{"hash":"18b6619a923d55f8","into":"body"}],"stop":"heading","check":{"body":"8c92f1c3feada684"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":621,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     },
     {
@@ -1000,6 +1130,7 @@
       "npcs": ["dccmob1000000194","dccmob1000000195"],
       "items": [],
       "counts": {"quarters":0,"stages":4,"npcs":2,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000036-e1","scene":"v1","groups":[{"mob":"m1","count":6}]},{"tag":"dcchub0000000036-e2","band":"weak","scene":"v1","groups":[{"mob":"m5","band":"weak","side":"neutral"}]},{"tag":"dcchub0000000036-e3","band":"weak","scene":"v1","groups":[{"mob":"m2","band":"weak","side":"neutral"}]},{"tag":"dcchub0000000036-e4","scene":"v1","groups":[{"mob":"m6","count":1,"fixed":true,"side":"neutral"}]},{"tag":"dcchub0000000036-e5","band":"moderate","scene":"v1","groups":[{"mob":"m3","band":"moderate"},{"mob":"m4","band":"moderate"}]},{"tag":"dcchub0000000036-e6","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":624,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"d921c49d21f118a2"}},
         {"target":"name","anchor":{"kind":"heading","hash":"437afc6ef4ee1e652da3d0d196c1ab42dc357e9ea6c34c8bd44e8bb5d2ec79bf"},"pageHint":624,"nameEdits":[[0,7,""]],"stop":"heading","check":{"name":"fbc5d75241e74ab1"}},
@@ -1028,7 +1159,13 @@
         {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":633,"pick":[{"hash":"6f5960381892f84e","into":"body"},{"hash":"adde808073ab75b5","into":"body"},{"hash":"0aff1afb1f8d2c43","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"edac6de51f3d7ad8"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":633,"nameEdits":[[6,1,""]],"pick":[{"hash":"11d026ffcd31a86d","into":"name","word":1,"last":1}],"stop":"heading","check":{"name":"20740e7a0cbba7b7","body":"e366fe606c33c33d"}},
         {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":633,"nameEdits":[[0,1,""]],"pick":[{"hash":"f0385d3ed737779b","into":"body"},{"hash":"f9e7f27a213d31b7","into":"body"},{"hash":"c8303c20cd94587a","into":"body"},{"hash":"2c81b860edb22ede","into":"body"},{"hash":"1342f1da6f8e9c18","into":"body"},{"hash":"9530708d85a0788a","into":"body"},{"hash":"9895b432a74954d8","into":"body"}],"stop":"heading"},
-        {"target":"pages.0","anchor":{"kind":"heading","hash":"e6b07ac7e0b8b01af252f2d4c73f51dd8327c2538f3cd21a86d48ae66bd937c6"},"pageHint":624,"nameEdits":[[0,45,""]],"stop":"heading"}
+        {"target":"pages.0","anchor":{"kind":"heading","hash":"e6b07ac7e0b8b01af252f2d4c73f51dd8327c2538f3cd21a86d48ae66bd937c6"},"pageHint":624,"nameEdits":[[0,45,""]],"stop":"heading"},
+        {"target":"scenarios.1","anchor":{"kind":"heading","hash":"b6b96c72a980eb19f77c91fbf722f61e2cd3ea197fff5a0833c9746f78c94f97"},"pageHint":630,"nameEdits":[[0,12,""]],"pick":[{"hash":"a453620dbb55e0a8","into":"body"}],"stop":"heading","check":{"body":"5fe490d25c858d00"}},
+        {"target":"scenarios.2","anchor":{"kind":"heading","hash":"017c3a158d58c2a656cfae7daf0d9dd18855876ceacefe27a992f9f83b5d089e"},"pageHint":631,"nameEdits":[[0,28,""]],"pick":[{"hash":"d1b025eb06cb0515","into":"body"}],"stop":"heading","check":{"body":"edb102575dc4a9a6"}},
+        {"target":"scenarios.3","anchor":{"kind":"heading","hash":"aa4fcecf6f0a664e5ef6b0ac3a5127b16909baa4bfb22d2bb338432aa02e9c3a"},"pageHint":631,"nameEdits":[[0,22,""]],"pick":[{"hash":"a9b9bba4f1e8e638","into":"body"},{"hash":"905f597caade3c9d","into":"body"}],"stop":"heading","check":{"body":"5e36fe6813f9a2ab"}},
+        {"target":"scenarios.4","anchor":{"kind":"heading","hash":"5a5926c944d53909b205758725789e429c86d58e0c3c10024f4875ca471deab6"},"pageHint":632,"nameEdits":[[0,18,""]],"pick":[{"hash":"3e1ebec353d688af","into":"body"}],"stop":"heading","check":{"body":"6c57d905b672cfd9"}},
+        {"target":"scenarios.5","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":633,"nameEdits":[[0,5,""]],"pick":[{"hash":"b591f6a6cacf4587","into":"body"},{"hash":"52b4712fa1f27bfe","into":"body"},{"hash":"99fbad79c4709ed4","into":"body"},{"hash":"f0385d3ed737779b","into":"body"},{"hash":"f9e7f27a213d31b7","into":"body"},{"hash":"c8303c20cd94587a","into":"body"},{"hash":"2c81b860edb22ede","into":"body"},{"hash":"1342f1da6f8e9c18","into":"body"},{"hash":"9530708d85a0788a","into":"body"},{"hash":"9895b432a74954d8","into":"body"}],"stop":"heading","check":{"body":"231f79db5659a24a"}},
+        {"target":"scenarios.5","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":633,"nameEdits":[[0,1,""]],"stop":"heading"}
       ]
     }
   ]

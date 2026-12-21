@@ -8,7 +8,9 @@
  */
 import { hubKind } from '../../data/hub/kinds.mjs';
 import { HUB_ITEM_ROLES, QUEST_SCOPES, SCENARIO_SIDES } from '../../data/hub/states.mjs';
+import { ADVERSARY_BAND_IDS } from '../../data/rules/adversary-power.mjs';
 import { proseText } from '../first-scalar.mjs';
+import { SCENARIO_ENTRY_LISTS, scenarioEntryValue } from './scenario-entry.mjs';
 import { SAFE_UUID } from './view.mjs';
 
 const rowsOf = (value) => (Array.isArray(value) ? value.filter((row) => row && typeof row === 'object') : []);
@@ -16,7 +18,7 @@ const str = (value) => proseText(value);
 
 /** The tab ids of the edit sheet in order; the division tab is the kind's own list. */
 function hubTabIds(kindId) {
-  return ['identity', hubKind(kindId).list, 'scenes', 'mobs', 'people', 'boss', 'items', 'grinding', 'fights'];
+  return ['identity', hubKind(kindId).list, 'scenes', 'mobs', 'people', 'boss', 'items', 'traps', 'grinding', 'fights'];
 }
 
 /**
@@ -97,18 +99,43 @@ export async function hubEditContext(system, deps) {
       roles: options([...HUB_ITEM_ROLES], role, (id) => t(`COG.Hub.View.Role.${id}`))
     });
   }
+  const traps = [];
+  for (const row of rowsOf(hub.traps)) {
+    traps.push({ ...base(row, 'traps'), uuid: str(row.uuid), name: str(row.name), note: str(row.note), ref: refOf(row, 'traps'), doc: await docOf(row.uuid) });
+  }
+  // The band selects (10.95 D8): a blank first, then Table 49's four bands; a stored id the table does not know stays, selected.
+  const bandOptions = (current, blankKey) => [
+    { id: '', label: t(blankKey), selected: !current },
+    ...options([...ADVERSARY_BAND_IDS], current, (id) => t(`COG.CombatSim.Band.${id}`)).filter((o) => o.id !== '')
+  ];
+  // The entry select: one optgroup per hub list, each option `<list>:<rowId>`; a stored value that names no listed row stays, selected.
+  const entryLists = { npcs: people, bosses, items, traps };
+  const entryTabKey = { npcs: 'COG.Hub.View.People', bosses: 'COG.Hub.View.Boss', items: 'COG.Hub.View.Items', traps: 'COG.Hub.View.Traps' };
+  const entryOptions = (current) => {
+    const groups = SCENARIO_ENTRY_LISTS.map((list) => ({
+      label: t(entryTabKey[list]),
+      options: entryLists[list].map((row) => {
+        const id = scenarioEntryValue(list, row.id);
+        return { id, label: row.name || row.doc.label || row.id, selected: id === current };
+      })
+    }));
+    const known = !current || groups.some((g) => g.options.some((o) => o.selected));
+    return { blank: { id: '', label: t('COG.Hub.Edit.EntryNone'), selected: !current }, groups: groups.filter((g) => g.options.length), unknown: known ? null : { id: current, label: unknown(current), selected: true } };
+  };
   const sceneIds = rowsOf(hub.scenes).map((r) => str(r.id));
   const sceneLabel = (id) => str(rowsOf(hub.scenes).find((r) => str(r.id) === id)?.name) || id;
   const scenarios = [];
   for (const [i, row] of rowsOf(hub.scenarios).entries()) {
     scenarios.push({
-      ...base(row, 'scenarios'), name: str(row.name), text: str(row.text), ref: refOf(row, 'scenarios'),
+      ...base(row, 'scenarios'), name: str(row.name), text: str(row.text), ref: refOf(row, 'scenarios'), bands: bandOptions(str(row.band), 'COG.Hub.Edit.BandDefault'),
       boss: row.boss === true, startCombat: row.startCombat === true, hidden: row.hidden === true,
       sceneOptions: [{ id: '', label: '', selected: !str(row.scene) }, ...options(sceneIds, str(row.scene), sceneLabel).filter((o) => o.id !== '' )],
       sides: options([...SCENARIO_SIDES], str(row.side) || SCENARIO_SIDES[0], (id) => t(`COG.Hub.Edit.Side.${id}`)),
       groupsList: `scenarios.${i}.groups`,
       groups: rowsOf(row.groups).map((g) => ({
         ...base(g, `scenarios.${i}.groups`), uuid: str(g.uuid), roster: g.roster === true, count: str(g.count), band: str(g.band), zone: str(g.zone),
+        isEntry: Boolean(str(g.entry)), fixed: g.fixed === true,
+        bands: bandOptions(str(g.band), 'COG.Hub.Edit.BandFollows'), entries: entryOptions(str(g.entry)),
         sides: [{ id: '', label: '', selected: !str(g.side) }, ...options([...SCENARIO_SIDES], str(g.side), (id) => t(`COG.Hub.Edit.Side.${id}`)).filter((o) => o.id !== '')]
       }))
     });
@@ -136,7 +163,7 @@ export async function hubEditContext(system, deps) {
       scopes: [{ id: '', label: '', selected: !scope }, ...options(scopeIds, scope, (id) => t(`COG.Hub.View.Scope.${id}`)).filter((o) => o.id !== '')]
     },
     division: { list: kind.list, label: t(kind.listLabelKey), rows: divisions.map((d) => ({ ...d, list: kind.list })) },
-    scenes, mobRows, people, bosses, items, scenarios,
+    scenes, mobRows, people, bosses, items, traps, scenarios,
     queryBuckets: ['all', 'any', 'none'].map((id) => ({ id, label: t(`COG.Hub.View.Query${id[0].toUpperCase()}${id.slice(1)}`), tags: bucket(id) })),
     grind: { ref: grindRef, ...(await docOf(grindRef)) },
     vocabulary: (Array.isArray(hub.vocabulary) ? hub.vocabulary : []).map(str).filter(Boolean).map((id) => {

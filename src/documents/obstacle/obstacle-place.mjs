@@ -13,6 +13,7 @@ import { isLootBoxType } from '../../models/items/loot-model.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { registerRelayAction, requestRelay } from '../../utils/gm-relay.mjs';
 import { firstScalar } from '../../utils/first-scalar.mjs';
+import { withFlags } from '../../utils/flags.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { promptChoicePicks } from '../../utils/ui/choice-picker.mjs';
 import { isMarkerActor } from '../../utils/area/marker.mjs';
@@ -109,23 +110,35 @@ export function cacheDataFromItem(item) {
 }
 
 /**
+ * The cache behaviour data for any item found on the map (not a box): a cache whose one prize row is that item, so the finder
+ * opens it with the rules a dropped box already has (10.95 D5, Question 5913 a).
+ * @param {object} item
+ */
+export function cacheDataForFoundItem(item) {
+  const tags = [...new Set((Array.isArray(item.system?.tags) ? item.system.tags : []).filter((t) => typeof t === 'string'))];
+  const prize = { kind: 'item', uuid: item.uuid ?? '', name: item.name ?? '', img: item.img ?? '', quantity: 1 };
+  return { name: item.name ?? '', img: item.img ?? '', tags, sourceUuid: item.uuid ?? '', hasBox: true, box: sanitizeLootBox({ contents: [prize] }) };
+}
+
+/**
  * Create a Region holding one behaviour (the trap or the cache) on a scene.
  * @param {Scene} scene
  * @param {{ x: number, y: number }} point the top-left corner of the first square
  * @param {{ type: string, name: string, system: object }} behavior
- * @param {{ visibility?: number, ownership?: Record<string, number>, squares?: number }} [options]
+ * @param {{ visibility?: number, ownership?: Record<string, number>, squares?: number, flags?: object }} [options] `flags` are this system's flags on the Region (a scenario's mark, a hub trap's key)
  * @returns {Promise<Region|null>}
  */
-async function createObstacleRegion(scene, point, behavior, { visibility = regionVisibility().GAMEMASTER, ownership = null, squares = TRAP_DROP_SQUARES } = {}) {
+export async function createObstacleRegion(scene, point, behavior, { visibility = regionVisibility().GAMEMASTER, ownership = null, squares = TRAP_DROP_SQUARES, flags = null } = {}) {
   const grid = Number(scene?.grid?.size) || FALLBACK_SIZE;
   const side = grid * Math.max(1, Math.trunc(Number(squares)) || 1);
-  const data = {
+  const base = {
     name: behavior.name,
     shapes: [{ type: 'rectangle', x: point.x, y: point.y, width: side, height: side, rotation: 0, hole: false }],
     behaviors: [{ type: behavior.type, name: behavior.name, system: behavior.system }],
     visibility,
     ...(ownership ? { ownership: { default: globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.NONE ?? 0, ...ownership } } : {})
   };
+  const data = flags && Object.keys(flags).length ? withFlags(base, flags) : base;
   const [region] = (await scene.createEmbeddedDocuments('Region', [data])) ?? [];
   return region ?? null;
 }

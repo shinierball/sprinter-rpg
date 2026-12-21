@@ -4,7 +4,7 @@ A Foundry VTT system for crawler-style dungeon roleplaying games. It has crawler
 
 Requires Foundry VTT v14 or later, and the [socketlib](https://github.com/farling42/foundryvtt-socketlib) module (version 1.1.0 or later).
 
-**[Feature tour, with screenshots and how-tos](https://htmlpreview.github.io/?https://gist.githubusercontent.com/shinierball/803d63a47509be3db1365a809a2cc1da/raw/index.html)** ([gist](https://gist.github.com/shinierball/803d63a47509be3db1365a809a2cc1da)): every feature below, step by step with the UI's own labels, as of release 8.12.0.
+**[Feature tour, with screenshots and how-tos](https://htmlpreview.github.io/?https://gist.githubusercontent.com/shinierball/803d63a47509be3db1365a809a2cc1da/raw/index.html)** ([gist](https://gist.github.com/shinierball/803d63a47509be3db1365a809a2cc1da)): every feature below, step by step with the UI's own labels, as of release 8.13.0. The tour is a contents page and eight parts, one linked gist each.
 
 ## Features
 
@@ -15,12 +15,13 @@ Requires Foundry VTT v14 or later, and the [socketlib](https://github.com/farlin
 - **Mobs, companions and places:** a Mob Workbench with boss sheets, NPCs, pets and mounts, mercenaries and the guild, vehicles, personal spaces with a stash, and races, chases and skill challenges.
 - **The Workbench:** one place to build gear, spells, skills, attacks, buffs, debuffs, loot, achievements, traps, gods, patrons, space upgrades and mobs, starting from an example or from scratch.
 - **Items and the tag engine:** weapons, plain carried gear (ladders, rope), gear sets, containers, consumables, charges and recharging, loot box templates, transformation forms, race and class studios, deities and sponsors, crafting and blueprints, library browsers, item values, and a Tag Manager.
-- **Running a campaign:** a Session Manager, merchants, traps, locks and caches, situations and hunger, advancement and award levels, popularity and the cameras, grinding and downtime, neighborhoods and quests (NPCs, boons, quest announcements, a player handout, and fights placed on a scene from spawn zones and encounter Regions), a Rapid Batch Import, and macros. The **Tools** tab in the sidebar lists every window in five groups (At the Table, Combat, Create, Libraries, World Setup); players see the ones they may use.
+- **Neighborhoods and quests:** a place or a job kept as one page (quarters or stages, scenes, mobs, people, a boss, items, traps, a grinding table) and run from one window: NPC status, checks and boons, quest announcements and logs, a player handout, and fights placed on a scene from spawn zones and encounter Regions. A fight runs at the difficulty band you choose (Weak, Moderate, Strong, Overwhelming) and its groups resize; a group can also place a person, a boss, an item or a trap as written. Guide: [`docs/neighborhoods-and-quests.md`](https://github.com/shinierball/sprinter-rpg/blob/main/docs/neighborhoods-and-quests.md).
+- **Running a campaign:** a Session Manager, merchants, traps, locks and caches, situations and hunger, advancement and award levels, popularity and the cameras, grinding and downtime, a Rapid Batch Import, and macros. The **Tools** tab in the sidebar lists every window in five groups (At the Table, Combat, Create, Libraries, World Setup); players see the ones they may use.
 - **For module and macro authors:** a declared public API and tag registries (see [For module authors](#for-module-authors)).
 
 ## What ships, and what you bring
 
-The package holds the rules engine, the sheets, the creators and original content written for this system: a base set of ten classes, two races, and the skills, spells and debuffs they use, plus the example sets. Its compendiums show none of the source books' entries. If you own the books as PDFs, the Sourcery importer reads them in your browser and writes their skills, spells, races, classes, mobs, neighborhoods and quests and the rest, with the books' own names and text, into compendiums in your own world. The PDFs are never uploaded. Without them the system works with the base set and the examples.
+The package holds the rules engine, the sheets, the creators and original content written for this system: a base set of ten classes, two races, and the skills, spells and debuffs they use, plus the example sets. Its compendiums show none of the source books' entries. If you own the books as PDFs, the Sourcery importer reads them in your browser and writes their skills, spells, races, classes, mobs and the rest, with the books' own names and text, into compendiums in your own world. It also builds their neighborhoods and quests, with each printed map as a scene (grid, walls and doors), each printed encounter as a fight, and the printed characters as crawlers. The PDFs are never uploaded. Without them the system works with the base set and the examples.
 
 The base set and the examples were written with AI, and each document is marked as AI-written, human-written or AI-written and edited by a person. A table that wants none of it sets **AI-Written Content** in Configure Settings to hide them.
 
@@ -50,7 +51,7 @@ To run on The Forge, see [`docs/hosting-on-the-forge.md`](https://github.com/shi
 
 A world saved on an earlier release (from 8.0.0) is upgraded on load: the system converts its documents once, and a GM can preview the changes with `window.cog.migrations.run({ dryRun: true })` in the console.
 
-Importing again after an update can refresh the world items you already have, matched by their compendium id; the importer asks first and changes nothing if you decline.
+Importing again after an update, with the same PDFs, brings what the new release reads (in 8.13.0: the maps, the encounters and the characters) and can refresh the world items and mobs you already have, matched by their compendium id; the importer asks first and changes nothing if you decline. It keeps your scenes, and leaves a scene alone once you have given it your own picture. The pre-generated characters need their own PDF, and the adventure's crawler the adventure's.
 
 ## For module authors
 

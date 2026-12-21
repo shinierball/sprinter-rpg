@@ -18,13 +18,22 @@ export const KIND_OF_TYPE = Object.freeze({
   patron: 'patron', kit: 'kit', boxKind: 'boxKind'
 });
 
-/** The books the importer knows. `hubs: true` marks a book that ships a `<book>.hubs.json` (10.80): only those are fetched. */
+/**
+ * The books the importer knows. `hubs: true` marks a book that ships a `<book>.hubs.json` (10.80), `maps: true` one that ships a `<book>.maps.json` (10.94): only those are fetched.
+ * `sheets: true` marks a book that ships a `<book>.sheets.json` (10.96); `anchors: false` marks a book that ships no
+ * `<book>.anchors.json` / `.tables.json`, so `loadRecipes` never asks for them. A reader of `BOOKS` that acts on a book's recipes
+ * filters on these marks: a `sheets` book is no rulebook with anchors.
+ * `characters: true` (10.96l) marks a book that ships a heading anchors file for its canon characters only, with no tables: its file is
+ * read, and the book listed, only with the canon characters.
+ */
 export const BOOKS = Object.freeze([
-  { id: 'core', label: 'Core', hubs: true },
-  { id: 'toolkit', label: 'Toolkit', hubs: true },
+  { id: 'core', label: 'Core', hubs: true, maps: true },
+  { id: 'toolkit', label: 'Toolkit', hubs: true, maps: true },
   { id: 'crawlers', label: 'Crawlers' },
   { id: 'survival', label: 'Survival' },
-  { id: 'atlas', label: 'Atlas' }
+  { id: 'atlas', label: 'Atlas' },
+  { id: 'pregens', label: 'Pre-gens', sheets: true, anchors: false },
+  { id: 'par', label: 'Par for the Course', characters: true }
 ]);
 
 /** The registry's kind tag of a document kind (`kind.skill`). */
@@ -60,6 +69,9 @@ export const HUB_PACK = Object.freeze({ pack: 'hubs', documentName: 'JournalEntr
 
 /** The world compendium holding the vehicles built from a book's vehicle table (3.44j). */
 export const VEHICLE_PACK = Object.freeze({ pack: 'vehicles', documentName: 'Actor', category: 'sourceryVehicles', kind: kindTag('vehicle'), label: 'Vehicles' });
+
+/** The world compendium holding the canon characters (10.96): one crawler Actor per printed level, written from the pre-gens sheets. `kind.crawler` is the registered kind word. */
+export const CHARACTER_PACK = Object.freeze({ pack: 'characters', documentName: 'Actor', category: 'sourceryCharacters', kind: kindTag('crawler'), label: 'Canon Characters' });
 
 /** Prefix of every world pack name the importer owns. */
 export const WORLD_PACK_PREFIX = 'sourcery-';

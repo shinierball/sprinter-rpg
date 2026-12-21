@@ -40,5 +40,18 @@
       {{#if summary.totals.leftOut}}<p class="cog-text-muted">{{summary.totals.leftOut}} documents from books you did not provide are left out.</p>{{/if}}
       <p class="cog-text-muted">Fields: {{summary.fields.fromBook}} filled from the book ({{summary.fields.verified}} verified against the reviewed text, {{summary.fields.unverified}} unverified and flagged), {{summary.fields.emptiedNow}} emptied and flagged because the book text did not parse, {{summary.fields.keptOurs}} still hold the system's own wording.</p>
     </div>
+    {{#if mapRows.length}}
+      <div class="cog-sourcery-group">
+        <strong>Maps</strong>
+        <ul class="cog-sourcery-kinds">
+          {{#each mapRows}}
+            <li class="cog-sourcery-kind">
+              {{#if text}}{{text}}{{/if}}
+              {{#each muted}}<span class="cog-text-muted">{{this}}</span>{{/each}}
+            </li>
+          {{/each}}
+        </ul>
+      </div>
+    {{/if}}
   {{/if}}
 </section>

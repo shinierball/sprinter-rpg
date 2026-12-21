@@ -1,5 +1,19 @@
 # Changelog
 
+## 8.13.0
+
+Encounters at the difficulty you choose, and more of the books arriving through the import: their maps as ready scenes, their printed encounters, and their characters. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.
+
+Worlds that imported the books: re-run the import on this release, with the same PDFs, to get the maps, encounters and characters. The pre-generated characters need their own PDF; the adventure's crawler needs the adventure's PDF.
+
+- **Fights at a chosen difficulty.** A fight scenario's run dialog asks for a difficulty band from the core book's encounter table: the scenario's own, or Moderate for the party. Its groups resize to the band. The chat card carries the band too, so it can be changed before the fight is placed.
+- **Scenarios place more than mobs.** A group can be an NPC, a boss or an item from the neighborhood's own lists, can be pinned "as written" so it never resizes, and can stand on either side. A neighborhood lists its traps, and a scenario places them as Regions. New example set: Last Call.
+- **The books' encounters.** The import fills each imported neighborhood with the fight scenarios its book prints, sized and set on its map, each named by its number.
+- **The books' maps.** The import turns every map in the core rulebook and the toolkit into a scene linked to its neighborhood: the grid on the printed lines, token vision on, fog of exploration, and walls and doors drawn along the printed walls. Counters and windows are walls you see through. A few maps whose walls could be read more than one way, and open ground, come with no walls for the GM to draw. Importing again keeps your scenes, and leaves a scene alone once you have given it your own picture.
+- **The books' characters.** The import makes a crawler for each pre-generated character at each level its sheet prints, for the crawlers the core book prints as stat blocks, and for the adventure's crawler. Each is built by the Crawler Induction Terminal's rules from the printed numbers, and the neighborhoods that name one link it. The adventure is now a book the import reads.
+- **Boomerang.** A weapon Skill for boomerangs, with its own shape in the Workbench and the tag `weapon.boomerang`.
+- **Gender on the crawler sheet.** The Story tab has a gender box. New example set: Second Season.
+
 ## 8.12.1
 
 A fix release. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.

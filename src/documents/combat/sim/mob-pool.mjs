@@ -27,7 +27,8 @@ const TWO_KINDS = 2;
 
 const asList = (raw) => (Array.isArray(raw) ? raw : []);
 const idOf = (folder) => (folder && typeof folder === 'object' ? folder.id ?? folder._id : folder) || '';
-const isBossTags = (tags) => tags.some((t) => t === MOB_BOSS_TAG || t.startsWith(MOB_TIER_PREFIX));
+/** Whether a tag list marks a boss (`mob.boss` or a `mob.tier.*` tag): the pool leaves these out unless asked, and a scaled scenario never resizes one. */
+export const isBossTags = (tags) => tags.some((t) => t === MOB_BOSS_TAG || t.startsWith(MOB_TIER_PREFIX));
 
 /** A pool entry from a world actor or a compendium index entry (both carry `system.details`). */
 function toEntry(doc, source) {

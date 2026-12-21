@@ -290,8 +290,9 @@ export function buildPayload(type, spec = {}, options = {}) {
     payload.type = docType;
     if (input._id && !payload._id) payload._id = input._id;
     // A budget builder's payload replaces the spec, so the spec's own embedded items would be lost: append them to the
-    // delegate's (a mob's slots, a space's none) and let step 8 normalise both lists the same way.
-    if (Array.isArray(input.items) && input.items.length) {
+    // delegate's (a mob's slots, a space's none) and let step 8 normalise both lists the same way. A crawler's builder pushes
+    // `spec.items` itself, before the core-skill dedupe and the id assignment, so it is skipped here (10.96c).
+    if (docType !== 'crawler' && Array.isArray(input.items) && input.items.length) {
       payload.items = [...(Array.isArray(payload.items) ? payload.items : []), ...structuredClone(input.items)];
     }
     // Race and class: a canonical entry's `system` overlay wins over the budget builder's result (see mergeOverlay).

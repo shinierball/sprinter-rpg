@@ -2,7 +2,7 @@
  * src/utils/hub/rows.mjs
  * Pure row edits of a hub page's lists (10.78b1): add, remove, move and set one field, each returning the whole top-level
  * array to write (`{ key, value }`), so a sheet action is one `page.update` and the other rows keep their ids. A list is
- * named by a path: a root (`quarters`, `stages`, `scenes`, `mobs.rows`, `npcs`, `bosses`, `items`, `scenarios`) and, for a
+ * named by a path: a root (`quarters`, `stages`, `scenes`, `mobs.rows`, `npcs`, `bosses`, `items`, `traps`, `scenarios`) and, for a
  * list inside a row, `.<index>.<list>` (`bosses.1.clues`, `scenarios.0.groups`). Nothing here reads a document.
  */
 import { ID_PREFIX } from '../../data/builders/hub-payload.mjs';
@@ -10,7 +10,7 @@ import { HUB_ITEM_ROLES, SCENARIO_SIDES } from '../../data/hub/states.mjs';
 import { getPath, setPath } from '../set-path.mjs';
 
 /** The lists a path may start with, and the lists that may sit inside one of their rows. */
-const ROOTS = Object.freeze(['quarters', 'stages', 'scenes', 'mobs.rows', 'npcs', 'bosses', 'items', 'scenarios']);
+const ROOTS = Object.freeze(['quarters', 'stages', 'scenes', 'mobs.rows', 'npcs', 'bosses', 'items', 'traps', 'scenarios']);
 const CHILDREN = Object.freeze({ bosses: ['clues'], scenarios: ['groups'] });
 
 /** The id prefix of the rows of a list, by its last segment (`mobs.rows` rows are `m1`...). */
@@ -29,11 +29,12 @@ const BLANKS = Object.freeze({
   bosses: () => ({ uuid: '', name: '', note: '', quarter: '', stage: '', wants: '', defeated: false, clues: [] }),
   clues: () => ({ text: '' }),
   items: () => ({ uuid: '', name: '', note: '', quarter: '', stage: '', role: HUB_ITEM_ROLES[0] }),
+  traps: () => ({ uuid: '', name: '', note: '', quarter: '', stage: '' }),
   scenarios: () => ({
-    name: '', text: '', quarter: '', stage: '', scene: '', boss: false, startCombat: false, hidden: false,
+    name: '', text: '', quarter: '', stage: '', scene: '', band: '', boss: false, startCombat: false, hidden: false,
     side: SCENARIO_SIDES[0], groups: []
   }),
-  groups: () => ({ uuid: '', roster: false, count: '', band: '', side: '', zone: '' })
+  groups: () => ({ uuid: '', roster: false, count: '', band: '', side: '', zone: '', entry: '', fixed: false })
 });
 
 const clone = (value) => JSON.parse(JSON.stringify(value ?? null));

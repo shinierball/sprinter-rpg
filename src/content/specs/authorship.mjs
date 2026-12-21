@@ -31,7 +31,8 @@ export const AUTHORSHIP_LEDGER = Object.freeze({
   'dccex00000000014': { authorship: 'human', fields: { 'name': 'd95aadeb50ee', 'system.description': 'b35b932ccffd' } },
   'dccex00000000015': { authorship: 'human', fields: { 'system.description': 'ef36e3b89e6e' } },
   'dccex00000000016': { authorship: 'human', fields: { 'name': 'd113bfc75e3e', 'system.description': 'fdab1807a0c5' } },
-  'dccexi0100000000': { authorship: 'edited', fields: { 'name': 'fea1eae3041c' } }
+  'dccexi0100000000': { authorship: 'edited', fields: { 'name': 'fea1eae3041c' } },
+  'dccskl0010000001': { authorship: 'human', fields: { 'name': '3a557a84f373', 'system.notes': '27a6f53f9c07', 'system.upgrades': '58eba1d94d84' } }
 });
 
 /** The mark of Shiny's creator setting data, by registration kind. The ledger may name a kind as `setting:<kind>` (7.16h). */
