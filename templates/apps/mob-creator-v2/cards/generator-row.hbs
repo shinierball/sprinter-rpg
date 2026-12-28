@@ -1,0 +1,31 @@
+{{!-- One trigger or disarm row of a generator (context: `rowView` of the Generator stage). --}}
+  <article class="cog-mobv2-card" data-generator-row data-list="{{list}}" data-index="{{index}}">
+    <header class="cog-mobv2-card-head">
+      <select id="{{@root.rootId}}-gen-{{list}}-{{index}}-kind" data-change-action="setGeneratorRowField" data-path="kind" aria-label="{{localize 'COG.MobCreator.Generator.Kind'}}">
+        {{#each kindOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+      <button type="button" class="cog-btn" data-action="removeGeneratorRow" title="{{localize 'COG.MobCreator.Generator.Remove'}}"><i class="fa-solid fa-trash"></i></button>
+    </header>
+    {{#if hint}}<p class="cog-rule-hint">{{hint}}</p>{{/if}}
+    {{#if fields.length}}
+    <div class="cog-mobv2-grid">
+      {{#each fields}}
+      <div class="cog-form-group">
+        {{#if isCheckbox}}
+        <label class="cog-checkbox-label"><input type="checkbox" data-change-action="setGeneratorRowField" data-path="{{path}}" data-type="bool" {{#if checked}}checked{{/if}} /> <span>{{label}}</span></label>
+        {{else}}
+        <label for="{{@root.rootId}}-gen-{{../list}}-{{../index}}-{{path}}">{{label}}</label>
+        {{#if isSelect}}
+        <select id="{{@root.rootId}}-gen-{{../list}}-{{../index}}-{{path}}" data-change-action="setGeneratorRowField" data-path="{{path}}">
+          {{#each options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+        {{else}}
+        <input type="number" min="{{min}}" id="{{@root.rootId}}-gen-{{../list}}-{{../index}}-{{path}}" data-change-action="setGeneratorRowField" data-path="{{path}}" data-type="int" value="{{value}}"{{#if placeholder}} placeholder="{{placeholder}}"{{/if}} />
+        {{/if}}
+        {{/if}}
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{#if readsQuery}}<p class="cog-rule-hint">{{localize 'COG.MobCreator.Generator.QueryHint'}}</p>{{/if}}
+  </article>

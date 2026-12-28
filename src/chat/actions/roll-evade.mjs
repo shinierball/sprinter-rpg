@@ -19,6 +19,7 @@ import { isOutOfRangeOnMessage, rangeText } from '../../utils/attack/attack-rang
 import { recordAttackTotal } from '../../utils/roll/check-assists.mjs';
 import { splashAdvantageFor, splashText } from '../../documents/actor/splash-advantage.mjs';
 import { parseMessageContent, isAuthoredByGmOrOwnerOf } from '../chat-relay.mjs';
+import { countedFloorOf } from '../../utils/floor/mob-floor.mjs';
 
 const crawlerOf = (token) => (token?.actor?.type === 'crawler' ? token.actor : null);
 
@@ -144,7 +145,8 @@ export async function handleRollEvade(event, button, message) {
     ? Number(button.dataset.targetDc)
     : (button.dataset?.attackTotal !== undefined && button.dataset?.attackTotal !== '' ? Number(button.dataset.attackTotal) : undefined);
   let attackTotal = targetDC;
-  const floor = Number(button.dataset?.floor) || getCurrentFloor();
+  // A card without the attack's Floor takes the attacker's: a mob counts the Floor the AI Imbalance dial gives it.
+  const floor = Number(button.dataset?.floor) || countedFloorOf(game.actors?.get?.(button.dataset?.attackerId), getCurrentFloor());
   let isArea = button.dataset?.isArea === 'true' || button.dataset?.isArea === true;
 
   const crawler = namedEvader(button) ?? await resolveEvadingCrawler();
@@ -220,7 +222,7 @@ export async function handleRollEvade(event, button, message) {
     // The Splash of an area attack: a victim standing in it Evades with Advantage; no area placed says so.
     const splash = isArea && !opposed ? splashAdvantageFor({ attackCard, evader: crawler }) : null;
     const evadeMessage = await crawler.rollEvade({
-      targetDC, attackTotal, attackerName, floor, isArea, attackMessageId, appliedBefore,
+      targetDC, attackTotal, attackerName, floor, isArea, ...(button.dataset?.foldFloor === 'true' ? { foldFloor: true } : {}), attackMessageId, appliedBefore,
       ...(splash?.labels.length ? { extraAdvantages: [splashText('COG.SplashAdvantage.Reason', { label: splash.labels[0] })] } : {}),
       ...(splash?.unmeasured ? { splashNote: splashText('COG.SplashAdvantage.NotMeasured') } : {}),
       ...(ruleBreak ? { ruleBreak } : {}),

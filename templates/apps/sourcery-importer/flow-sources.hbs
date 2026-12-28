@@ -1,0 +1,14 @@
+<section class="cog-sourcery-sources cog-text cog-bg-window" {{#unless hasSources}}hidden{{/unless}}>
+  {{#if hasSources}}
+    <p class="cog-text-muted">Text sources: {{#each sourceList}}{{label}}{{#unless @last}}, {{/unless}}{{/each}}</p>
+    {{#if canReadSourcesOnly}}
+      <button type="button" class="cog-btn cog-btn-primary cog-sourcery-read-sources" data-action="readSourcesOnly"><i class="fa-solid fa-book-open"></i> Read without PDFs</button>
+    {{/if}}
+    {{#each sourceNotes}}<p class="cog-text-warning">{{this}}</p>{{/each}}
+    {{#if sourceRows.length}}
+      <ul class="cog-sourcery-source-rows">
+        {{#each sourceRows}}<li>{{line}}</li>{{/each}}
+      </ul>
+    {{/if}}
+  {{/if}}
+</section>

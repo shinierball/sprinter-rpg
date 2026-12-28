@@ -24,6 +24,7 @@
         {{/if}}
         {{#if heldChip}}<span class="cog-stat-sublabel cog-held-chip">{{heldChip}}</span>{{/if}}
         {{> "systems/sprinter-rpg/templates/apps/partials/cooldown-badge.hbs" badge=item.cooldownBadge}}
+                {{#if item.held}}<span class="cog-state-badge cog-badge-undone" data-tooltip-text="{{item.held.tooltip}}">{{item.held.text}}</span>{{/if}}
         {{> "systems/sprinter-rpg/templates/items/parts/provenance-badges.hbs" provenance=item.provenance}}
         {{#if isGear}}
           {{#if item.system.equipped}}

@@ -121,12 +121,13 @@ export function skillUseNoteHtml(skill) {
  * @param {Actor} actor
  * @param {Item} skill
  * @param {{ dmgData: object, parts: object[], cardContext: object }} damage `parts` the damage parts for the preview,
- *   `cardContext` the roll context carried on the button, `onSuccess` the button says the damage comes on a Success
+ *   `cardContext` the roll context carried on the button, `onSuccess` the button says the damage comes on a Success,
+ *   `noCheck` the card has no check (the button reads "Roll Damage")
  * @returns {string}
  */
-export function skillDamageButtonHtml(actor, skill, { dmgData, parts, cardContext, onSuccess = false }) {
+export function skillDamageButtonHtml(actor, skill, { dmgData, parts, cardContext, onSuccess = false, noCheck = false }) {
   const localized = globalThis.game?.i18n?.localize?.('COG.Skill.DamageOnSuccess');
-  const label = onSuccess ? `${localized && localized !== 'COG.Skill.DamageOnSuccess' ? localized : 'Roll Damage (on a Success)'} ` : 'Roll Attack Damage ';
+  const label = noCheck ? 'Roll Damage ' : onSuccess ? `${localized && localized !== 'COG.Skill.DamageOnSuccess' ? localized : 'Roll Damage (on a Success)'} ` : 'Roll Attack Damage ';
   const previewHtml = damageSourcesPreviewHtml(parts, { wrapperStyle: 'margin-top: 6px;' });
   return `
         <div style="margin-top: 6px;">

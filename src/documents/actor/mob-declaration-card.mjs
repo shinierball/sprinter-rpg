@@ -13,17 +13,20 @@ const VARIANTS = Object.freeze({
 
 /**
  * The card's banner: header, Floor badge, Evade DC with its breakdown, and the area note.
- * @param {{ variant?: 'attack'|'spell', evadeDC: number, floor: number, isArea?: boolean, base?: number,
+ * @param {{ variant?: 'attack'|'spell', evadeDC: number, floor: number, worldFloor?: number, isArea?: boolean, foldFloor?: boolean, base?: number,
  *   shift?: number, flat?: number, label?: string|null, compared?: boolean }} p `sure`: the attack hits by itself, so the card shows no Evade Difficulty; `compared`: a row is an NPC against NPC comparison, so the header does not claim a hit; `base` is the stat-block number, `shift` the mob's +/-5 (E6.10) and `flat` its Check rows; the
  *   breakdown never derives the base from the DC once a shift exists
  * @returns {string}
  */
-export function mobDeclarationBannerHtml({ variant = 'attack', evadeDC, floor, isArea = false, base, shift = 0, flat = 0, label = null, compared = false, sure = false }) {
+export function mobDeclarationBannerHtml({ variant = 'attack', evadeDC, floor, worldFloor = floor, isArea = false, foldFloor = false, base, shift = 0, flat = 0, label = null, compared = false, sure = false }) {
   const v = VARIANTS[variant] ?? VARIANTS.attack;
   const shiftNum = Number(shift) || 0;
   const flatNum = Number(flat) || 0;
   const baseNum = Number.isFinite(Number(base)) && base !== undefined && base !== null ? Number(base) : Number(evadeDC) - Number(floor) - shiftNum - flatNum;
-  const breakdown = mobAttackText('COG.MobAttack.EvadeBreakdown', { base: baseNum, floor })
+  // A mob under the AI Imbalance dial shows its Floor folded into the base at every stage, never as a Floor term (`foldFloor`);
+  // a mob that counts more than the world Floor does so whatever the caller says.
+  const boosted = foldFloor || Number(floor) !== Number(worldFloor);
+  const breakdown = (boosted ? mobAttackText('COG.MobAttack.EvadeBreakdownBase', { base: baseNum + Number(floor) }) : mobAttackText('COG.MobAttack.EvadeBreakdown', { base: baseNum, floor }))
     + (shiftNum !== 0 ? ` ${mobAttackText('COG.MobAttack.EvadeShift', { sign: shiftNum > 0 ? '+' : '\u2212', n: Math.abs(shiftNum), label: label ?? '' })}` : '')
     + (flatNum !== 0 ? ` ${mobAttackText('COG.MobAttack.EvadeShift', { sign: flatNum > 0 ? '+' : '\u2212', n: Math.abs(flatNum), label: mobAttackText('COG.MobAttack.FlatLabel') })}` : '');
   if (sure) {

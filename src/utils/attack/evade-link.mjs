@@ -10,6 +10,8 @@ import { readFlags } from '../flags.mjs';
 import { messageList } from '../card/recent-cards.mjs';
 import { readCheckRecord, effectiveCheck, evadeAftermath } from '../roll/check-assists.mjs';
 import { attackerUuidOf, sourceMessageIdOf } from '../combat/card-flags.mjs';
+import { resolveActorByUuid } from '../actor-uuid.mjs';
+import { hasRuleFlag, RULE_FLAGS } from '../tag/tag-behaviour.mjs';
 
 /** The most messages a lookup scans, newest first. */
 export const MAX_EVADE_SCAN = 500;
@@ -19,15 +21,24 @@ const MAX_LINE_TEXT = 120;
 
 const nonEmpty = (v) => typeof v === 'string' && v !== '';
 
+/**
+ * True when a failed Evade by this actor adds no Floor bonus and no doubling: the actor carries the rule. The one test,
+ * read by the Evade card at roll time and by the damage card at apply time.
+ * @param {object|null|undefined} actor
+ */
+export function evadeExtrasWaived(actor) {
+  return hasRuleFlag(actor, RULE_FLAGS.noEvadeFailExtras);
+}
+
 /** What an Evade roll message stores about itself; null for no message. */
 const flagsOf = (message) => (message
-  ? readFlags(message, ['isEvadeRoll', 'attackMessageId', 'evaderUuid', 'evadeOutcome', 'damageMultiplier', 'floorBonus', 'double', 'evadeTotal', 'targetDC', 'freeEvade'])
+  ? readFlags(message, ['isEvadeRoll', 'attackMessageId', 'evaderUuid', 'evadeOutcome', 'damageMultiplier', 'floorBonus', 'double', 'naturalOne', 'evadeTotal', 'targetDC', 'freeEvade', 'foldFloor'])
   : null);
 
 /**
  * The sanitized link record of one message, or null when it is not a linkable Evade.
  * @param {object} message
- * @returns {{ messageId: string|null, attackMessageId: string, evaderUuid: string, outcome: string, multiplier: number, floorBonus: number, double: boolean, total: number|null, dc: number|null, free: boolean, aftermath: { injury: 'minor'|'major'|null, advantage: 'natural_20'|'amazing'|null }, combatId: string|null, round: number|null }|null}
+ * @returns {{ messageId: string|null, attackMessageId: string, evaderUuid: string, outcome: string, multiplier: number, floorBonus: number, double: boolean, naturalOne: boolean, total: number|null, dc: number|null, free: boolean, aftermath: { injury: 'minor'|'major'|null, advantage: 'natural_20'|'amazing'|null }, combatId: string|null, round: number|null }|null}
  */
 export function readEvadeRecord(message) {
   const f = flagsOf(message);
@@ -41,6 +52,8 @@ export function readEvadeRecord(message) {
   const damageMultiplier = assisted?.damageMultiplier ?? f.damageMultiplier;
   const rawFloor = assisted ? assisted.floorBonus : f.floorBonus;
   const isDouble = assisted ? assisted.double : f.double === true;
+  // The Natural 1 itself, which the waiver does not clear; a card stored before the flag existed reads it from `double`
+  const wasNaturalOne = assisted ? assisted.naturalOne === true : (f.naturalOne ?? f.double) === true;
   if (!LINKABLE_OUTCOMES.has(evadeOutcome)) return null;
   if (damageMultiplier === null || damageMultiplier === undefined || damageMultiplier === '') return null;
   const raw = Number(damageMultiplier);
@@ -48,9 +61,10 @@ export function readEvadeRecord(message) {
   const total = assisted ? eff.total : Number(f.evadeTotal);
   const dc = Number(f.targetDC);
   const bonus = Number(rawFloor);
+  const waived = evadeExtrasWaived(resolveActorByUuid(f.evaderUuid));
   // What the Evade earns besides its damage (pp. 79-80): the verdict that judged the damage, so the two never disagree.
   const aftermath = assisted?.aftermath
-    ?? evadeAftermath({ total: f.evadeTotal === null || f.evadeTotal === '' ? NaN : Number(f.evadeTotal), dc: f.targetDC === null || f.targetDC === '' ? null : dc, d20: record?.rolled?.d20 ?? (f.double === true ? 1 : null) });
+    ?? evadeAftermath({ total: f.evadeTotal === null || f.evadeTotal === '' ? NaN : Number(f.evadeTotal), dc: f.targetDC === null || f.targetDC === '' ? null : dc, d20: record?.rolled?.d20 ?? (wasNaturalOne ? 1 : null) });
   return {
     messageId: message.id ?? null,
     attackMessageId: f.attackMessageId,
@@ -58,11 +72,13 @@ export function readEvadeRecord(message) {
     outcome: evadeOutcome,
     multiplier: Math.min(1, Math.max(0, raw)),
     // The book's Evade failure extras (E6.4): Major Fail adds the Floor number, Natural 1 doubles. Only a plain `hit` carries them.
-    floorBonus: evadeOutcome === 'hit' && !isDouble && Number.isFinite(bonus) ? Math.max(0, Math.min(1000, Math.floor(bonus))) : 0,
-    double: evadeOutcome === 'hit' && isDouble,
+    floorBonus: !waived && evadeOutcome === 'hit' && !isDouble && Number.isFinite(bonus) ? Math.max(0, Math.min(1000, Math.floor(bonus))) : 0,
+    double: !waived && evadeOutcome === 'hit' && isDouble,
+    naturalOne: evadeOutcome === 'hit' && wasNaturalOne,
     total: Number.isFinite(total) ? total : null,
     dc: Number.isFinite(dc) ? dc : null,
     free: f.freeEvade === true,
+    ...(f.foldFloor === true ? { foldFloor: true } : {}),
     aftermath,
     combatId: record?.combatId ?? null,
     round: record?.round ?? null
@@ -243,7 +259,7 @@ export function evadeLine(evade) {
 /**
  * The extra breakdown lines of an Evade failure (E6.4): the Major Fail Floor bonus and the Natural 1 doubling. Empty
  * when the Evade is ignored or carries neither.
- * @param {{ floorBonus?: number, double?: boolean, ignored?: boolean }|null} evade
+ * @param {{ floorBonus?: number, double?: boolean, ignored?: boolean, foldFloor?: boolean }|null} evade
  * @returns {Array<{ stage: 'crit', text: string }>}
  */
 export function evadeBonusLines(evade) {
@@ -251,7 +267,8 @@ export function evadeBonusLines(evade) {
   // Only the single highest degree of failure counts (E6.5): a Natural 1 replaces the Major Fail's Floor bonus.
   if (evade.double === true) return [{ stage: 'crit', text: 'Evade Natural 1 ×2' }];
   if (Number(evade.floorBonus) > 0) {
-    const text = `Evade Major Fail +${noZero(Number(evade.floorBonus))} (Floor)${evade.floorImmune === true ? ': immune' : ''}`;
+    // A mob attacker's Floor may carry the AI Imbalance dial's share, so its line names no Floor (`foldFloor`)
+    const text = `Evade Major Fail +${noZero(Number(evade.floorBonus))}${evade.foldFloor === true ? '' : ' (Floor)'}${evade.floorImmune === true ? ': immune' : ''}`;
     return [{ stage: 'crit', text }];
   }
   return [];

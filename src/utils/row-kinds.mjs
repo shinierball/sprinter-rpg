@@ -23,3 +23,5 @@ export { tableRowEntry } from './row-kinds/box.mjs';
 import './row-kinds/magic.mjs';
 import './row-kinds/requirement.mjs';
 import './row-kinds/reaction.mjs';
+import './row-kinds/generator-trigger.mjs';
+import './row-kinds/generator-disarm.mjs';

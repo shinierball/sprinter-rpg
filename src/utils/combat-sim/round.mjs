@@ -25,6 +25,7 @@ import { defaultActionMax } from '../../documents/combat/action-ledger.mjs';
 import { RULE_FLAGS } from '../tag/tag-behaviour.mjs';
 import { MOB_ADVANTAGE_SHIFT } from '../../documents/actor/attack-targets.mjs';
 import { riderImmunity, filterImmuneRiders } from '../damage/rider-immunity.mjs';
+import { healthGateHolds } from '../attack/health-gate.mjs';
 
 /** A fight nobody has won after this many rounds ends as `winner: 'none'` (a stalemate; this system's cap). */
 const MAX_ROUNDS = 30;
@@ -242,6 +243,7 @@ export function simulateFight(fight, policies, rng, { keepLog = false } = {}) {
     if (option.kind === KIND.guide && !(rt.has(option.companionId) && isStanding(rt.get(option.companionId)) && rt.get(option.companionId).guidance === START_GUIDANCE)) return false;
     if (option.kind === KIND.command && orderable(option).length === 0) return false;
     if (option.kind === KIND.aura && auraActive(actor.id, option.aura.key)) return false;
+    if (option.healthGatePercent != null && !healthGateHolds(actor.system.attributes.hp, option.healthGatePercent)) return false;
     if (num(option.manaCost) > actor.system.attributes.mana.value - num(pending.mana)) return false;
     if (r.cooldowns[option.key] > 0 || r.used.has(option.key) || pending.keys?.has(option.key)) return false;
     if (option.kind === KIND.potion && (!(r.quantity[option.key] > 0) || potionSicknessDue({ last: r.lastPotion, combatId: SIM_COMBAT_ID, round: state.round }))) return false;
@@ -332,10 +334,11 @@ export function simulateFight(fight, policies, rng, { keepLog = false } = {}) {
     const free = attacker.side === SIDES.mobs && matchup.disadvantaged;
     const mayEvade = victim.side === SIDES.party && !flagsOf(victimId).has(RULE_FLAGS.noActions) && !heldBack(victim, 'evade') && (vr.evading || free);
     if (mayEvade) {
+      const evadeWaived = flagsOf(victimId).has(RULE_FLAGS.noEvadeFailExtras);
       const check = () => {
         const face = d20(rng, victim.evade.advantage);
         const total = face + victim.evade.flat + matchup.evadeFlat + rolledSum(victim.evade.diceParts) + flatCheckOf(victim) + flatBonuses(victimId).evade;
-        const result = classifyEvade({ total, dc: matchup.dc, d20: face, isArea, areaOutcome: victim.evade.areaOutcome ?? 'half', floor });
+        const result = classifyEvade({ total, dc: matchup.dc, d20: face, isArea, areaOutcome: victim.evade.areaOutcome ?? 'half', floor: matchup.attackFloor ?? floor, waiveExtras: evadeWaived });
         record({ actorId: attacker.id, targetId: victimId, action: 'evade', d20: face, total, dc: matchup.dc, outcome: result.evadeOutcome, note: logText(result.isEvaded ? 'COG.CombatSim.Log.Evaded' : 'COG.CombatSim.Log.EvadeFailed', { actor: attacker.name, target: victim.name }) });
         lastTotal = total;
         return result;
@@ -344,7 +347,7 @@ export function simulateFight(fight, policies, rng, { keepLog = false } = {}) {
       let result = check();
       // p. 96: a failed free Evade may be retried with the Evade Action; the second check decides, and its aftermath counts once
       if (!result.isEvaded && free && vr.evading) result = check();
-      evade = { multiplier: result.damageMultiplier, floorBonus: result.floorBonus, double: result.double, outcome: result.evadeOutcome, total: lastTotal, dc: matchup.dc };
+      evade = { multiplier: result.damageMultiplier, floorBonus: result.floorBonus, double: result.double, naturalOne: result.naturalOne, outcome: result.evadeOutcome, total: lastTotal, dc: matchup.dc };
       evaded = result.damageMultiplier === 0;
       evadeSucceeded = result.isEvaded;
       injury = result.aftermath.injury ?? null;
@@ -396,7 +399,7 @@ export function simulateFight(fight, policies, rng, { keepLog = false } = {}) {
   const landConditions = (attacker, option, victim, { hit, evade, isCrit, ignoreRiders, matchup }) => {
     const riders = option.onHit;
     if (!riders || ignoreRiders || rt.get(victim.id).dead) return;
-    const degree = evadeFailDegree(evade ? { outcome: evade.outcome, double: evade.double, total: evade.total, dc: evade.dc } : null);
+    const degree = evadeFailDegree(evade ? { outcome: evade.outcome, naturalOne: evade.naturalOne, total: evade.total, dc: evade.dc } : null);
     const refs = [
       ...riders.debuffs,
       ...riders.evadeFail.filter((e) => meetsEvadeGate(degree, e.degree)).map((e) => e.ref),

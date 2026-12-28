@@ -18,7 +18,7 @@ import { SPELLBOOK_MIN_RANK } from '../loot/outcome-defaults.mjs';
  *   choiceCandidates({ query, itemType }) -> [{ uuid, identifier, name, img, type }]      skillPotionPrize(skill, ranks, stem) -> prize
  * `boxChoose(row, ctx)` is sync and pure (no writes, no rolls): `{ label, itemType, rank, candidates } | null`. The opener's
  * answer reaches `boxOpen` as `ctx.choice = { uuid }`.
- * ctx: { actor, box: { itemId, name, tier }, tierDef, depth, services }.
+ * ctx: { actor, box: { itemId, name, tier, lootTier }, tierDef, depth, services }; `lootTier` is the tier the box generates at (its own unless a house rule shifts it) and `tierDef` that tier's definition.
  * Prizes: { type: 'item', data, name, img, quantity, label, lines, pending, generated } | { type: 'gold', amount, label }
  *   | { type: 'line', text, notice }  (a narrative line; `notice` marks something that went wrong, shown to everyone).
  */
@@ -220,7 +220,7 @@ registerCoreKind('boxContents', {
   apply: {
     // `quantity` independent generated items; `tier` '' is the box's tier, `generator` '' the tier's
     async boxOpen(acc, row, ctx) {
-      const tier = row.tier || ctx?.box?.tier || '';
+      const tier = row.tier || ctx?.box?.lootTier || ctx?.box?.tier || '';
       const times = Math.max(1, Math.trunc(Number(row.quantity)) || 1);
       let gave = false;
       for (let i = 0; i < times; i += 1) {

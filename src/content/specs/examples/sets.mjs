@@ -508,6 +508,31 @@ export const EXAMPLE_SET_META = Object.freeze([
     id: 'last-call', symbol: 'LC', code: 'lc', label: 'Last Call', release: '8.13.0',
     authorship: 'ai',
     premise: 'A one-bar neighborhood and a Strong fight in it: a roster draw, pinned bar-backs that scale with the difficulty chosen at run time, a boss, a regular, a found wristband and a sticky floor that are placed as written, and one group marked as written.'
+  }),
+  Object.freeze({
+    id: 'ratings-slump', symbol: 'RS', code: 'rs', label: 'Ratings Slump', release: '8.14.0',
+    authorship: 'ai',
+    premise: 'What the System AI does when the numbers fall: a filler contestant made to arrive in numbers that pays no experience and no loot, a supervisor the AI will not touch (no Floor bonus), and a Gold box whose generated prize is rolled a tier higher while the dial is up.'
+  }),
+  Object.freeze({
+    id: 'warm-up-act', symbol: 'WU', code: 'wu', label: 'Warm-Up Act', release: '8.14.0',
+    authorship: 'ai',
+    premise: 'A console that makes an audience, one lever that shuts it off, a big red button that makes its user the explosion, and two contract clauses that use an item for you: salts at 2 Health Bars, a spell when the crowd hits you.'
+  }),
+  Object.freeze({
+    id: 'backlot-tour', symbol: 'BT', code: 'bt', label: 'The Backlot Tour', release: '8.14.0',
+    authorship: 'ai',
+    premise: 'A default example scene: a 64 by 40 square lot of nine stations and a small safe-room Green Room, shipped as one Adventure with a guide to what each station shows.'
+  }),
+  Object.freeze({
+    id: 'waiver-season', symbol: 'WS', code: 'ws', label: 'Waiver Season', release: '8.14.0',
+    authorship: 'ai',
+    premise: 'A race that signed every waiver the show prints (no extra damage from a failed Evade, no drowning or starving, extra damage from fresh poison) and a swarm of audience members that wandered in without a ticket.'
+  }),
+  Object.freeze({
+    id: 'last-minute', symbol: 'LM', code: 'lm', label: 'Last Minute', release: '8.14.0',
+    authorship: 'ai',
+    premise: 'A mascot with two attacks, one he always has and one he may use only when he is at half his Health Bar or less, so the gated row can be set beside the plain one.'
   })
 ]);
 

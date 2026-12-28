@@ -12,6 +12,12 @@ import { choiceOptions } from '../../utils/ui/field-options.mjs';
 import { identifierOptions } from '../../utils/ui/identifier-options.mjs';
 import { buffTargetTags } from '../../utils/effects/applied-buff.mjs';
 import { hasSystemField } from './util.mjs';
+import { isEmptyQuery } from '../../utils/crafting/craft-materials.mjs';
+import { queryText } from '../../utils/item-describer/blocks-crafting.mjs';
+import { eventOwnedFields, triggerEventOf } from '../../utils/row-kinds/trigger-events.mjs';
+import { contingencyItemOf, isContingencyUsable } from '../../utils/contingency/contingency-item.mjs';
+import { useRowStateOf } from '../../documents/actor/contingency-hold.mjs';
+import { spellCostPlan } from '../../documents/actor/spell-cast.mjs';
 
 /** Per array: banner icon and the `COG.Rows.Array.<key>.*` group. Block order is `ROW_ARRAYS` order. */
 export const ARRAY_UI = Object.freeze({
@@ -28,7 +34,10 @@ export const ARRAY_UI = Object.freeze({
   eventTriggers: { icon: 'fa-bolt-lightning', key: 'EventTrigger' },
   aiFavorRatings: { icon: 'fa-hand-holding-heart', key: 'AiFavor' },
   statSubstitutions: { icon: 'fa-arrow-right-arrow-left', key: 'Substitution' },
-  reactions: { icon: 'fa-masks-theater', key: 'Reaction' }
+  reactions: { icon: 'fa-masks-theater', key: 'Reaction' },
+  // A mob generator's rows (`system.generator.triggers` and `.disarms`), edited on the mob sheet through a row host
+  generatorTriggers: { icon: 'fa-seedling', key: 'GeneratorTrigger' },
+  generatorDisarms: { icon: 'fa-hand', key: 'GeneratorDisarm' }
 });
 
 /**
@@ -86,11 +95,13 @@ export const FIELD_UI = Object.freeze({
   debuff: { input: 'select', options: 'debuffs', blank: 'COG.Rows.Choice.None' },
   identifier: { input: 'select', options: 'buffs', blank: 'COG.Rows.Choice.None' },
   target: { input: 'select', options: 'buffTargets' },
-  range: {},
+  range: { labels: { generatorTriggers: 'COG.Rows.Field.GeneratorRange' } },
   skill: {},
+  atBars: {},
+  holds: {},
   oncePer: {},
   limit: {},
-  scope: { scopeGated: true },
+  scope: { scopeGated: true, labels: { generatorTriggers: 'COG.Rows.Field.GeneratorScope' } },
   from: { options: 'stats' },
   to: { options: 'stats' },
   optional: {},
@@ -105,6 +116,17 @@ export const FIELD_UI = Object.freeze({
   enchantment: { stamp: true },
   // A choice the row waits for until the item is received (12.43d): set by the Choose button, never typed in the row editor
   pick: { stamp: true },
+  // A generator's rows (`generatorTriggers`, `generatorDisarms`): `count` and `every` are whole numbers, `query` and `id` are placed by the editor (the query editor; the engine's row id)
+  count: {},
+  every: {},
+  startRound: {},
+  includeOwn: {},
+  checks: {},
+  dc: { placeholderKey: 'COG.Rows.Placeholder.FloorDifficulty' },
+  key: {},
+  consume: {},
+  query: { input: 'query' },
+  id: {},
   condition: { input: 'query' },
   scaleBy: { input: 'scale' }
 });
@@ -149,6 +171,83 @@ function choiceValues(schemaField) {
 
 const choiceLabelKey = (field, value) => (value === '' ? 'COG.Rows.Choice.None' : `COG.Rows.Choice.${field}.${value}`);
 
+/** A select option's label: an event's from the trigger-event registry (a module's event brings its own), else the choice key. */
+function choiceLabelOf(field, value) {
+  if (field === 'event') return triggerEventOf(value)?.label ?? choiceLabelKey(field, value);
+  return choiceLabelKey(field, value);
+}
+
+/** The actor holding the edited item, or null (an unowned sheet: a compendium or world item). */
+const holderOf = (item) => (item?.parent?.items ? item.parent : null);
+
+/**
+ * The `identifier` select of an `eventTriggers` `use` row (D7.11): the holder's items a Contingency can use, by identifier;
+ * a stored identifier none of them has keeps its own option. Null on an unowned sheet (the plain text input stays).
+ */
+function usableItemOptions(item, current) {
+  const actor = holderOf(item);
+  if (!actor) return null;
+  const stored = String(current ?? '');
+  const entries = [];
+  for (const owned of actor.items) {
+    const id = String(owned.system?.identifier ?? '');
+    if (!id || !isContingencyUsable(owned) || entries.some((e) => e.value === id)) continue;
+    entries.push({ value: id, label: owned.name, labelValue: '' });
+  }
+  if (stored && !entries.some((e) => e.value === stored)) entries.push({ value: stored, label: 'COG.Rows.Choice.NotDeclared', labelValue: stored });
+  return withSelected([{ value: '', label: 'COG.Rows.Choice.None', labelValue: '' }, ...entries], stored);
+}
+
+/**
+ * Whether an `eventTriggers` field is shown on this row. `oncePer` / `limit` hide on an event with no limit of its own
+ * (a Level gained, a check's outcome, a buff's Use: `limitable: false`). A field an event owns (`atBars`) shows only on a row of
+ * that event, and `holds` only on a `use` row.
+ */
+function eventTriggerFieldShown(field, row, kindId) {
+  const event = triggerEventOf(row?.event);
+  if ((field === 'oncePer' || field === 'limit') && event && !event.limitable) return false;
+  const owned = eventOwnedFields().has(field);
+  if (!owned && field !== 'holds') return true;
+  return owned ? Boolean(event?.fields.includes(field)) : kindId === 'use';
+}
+
+/** The `[SPENT …]` badge of each limit scope. */
+const SPENT_KEYS = Object.freeze({ day: 'COG.Rows.State.SpentDay', combat: 'COG.Rows.State.SpentCombat', floor: 'COG.Rows.State.SpentFloor' });
+/** How the spent tooltip names each scope. */
+const SCOPE_WORDS = Object.freeze({ day: 'day', combat: 'combat', floor: 'floor' });
+
+/**
+ * The state badges of an `eventTriggers` `use` row on an owned carrier (D7.11): `[NOT CARRIED]`
+ * when the holder has no usable item with the row's identifier; for a spell that costs Mana `[NOT SET UP]` (with the Set up
+ * button, `setUp`) or `[SET UP: {n} Mana]`; and `[SPENT …]` when the row's limit is used in its scope. Empty otherwise.
+ * @param {COGItem} item the carrier
+ * @param {string} arrayKey
+ * @param {object} row
+ * @param {number} [idx] the row's index (the set-up entry and the limit are the row's own)
+ * @returns {{ textKey: string, tooltipKey: string, n?: number, used?: number, limit?: number, scope?: string, setUp?: boolean }[]}
+ *   lang keys and their values (the template localizes them)
+ */
+export function useRowStates(item, arrayKey, row, idx = -1) {
+  if (arrayKey !== 'eventTriggers' || row?.kind !== 'use') return [];
+  const actor = holderOf(item);
+  if (!actor) return [];
+  if (!contingencyItemOf(actor, row.identifier)) return [{ textKey: 'COG.Rows.State.NotCarried', tooltipKey: 'COG.Rows.State.NotCarriedHint' }];
+  const state = idx >= 0 && actor.items.get(item.id) === item ? useRowStateOf(actor, item, idx) : null;
+  if (!state) return [];
+  const out = [];
+  if (state.needsSetUp && state.entry) {
+    out.push({ textKey: 'COG.Rows.State.SetUp', tooltipKey: 'COG.Rows.State.SetUpHint', n: Number(state.entry.mana) || 0 });
+  } else if (state.needsSetUp) {
+    const n = Number(spellCostPlan(actor, state.item, {}, { isGrantedSpell: false }).manaCost) || 0;
+    out.push({ textKey: 'COG.Rows.State.NotSetUp', tooltipKey: 'COG.Rows.State.NotSetUpHint', n, setUp: true });
+  }
+  if (state.spent) {
+    const { used, limit, scope } = state.spent;
+    out.push({ textKey: SPENT_KEYS[scope] ?? SPENT_KEYS.day, tooltipKey: 'COG.Rows.State.SpentHint', used, limit, scope: SCOPE_WORDS[scope] ?? scope });
+  }
+  return out;
+}
+
 /** The options of a select field, or null when the field is not a select. */
 function selectOptionsFor(field, ui, row, sf, ctx) {
   const current = row?.[field];
@@ -160,6 +259,9 @@ function selectOptionsFor(field, ui, row, sf, ctx) {
   if (ui.options === 'debuffs') {
     // The debuffs the item sheet lists, by identifier; a stored identifier the list lacks keeps its own option
     return identifierOptions(ctx.availableDebuffs ?? [], current, { blankLabel: ui.blank });
+  }
+  if (ctx.arrayKey === 'eventTriggers' && ctx.kindId === 'use' && field === 'identifier') {
+    return usableItemOptions(ctx.item, current);
   }
   if (ui.options === 'buffs') return identifierOptions(ctx.availableBuffs ?? [], current, { blankLabel: ui.blank });
   if (ui.options === 'buffTargets') {
@@ -185,7 +287,7 @@ function selectOptionsFor(field, ui, row, sf, ctx) {
   const stats = ui.options === 'stats';
   const entries = choices.map((c) => ({
     value: c,
-    label: stats && ABILITY_SHORT[c] ? `COG.Ability.${ABILITY_SHORT[c]}` : choiceLabelKey(field, c)
+    label: stats && ABILITY_SHORT[c] ? `COG.Ability.${ABILITY_SHORT[c]}` : choiceLabelOf(field, c)
   }));
   const cur = String(current ?? '');
   if (cur !== '' && !choices.includes(cur)) entries.push({ value: cur, label: 'COG.Rows.Choice.NotDeclared', labelValue: cur });
@@ -203,9 +305,7 @@ export function fieldView(field, row, ctx) {
   const sf = elementFieldsOf(ctx.item, ctx.arrayKey)[field];
   if (!sf) return null;
   const ui = FIELD_UI[field] ?? {};
-  // A Level gained, a check's outcome and the Use of an activated buff have no limit of their own: an `eventTriggers` row of
-  // any of these events shows neither "once per" nor "limit" (a Use is limited by the buff's activation cooldown)
-  if (ctx.arrayKey === 'eventTriggers' && (row?.event === 'levelUp' || row?.event === 'checkOutcome' || row?.event === 'activate') && (field === 'oncePer' || field === 'limit')) return null;
+  if (ctx.arrayKey === 'eventTriggers' && !eventTriggerFieldShown(field, row, ctx.kindId)) return null;
   if (ui.rankGated && !hasSystemField(ctx.item, 'rank')) return null;
   // E8.7: "Applies to" on a roll array shows on every gear item (the creator can spell scope out) and on the other sources whose rows can be scoped to themselves.
   if (ui.scopeGated && SCOPED_ARRAYS.has(ctx.arrayKey) && ctx.item?.type !== 'gear' && !isScopedSource(ctx.item)) return null;
@@ -215,7 +315,7 @@ export function fieldView(field, row, ctx) {
     field,
     name: `${ctx.rowPath}.${field}`,
     labelKey: caption.label || fieldLabelKey(field, ctx.arrayKey, ctx.kindId),
-    hintKey: caption.hint || ui.hint || '',
+    hintKey: caption.hint || ui.hint || (field === 'event' ? triggerEventOf(row?.event)?.hint ?? '' : ''),
     isText: false, isNumber: false, isSelect: false, isCheckbox: false,
     value: row?.[field] ?? '',
     checked: false,
@@ -224,6 +324,7 @@ export function fieldView(field, row, ctx) {
     step: '', min: '', max: '',
     options: []
   };
+  // A `use` row's identifier is a text input unless `selectOptionsFor` gives the holder's items
   const options = ui.options || ui.input === 'select' || choiceValues(sf) ? selectOptionsFor(field, ui, row, sf, ctx) : null;
   if (options) {
     view.isSelect = true;
@@ -269,8 +370,15 @@ export function kindView(arrayKey, row, rowPath) {
   };
 }
 
+/** A tag query's stored shape (`{ all, any, none }`). */
+const isQueryValue = (value) => value !== null && typeof value === 'object' && !Array.isArray(value) && ['all', 'any', 'none'].some((k) => k in value);
+
+/** The text of a field's value in a chip: a tag query reads as its tag names, anything else as typed. */
+const chipText = (value) => (isQueryValue(value) ? queryText(value) : String(value));
+
 /** True when `value` equals the schema field's initial value (a missing value counts as initial). */
 function isInitial(sf, value) {
+  if (isQueryValue(value)) return isEmptyQuery(value);
   const initial = sf.getInitialValue?.() ?? sf.initial ?? '';
   return (value ?? initial) === initial;
 }
@@ -287,7 +395,7 @@ export function leftoverFields(arrayKey, row, item) {
   const kindId = kindOf(arrayKey, row);
   return array.fields
     .filter((f) => sfs[f] && !def.fields.includes(f) && !isInitial(sfs[f], row?.[f]))
-    .map((f) => ({ field: f, labelKey: fieldLabelKey(f, arrayKey, kindId), text: String(row[f]) }));
+    .map((f) => ({ field: f, labelKey: fieldLabelKey(f, arrayKey, kindId), text: chipText(row[f]) }));
 }
 
 /** An unregistered kind: every non-initial kind-selectable field, shown read-only (M9). */
@@ -297,7 +405,7 @@ export function rawFields(arrayKey, row, item) {
   const kindId = kindOf(arrayKey, row);
   return array.fields
     .filter((f) => sfs[f] && !isInitial(sfs[f], row?.[f]))
-    .map((f) => ({ labelKey: fieldLabelKey(f, arrayKey, kindId), text: String(row[f]) }));
+    .map((f) => ({ labelKey: fieldLabelKey(f, arrayKey, kindId), text: chipText(row[f]) }));
 }
 
 /** The array's common inputs: element keys that are neither frame fields, the discriminator, nor kind-selectable. */

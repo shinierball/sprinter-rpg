@@ -8,6 +8,8 @@
  */
 import { COGToolApp } from './tool-app.mjs';
 import { createFromSpec } from './item-create.mjs';
+import { COGPrizeWriterApp } from './prize-writer-app.mjs';
+import { prizeWriterAvailable } from '../utils/item-from-words/prize-writer-access.mjs';
 import { COGItemBuilderApp } from './item-builder/item-builder-app.mjs';
 import { COGWorkbenchApp } from './workbench/workbench-app.mjs';
 import { STUDIO_APPS } from './item-setup/studio-apps.mjs';
@@ -62,6 +64,7 @@ export class COGItemSetupApp extends COGToolApp {
       removeListEntry: COGItemSetupApp.#onRemoveListEntry,
       moveListEntry: COGItemSetupApp.#onMoveListEntry,
       toggleChip: COGItemSetupApp.#onToggleChip,
+      writeWithClaude: COGItemSetupApp.#onWriteWithClaude,
       createItem: committing(COGItemSetupApp.#onCreate),
       cancelCreator
     }
@@ -177,6 +180,7 @@ export class COGItemSetupApp extends COGToolApp {
     const baseType = globalThis.CONST?.BASE_DOCUMENT_TYPE;
     const types = (globalThis.game?.documentTypes?.Item ?? []).filter((type) => type !== baseType);
     context.rootId = this.id;
+    context.prizeWriter = prizeWriterAvailable() ? { label: t('COG.PrizeWriter.Button'), hint: t('COG.PrizeWriter.ButtonHint') } : null;
     context.groups = setupKindGroups({ actor: this.actor, types, only: this.onlyKinds }).map(({ id, kinds }) => {
       const tiles = kinds.map((kind) => ({ id: kind.id, icon: kind.icon, label: setupKindLabel(kind.id), hint: setupKindHint(kind.id) }));
       if (id === 'other') tiles.sort((a, b) => a.label.localeCompare(b.label));
@@ -203,6 +207,12 @@ export class COGItemSetupApp extends COGToolApp {
   buildSpec() {
     const essentials = essentialsFor(this.kind);
     return { type: essentials.createType, spec: essentials.toSpec(this.answers, this.resolver) };
+  }
+
+  /** The Prize Writer takes over from the kind picker: the GM describes the prize in words instead of picking a kind. */
+  static async #onWriteWithClaude() {
+    await COGPrizeWriterApp.open();
+    return this.close();
   }
 
   static async #onPickKind(event, target) {

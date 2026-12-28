@@ -5,15 +5,13 @@
  * the item loses one unit. Only a GM client writes the Region. A loot item of type Box dropped on the canvas becomes a cache
  * Region the same way (`placeCacheFromItem`): GM-only to see while it is concealed, and only a GM places one.
  */
-import { TRAP_TAG, TRAP_LOOT_TYPE, TRAP_TAGS } from '../../data/tag-vocabulary.mjs';
+import { TRAP_TAG, TRAP_LOOT_TYPE } from '../../data/tag-vocabulary.mjs';
 import { TRAP_DROP_SQUARES, TRAP_BEHAVIOR_TYPE, CACHE_BEHAVIOR_TYPE } from '../../data/rules/trap-rules.mjs';
 import { hasConcealmentTag } from '../../data/rules/detect-rules.mjs';
-import { sanitizeLootBox } from '../../data/loot-box-rows.mjs';
-import { isLootBoxType } from '../../models/items/loot-model.mjs';
 import { getItemAllTags } from '../active-tags.mjs';
 import { registerRelayAction, requestRelay } from '../../utils/gm-relay.mjs';
 import { firstScalar } from '../../utils/first-scalar.mjs';
-import { withFlags } from '../../utils/flags.mjs';
+import { obstacleRegionData, regionVisibility, isBoxItem, trapDataFromItem, cacheDataFromItem } from '../../utils/obstacle/region-data.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { promptChoicePicks } from '../../utils/ui/choice-picker.mjs';
 import { isMarkerActor } from '../../utils/area/marker.mjs';
@@ -28,38 +26,12 @@ const text = langText({
 const OBSTACLE_PLACE_RELAY = 'obstaclePlace';
 
 const FALLBACK_SIZE = 100;
-const CRAFTED_KIND_TAG = `${TRAP_TAGS.kindPrefix}crafted`;
-
-/** The core Region visibility levels (`CONST.REGION_VISIBILITY`), with the book values for a run that has none. */
-export function regionVisibility() {
-  const v = globalThis.CONST?.REGION_VISIBILITY ?? {};
-  return { GAMEMASTER: v.GAMEMASTER ?? 1, ALWAYS: v.ALWAYS ?? 2, OBSERVER: v.OBSERVER ?? 3 };
-}
 
 /** Whether an item can be placed as a trap: a loot item of type Trap, or any item carrying the tag `item.trap`. */
 export function isTrapItem(item) {
   if (!item) return false;
   if (item.type === 'loot' && item.system?.lootType === TRAP_LOOT_TYPE) return true;
   return getItemAllTags(item).has(TRAP_TAG);
-}
-
-/** Whether an item can be placed as a cache: a loot item of type Box (a chest the GM filled with prize rows). */
-export function isBoxItem(item) {
-  return item?.type === 'loot' && isLootBoxType(item.system?.lootType);
-}
-
-/**
- * The trap behaviour data a trap item places: its name, picture and tags, where it came from, and a copy of its trap fields.
- * An item with no trap fields (a crafted `gear` trap) places the field defaults and the kind `crafted`.
- * @param {object} item
- * @param {{ userId?: string, actorUuid?: string, onlyTarget?: string }} [placedBy] `onlyTarget`: the one creature it springs for (a targeted trap, picked at placement)
- * @returns {{ name: string, img: string, tags: string[], sourceUuid: string, trap: object, placedBy: { userId: string, actorUuid: string }, onlyTarget?: string }}
- */
-export function trapDataFromItem(item, { userId = '', actorUuid = '', onlyTarget = '' } = {}) {
-  const own = item.system?.trap && typeof item.system.trap === 'object' ? foundry.utils.deepClone(item.system.trap) : {};
-  const tags = [...new Set((Array.isArray(item.system?.tags) ? item.system.tags : []).filter((t) => typeof t === 'string'))];
-  if (!tags.some((t) => t.startsWith(TRAP_TAGS.kindPrefix))) tags.push(CRAFTED_KIND_TAG);
-  return { name: item.name ?? '', img: item.img ?? '', tags, sourceUuid: item.uuid ?? '', trap: own, placedBy: { userId, actorUuid }, ...(onlyTarget ? { onlyTarget } : {}) };
 }
 
 /**
@@ -100,27 +72,6 @@ export async function askTrapTarget(item, scene) {
 }
 
 /**
- * The cache behaviour data a box item places: its name, picture and tags, where it came from, a copy of its prize rows, and
- * `hasBox` so the cache can be opened. Changing the rows later means editing the item and copying it again.
- * @param {object} item
- */
-export function cacheDataFromItem(item) {
-  const tags = [...new Set((Array.isArray(item.system?.tags) ? item.system.tags : []).filter((t) => typeof t === 'string'))];
-  return { name: item.name ?? '', img: item.img ?? '', tags, sourceUuid: item.uuid ?? '', hasBox: true, box: foundry.utils.deepClone(sanitizeLootBox(item.system?.box)) };
-}
-
-/**
- * The cache behaviour data for any item found on the map (not a box): a cache whose one prize row is that item, so the finder
- * opens it with the rules a dropped box already has (10.95 D5, Question 5913 a).
- * @param {object} item
- */
-export function cacheDataForFoundItem(item) {
-  const tags = [...new Set((Array.isArray(item.system?.tags) ? item.system.tags : []).filter((t) => typeof t === 'string'))];
-  const prize = { kind: 'item', uuid: item.uuid ?? '', name: item.name ?? '', img: item.img ?? '', quantity: 1 };
-  return { name: item.name ?? '', img: item.img ?? '', tags, sourceUuid: item.uuid ?? '', hasBox: true, box: sanitizeLootBox({ contents: [prize] }) };
-}
-
-/**
  * Create a Region holding one behaviour (the trap or the cache) on a scene.
  * @param {Scene} scene
  * @param {{ x: number, y: number }} point the top-left corner of the first square
@@ -130,15 +81,7 @@ export function cacheDataForFoundItem(item) {
  */
 export async function createObstacleRegion(scene, point, behavior, { visibility = regionVisibility().GAMEMASTER, ownership = null, squares = TRAP_DROP_SQUARES, flags = null } = {}) {
   const grid = Number(scene?.grid?.size) || FALLBACK_SIZE;
-  const side = grid * Math.max(1, Math.trunc(Number(squares)) || 1);
-  const base = {
-    name: behavior.name,
-    shapes: [{ type: 'rectangle', x: point.x, y: point.y, width: side, height: side, rotation: 0, hole: false }],
-    behaviors: [{ type: behavior.type, name: behavior.name, system: behavior.system }],
-    visibility,
-    ...(ownership ? { ownership: { default: globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.NONE ?? 0, ...ownership } } : {})
-  };
-  const data = flags && Object.keys(flags).length ? withFlags(base, flags) : base;
+  const data = obstacleRegionData(grid, point, behavior, { visibility, ownership, squares, flags });
   const [region] = (await scene.createEmbeddedDocuments('Region', [data])) ?? [];
   return region ?? null;
 }

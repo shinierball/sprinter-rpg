@@ -5,7 +5,7 @@
  * Configure Controls.
  */
 import { SYSTEM_ID } from '../constants.mjs';
-import { toggleHudHidden } from '../utils/effects/hud-visibility.mjs';
+import { toggleHudHidden, toggleViewerGaugeHidden } from '../utils/effects/hud-visibility.mjs';
 import { toggleWorldZeroZone } from '../utils/effects/zero-zone.mjs';
 
 /** Run a step method on the active combat for a GM; returns true when the key press was handled. */
@@ -46,6 +46,17 @@ export function registerKeybindings() {
     precedence,
     onDown: () => {
       toggleHudHidden();
+      return true;
+    }
+  });
+  // Hide / show the viewer gauge alone for this browser; unbound (Shift+H is the HUD's).
+  keybindings.register(SYSTEM_ID, 'toggleViewerGauge', {
+    name: 'COG.ViewerGauge.Keybinding',
+    hint: 'COG.ViewerGauge.KeybindingHint',
+    editable: [],
+    precedence,
+    onDown: () => {
+      toggleViewerGaugeHidden();
       return true;
     }
   });

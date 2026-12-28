@@ -120,6 +120,7 @@ export function attackCard(draft, row, index, { debuffs, evadeBase, rootId }) {
     hitDifficulty: row.hitDifficulty ?? '',
     hitPlaceholder: evadeBase,
     autoHit: row.autoHit,
+    usableAtHealthPercent: row.usableAtHealthPercent ?? '',
     rangeFeet: row.rangeFeet,
     cooldownValue: row.cooldown.value,
     cooldownUnits: unitOptions('cooldown', String(row.cooldown.unit ?? '')),

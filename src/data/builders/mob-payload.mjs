@@ -20,12 +20,14 @@ import { debuffIdentifier } from '../../utils/identifier.mjs';
 import { registerPayloadDelegate } from './item-payload.mjs';
 import { ON_HIT_MODES } from '../../models/fields/effect-fields.mjs';
 import { mobTokenSize, sanitizeSizeId } from '../sizes.mjs';
-import { normalizeElementTag } from '../tag-vocabulary.mjs';
+import { MOB_GENERATOR_TAG, normalizeElementTag } from '../tag-vocabulary.mjs';
+import { generatorConfigOf } from '../../utils/generator/generator-config.mjs';
 import { firstScalar, proseText, toStringList } from '../../utils/first-scalar.mjs';
 import { EVADE_FAIL_DEGREES } from '../../utils/attack/evade-degrees.mjs';
 import { listAreaShapes } from '../../utils/area/area-geometry.mjs';
 import { withRuleBreak } from '../../utils/rule-break.mjs';
 import { cleanTagQuery } from '../../utils/tag/tag-query.mjs';
+import { healthGateOf } from '../../utils/attack/health-gate.mjs';
 import { getRowKind } from '../../utils/row-kinds.mjs';
 import { bodySizedPrototype } from '../../documents/actor/token-size.mjs';
 import { hasTransformBlock, withPendingStamp } from '../../utils/character/overlay-state.mjs';
@@ -206,6 +208,8 @@ export function buildAttackItem(atkSpec = {}, { mobLevel = 1, isBoss = false, de
   // A form lock: the attack works only while the bearer's tags match (left off when the query names nothing)
   const lock = cleanTagQuery(atkSpec.usableWhile);
   const usableWhile = lock.all.length || lock.any.length || lock.none.length ? lock : null;
+  // A Health gate: a whole percent 1-100 of the Health Bar; anything else is left off (the schema's null)
+  const gate = healthGateOf({ system: { usableAtHealthPercent: firstScalar(atkSpec.usableAtHealthPercent, null) } });
   const itemData = {
     name,
     type: 'attack',
@@ -219,6 +223,7 @@ export function buildAttackItem(atkSpec = {}, { mobLevel = 1, isBoss = false, de
       ignoreDR,
       hitDifficulty,
       autoHit: atkSpec.autoHit === true,
+      ...(gate !== null ? { usableAtHealthPercent: gate } : {}),
       rangeFeet: Math.max(0, Math.trunc(sanitizeNumber(atkSpec.rangeFeet, 0))),
       ...(area ? { area } : {}),
       ...(cooldown ? { cooldown } : {}),
@@ -430,6 +435,9 @@ export function buildMobActorData(spec = {}, options = {}) {
   }
   if (isMinion) actorTags.add(MOB_SPEC_TAGS.minion);
   if (isSummoned) actorTags.add(MOB_SPEC_TAGS.summoned);
+  // A generator block makes the mob a generator: the tag is the subtype, the block its configuration (the draft's own keys are dropped)
+  const isGenerator = Boolean(spec.generator) && typeof spec.generator === 'object';
+  if (isGenerator) actorTags.add(MOB_GENERATOR_TAG);
   if (Array.isArray(spec.tags)) {
     for (const t of spec.tags) if (t) actorTags.add(String(t).trim());
   }
@@ -604,7 +612,8 @@ export function buildMobActorData(spec = {}, options = {}) {
         notes: String(spec.notes || '').trim(),
         special: String(spec.special || '').trim()
       },
-      tags: [...actorTags]
+      tags: [...actorTags],
+      ...(isGenerator ? { generator: generatorConfigOf({ generator: spec.generator }) } : {})
     },
     items
   };

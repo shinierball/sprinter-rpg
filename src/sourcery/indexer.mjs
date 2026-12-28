@@ -7,11 +7,12 @@
  * and any other run of 100 characters or fewer and 3 lines or fewer is a heading candidate. Anchors never store font data.
  */
 import { sanitizePage } from './text-source.mjs';
-import { buildRuns, styleOf } from './runs.mjs';
+import { buildRuns, styleOf, mostUsedStyle } from './runs.mjs';
 import { headingKeys } from './normalize.mjs';
 import { sha256 } from './hash.mjs';
 import { buildVocabulary } from './hyphens.mjs';
 import { repairSmallCaps } from './small-caps.mjs';
+import { buildCards } from './cards.mjs';
 
 export const MAX_HEADING_CHARS = 100;
 export const MAX_HEADING_LINES = 3;
@@ -76,7 +77,8 @@ export async function buildIndex(source, { keepItems = false, onProgress } = {})
     const p = sanitizePage(raw, ++ordinal);
     p.items = repairSmallCaps(p.items);
     const runs = buildRuns(p.items);
-    const rec = { page: p.page, height: p.height, runs, items: keepItems ? p.items : undefined };
+    // 17.14: tilted cards, beside the runs and never in them (cards.mjs).
+    const rec = { page: p.page, height: p.height, runs, cards: buildCards(p.items), items: keepItems ? p.items : undefined };
     pages.push(rec);
     byNumber.set(p.page, rec);
     onProgress?.(p.page);
@@ -129,6 +131,23 @@ function finishIndex(pages, byNumber) {
     });
   }
 
+  // 17.14: a card's headings are hits of their own class, `card`, which only an anchor naming `via: 'card'` reads. The card's
+  // most-used style is its text, never a heading.
+  for (const { page, cards = [] } of pages) {
+    cards.forEach((card, k) => {
+      const text = mostUsedStyle(card.runs);
+      card.runs.forEach((r, j) => {
+        const style = styleOf(r);
+        if (style === text || r.text.length > MAX_HEADING_CHARS || r.lines > MAX_HEADING_LINES) return;
+        const { key, alias } = headingKeys(r.text);
+        if (!key) return;
+        const hit = { page, card: k, j, style, size: r.size, inline: false, via: 'card' };
+        add(sha256(key), hit);
+        if (alias) add(sha256(alias), { ...hit });
+      });
+    });
+  }
+
   // The label style is the style most `TABLE n:` runs share; cross-reference cells in other styles are not labels.
   // A label in that style's font at another size, or without its colon (in capitals), is a label too.
   const styleVotes = new Map();
@@ -142,7 +161,14 @@ function finishIndex(pages, byNumber) {
   return index;
 }
 
+/** The runs a hit indexes into: its card's runs for a `card` hit (17.14), else its page's. */
+export function runsOfHit(index, hit) {
+  const rec = index.byNumber.get(hit?.page);
+  if (!rec) return null;
+  return Number.isInteger(hit.card) ? rec.cards?.[hit.card]?.runs ?? null : rec.runs;
+}
+
 /** The run a hit points at. */
 export function runOf(index, hit) {
-  return index.byNumber.get(hit.page)?.runs[hit.j] ?? null;
+  return runsOfHit(index, hit)?.[hit.j] ?? null;
 }

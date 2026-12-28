@@ -19,6 +19,7 @@ import { mobAttackText } from './declared-attacks.mjs';
 import { readFlags } from '../flags.mjs';
 import { MAX_EVADE_SCAN } from '../attack/evade-link.mjs';
 import { escapeAttr } from '../escape-attr.mjs';
+import { foldFloorAttr } from '../floor/mob-floor.mjs';
 import { centreAtPosition } from './movement-position.mjs';
 
 /** Largest "+N DR" an interrupt record can carry (a sanity cap on hand-entered numbers). */
@@ -434,6 +435,7 @@ export function resolveInterception({ interrupter, interrupt, attackContext = nu
       isAutoHit: true,
       isArea: attackContext.isArea === true,
       floor: Number(attackContext.floor) || null,
+      ...(attackContext.foldFloor === true ? { foldFloor: true } : {}),
       attackerName: typeof attackContext.attackerName === 'string' ? attackContext.attackerName : '',
       ...(attackContext.ruleBreak === true ? { ruleBreak: true } : {})
     };
@@ -515,7 +517,7 @@ export function renderInterceptionHtml(interception, { interrupterUuid = '', int
       evadeButton = `<button type="button" class="cog-evade-roll-btn cog-bg-info-fill cog-text-on-fill" data-action="crawlerRollEvade"`
         + ` data-evader-uuid="${escapeAttr(interrupterUuid || interception.toActorUuid)}" data-attack-message-id="${escapeAttr(interception.attackMessageId)}"`
         + ` data-attacker-name="${escapeAttr(interception.attackerName ?? '')}" data-target-dc="${escapeAttr(interception.targetDC)}"`
-        + ` data-attack-total="${escapeAttr(interception.targetDC)}" data-floor="${escapeAttr(interception.floor ?? '')}"${interception.isArea ? ' data-is-area="true"' : ''}`
+        + ` data-attack-total="${escapeAttr(interception.targetDC)}" data-floor="${escapeAttr(interception.floor ?? '')}"${foldFloorAttr(interception.foldFloor === true)}${interception.isArea ? ' data-is-area="true"' : ''}`
         + ` style="margin-top: 4px; margin-left: 4px; cursor: pointer;">${escapeAttr(mobAttackText('COG.MobAttack.RollEvadeFor', { name: interception.toName, dc: interception.targetDC }))}</button>`;
     }
   } else if (interception.mode === 'redirect') {

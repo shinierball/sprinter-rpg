@@ -10,14 +10,14 @@ export const EVADE_FAIL_DEGREES = Object.freeze(['fail', 'major_fail', 'critical
  * The degree of one target's Evade, from an `evade-link` record (`readEvadeRecord`/`findEvadeFor`).
  * - No record, or an ignored Evade (the GM's "Ignore Evade"): `fail` (declining to Evade is a Standard Fail).
  * - `avoided`, `area_half`, `area_none`: `none`.
- * - `hit` with `double` (Natural 1): `critical_fail`; short by 10 or more (`dc - total`): `major_fail`; else `fail`.
- * @param {{ outcome?: string, double?: boolean, total?: number|null, dc?: number|null, ignored?: boolean }|null|undefined} link
+ * - `hit` with `naturalOne` (a record from before that field falls back to `double`; `double` alone means "double the damage" and a waiver clears it): `critical_fail`; short by 10 or more (`dc - total`): `major_fail`; else `fail`.
+ * @param {{ outcome?: string, naturalOne?: boolean, double?: boolean, total?: number|null, dc?: number|null, ignored?: boolean }|null|undefined} link
  * @returns {'none'|'fail'|'major_fail'|'critical_fail'}
  */
 export function evadeFailDegree(link) {
   if (!link || typeof link !== 'object' || link.ignored === true) return 'fail';
   if (link.outcome !== 'hit') return 'none';
-  if (link.double === true) return 'critical_fail';
+  if ((link.naturalOne ?? link.double) === true) return 'critical_fail';
   const total = Number(link.total);
   const dc = Number(link.dc);
   if (link.total !== null && link.total !== undefined && link.dc !== null && link.dc !== undefined

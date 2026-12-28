@@ -35,8 +35,8 @@
  *      after a numbered table's cells; `sliceJoined` pastes the blocks of several hits that share a target and paragraphs
  *      them once, so a sentence a floated table cut rejoins.
  */
-import { inMargin, inEdge, MAX_HEADING_CHARS, MAX_HEADING_LINES, runOf, isTableLabel } from './indexer.mjs';
-import { styleOf } from './runs.mjs';
+import { inMargin, inEdge, MAX_HEADING_CHARS, MAX_HEADING_LINES, runOf, runsOfHit, isTableLabel } from './indexer.mjs';
+import { styleOf, mostUsedStyle } from './runs.mjs';
 import { headingKeys, normalizeHeading, unwrap } from './normalize.mjs';
 import { sha256 } from './hash.mjs';
 import { resolveRun, endVerdict, EMPTY_VOCABULARY } from './hyphens.mjs';
@@ -173,16 +173,19 @@ function gatherPieces(index, hit, { reflow = true, stop, before, after } = {}) {
     if (!start) return pieces;
   }
   const headingStop = stop === 'heading' || after === 'table';
+  // 17.14: a card hit reads its own card's runs, on its own page, and nothing after the card.
+  const card = Number.isInteger(hit.card);
   let segment = 0;
-  for (let page = start.page; page < start.page + MAX_PAGES; page++) {
+  for (let page = start.page; page < start.page + (card ? 1 : MAX_PAGES); page++) {
     const rec = index.byNumber.get(page);
     if (!rec) continue;
-    const { runs, height } = rec;
+    const { height } = rec;
+    const runs = card ? runsOfHit(index, hit) ?? [] : rec.runs;
     for (let j = page === start.page ? start.j : 0; j < runs.length; j++) {
       const r = runs[j];
       // Furniture: a furniture style in the margin, or anything at all in the page's edge band (the watermark and the
-      // imprint line are not always in the furniture style).
-      if (furnitureRun(index, r, height)) continue;
+      // imprint line are not always in the furniture style). Page furniture is never set on a card.
+      if (!card && furnitureRun(index, r, height)) continue;
       if (reflow && TAB_NUMERAL.test(r.text) && r.size >= index.bodySize * TAB_NUMERAL_EM) continue;
       // A numbered table's label ends the block; a table is never part of an entry's text.
       if (isTableLabel(index, r)) return pieces;
@@ -192,7 +195,7 @@ function gatherPieces(index, hit, { reflow = true, stop, before, after } = {}) {
       const bigger = !headingStop && isCandidate(index, r) && r.size > Math.max(anchor.size, index.bodySize) + 0.4 && !/^\d+$/.test(r.text);
       if (!hit.inline && isCandidate(index, r) && hit.hash) {
         const h = headingKeys(r.text);
-        if (sha256(h.key) === hit.hash || (h.alias && sha256(h.alias) === hit.hash)) { segment++; pieces.openers.push({ page, j }); continue; }
+        if (sha256(h.key) === hit.hash || (h.alias && sha256(h.alias) === hit.hash)) { segment++; pieces.openers.push(card ? { page, card: hit.card, j } : { page, j }); continue; }
       }
       if (hit.inline) {
         const prev = runs[j - 1];
@@ -252,12 +255,6 @@ const LABEL_SHAPE = /:\s*$/;
 /** A line that ends on one of these has not finished its sentence, whatever the next line opens with (a column or page break). */
 const OPEN_END = /\b(?:a|an|the|and|or|of|to|vs|with|for|in|on|at|by|from)\s*$/;
 
-/** The style with the most characters among the pieces: the block's body style. */
-function dominantStyle(pieces) {
-  const chars = new Map();
-  for (const p of pieces) chars.set(styleOf(p), (chars.get(styleOf(p)) ?? 0) + p.text.length);
-  return [...chars.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-}
 
 /**
  * Group block runs into paragraphs.
@@ -268,7 +265,8 @@ export function paragraphs(pieces, { joinPageBreaks = DEFAULT_JOIN_PAGE_BREAKS, 
   const paras = [];
   let cur = null;
   let prev = null;
-  const dominant = dominantStyle(pieces);
+  // The style with the most characters among the pieces: the block's body style.
+  const dominant = mostUsedStyle(pieces);
   for (const p of pieces) {
     const sameLine = prev && prev.page === p.page && Math.abs(prev.y2 - p.y) < p.size * 0.4;
     // A line that opens in lowercase after a paragraph with no terminal punctuation is the same sentence, and so is any

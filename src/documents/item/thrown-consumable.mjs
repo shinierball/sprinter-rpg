@@ -10,6 +10,7 @@ import { itemUsage } from '../../utils/tag/tag-mechanics.mjs';
 import { isWeaponGear } from '../../utils/gear/wield-mode.mjs';
 import { spendConsumableUnit } from '../actor/used-items.mjs';
 import { takesAmmunition } from './ammunition.mjs';
+import { gateHeldUnits } from '../actor/contingency-hold.mjs';
 
 const TEXT = Object.freeze({
   'COG.ThrownUnit.GateTitle': 'None Left',
@@ -44,7 +45,7 @@ export async function gateThrownUnit(actor, attackItem, hitSkill, { options = {}
   const none = { proceed: true, flags: {}, commit: async () => {} };
   const { spends, quantity } = thrownUnitGate(attackItem, hitSkill);
   if (!spends) return none;
-  let flags = {};
+  let flags;
   if (quantity < 1) {
     const verdict = await confirmRuleBreak({
       title: thrownText('COG.ThrownUnit.GateTitle'),
@@ -53,6 +54,11 @@ export async function gateThrownUnit(actor, attackItem, hitSkill, { options = {}
     });
     if (!verdict.confirmed) return { ...none, proceed: false };
     flags = { ruleBreak: true };
+  } else {
+    // A unit a Contingency holds back asks its own Rule Break.
+    const held = await gateHeldUnits(actor, attackItem, { spend: { spends: 'quantity', have: quantity }, options });
+    if (!held.proceed) return { ...none, proceed: false };
+    flags = { ...held.flags };
   }
   // At none left the Rule Break throw spends nothing (the stack is already gone or at zero).
   const commit = quantity < 1 ? async () => {} : () => spendConsumableUnit(attackItem, actor, { quantity, units: 1, leaveForm: false });

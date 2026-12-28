@@ -5,6 +5,8 @@
  * injectable so a test needs no canvas (the `readAttackFacts` precedent).
  */
 import { pixelsPerUnit } from '../area/region-shapes.mjs';
+import { isGeneratorActor } from '../generator/generator-config.mjs';
+import { GENERATOR_LINK_BEHAVIOR_TYPE } from '../../data/rules/generator-rules.mjs';
 
 const BEHAVIOR_TYPES = Object.freeze({ trap: 'trap', cache: 'cache' });
 
@@ -69,6 +71,7 @@ function onLevel(token, doc) {
 const DEFAULT_READERS = Object.freeze({
   regions: (scene) => listOf(scene?.regions),
   walls: (scene) => listOf(scene?.walls),
+  tokens: (scene) => listOf(scene?.tokens),
   centre: defaultCentre,
   pixelsPerFoot: (scene) => pixelsPerUnit(scene)
 });
@@ -108,15 +111,33 @@ export function distanceToRegion(token, region, { readers = {} } = {}) {
 }
 
 /**
+ * How far one token's centre is from another token's footprint, in feet (0 inside it; Infinity with no grid).
+ * @param {object} token a TokenDocument
+ * @param {object} other the TokenDocument measured to
+ * @param {{ readers?: Partial<typeof DEFAULT_READERS> }} [options]
+ */
+function distanceToToken(token, other, { readers = {} } = {}) {
+  const read = { ...DEFAULT_READERS, ...readers };
+  const scene = token?.parent ?? null;
+  if (!scene) return Infinity;
+  const perFoot = read.pixelsPerFoot(scene);
+  if (!(perFoot > 0)) return Infinity;
+  const size = num(scene.grid?.size) || 100;
+  const left = num(other?.x);
+  const top = num(other?.y);
+  return boxDistance(read.centre(token), left, top, left + (num(other?.width) || 1) * size, top + (num(other?.height) || 1) * size) / perFoot;
+}
+
+/**
  * The traps, caches and door walls within `feet` of a token.
  * @param {object} token a TokenDocument
  * @param {{ feet: number, readers?: Partial<typeof DEFAULT_READERS> }} options
- * @returns {{ traps: object[], caches: object[], doors: object[] }} `traps` and `caches` are the enabled RegionBehavior documents (`behavior.parent` is the Region); `doors` the WallDocuments with a door
+ * @returns {{ traps: object[], caches: object[], doors: object[], generators: object[], switches: object[] }} `traps` and `caches` are the enabled RegionBehavior documents (`behavior.parent` is the Region); `doors` the WallDocuments with a door; `generators` the TokenDocuments of mob generators on the token's level; `switches` the enabled `generatorLink` behaviours with role `switch`
  */
 export function obstaclesNear(token, { feet, readers = {} } = {}) {
   const read = { ...DEFAULT_READERS, ...readers };
   const scene = token?.parent ?? null;
-  const out = { traps: [], caches: [], doors: [] };
+  const out = { traps: [], caches: [], doors: [], generators: [], switches: [] };
   if (!scene) return out;
   const point = read.centre(token);
   const reach = Math.max(0, num(feet)) * read.pixelsPerFoot(scene);
@@ -127,11 +148,16 @@ export function obstaclesNear(token, { feet, readers = {} } = {}) {
       if (behavior.disabled === true) continue;
       if (behavior.type === BEHAVIOR_TYPES.trap) out.traps.push(behavior);
       else if (behavior.type === BEHAVIOR_TYPES.cache) out.caches.push(behavior);
+      else if (behavior.type === GENERATOR_LINK_BEHAVIOR_TYPE && behavior.system?.role === 'switch') out.switches.push(behavior);
     }
   }
   for (const wall of read.walls(scene)) {
     if (!(num(wall.door) > 0) || !onLevel(token, wall) || !Array.isArray(wall.c)) continue;
     if (segmentDistance(point, wall.c.map(num)) <= reach) out.doors.push(wall);
+  }
+  for (const other of read.tokens(scene)) {
+    if (other === token || !isGeneratorActor(other.actor) || (token.level && other.level && token.level !== other.level)) continue;
+    if (distanceToToken(token, other, { readers }) <= Math.max(0, num(feet))) out.generators.push(other);
   }
   return out;
 }

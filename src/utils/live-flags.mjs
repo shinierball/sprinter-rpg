@@ -15,6 +15,7 @@ import { SYSTEM_ID } from '../constants.mjs';
 
 /** @type {readonly { id: string, row: string, sentence: string, since: string, reload?: boolean }[]} */
 export const LIVE_FLAGS = Object.freeze([
+  { id: 'prize-writer', row: '10.97', sentence: 'The Prize Writer: the GM describes achievements, loot boxes and prizes in words and Claude drafts them, through the GM\'s own Anthropic key.', since: '2026-12-21' }
 ]);
 
 /** The world setting key of a flag. Only this module spells it; the test helper reads it back from a registration. */

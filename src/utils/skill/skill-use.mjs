@@ -11,6 +11,7 @@ import { worldSkillResolver } from './weapon-skill-options.mjs';
 import { rankGrantSources } from './rank-grant-sources.mjs';
 import { getCurrentFloor } from '../floor/current-floor.mjs';
 import { GRANT_NO_STAT, grantInForce } from '../../models/items/grant-validation.mjs';
+import { countedFloorOf } from '../floor/mob-floor.mjs';
 
 /** The id prefix of a listed use: a quick slot or a roll action names the use by it. */
 const SKILL_USE_ID_PREFIX = 'granted-use-';
@@ -68,7 +69,7 @@ function skillUseRank(row, floor) {
  */
 function buildSkillUseStandIn(actor, uses, definition = null) {
   const list = (Array.isArray(uses) ? uses : [uses]).filter(Boolean);
-  const floor = getCurrentFloor();
+  const floor = countedFloorOf(actor, getCurrentFloor());
   const ranked = list.map((use) => ({ use, rank: skillUseRank(use.row, floor) }));
   const best = ranked.reduce((a, b) => (b.rank > a.rank ? b : a));
   const identifier = best.use.identifier;

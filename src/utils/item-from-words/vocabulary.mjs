@@ -16,6 +16,7 @@ import {
 } from './draft-fields.mjs';
 import { tagCatalog } from '../tag/tag-list.mjs';
 import { NATURAL_TAG_PREFIX, WIELDING_TAG_PREFIX } from '../../data/tag-vocabulary.mjs';
+import { sameList } from './vocabulary-text.mjs';
 
 /** Catalog names listed per kind in the prompt; the rest are counted in `omitted` and may be given by plain name. */
 const PROMPT_CATALOG_LIMIT = 200;
@@ -60,8 +61,6 @@ function catalogOf(kind, limit) {
   }
   return { entries: entries.slice(0, limit), omitted: Math.max(0, entries.length - limit) };
 }
-
-const sameList = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /**
  * Describe what a draft may say.

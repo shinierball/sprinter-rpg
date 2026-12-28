@@ -11,6 +11,7 @@ import { registerRuleFlag } from '../utils/tag/tag-behaviour.mjs';
 import { registerAdvancementRoute } from '../utils/skill/advancement-routes.mjs';
 import { registerScalar, getScalar } from '../utils/roll/scalars.mjs';
 import { registerRowKind, getRowKind } from '../utils/row-kinds.mjs';
+import { registerTriggerEvent } from '../utils/row-kinds/trigger-events.mjs';
 import { registerValueFacet } from '../utils/value/value-facets.mjs';
 import { registerRuleSkill } from '../utils/skill/rule-skills.mjs';
 import {
@@ -40,7 +41,7 @@ import {
   initSpaces, registerSpaceType, getSpaceTypes, getDefaultSpaceTypeTag, getSpaceType, registerSpaceUpgrade, getSpaceUpgrades
 } from './registry/spaces.mjs';
 import {
-  resetConfigKinds, registerTag, registerTagNamespace, registerBossTier, registerLootBoxTier, registerSize, registerVehicleKind,
+  resetConfigKinds, registerTag, registerTagNamespace, registerBossTier, registerLootBoxTier, registerImbalanceStage, registerSize, registerVehicleKind,
   registerUsedForm, registerLootGenerator, registerMagicItemBase, registerEnchantmentCategory, registerHeritage, registerGearSet,
   registerPopularityChange
 } from './registry/config-kinds.mjs';
@@ -193,6 +194,16 @@ export class COGContentRegistry {
   }
 
   /**
+   * Register a trigger event: a condition an Event Triggers row may name (experimental, 10.99m). The module fires it itself,
+   * from its own detector, through the event-trigger engine.
+   * @param {string} id
+   * @param {{ label?: string, hint?: string, fields?: string[], limitable?: boolean, rowMatches?: (row: object, context: object) => boolean }} [def]
+   */
+  registerTriggerEvent(id, def = {}) {
+    registerTriggerEvent(id, def);
+  }
+
+  /**
    * Register a value facet: what prices a part of an item the row kinds do not cover. Writes into `CONFIG.COG.valueFacets`.
    * @param {{ id: string, order?: number, appraise: (data: object, ctx: object) => Array<object>|null }} def
    * @returns {boolean} false when refused
@@ -240,6 +251,7 @@ export class COGContentRegistry {
   registerTagNamespace(nsKey, nsDef) { return registerTagNamespace(this, nsKey, nsDef); }
   registerBossTier(def, opts) { return registerBossTier(this, def, opts); }
   registerLootBoxTier(def, opts) { return registerLootBoxTier(this, def, opts); }
+  registerImbalanceStage(def, opts) { return registerImbalanceStage(this, def, opts); }
   registerSize(def, opts) { return registerSize(this, def, opts); }
   registerVehicleKind(def, opts) { return registerVehicleKind(this, def, opts); }
   registerUsedForm(def, opts) { return registerUsedForm(this, def, opts); }

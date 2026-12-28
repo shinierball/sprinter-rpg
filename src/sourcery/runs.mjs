@@ -13,6 +13,13 @@ import { MARK_BREAK, MARK_LONE, endsOnBreakChar, extractBreaks } from './hyphens
 /** Style key of an item or run: font id and size. */
 export const styleOf = r => `${r.font}@${r.size}`;
 
+/** The style with the most characters among some runs (or pieces), null when there are none. */
+export function mostUsedStyle(runs) {
+  const chars = new Map();
+  for (const r of runs) chars.set(styleOf(r), (chars.get(styleOf(r)) ?? 0) + r.text.length);
+  return [...chars.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
 /** A U+2011 set as an item of its own (a real compound's hyphen) rather than glued to the end of a word. */
 const isLoneNb = str => String(str ?? '').trim() === '\u2011';
 

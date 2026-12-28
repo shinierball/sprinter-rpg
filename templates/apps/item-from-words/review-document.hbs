@@ -1,0 +1,71 @@
+  <header class="cog-draft-review-head">
+    <span class="cog-draft-review-type">{{typeLabel}}</span>
+    <strong class="cog-draft-review-name">{{name}}</strong>
+    {{#if madeLabel}}<span class="cog-draft-review-made">{{madeLabel}}</span>{{/if}}
+  </header>
+  {{#if brokenReason}}<p class="cog-item-words-notice is-warn">{{brokenReason}}</p>{{/if}}
+  {{#if showBody}}
+
+  <section class="cog-draft-review-section">
+    <h3>{{@root.labels.does}}</h3>
+    <ul class="cog-draft-review-lines">
+      {{#each lines}}<li>{{#if badge}}<span class="cog-draft-review-badge">[{{badge}}]</span> {{/if}}{{text}}</li>{{/each}}
+    </ul>
+  </section>
+
+  {{#if matched.length}}
+  <section class="cog-draft-review-section">
+    <h3>{{@root.labels.matched}}</h3>
+    <ul class="cog-draft-review-lines">{{#each matched}}<li>{{this}}</li>{{/each}}</ul>
+  </section>
+  {{/if}}
+
+  {{#if unresolved.length}}
+  <section class="cog-draft-review-section">
+    <h3>{{@root.labels.unresolved}}</h3>
+    <p class="cog-item-words-hint">{{@root.labels.unresolvedHint}}</p>
+    {{#each unresolved}}
+    <div class="cog-draft-review-unresolved">
+      <span class="cog-draft-review-ref">{{kind}}: {{ref}}</span>
+      <select data-change-action="pickReference" data-index="{{index}}" data-doc="{{doc}}">
+        {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+      <button type="button" data-action="noteReference" data-index="{{index}}" data-doc="{{doc}}">{{@root.labels.note}}</button>
+    </div>
+    {{/each}}
+  </section>
+  {{/if}}
+
+  {{#if findings.length}}
+  <section class="cog-draft-review-section">
+    <h3>{{@root.labels.findings}}</h3>
+    <p class="cog-item-words-hint">{{@root.labels.findingsHint}}</p>
+    {{#each findings}}
+    <p class="cog-item-words-notice{{#if broken}} is-warn{{/if}}">{{label}}</p>
+    <ul class="cog-draft-review-lines">{{#each items}}<li>{{this}}</li>{{/each}}</ul>
+    {{/each}}
+  </section>
+  {{/if}}
+
+  {{#if warnings.length}}
+  <section class="cog-draft-review-section">
+    <h3>{{@root.labels.warnings}}</h3>
+    <ul class="cog-draft-review-lines">{{#each warnings}}<li>{{this}}</li>{{/each}}</ul>
+  </section>
+  {{/if}}
+
+  {{#if dropped.length}}
+  <section class="cog-draft-review-section">
+    <h3>{{@root.labels.dropped}}</h3>
+    <ul class="cog-draft-review-lines">{{#each dropped}}<li>{{this}}</li>{{/each}}</ul>
+  </section>
+  {{/if}}
+
+  {{#if unexpressed.length}}
+  <section class="cog-draft-review-section">
+    <h3>{{@root.labels.unexpressed}}</h3>
+    <ul class="cog-draft-review-lines">{{#each unexpressed}}<li>{{this}}</li>{{/each}}</ul>
+    {{#if keepControl}}<label class="cog-draft-review-keep"><input type="checkbox" data-action="toggleNotes" {{#if @root.keepNotes}}checked{{/if}}> {{@root.labels.keepNotes}}</label>{{/if}}
+  </section>
+  {{/if}}
+  {{/if}}

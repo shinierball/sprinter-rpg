@@ -26,6 +26,7 @@ import { openHarshConditionsDialog } from './harsh-conditions.mjs';
 import { currentNeighborhood } from '../documents/hub/grind-link.mjs';
 import { COGHubApp } from './hub/hub-app.mjs';
 import { travelHours, longTravelText } from '../documents/actor/travel.mjs';
+import { COGImbalanceWindow } from './imbalance-window.mjs';
 
 const PACE_TEXT = Object.freeze({
   'COG.TravelPace.Label': 'Travel pace',
@@ -63,7 +64,8 @@ export class COGFloorClockHUD extends COGToolApp {
       harshConditions: COGFloorClockHUD.#onHarshConditions,
       setTravelPace: COGFloorClockHUD.#onSetTravelPace,
       travelHours: COGFloorClockHUD.#onTravelHours,
-      openNeighborhood: COGFloorClockHUD.#onOpenNeighborhood
+      openNeighborhood: COGFloorClockHUD.#onOpenNeighborhood,
+      openImbalance: COGFloorClockHUD.#onOpenImbalance
     }
   };
 
@@ -103,6 +105,10 @@ export class COGFloorClockHUD extends COGToolApp {
     // 10.78d: the neighborhood the party is in, a chip that opens its window.
     const here = context.isGM ? currentNeighborhood() : null;
     context.neighborhood = here ? { key: here.key, name: here.name, tooltip: globalThis.game?.i18n?.format?.('COG.Hub.Grind.Chip', { name: here.name }) ?? here.name } : null;
+    // The AI Imbalance button: GM only.
+    context.showImbalance = Boolean(context.isGM);
+    context.imbalanceLabel = globalThis.game?.i18n?.localize?.('COG.Imbalance.Window.Button') ?? 'AI Imbalance';
+    context.imbalanceHint = globalThis.game?.i18n?.localize?.('COG.Imbalance.Window.ButtonHint') ?? 'Open the AI Imbalance window (house rule, GM only)';
     Object.assign(context, this.#travelPaceContext(Boolean(context.isGM)));
     Object.assign(context, this.#longTravelContext(Boolean(context.isGM)));
     return context;
@@ -197,6 +203,11 @@ export class COGFloorClockHUD extends COGToolApp {
   static async #onOpenNeighborhood(event, target) {
     if (!globalThis.game?.user?.isGM) return;
     await COGHubApp.open({ kind: 'neighborhood', key: String(target.dataset.key ?? '') });
+  }
+
+  static async #onOpenImbalance() {
+    if (!globalThis.game?.user?.isGM) return;
+    await COGImbalanceWindow.open();
   }
 
   static async #onToggleCollapsed() {

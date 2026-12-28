@@ -29,7 +29,7 @@ import { collectCheckToHit, rollCheckTargets } from '../../utils/attack/per-targ
 import { checkTargetRecords } from '../../utils/attack/check-target-records.mjs';
 import { resolveStatSubstitution } from '../../utils/roll/narrow-modifiers.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
-import { buildRollContext, extendContext, resolveRollToggles } from '../../utils/roll/roll-context.mjs';
+import { buildRollContext, extendContext, resolveRollToggles, userTargets } from '../../utils/roll/roll-context.mjs';
 import { isGearOnlySkillOffline } from '../../utils/skill/skill-stand-in.mjs';
 import { isAuraItem, isAttackSkill, isHealingItem, isInterruptItem, isPassiveSkill, offersAreaTemplate } from '../../utils/tag/tag-mechanics.mjs';
 import { extractD20Result, isCriticalHitFace } from '../session/roll-outcomes.mjs';
@@ -112,7 +112,7 @@ function skillUseKind(skill) {
  * @returns {Promise<null | { unusableGate: object, rangeGate: object, rangeFlags: object, retryGate: object, travelGate: object, cooldownGate: object, zeroZoneGate: object, actionBlockGate: object }>}
  *   null when the roller declined a gate
  */
-export async function gateSkillUse(actor, skill, options) {
+export async function gateSkillUse(actor, skill, options, { noCheck = false } = {}) {
   // In a zero zone a skill tagged `action.attack` asks, and so does a skill that only worn gear gives (once, whichever
   // applies); every other skill rolls normally.
   // A bearer who cannot take Actions asks first, so a declined gate asks nothing else (a passive skill is not an Action).
@@ -143,11 +143,11 @@ export async function gateSkillUse(actor, skill, options) {
 
   // No second try after a Major Fail in the scene (core p. 61): asked before the cooldown starts, so a declined retry
   // spends no use. Only a use that makes a check asks (an aura activation, a passive or an assist skill rolls none).
-  const retryGate = skillUseKind(skill) === 'check' ? await gateRetryAfterMajorFail(actor, skill, options) : RETRY_GATE_NONE;
+  const retryGate = !noCheck && skillUseKind(skill) === 'check' ? await gateRetryAfterMajorFail(actor, skill, options) : RETRY_GATE_NONE;
   if (!retryGate.proceed) return null;
 
   // Fast travel pace shuts out Hide in Shadows and Stealth (core p. 71): asked before the cooldown starts, so a declined roll spends nothing.
-  const travelGate = skillUseKind(skill) === 'check' ? await gateFastPaceConcealment(actor, skill, options) : RETRY_GATE_NONE;
+  const travelGate = !noCheck && skillUseKind(skill) === 'check' ? await gateFastPaceConcealment(actor, skill, options) : RETRY_GATE_NONE;
   if (!travelGate.proceed) return null;
 
   // The skill's own cooldown: on cooldown asks for a Rule Break; the timer starts now, hit or miss (3.12c).
@@ -428,12 +428,12 @@ function keepsBuffOnUse(skill) {
  *   isHoT: boolean, hotRounds: number, actualHealed: number, cleansedDebuffs: string[], full: boolean, readable: boolean,
  *   formulaText: string, roll: Roll|null, perDegree: number, checkGated: boolean }>} null for a skill that does not heal
  */
-async function applySkillHealing(actor, skill, options, resolvedBreaks, rank = 0) {
+async function applySkillHealing(actor, skill, options, resolvedBreaks, rank = 0, { noCheck = false } = {}) {
   if (!isHealingItem(skill)) return null;
   const sys = skill.system || {};
   const hpPerBar = getHpPerBar(actor);
   const isSelfTarget = sys.healing?.targetFilter === 'self' || options.target === 'self';
-  const singleTarget = isSingleTargetHeal(skill, { isSelfTarget, targetCount: globalThis.game?.user?.targets?.size ?? 0, targetFilter: sys.healing?.targetFilter });
+  const singleTarget = isSingleTargetHeal(skill, { isSelfTarget, targetCount: userTargets(options).length, targetFilter: sys.healing?.targetFilter });
   const rolled = await rollHealing(actor, skill, { rank, resolvedBreaks });
   const barsToHeal = rolled.readable && !rolled.full ? rolled.bars + healBonusSlots(actor, skill, { singleTarget }) : 0;
   const isHoT = Boolean(sys.healing?.isHoT) && rolled.readable && !rolled.full;
@@ -442,7 +442,7 @@ async function applySkillHealing(actor, skill, options, resolvedBreaks, rank = 0
   return {
     barsToHeal, hpPerBar, debuffsToCleanse: cleanseListFor(sys, resolvedBreaks), isSelfTarget, isHoT, hotRounds, actualHealed: 0, cleansedDebuffs: [],
     full: rolled.full, readable: rolled.readable, formulaText: rolled.text, roll: rolled.roll,
-    perDegree: Math.max(0, Number(sys.healing?.perDegree) || 0), checkGated: !isHoT
+    perDegree: Math.max(0, Number(sys.healing?.perDegree) || 0), checkGated: !isHoT && !noCheck
   };
 }
 
@@ -460,20 +460,22 @@ export async function skillUseParts(actor, skill, options, { check, rank, auraDa
   const isAura = isAuraItem(skill);
   const auraOnly = castsAuraOnly(skill);
   const { isAttackSkill, rollContext, resolvedBreaks } = check;
+  // A use that makes no check has no roll: no crit, and its damage button does not wait on a Success.
+  const noCheck = check.noCheck === true;
 
   const dmgData = getSkillDamageData(actor, skill);
   const hasDmg = dmgData.hasDamage;
   let dmgBtnHtml = '';
   if (hasDmg) {
     // A natural 20 on a skill check marks the damage roll as a crit; the context rides on the button.
-    const cardContext = extendContext(rollContext, { isCrit: isCriticalHitFace(extractD20Result(roll), check.naturals) });
-    dmgBtnHtml = skillDamageButtonHtml(actor, skill, { dmgData, parts: actor.getAttackDamageParts(skill), cardContext, onSuccess: !isAttackSkill });
+    const cardContext = extendContext(rollContext, { isCrit: !noCheck && isCriticalHitFace(extractD20Result(roll), check.naturals) });
+    dmgBtnHtml = skillDamageButtonHtml(actor, skill, { dmgData, parts: actor.getAttackDamageParts(skill), cardContext, onSuccess: !isAttackSkill && !noCheck, noCheck });
   }
 
   const auraHtml = auraData ? auraActiveBlockHtml(actor, skill, auraData, { itemIdAttr: true }) : '';
 
   let healHtml = '';
-  const heal = await applySkillHealing(actor, skill, options, resolvedBreaks, rank.modifiedRank);
+  const heal = await applySkillHealing(actor, skill, options, resolvedBreaks, rank.modifiedRank, { noCheck });
   if (heal) healHtml = skillHealBlockHtml(actor, skill, heal);
 
   let tempBarsHtml = '';

@@ -1,12 +1,14 @@
 import { getCurrentFloor } from '../../documents/actor/actor-environment.mjs';
 import { scaledDr } from '../../utils/damage/dr-scale.mjs';
 import { resolveHpPerBar } from '../../utils/damage/hp-per-bar.mjs';
+import { mobFloor } from '../../utils/floor/mob-floor.mjs';
 import { BaseActorDataModel } from './base-actor-model.mjs';
 import { resolveStatSubstitution } from '../../utils/roll/narrow-modifiers.mjs';
 import { buildRollContext } from '../../utils/roll/roll-context.mjs';
 import { bossTierFromTags, mobTotalDr, defaultEvadeBase, defaultSurpriseBase, hbSlots, slotPercentages, statBudget, statSpent } from '../../data/mob-creation-rules.mjs';
 import { MOB_UNIQUE_TAG } from '../../utils/tag/tag-mechanics.mjs';
 import { MOB_BOSS_TAG } from '../../data/tag-vocabulary.mjs';
+import { generatorSchemaFields } from '../fields/generator-fields.mjs';
 
 /**
  * TypeDataModel for Mob Actors in Sprinter RPG.
@@ -83,7 +85,8 @@ export class MobDataModel extends BaseActorDataModel {
         aiDescription: new fields.StringField({ initial: '' }),
         notes: new fields.StringField({ initial: '' }),
         special: new fields.StringField({ initial: '' })
-      })
+      }),
+      generator: new fields.SchemaField(generatorSchemaFields(fields))
     };
   }
 
@@ -114,9 +117,12 @@ export class MobDataModel extends BaseActorDataModel {
 
   /** @override */
   prepareDerivedData() {
+    // The Floor this mob counts: the world Floor, plus the AI Imbalance dial's bonus (house rule, 10.101).
+    // Derived first: the mob's floor-ranked skills read the bonus when their Ranks are derived just below.
+    const worldFloor = getCurrentFloor();
+    const F = mobFloor(this.parent, worldFloor);
+    this.attributes.floorBonus = F - worldFloor;
     this.prepareDerivedItemRanks(this.prepareDerivedBaseStats());
-
-    const F = getCurrentFloor();
 
     // 1. Health Bar slots (D7, §5.2)
     // If bars is null: dynamically derives min(level, 10) for regular mob, or tierBase + F for boss
@@ -182,8 +188,9 @@ export class MobDataModel extends BaseActorDataModel {
 
     // 4. Floor Damage Resistance (R2, §5.2)
     // The base model's dr.total is armor + buffs + modifier rows + gear + transformation, without the Floor.
-    // MobDataModel adds F and exposes dr.floor = F.
-    this.attributes.dr.floor = F;
+    // MobDataModel adds F (the counted Floor); dr.floor is the world Floor and dr.imbalance the dial's share of F.
+    this.attributes.dr.floor = worldFloor;
+    this.attributes.dr.imbalance = F - worldFloor;
     // The Floor joins the DR before a `drScale` multiplier (base.dr.unscaled is the sum without it)
     this.attributes.dr.unscaled = mobTotalDr(this.attributes.dr.unscaled, F);
     this.attributes.dr.total = scaledDr(this.attributes.dr.unscaled, this.attributes.dr.scale);

@@ -7,6 +7,7 @@ import { SYSTEM_ID } from '../../constants.mjs';
 import { isMobCombatant, combatantActor } from './combatants.mjs';
 import { metricsOf, roundHistoryOf } from './combat-flags.mjs';
 import { COG_ACTION_TYPES } from './action-ledger.mjs';
+import { carriesNoReward } from '../../utils/imbalance/no-reward.mjs';
 import { registerStoredCopy } from '../../utils/migrations/stored-copies.mjs';
 
 /** World setting: the archived combats. */
@@ -56,6 +57,8 @@ export async function archiveCombat(combat) {
       img: c.img || actor?.img || 'icons/svg/mystery-man.svg',
       type: actor?.type || (isMob ? 'npc' : 'crawler'),
       isMob,
+      // Remembered how the mob pays: a stream arrival adds no experience, and a record saved before has no key and pays
+      noReward: isMob && carriesNoReward(actor),
       // Remembered so a player's view of the record can drop a combatant that was hidden when it was saved.
       hidden: Boolean(c.hidden),
       isDefeated: Boolean(c.isDefeated),

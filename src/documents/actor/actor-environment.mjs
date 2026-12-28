@@ -206,13 +206,21 @@ function actorsReadingFloor() {
 }
 
 /**
+ * Prepare every actor that may read the Floor again, then redraw the open windows and the clocks. Shared by a change of
+ * the current floor and a change of the AI Imbalance dial (a mob counts the Floor plus the dial's bonus).
+ */
+export function reprepareFloorReaders() {
+  for (const actor of actorsReadingFloor()) actor.reset?.();
+  refreshEnvironmentDisplays();
+}
+
+/**
  * The current floor changed: every actor can derive from it (a crawler's acting Skill Ranks, a mob's Damage Resistance
  * and Health, a floor-ranked skill on any actor), so world actors and unlinked token actors are prepared again before
  * the open windows draw.
  */
 export function onCurrentFloorChange() {
-  for (const actor of actorsReadingFloor()) actor.reset?.();
-  refreshEnvironmentDisplays();
+  reprepareFloorReaders();
   globalThis.Hooks?.callAll?.('cogFloorChanged', { floor: getCurrentFloor() });
   void onFloorChanged();
 }

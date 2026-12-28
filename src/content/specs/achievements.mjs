@@ -153,5 +153,5233 @@ export const COG_ACHIEVEMENTS = [
         }
       }
     }
+  },
+  {
+    "_id": "dccach1000000003",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/coins.svg",
+    "system": {
+      "identifier": "dccach1000000003",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000004",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/heal.svg",
+    "system": {
+      "identifier": "dccach1000000004",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000002",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000005",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/sleep.svg",
+    "system": {
+      "identifier": "dccach1000000005",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000006",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/regen.svg",
+    "system": {
+      "identifier": "dccach1000000006",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000007",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/fire.svg",
+    "system": {
+      "identifier": "dccach1000000007",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000008",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/eye.svg",
+    "system": {
+      "identifier": "dccach1000000008",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000009",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/statue.svg",
+    "system": {
+      "identifier": "dccach1000000009",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000010",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/dice-target.svg",
+    "system": {
+      "identifier": "dccach1000000010",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000011",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/trap.svg",
+    "system": {
+      "identifier": "dccach1000000011",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000012",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/net.svg",
+    "system": {
+      "identifier": "dccach1000000012",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000005",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000013",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/explosion.svg",
+    "system": {
+      "identifier": "dccach1000000013",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000004",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000014",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/angel.svg",
+    "system": {
+      "identifier": "dccach1000000014",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000003",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000015",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/skull.svg",
+    "system": {
+      "identifier": "dccach1000000015",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000007",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000016",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/blood.svg",
+    "system": {
+      "identifier": "dccach1000000016",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000008",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000017",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/cowled.svg",
+    "system": {
+      "identifier": "dccach1000000017",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000006",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000018",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/sun.svg",
+    "system": {
+      "identifier": "dccach1000000018",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000009",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000019",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/book.svg",
+    "system": {
+      "identifier": "dccach1000000019",
+      "tier": "platinum",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Platinum Box",
+      "rewardBoxes": [
+        {
+          "tier": "platinum",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000020",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "identifier": "dccach1000000020",
+      "tier": "special",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000021",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/door-closed.svg",
+    "system": {
+      "identifier": "dccach1000000021",
+      "tier": "special",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000022",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/pawprint.svg",
+    "system": {
+      "identifier": "dccach1000000022",
+      "tier": "silver",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000023",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/wing.svg",
+    "system": {
+      "identifier": "dccach1000000023",
+      "tier": "special",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000024",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/target.svg",
+    "system": {
+      "identifier": "dccach1000000024",
+      "tier": "gold",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000003",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000025",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/bones.svg",
+    "system": {
+      "identifier": "dccach1000000025",
+      "tier": "silver",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000010",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000026",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/silenced.svg",
+    "system": {
+      "identifier": "dccach1000000026",
+      "tier": "silver",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000010",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000027",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/lever.svg",
+    "system": {
+      "identifier": "dccach1000000027",
+      "tier": "silver",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000012",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000028",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/sword.svg",
+    "system": {
+      "identifier": "dccach1000000028",
+      "tier": "silver",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000010",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000029",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/falling.svg",
+    "system": {
+      "identifier": "dccach1000000029",
+      "tier": "platinum",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Platinum Box",
+      "rewardBoxes": [
+        {
+          "tier": "platinum",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000010",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000030",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/barrel.svg",
+    "system": {
+      "identifier": "dccach1000000030",
+      "tier": "gold",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000011",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000031",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/card-joker.svg",
+    "system": {
+      "identifier": "dccach1000000031",
+      "tier": "bronze",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000005",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000032",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/door-exit.svg",
+    "system": {
+      "identifier": "dccach1000000032",
+      "tier": "silver",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000033",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/holy-shield.svg",
+    "system": {
+      "identifier": "dccach1000000033",
+      "tier": "gold",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000034",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/village.svg",
+    "system": {
+      "identifier": "dccach1000000034",
+      "tier": "gold",
+      "category": "Quest",
+      "floor": "3rd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000003",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000035",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/clockwork.svg",
+    "system": {
+      "identifier": "dccach1000000035",
+      "tier": "bronze",
+      "category": "",
+      "floor": "",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000048",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000036",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/waterfall.svg",
+    "system": {
+      "identifier": "dccach1000000036",
+      "tier": "bronze",
+      "category": "",
+      "floor": "",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000037",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000037",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/walk.svg",
+    "system": {
+      "identifier": "dccach1000000037",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000038",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/jump.svg",
+    "system": {
+      "identifier": "dccach1000000038",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000039",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/coins.svg",
+    "system": {
+      "identifier": "dccach1000000039",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000013",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000040",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/direction.svg",
+    "system": {
+      "identifier": "dccach1000000040",
+      "tier": "platinum",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Platinum Box",
+      "rewardBoxes": [
+        {
+          "tier": "platinum",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000041",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/explosion.svg",
+    "system": {
+      "identifier": "dccach1000000041",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000004",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000042",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/mountain.svg",
+    "system": {
+      "identifier": "dccach1000000042",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000015",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000043",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/tankard.svg",
+    "system": {
+      "identifier": "dccach1000000043",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000014",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000044",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/whale.svg",
+    "system": {
+      "identifier": "dccach1000000044",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000017",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000045",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/pill.svg",
+    "system": {
+      "identifier": "dccach1000000045",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000016",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000046",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/oak.svg",
+    "system": {
+      "identifier": "dccach1000000046",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000018",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000047",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/aura.svg",
+    "system": {
+      "identifier": "dccach1000000047",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000048",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/falling.svg",
+    "system": {
+      "identifier": "dccach1000000048",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000019",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000049",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/terror.svg",
+    "system": {
+      "identifier": "dccach1000000049",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000050",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/poison.svg",
+    "system": {
+      "identifier": "dccach1000000050",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000020",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000051",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/shield.svg",
+    "system": {
+      "identifier": "dccach1000000051",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000052",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/combat.svg",
+    "system": {
+      "identifier": "dccach1000000052",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000022",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000053",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/bones.svg",
+    "system": {
+      "identifier": "dccach1000000053",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000054",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/house.svg",
+    "system": {
+      "identifier": "dccach1000000054",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000055",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/thrust.svg",
+    "system": {
+      "identifier": "dccach1000000055",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000021",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000056",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/card-hand.svg",
+    "system": {
+      "identifier": "dccach1000000056",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000023",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000057",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/cave.svg",
+    "system": {
+      "identifier": "dccach1000000057",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000058",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/acid.svg",
+    "system": {
+      "identifier": "dccach1000000058",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000018",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000059",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/pawprint.svg",
+    "system": {
+      "identifier": "dccach1000000059",
+      "tier": "platinum",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Platinum Box",
+      "rewardBoxes": [
+        {
+          "tier": "platinum",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000024",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000060",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/downgrade.svg",
+    "system": {
+      "identifier": "dccach1000000060",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000061",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/card-joker.svg",
+    "system": {
+      "identifier": "dccach1000000061",
+      "tier": "bronze",
+      "category": "Quest",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000027",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000062",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/padlock.svg",
+    "system": {
+      "identifier": "dccach1000000062",
+      "tier": "silver",
+      "category": "Quest",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000025",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000063",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/mage-shield.svg",
+    "system": {
+      "identifier": "dccach1000000063",
+      "tier": "gold",
+      "category": "Quest",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000026",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000064",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/city.svg",
+    "system": {
+      "identifier": "dccach1000000064",
+      "tier": "special",
+      "category": "Quest",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000065",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/blind.svg",
+    "system": {
+      "identifier": "dccach1000000065",
+      "tier": "gold",
+      "category": "Quest",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000066",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/clockwork.svg",
+    "system": {
+      "identifier": "dccach1000000066",
+      "tier": "silver",
+      "category": "Quest",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000028",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000067",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/castle.svg",
+    "system": {
+      "identifier": "dccach1000000067",
+      "tier": "platinum",
+      "category": "Quest",
+      "floor": "4th Floor",
+      "quote": "",
+      "reward": "Platinum Box",
+      "rewardBoxes": [
+        {
+          "tier": "platinum",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000003",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000068",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/wingfoot.svg",
+    "system": {
+      "identifier": "dccach1000000068",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000069",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/hazard.svg",
+    "system": {
+      "identifier": "dccach1000000069",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000031",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000070",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/regen.svg",
+    "system": {
+      "identifier": "dccach1000000070",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000030",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000071",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/leg.svg",
+    "system": {
+      "identifier": "dccach1000000071",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000029",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000072",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/ladder.svg",
+    "system": {
+      "identifier": "dccach1000000072",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000073",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/statue.svg",
+    "system": {
+      "identifier": "dccach1000000073",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000074",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/book.svg",
+    "system": {
+      "identifier": "dccach1000000074",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000033",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000075",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/sword.svg",
+    "system": {
+      "identifier": "dccach1000000075",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000034",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000076",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/coins.svg",
+    "system": {
+      "identifier": "dccach1000000076",
+      "tier": "platinum",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Platinum Box",
+      "rewardBoxes": [
+        {
+          "tier": "platinum",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000032",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000077",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/pawprint.svg",
+    "system": {
+      "identifier": "dccach1000000077",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000035",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000078",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/downgrade.svg",
+    "system": {
+      "identifier": "dccach1000000078",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000079",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/village.svg",
+    "system": {
+      "identifier": "dccach1000000079",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000010",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000080",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/heal.svg",
+    "system": {
+      "identifier": "dccach1000000080",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000081",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/blood.svg",
+    "system": {
+      "identifier": "dccach1000000081",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000034",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000082",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/silenced.svg",
+    "system": {
+      "identifier": "dccach1000000082",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000083",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/target.svg",
+    "system": {
+      "identifier": "dccach1000000083",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000084",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/acid.svg",
+    "system": {
+      "identifier": "dccach1000000084",
+      "tier": "platinum",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Platinum Box",
+      "rewardBoxes": [
+        {
+          "tier": "platinum",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000014",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "While holding, you take no AoE Splash damage.",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000085",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/waterfall.svg",
+    "system": {
+      "identifier": "dccach1000000085",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000037",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000086",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/falling.svg",
+    "system": {
+      "identifier": "dccach1000000086",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000037",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000087",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/sun.svg",
+    "system": {
+      "identifier": "dccach1000000087",
+      "tier": "platinum",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Platinum Box",
+      "rewardBoxes": [
+        {
+          "tier": "platinum",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000038",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000088",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/fire.svg",
+    "system": {
+      "identifier": "dccach1000000088",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000036",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000089",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/eye.svg",
+    "system": {
+      "identifier": "dccach1000000089",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000090",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/cowled.svg",
+    "system": {
+      "identifier": "dccach1000000090",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000041",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000091",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/barrel.svg",
+    "system": {
+      "identifier": "dccach1000000091",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000039",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000092",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/explosion.svg",
+    "system": {
+      "identifier": "dccach1000000092",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000034",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000093",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/tankard.svg",
+    "system": {
+      "identifier": "dccach1000000093",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000040",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000094",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/eye.svg",
+    "system": {
+      "identifier": "dccach1000000094",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000018",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000095",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/pill.svg",
+    "system": {
+      "identifier": "dccach1000000095",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000042",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000096",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/door-closed.svg",
+    "system": {
+      "identifier": "dccach1000000096",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000097",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/net.svg",
+    "system": {
+      "identifier": "dccach1000000097",
+      "tier": "platinum",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Platinum Box",
+      "rewardBoxes": [
+        {
+          "tier": "platinum",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000010",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000098",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/poison.svg",
+    "system": {
+      "identifier": "dccach1000000098",
+      "tier": "platinum",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Platinum Box",
+      "rewardBoxes": [
+        {
+          "tier": "platinum",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000010",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000099",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/whale.svg",
+    "system": {
+      "identifier": "dccach1000000099",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000019",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000100",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/wing.svg",
+    "system": {
+      "identifier": "dccach1000000100",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000043",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000101",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/sleep.svg",
+    "system": {
+      "identifier": "dccach1000000101",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000102",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/trap.svg",
+    "system": {
+      "identifier": "dccach1000000102",
+      "tier": "special",
+      "category": "Quest",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000103",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/card-joker.svg",
+    "system": {
+      "identifier": "dccach1000000103",
+      "tier": "gold",
+      "category": "Quest",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000044",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000104",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/dice-target.svg",
+    "system": {
+      "identifier": "dccach1000000104",
+      "tier": "silver",
+      "category": "Quest",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000034",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000105",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/angel.svg",
+    "system": {
+      "identifier": "dccach1000000105",
+      "tier": "platinum",
+      "category": "Quest",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Platinum Box",
+      "rewardBoxes": [
+        {
+          "tier": "platinum",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000045",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000106",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/blind.svg",
+    "system": {
+      "identifier": "dccach1000000106",
+      "tier": "special",
+      "category": "Quest",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000107",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "identifier": "dccach1000000107",
+      "tier": "gold",
+      "category": "Quest",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000046",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000108",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/jump.svg",
+    "system": {
+      "identifier": "dccach1000000108",
+      "tier": "bronze",
+      "category": "Quest",
+      "floor": "5th Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000047",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "A hang glider.",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000109",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/heal.svg",
+    "system": {
+      "identifier": "dccach1000000109",
+      "tier": "silver",
+      "category": "",
+      "floor": "",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000049",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1000000110",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/terror.svg",
+    "system": {
+      "identifier": "dccach1000000110",
+      "tier": "special",
+      "category": "",
+      "floor": "",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000001",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/wing.svg",
+    "system": {
+      "identifier": "dccach1100000001",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000002",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/blind.svg",
+    "system": {
+      "identifier": "dccach1100000002",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000003",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/door-closed.svg",
+    "system": {
+      "identifier": "dccach1100000003",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000004",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "identifier": "dccach1100000004",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000005",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/downgrade.svg",
+    "system": {
+      "identifier": "dccach1100000005",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000006",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/blood.svg",
+    "system": {
+      "identifier": "dccach1100000006",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000010",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000007",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/pawprint.svg",
+    "system": {
+      "identifier": "dccach1100000007",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000008",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/oak.svg",
+    "system": {
+      "identifier": "dccach1100000008",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000009",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/net.svg",
+    "system": {
+      "identifier": "dccach1100000009",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000031",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000010",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/heal.svg",
+    "system": {
+      "identifier": "dccach1100000010",
+      "tier": "gold",
+      "category": "Quest",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000010",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000011",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/statue.svg",
+    "system": {
+      "identifier": "dccach1100000011",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000012",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/door-exit.svg",
+    "system": {
+      "identifier": "dccach1100000012",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000013",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/explosion.svg",
+    "system": {
+      "identifier": "dccach1100000013",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000010",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000014",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/mountain.svg",
+    "system": {
+      "identifier": "dccach1100000014",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000015",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/sword.svg",
+    "system": {
+      "identifier": "dccach1100000015",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000034",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000016",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/poison.svg",
+    "system": {
+      "identifier": "dccach1100000016",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000019",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000017",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/tankard.svg",
+    "system": {
+      "identifier": "dccach1100000017",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000018",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/fire.svg",
+    "system": {
+      "identifier": "dccach1100000018",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000004",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000019",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/sleep.svg",
+    "system": {
+      "identifier": "dccach1100000019",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000020",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/terror.svg",
+    "system": {
+      "identifier": "dccach1100000020",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000021",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/direction.svg",
+    "system": {
+      "identifier": "dccach1100000021",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000022",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/aura.svg",
+    "system": {
+      "identifier": "dccach1100000022",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "A Silver-tier clothing item.",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000023",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/coins.svg",
+    "system": {
+      "identifier": "dccach1100000023",
+      "tier": "special",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "",
+      "rewardBoxes": [],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000024",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/waterfall.svg",
+    "system": {
+      "identifier": "dccach1100000024",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000004",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000025",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/skull.svg",
+    "system": {
+      "identifier": "dccach1100000025",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000005",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000026",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/tankard.svg",
+    "system": {
+      "identifier": "dccach1100000026",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000006",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000027",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/angel.svg",
+    "system": {
+      "identifier": "dccach1100000027",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000007",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000028",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/fire.svg",
+    "system": {
+      "identifier": "dccach1100000028",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000008",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "A melee combat-focused item.",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000029",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/card-hand.svg",
+    "system": {
+      "identifier": "dccach1100000029",
+      "tier": "silver",
+      "category": "Quest",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000009",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000030",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/hazard.svg",
+    "system": {
+      "identifier": "dccach1100000030",
+      "tier": "gold",
+      "category": "Quest",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000010",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000031",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/walk.svg",
+    "system": {
+      "identifier": "dccach1100000031",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000011",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000032",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/clockwork.svg",
+    "system": {
+      "identifier": "dccach1100000032",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000012",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000033",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/coins.svg",
+    "system": {
+      "identifier": "dccach1100000033",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000013",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000034",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/pill.svg",
+    "system": {
+      "identifier": "dccach1100000034",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1100000014",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1100000035",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/combat.svg",
+    "system": {
+      "identifier": "dccach1100000035",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "1st Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000010",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1700000001",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/bones.svg",
+    "system": {
+      "identifier": "dccach1700000001",
+      "tier": "silver",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Silver Box",
+      "rewardBoxes": [
+        {
+          "tier": "silver",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1700000001",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1700000002",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/heal.svg",
+    "system": {
+      "identifier": "dccach1700000002",
+      "tier": "gold",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Gold Box",
+      "rewardBoxes": [
+        {
+          "tier": "gold",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1700000002",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccach1700000003",
+    "name": "",
+    "type": "achievement",
+    "img": "icons/svg/skull.svg",
+    "system": {
+      "identifier": "dccach1700000003",
+      "tier": "bronze",
+      "category": "Neighborhood",
+      "floor": "2nd Floor",
+      "quote": "",
+      "reward": "Bronze Box",
+      "rewardBoxes": [
+        {
+          "tier": "bronze",
+          "quantity": 1,
+          "kind": "lootbox.dccbxk1000000014",
+          "uuid": "",
+          "identifier": "",
+          "name": "",
+          "whenEmpty": ""
+        }
+      ],
+      "rewardContents": "",
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.quote",
+            "system.rewardContents"
+          ]
+        }
+      }
+    }
   }
 ];

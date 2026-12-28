@@ -484,6 +484,12 @@ export function splitRoleTag(tagId) {
 /** Mob identity: `mob.boss` is derived on an actor from a registered `mob.tier.<id>` (`collectActorTags`). */
 export const MOB_BOSS_TAG = 'mob.boss';
 
+/** A mob that spawns other mobs (10.99): the engine reads `system.generator` only on an actor carrying it. */
+export const MOB_GENERATOR_TAG = 'mob.generator';
+
+/** A mob the System AI sent in as a Mob Stream arrival (house rule): its rule flag `no-reward` keeps it out of the XP pool and the loot card. */
+export const MOB_STREAM_TAG = 'mob.stream';
+
 /** A race that is only a form an affliction changes a victim into; race pickers leave it out. */
 export const FORM_RACE_TAG = 'race.form';
 
@@ -645,6 +651,8 @@ export function identityTag(type, identifier) {
 /** The `target.*` tag a buff an item applies has until the author picks another: the caster alone. */
 export const SELF_TARGET_TAG = 'target.self';
 
+/** Derived on an item that inflicts a debuff (an on-hit debuff, a technique's, an area's, an aura's, a contest's). */
+export const INFLICT_DEBUFF_TAG = 'action.inflict_debuff';
 
 /** The loot type of a potion (9.8): a potion carries the derived tag `item.potion` and is limited by Potion Sickness and the lifetime Stat and Skill counts. */
 export const POTION_LOOT_TYPE = 'potion';

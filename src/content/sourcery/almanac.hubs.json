@@ -1,0 +1,49 @@
+{
+  "book": "almanac",
+  "version": 1,
+  "hubs": [
+    {
+      "id": "dcchub0000000037",
+      "kind": "neighborhood",
+      "floor": 2,
+      "scope": "",
+      "table": "t-almanac-1",
+      "mobs": ["dccmob1700000001","dccmob1700000002","dccmob1700000003","dccmob1700000004","dccmob1700000005"],
+      "bosses": ["dccmob1700000009"],
+      "npcs": ["dccmob1700000006","dccmob1700000007","dccmob1700000008"],
+      "items": [{"id":"dccitm1700000001","pack":"items","role":"found"},{"id":"dccach1700000001","pack":"achievements","role":"reward"},{"id":"dccach1700000002","pack":"achievements","role":"reward"},{"id":"dccach1700000003","pack":"achievements","role":"reward"}],
+      "counts": {"quarters":4,"stages":0,"npcs":3,"clues":[3]},
+      "scenarios": [{"tag":"dcchub0000000037-e1","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
+      "parts": [
+        {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":4,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"799026a597c49620"}},
+        {"target":"name","anchor":{"kind":"heading","hash":"e21d0e093cdef4b0f2622ebf3da3751a493c99ed2f2f8df57d3645a213155d49"},"pageHint":4,"stop":"heading","check":{"name":"4be04597c9d86d55"}},
+        {"target":"theme","anchor":{"kind":"heading","hash":"9ced14cb76ed64feca4b562ca38b4c346d00d195a362ca9a64ef306499b0162e"},"pageHint":4,"nameEdits":[[0,18,""]],"stop":"heading","check":{"name":"f519bfe21d1b6f7c"}},
+        {"target":"epigraph","anchor":{"kind":"heading","hash":"abb4c7f6e1206dddada4ec4fa60c336e9b351d335f4c44ca16791523aab13ca7"},"pageHint":4,"pick":[{"hash":"7c2d1ffbc05b26e8","into":"body"},{"hash":"c5c5a8488d961921","into":"body"}],"check":{"name":"0698db2289ca91d9","body":"483f69ae3f5c18a8"}},
+        {"target":"summary","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":4,"before":true,"check":{"body":"d82e0cd5cb7ec99c"}},
+        {"target":"pages.1","anchor":{"kind":"heading","hash":"7348efbcd09f65c014390569e375854bd1a0ccdcfcfb7d473c1fa2f4cf382450"},"pageHint":4,"stop":"heading","check":{"name":"73dd9d125b1e9f5b","body":"26b773b0deedd497"}},
+        {"target":"pages.2","anchor":{"kind":"heading","hash":"cf2ff9b06d5822a404f40b0f83260ff552813bbe92d89ad448eb95f5b04f034a"},"pageHint":5,"stop":"heading","check":{"name":"083013f5d5aad0f3","body":"593175ce617a1ffe"}},
+        {"target":"pages.3","anchor":{"kind":"heading","hash":"ba5285161ba6eed0085fb13784ce5c92f70ebc268b94fd66aa1d68a32884204d"},"pageHint":7,"stop":"heading","check":{"name":"9e471951a1b4106e","body":"b3165367e065d051"}},
+        {"target":"pages.4","anchor":{"kind":"heading","hash":"265fb3c2c0b365c127e56b257fc95ed2c22b7582fe891d4b4cafb8052c1cf520"},"pageHint":7,"stop":"heading","check":{"name":"c81c3fb67315a30b","body":"d9e29de3e76a031d"}},
+        {"target":"pages.5","anchor":{"kind":"heading","hash":"5f3c4f8580d392e422e7c2f6802674ac27966c98d95c39696e4b2490168e5488"},"pageHint":7,"stop":"heading","check":{"name":"fb8e7a1a3cb7b25d","body":"0521748439c2597d"}},
+        {"target":"pages.6","anchor":{"kind":"heading","hash":"041f9f6e65feb115a70886684c48e1e0c1f8e865d4f49683c72c7fa3358a452c"},"pageHint":8,"stop":"heading","check":{"name":"2520b992bddcbef0","body":"90ee66d47db4eda0"}},
+        {"target":"pages.7","anchor":{"kind":"heading","hash":"ac88c11c0f6002c1c85b0d9a15d21c261372c83b4eea33843f8532b7c649983c"},"pageHint":8,"stop":"heading","check":{"name":"f5035013ffd921cc","body":"cd6ca43dc2aef8a3"}},
+        {"target":"pages.8","anchor":{"kind":"heading","hash":"4e3d121ab8d233faf35672524c8d9b3d0fbbb12868aa90a963743b01a01b8916"},"pageHint":8,"stop":"heading","check":{"name":"a0d7d8f6fb3d644d","body":"27c025ef67c7dcd6"}},
+        {"target":"pages.9","anchor":{"kind":"heading","hash":"2ae3957d60d08c7ae502a7313b42c8cd16b84586bdbe46ec5ee932cddcd202e5"},"pageHint":9,"stop":"heading","check":{"name":"7043b9b7b1b4dcea"}},
+        {"target":"quarters.0","anchor":{"kind":"heading","hash":"63f394e90d87f0bda712984eb70db8df29e368dd2ba161894d5bc742c7b37074"},"pageHint":9,"casing":"100100000000","nameEdits":[[0,9,""]],"stop":"heading","check":{"name":"88b387554c077b2b","body":"398415db4cae7dbb"}},
+        {"target":"quarters.1","anchor":{"kind":"heading","hash":"1cc52c7bbac1a5fa768d1f187a75e8e30529fca7ec53478467f138f67ba5341e"},"pageHint":9,"nameEdits":[[0,9,""]],"pick":[{"hash":"adb385ac2e27262f","into":"body"},{"hash":"bb7f5d117f7dbdc8","into":"body"},{"hash":"837c54f9a10aa73d","into":"body"},{"hash":"d471e727a88de6b9","into":"body"}],"stop":"heading","check":{"name":"9882f302ef7ee79c","body":"8e1848457ad110d8"}},
+        {"target":"quarters.1","anchor":{"kind":"heading","hash":"8e60a475e357b06adb2f5b1962d9112a96784944161c3858e6ed0e9330c94f14"},"pageHint":9,"nameEdits":[[0,17,""]],"pick":[{"hash":"349394a8bb9f0a4c","into":"body"},{"hash":"8da24cb8d8c57db2","into":"body"}],"stop":"heading"},
+        {"target":"pages.9.0","anchor":{"kind":"heading","hash":"8e60a475e357b06adb2f5b1962d9112a96784944161c3858e6ed0e9330c94f14"},"pageHint":9,"pick":[{"hash":"462a09543d24ab21","into":"body"},{"hash":"4787026f9e8bbfb6","into":"body"},{"hash":"fb76be45d7790fbb","into":"body"},{"hash":"ffc71f6a4adc0d80","into":"body"},{"hash":"67a35214f4ba7516","into":"body"},{"hash":"c6dd4c80efa5c079","into":"body"},{"hash":"805e57f6e8a7c598","into":"body"}],"stop":"heading","check":{"name":"3077cbc173dd9811","body":"0d442d380ee281c2"}},
+        {"target":"quarters.2","anchor":{"kind":"heading","hash":"72c31283601aed3100130820c4a8864d495ff0d57a56545f97f887724c7d359d"},"pageHint":10,"nameEdits":[[0,9,""]],"stop":"heading","check":{"name":"9a4e47643231db87","body":"540928343b952e1b"}},
+        {"target":"quarters.3","anchor":{"kind":"heading","hash":"1ce77cbec1d124d5065017cbc1802a7bfe697ae16f867eb81830a4ab20722d2e"},"pageHint":10,"nameEdits":[[0,9,""]],"stop":"heading","check":{"name":"6d61e0257f344d9f","body":"a37d5451ce6987a1"}},
+        {"target":"npcs.0","anchor":{"kind":"heading","hash":"a0aa328c148ce478f3abb738c51d59805d720d1c32e85331a2f32bc9b85a98e8"},"pageHint":11,"stop":"heading","check":{"name":"0c0c11afbcfc73fa","body":"c54ad640bb8f8e51"}},
+        {"target":"npcs.1","anchor":{"kind":"heading","hash":"b340cdb64dd852de8aca48a83e7ce34754a39d1be0e415386bc5fc569ea68987"},"pageHint":11,"stop":"heading","check":{"name":"c1abf71b4eb4d290","body":"0d9a7352333a8713"}},
+        {"target":"npcs.2","anchor":{"kind":"heading","hash":"ff4eb4dce8ae01cb64a790433ccb02bd3b0e45f3855d7c8e19a75634561ff90e"},"pageHint":11,"stop":"heading","check":{"name":"60e3a563d49234e8","body":"6caad320496d2f4a"}},
+        {"target":"bosses.0.clues","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":13,"pick":[{"hash":"c8f5afa4db7c4026","into":"body"},{"hash":"f0d8ffd2564f8dc2","into":"body"},{"hash":"ceafc486eaa02507","into":"body"}],"stop":"heading","check":{"name":"86aa514b105ec9ec","body":"a1a54c52671ebe37"}},
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":13,"nameEdits":[[12,1,""]],"pick":[{"hash":"124243cca791a6a2","into":"name","word":1,"last":2}],"stop":"heading","check":{"name":"ecde149237297d8b","body":"a0d3ed5d9dee215c"}},
+        {"target":"bosses.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":12,"nameEdits":[[0,1,""]],"pick":[{"hash":"e7926ea6cb6d3118","into":"body"},{"hash":"c69e595b795a0a27","into":"body"},{"hash":"9f3e40394f9842dd","into":"body"},{"hash":"aa9d8693e098a560","into":"body"},{"hash":"7b35ad362c096c0d","into":"body"}],"stop":"heading"},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"57a0f1baee7f903eacb5b709f419d84ee014f1fcb22938e2a2ddc8061ea6501d"},"pageHint":13,"nameEdits":[[0,5,""]],"pick":[{"hash":"479e8121b6ae1ccb","into":"body"},{"hash":"97a64dd15bb8ae4b","into":"body"},{"hash":"e7926ea6cb6d3118","into":"body"},{"hash":"c69e595b795a0a27","into":"body"},{"hash":"9f3e40394f9842dd","into":"body"},{"hash":"aa9d8693e098a560","into":"body"},{"hash":"7b35ad362c096c0d","into":"body"}],"stop":"heading","check":{"body":"6feeec41c6528060"}},
+        {"target":"scenarios.0","anchor":{"kind":"heading","hash":"65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"},"pageHint":12,"nameEdits":[[0,1,""]],"stop":"heading"}
+      ]
+    }
+  ]
+}

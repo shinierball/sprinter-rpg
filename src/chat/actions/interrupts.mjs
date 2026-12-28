@@ -3,7 +3,8 @@
  */
 import { findActorToken } from '../../utils/combat/interrupts.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
-import { attackCardOf, cardCombatIdOf, targetResultsOf } from '../../utils/combat/card-flags.mjs';
+import { foldsFloorIntoBase } from '../../utils/floor/mob-floor.mjs';
+import { attackCardOf, attackerIdOf, cardCombatIdOf, targetResultsOf } from '../../utils/combat/card-flags.mjs';
 import { findEvadeFor } from '../../utils/attack/evade-link.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { catchGate, catchRoute, CATCH_ASK, CATCH_GATE } from '../../utils/combat/catcher.mjs';
@@ -81,7 +82,9 @@ export function autoHitContextOf(message) {
     attackMessageId: typeof message.id === 'string' && message.id ? message.id : null,
     targetDC: Number.isFinite(dc) ? dc : null,
     isArea: f.isArea === true,
-    attackerName: typeof f.attackerName === 'string' ? f.attackerName : ''
+    attackerName: typeof f.attackerName === 'string' ? f.attackerName : '',
+    // The mob's Floor is folded on its own card (the attacker, not the interrupter), so the redirected Evade's lines match.
+    ...(foldsFloorIntoBase(game.actors?.get?.(attackerIdOf(message))) ? { foldFloor: true } : {})
   };
 }
 

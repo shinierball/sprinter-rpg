@@ -3,7 +3,7 @@ import { measureTokenFeet } from '../../utils/combat/interrupts.mjs';
 import { confirmRuleBreak } from '../../utils/rule-break.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { matchesTagQuery } from '../../utils/tag/tag-query.mjs';
-import { identityTags } from '../../utils/roll/roll-context.mjs';
+import { identityTags, userTargets } from '../../utils/roll/roll-context.mjs';
 import { queryText } from '../../utils/item-describer/blocks-crafting.mjs';
 
 const TEXT = Object.freeze({
@@ -48,7 +48,7 @@ export async function gateOutcomeTarget(actor, item, rows, { recipient = null, o
   if (!all.some(hasTargetQuery)) return { proceed: true, rows: all, flags: {} };
   const aimed = recipient && recipient.uuid !== actor?.uuid
     ? recipient
-    : resolveOutcomeTarget(actor, 'target', recipient).targetActor;
+    : resolveOutcomeTarget(actor, 'target', recipient, { options }).targetActor;
   const picked = rowsForTarget(all, identityTags(aimed));
   if (!picked.offTarget) return { proceed: true, rows: picked.rows, flags: {} };
   const query = queryText(all.find(hasTargetQuery).targetQuery);
@@ -66,14 +66,19 @@ export async function gateOutcomeTarget(actor, item, rows, { recipient = null, o
  * reaches when the item is poured into someone else (9.8). With `fallbackToUser: false` nobody found means no target,
  * not the user (a hostile row lands on no one).
  */
-export function resolveOutcomeTarget(actor, targetType = 'self', recipient = null, { fallbackToUser = true } = {}) {
+export function resolveOutcomeTarget(actor, targetType = 'self', recipient = null, { fallbackToUser = true, options = {} } = {}) {
   let targetToken = null;
   let targetActor = null;
   let targetDistFt = null;
 
   const tType = String(targetType || 'self').toLowerCase().trim();
+  // 10.99m (Question 6331 a): a use aimed by its caller (`options.targets`, a Contingency's triggered use) takes that aim first
+  const aimed = tType !== 'self' && Array.isArray(options?.targets) ? options.targets.find(Boolean) ?? null : null;
 
-  if (tType === 'closest_mob' || tType === 'closest' || tType === 'closest_enemy') {
+  if (aimed) {
+    targetToken = aimed.actor ? aimed : null;
+    targetActor = aimed.actor ?? aimed;
+  } else if (tType === 'closest_mob' || tType === 'closest' || tType === 'closest_enemy') {
     if (typeof canvas !== 'undefined' && canvas?.tokens?.placeables) {
       const casterToken = actor?.token?.object ||
         canvas.tokens.placeables.find(t => t.actor?.id === actor?.id);
@@ -95,8 +100,9 @@ export function resolveOutcomeTarget(actor, targetType = 'self', recipient = nul
     targetActor = recipient ?? actor;
   }
 
-  if (!targetActor && typeof game !== 'undefined' && game.user?.targets?.size) {
-    targetToken = Array.from(game.user.targets)[0];
+  const targeted = targetActor ? [] : userTargets(options);
+  if (targeted.length) {
+    targetToken = targeted[0];
     targetActor = targetToken?.actor || null;
   }
 

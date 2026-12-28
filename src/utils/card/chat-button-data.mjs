@@ -1,5 +1,5 @@
 /**
- * The `data-*` attributes of a chat card button (patron, worship and vehicle cards). An attribute name sits in a tag, where
+ * The `data-*` attributes of a chat card button (patron, worship, vehicle and generator cards). An attribute name sits in a tag, where
  * no escaping makes typed text safe, so a name is never built from a variable: each key a button may carry is a literal
  * here, its value escaped. A key not listed is left out; add it here with the button that needs it.
  */
@@ -29,6 +29,11 @@ function dataAttrHtml(key, value) {
     case 'condition-tag': return ` data-condition-tag="${v}"`;
     case 'fall-feet': return ` data-fall-feet="${v}"`;
     case 'row-label': return ` data-row-label="${v}"`;
+    case 'scene-id': return ` data-scene-id="${v}"`;
+    case 'token-ids': return ` data-token-ids="${v}"`;
+    case 'generator-uuid': return ` data-generator-uuid="${v}"`;
+    case 'count': return ` data-count="${v}"`;
+    case 'rule-break': return ` data-rule-break="${v}"`;
     case 'ram': return ` data-ram="${v}"`;
     default: return '';
   }

@@ -11,9 +11,10 @@ import { paragraphsHtml, stripControls } from '../../sourcery/text.mjs';
 import {
   ALL_DRAFT_TYPES, DRAFT_TYPES, DRAFT_FIELDS, MODIFIER_ARRAYS, LIST_REFERENCES, SCALAR_REFERENCES, fieldChoices, fieldSpec
 } from './draft-fields.mjs';
+import { slugifyIdentifier } from '../identifier.mjs';
 import { setPath } from '../set-path.mjs';
 import { isPlainObject, newCheck, readScalar, resolveInto, systemPath } from './check-reading.mjs';
-import { cleanGrants, cleanModifierRows, cleanOutcomes, cleanRewardBoxes, cleanStringList } from './check-rows.mjs';
+import { cleanBoxContents, cleanGrants, cleanModifierRows, cleanOutcomes, cleanRewardBoxes, cleanStringList } from './check-rows.mjs';
 
 /** Longest item name a draft keeps. */
 const DRAFT_NAME_MAX = 100;
@@ -27,7 +28,7 @@ function cleanedName(text, max) {
 }
 
 /** The keys a draft carries at its top level; any other (`img`, `flags`, `_id`, `items`, `folder`) is dropped. */
-const DRAFT_KEYS = Object.freeze(['type', 'name', 'description', 'system', 'unexpressed']);
+const DRAFT_KEYS = Object.freeze(['type', 'name', 'description', 'identifier', 'system', 'unexpressed']);
 
 /** Every prefix of every allowed path: the objects a draft may nest (`durationConfig`, `healing`, `onHit`, `charges`). */
 const parentsOf = (paths) => new Set(paths.flatMap((path) => path.split('.').slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join('.'))));
@@ -37,6 +38,7 @@ function cleanArray(check, type, path, raw) {
   if (MODIFIER_ARRAYS.includes(path)) return cleanModifierRows(check, type, path, raw);
   if (path === 'grants') return cleanGrants(check, type, raw);
   if (path === 'outcomes') return cleanOutcomes(check, raw);
+  if (path === 'box.contents') return cleanBoxContents(check, raw);
   if (path === 'rewardBoxes') return cleanRewardBoxes(check, raw);
   return cleanStringList(check, type, path, raw, { references: LIST_REFERENCES[path] ?? null });
 }
@@ -89,15 +91,17 @@ function pinNamedPrice(type, system) {
  * @param {*} draft what `extractDraft` found: `{ type, name, description, system, unexpressed }`
  * @param {{ resolve?: { find?: (kind: string, ref: string) => object|null, list?: (kind: string) => object[] } }} [options]
  *   `resolve` reads the catalogs (default: the live ones through `catalog-lookup`); `find` matches an exact identifier, `list` gives every entry for the by-name step;
+ *   `pending` is a bundle's other documents, `Map<identifier, type>`: a reference to one of them is recorded in `pendingRefs`, not `unresolved` (10.97a); `renamed` maps a pending identifier as written to the one that document is created under;
  *   `expectedType` is the type the prompt asked for: a draft of another type is still checked as its own type, with one `type` warning (a value outside `DRAFT_TYPES` is ignored)
  * @returns {{ ok: boolean, type: string, spec: { name?: string, system: object }|null, payload: object|null,
  *   warnings: Array<{ path: string, message: string, code: string }>, findings: Array<import('../item-check/registry.mjs').Finding>, unresolved: Array<{ path: string, kind: string, ref: string, row: * }>,
  *   dropped: Array<{ path: string, reason: string }>, unexpressed: string[],
- *   matchedByName: Array<{ path: string, kind: string, ref: string, identifier: string, name: string }> }}
+ *   matchedByName: Array<{ path: string, kind: string, ref: string, identifier: string, name: string }>,
+ *   pendingRefs: Array<{ path: string, kind: string, ref: string, identifier: string, type: string }> }}
  *   `unresolved[].row` is what was held out of the spec: the row, the list entry or the value.
  */
-export function checkDraft(draft, { resolve, expectedType, allowExtended = false } = {}) {
-  const check = newCheck(resolve);
+export function checkDraft(draft, { resolve, expectedType, allowExtended = false, pending, renamed } = {}) {
+  const check = newCheck(resolve, pending, renamed);
   const result = { ok: false, type: '', spec: null, payload: null };
   try {
     run(check, draft, result, expectedType, allowExtended);
@@ -106,8 +110,8 @@ export function checkDraft(draft, { resolve, expectedType, allowExtended = false
     result.payload = null;
     check.warn('draft', `could not be checked: ${err?.message ?? err}`, 'internal');
   }
-  const { warnings, unresolved, dropped, unexpressed, matchedByName, findings } = check;
-  return { ...result, warnings, findings, unresolved, dropped, unexpressed, matchedByName };
+  const { warnings, unresolved, dropped, unexpressed, matchedByName, pendingRefs, findings } = check;
+  return { ...result, warnings, findings, unresolved, dropped, unexpressed, matchedByName, pendingRefs };
 }
 
 function run(check, draft, result, expectedType, allowExtended) {
@@ -130,6 +134,10 @@ function run(check, draft, result, expectedType, allowExtended) {
   } else if (draft.name !== undefined) check.drop('name', 'the name is not text');
   if (draft.system !== undefined && !isPlainObject(draft.system)) check.warn('system', 'is not an object', 'field');
   if (isPlainObject(draft.system)) spec.system = cleanSystem(check, result.type, draft.system);
+  if (draft.identifier !== undefined) {
+    const identifier = slugifyIdentifier(firstScalar(draft.identifier));
+    if (identifier) spec.system.identifier = identifier;
+  }
   if (typeof draft.description === 'string') {
     const description = paragraphsHtml(draft.description);
     if (description) spec.system.description = description;

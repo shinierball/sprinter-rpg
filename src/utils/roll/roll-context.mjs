@@ -110,6 +110,18 @@ function isTickedToggle(t) {
   return t.startsWith('situation.') && getTagDefinition(t)?.engine !== true;
 }
 
+/**
+ * Who a use is aimed at (10.99m, Question 6331 a): `options.targets` when the caller gave a list (a Contingency's triggered use
+ * always does, an empty list included), else the running user's targets (`game.user.targets`). The one reading of it.
+ * @param {{ targets?: Array<object> }} [options]
+ * @returns {Array<object>} tokens or actors
+ */
+export function userTargets(options) {
+  if (Array.isArray(options?.targets)) return options.targets;
+  const targets = globalThis.game?.user?.targets;
+  return targets && typeof targets[Symbol.iterator] === 'function' ? [...targets] : [];
+}
+
 /** The first targeted token's actor (`game.user.targets`), or null. */
 export function firstTargetActor() {
   const targets = globalThis.game?.user?.targets;

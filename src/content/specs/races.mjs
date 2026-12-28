@@ -4172,5 +4172,161 @@ export const COG_RACES = [
         }
       ]
     }
+  },
+  {
+    "_id": "dccrce1700000001",
+    "name": "",
+    "type": "race",
+    "img": "icons/svg/skull.svg",
+    "system": {
+      "heritage": "alien",
+      "size": "medium",
+      "prerequisites": "",
+      "requirements": [
+        {
+          "kind": "note"
+        }
+      ],
+      "description": "",
+      "drBonus": 0,
+      "movement": {
+        "walkDelta": 0,
+        "climb": 0,
+        "swim": 0,
+        "fly": 0,
+        "burrow": 0
+      },
+      "identifier": "dccrce1700000001",
+      "archetypes": [],
+      "tags": [
+        "kind.race",
+        "creature.undead",
+        "perk.fresh_poison_extra"
+      ],
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "int",
+          "value": 4
+        },
+        {
+          "kind": "stat",
+          "stat": "dex",
+          "value": 3
+        },
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": -2
+        },
+        {
+          "kind": "spell",
+          "mode": "fixed",
+          "identifier": "dccspl0000000036",
+          "label": "",
+          "rank": 2
+        },
+        {
+          "kind": "spell",
+          "mode": "fixed",
+          "identifier": "dccspl0000000028",
+          "label": "",
+          "rank": 2
+        },
+        {
+          "kind": "spell",
+          "mode": "fixed",
+          "identifier": "magic-missile",
+          "label": "",
+          "rank": 2
+        }
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.prerequisites",
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccrce1700000002",
+    "name": "",
+    "type": "race",
+    "img": "icons/svg/skull.svg",
+    "system": {
+      "heritage": "alien",
+      "size": "medium",
+      "prerequisites": "",
+      "description": "",
+      "drBonus": 1,
+      "movement": {
+        "walkDelta": 0,
+        "climb": 0,
+        "swim": 0,
+        "fly": 0,
+        "burrow": 0
+      },
+      "identifier": "dccrce1700000002",
+      "archetypes": [],
+      "tags": [
+        "kind.race",
+        "creature.undead",
+        "rule.no-evade-fail-extras",
+        "perk.no_drowning_starving"
+      ],
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 5
+        },
+        {
+          "kind": "stat",
+          "stat": "str",
+          "value": 3
+        },
+        {
+          "kind": "stat",
+          "stat": "int",
+          "value": -3
+        },
+        {
+          "kind": "skill",
+          "mode": "fixed",
+          "identifier": "pugilism",
+          "label": "",
+          "rank": 2
+        }
+      ],
+      "defenseModifiers": [
+        {
+          "kind": "effectImmunity",
+          "label": "Fatigued, Shit-Faced and Queasy",
+          "condition": {
+            "any": [
+              "condition.fatigued",
+              "condition.shit_faced",
+              "condition.queasy"
+            ]
+          }
+        }
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
   }
 ];

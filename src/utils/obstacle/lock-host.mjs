@@ -4,7 +4,7 @@
  * a typed Difficulty or a maker, a key id, the lock's state and the debuffs a failed bash lands. Core's door state is the truth
  * for whether the door is locked (`ds`), so nothing duplicates it. Everything read back is sanitised.
  */
-import { readFlag, flagPath } from '../flags.mjs';
+import { readFlag, flagPath, withFlags } from '../flags.mjs';
 import { firstScalar, toStringList } from '../first-scalar.mjs';
 import { LOCK_TAGS } from '../../data/tag-vocabulary.mjs';
 import { CACHE_BEHAVIOR_TYPE } from '../../data/rules/trap-rules.mjs';
@@ -60,6 +60,12 @@ function lockOf(raw) {
     trapUuid: text(bag.trapUuid, 300)
   };
 }
+
+/** A lock bag as a cache's `lock` field stores it, sanitised (every key present): what a built cache carries. @param {object} lock */
+export const lockBag = (lock) => lockOf(lock);
+
+/** Plain wall data with the lock flag written in (a build step's wall, not a live update): a copy of `data`. @param {object} data @param {object} lock */
+export const withWallLock = (data, lock) => withFlags(data, { [LOCK_FLAG]: lockOf(lock) });
 
 /** The update data that writes a wall's lock flag. @param {object} lock */
 const lockPatch = (lock) => ({ [flagPath(LOCK_FLAG)]: lockOf(lock) });

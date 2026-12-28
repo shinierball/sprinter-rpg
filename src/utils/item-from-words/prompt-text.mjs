@@ -34,29 +34,6 @@ export const PROMPT_RULES = Object.freeze([
 
 export const PROMPT_SHAPE = '{ "type": ..., "name": ..., "description": ..., "system": { ... }, "unexpressed": [ ... ] }';
 
-/** What a draft field means in words, by its path (the type-level fields; a row field has no entry). Appended to the field's notes. */
-export const PROMPT_FIELD_NOTES = Object.freeze({
-  quantity: 'how many',
-  value: 'the price',
-  drBonus: 'flat damage reduction, the "3 DR" of the rules',
-  'area.hasArea': 'true when every attack covers an area',
-  'area.radius': 'feet',
-  'area.radiusPlus.stat': 'the holder\'s stat added to the radius, "15 + Int"',
-  'area.radiusPlus.form': '"mod" adds the Mod ("Int"), "score" the whole stat ("Intelligence")',
-  critMultiplier: 'damage multiplier on a Critical Hit',
-  executionMode: '"all" runs every effect; "random" picks one effect by weight',
-  'healingCadence.every': 'the heal fires once every this many rounds; 1 is every round',
-  'healingCadence.fastAtStat': 'a stat key; while the buff\'s Rank is at least the holder\'s Mod in it, the heal fires every round',
-  'manaCadence.every': 'the Mana restore fires once every this many rounds (60 is every 10 minutes); 1 is every round'
-});
-
-/** Words that replace the bare type of a text field that holds a formula. */
-export const PROMPT_FIELD_TYPE_WORDS = Object.freeze({
-  healingPerRound: 'a dice formula or number, Health per round',
-  manaPerRound: 'a dice formula or number, Mana per round',
-  damagePerRound: 'a dice formula or number, Health per round'
-});
-
 /** Section headings, in order. */
 export const PROMPT_HEADINGS = Object.freeze({
   rules: 'RULES',

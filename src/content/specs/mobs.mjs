@@ -42,11 +42,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 44,
           "max": 44,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 11,
           "hpPerBar": 4
         },
         "mana": {
@@ -910,28 +910,6 @@ export const COG_MOBS = [
         "_id": "dccatkmob0000012"
       },
       {
-        "name": "Staff Whack",
-        "type": "attack",
-        "img": "icons/svg/sword.svg",
-        "system": {
-          "toHitStat": "str",
-          "toHitRank": 0,
-          "baseDamage": {
-            "dice": "1d4",
-            "stat": "str",
-            "damageType": "Bludgeoning"
-          },
-          "effects": "",
-          "ignoreDR": false,
-          "tags": [
-            "action.attack",
-            "element.bludgeoning"
-          ],
-          "rangeFeet": 5
-        },
-        "_id": "dccatkmob0000404"
-      },
-      {
         "name": "Deafening Puff",
         "type": "spell",
         "img": "icons/svg/aura.svg",
@@ -1356,11 +1334,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 55,
           "max": 55,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 11,
           "hpPerBar": 5
         },
         "mana": {
@@ -2124,11 +2102,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
-          "max": 55,
+          "value": 60,
+          "max": 60,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 12,
           "hpPerBar": 5
         },
         "mana": {
@@ -2275,28 +2253,6 @@ export const COG_MOBS = [
           "rangeFeet": 30
         },
         "_id": "dccatkmob0000025"
-      },
-      {
-        "name": "Staff Strike",
-        "type": "attack",
-        "img": "icons/svg/sword.svg",
-        "system": {
-          "toHitStat": "str",
-          "toHitRank": 0,
-          "baseDamage": {
-            "dice": "1d8",
-            "stat": "str",
-            "damageType": "Bludgeoning"
-          },
-          "effects": "",
-          "ignoreDR": false,
-          "tags": [
-            "action.attack",
-            "element.bludgeoning"
-          ],
-          "rangeFeet": 5
-        },
-        "_id": "dccatkmob0001004"
       },
       {
         "name": "Fireball",
@@ -3528,11 +3484,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 60,
           "max": 60,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 12,
           "hpPerBar": 5
         },
         "mana": {
@@ -5144,11 +5100,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 96,
           "max": 96,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 16,
           "hpPerBar": 6
         },
         "mana": {
@@ -5340,11 +5296,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 44,
           "max": 44,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 11,
           "hpPerBar": 4
         },
         "mana": {
@@ -5713,11 +5669,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 154,
           "max": 154,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 22,
           "hpPerBar": 7
         },
         "mana": {
@@ -5796,10 +5752,11 @@ export const COG_MOBS = [
         "_id": "dccatkmob0002801"
       },
       {
-        "name": "Emotional Pull",
+        "name": "New Attack 2802",
         "type": "attack",
         "img": "icons/svg/sword.svg",
         "system": {
+          "identifier": "dccatkmob0002802",
           "toHitStat": "int",
           "toHitRank": 0,
           "baseDamage": {
@@ -6810,11 +6767,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 36,
           "max": 36,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 12,
           "hpPerBar": 3
         },
         "mana": {
@@ -8993,28 +8950,6 @@ export const COG_MOBS = [
         "_id": "dccatkmob0004501"
       },
       {
-        "name": "Ritual Bone Dagger",
-        "type": "attack",
-        "img": "icons/svg/sword.svg",
-        "system": {
-          "toHitStat": "dex",
-          "toHitRank": 0,
-          "baseDamage": {
-            "dice": "1d6",
-            "stat": "dex",
-            "damageType": "Piercing"
-          },
-          "effects": "Uses a cursed bone dagger.",
-          "ignoreDR": false,
-          "tags": [
-            "action.attack",
-            "element.piercing"
-          ],
-          "rangeFeet": 5
-        },
-        "_id": "dccatkmob0004502"
-      },
-      {
         "name": "Pain Dart",
         "type": "spell",
         "img": "icons/svg/aura.svg",
@@ -9140,11 +9075,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 44,
           "max": 44,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 11,
           "hpPerBar": 4
         },
         "mana": {
@@ -9565,11 +9500,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
-          "max": 48,
+          "value": 44,
+          "max": 44,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 11,
           "hpPerBar": 4
         },
         "mana": {
@@ -9948,11 +9883,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 48,
           "max": 48,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 12,
           "hpPerBar": 4
         },
         "mana": {
@@ -10540,11 +10475,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 48,
           "max": 48,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 12,
           "hpPerBar": 4
         },
         "mana": {
@@ -10702,10 +10637,11 @@ export const COG_MOBS = [
         "_id": "dccatkmob0005304"
       },
       {
-        "name": "Hard Sell",
+        "name": "New Attack 5305",
         "type": "attack",
         "img": "icons/svg/sword.svg",
         "system": {
+          "identifier": "dccatkmob0005305",
           "toHitStat": "cha",
           "toHitRank": 0,
           "baseDamage": {
@@ -11846,11 +11782,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 44,
           "max": 44,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 11,
           "hpPerBar": 4
         },
         "mana": {
@@ -12258,11 +12194,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
-          "max": 110,
+          "value": 105,
+          "max": 105,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 21,
           "hpPerBar": 5
         },
         "mana": {
@@ -12597,6 +12533,34 @@ export const COG_MOBS = [
         "_id": "dccatkmob0006201"
       },
       {
+        "name": "Reverse Gravity Spell",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "int",
+          "toHitRank": 0,
+          "autoHit": true,
+          "baseDamage": {
+            "dice": "0",
+            "stat": "none",
+            "damageType": "Bludgeoning"
+          },
+          "effects": "",
+          "ignoreDR": false,
+          "tags": [
+            "action.attack"
+          ],
+          "rangeFeet": 60,
+          "area": {
+            "hasArea": true,
+            "shape": "blast",
+            "radius": 20,
+            "targetFilter": "both"
+          }
+        },
+        "_id": "dccatkmob0006203"
+      },
+      {
         "name": "Roar",
         "type": "attack",
         "img": "icons/svg/sword.svg",
@@ -12708,11 +12672,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 85,
           "max": 85,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 17,
           "hpPerBar": 5
         },
         "mana": {
@@ -13017,11 +12981,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
+          "value": 36,
           "max": 36,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 12,
           "hpPerBar": 3
         },
         "mana": {
@@ -13042,7 +13006,7 @@ export const COG_MOBS = [
         },
         "speed": {
           "move": 30,
-          "step": 10
+          "step": 20
         },
         "aiFavor": 0,
         "size": "tiny",
@@ -14481,10 +14445,11 @@ export const COG_MOBS = [
     },
     "items": [
       {
-        "name": "Eye Fluid Spray",
+        "name": "New Attack 7201",
         "type": "attack",
         "img": "icons/svg/sword.svg",
         "system": {
+          "identifier": "dccatkmob0007201",
           "toHitStat": "dex",
           "toHitRank": 0,
           "baseDamage": {
@@ -15482,11 +15447,11 @@ export const COG_MOBS = [
       },
       "attributes": {
         "hp": {
-          "value": null,
-          "max": 48,
+          "value": 30,
+          "max": 30,
           "temp": 0,
           "pct": 100,
-          "bars": null,
+          "bars": 10,
           "hpPerBar": 3
         },
         "mana": {
@@ -16550,6 +16515,29 @@ export const COG_MOBS = [
         "_id": "dccatkmob0008301"
       },
       {
+        "name": "Talon",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "str",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "1d8",
+            "stat": "str",
+            "damageType": "Slashing"
+          },
+          "effects": "",
+          "ignoreDR": false,
+          "tags": [
+            "action.attack",
+            "element.slashing"
+          ],
+          "hitDifficulty": 12,
+          "rangeFeet": 5
+        },
+        "_id": "dccatkmob0008303"
+      },
+      {
         "name": "Vine",
         "type": "attack",
         "img": "icons/svg/sword.svg",
@@ -16725,28 +16713,6 @@ export const COG_MOBS = [
         "_id": "dccatkmob0008401"
       },
       {
-        "name": "Dagger Jab",
-        "type": "attack",
-        "img": "icons/svg/sword.svg",
-        "system": {
-          "toHitStat": "dex",
-          "toHitRank": 0,
-          "baseDamage": {
-            "dice": "1d4",
-            "stat": "dex",
-            "damageType": "Piercing"
-          },
-          "effects": "",
-          "ignoreDR": false,
-          "tags": [
-            "action.attack",
-            "element.piercing"
-          ],
-          "rangeFeet": 5
-        },
-        "_id": "dccatkmob0008402"
-      },
-      {
         "name": "Magic Missile",
         "type": "spell",
         "img": "icons/svg/aura.svg",
@@ -16829,6 +16795,240 @@ export const COG_MOBS = [
             "system.details.description",
             "system.details.aiDescription",
             "system.details.notes",
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "",
+    "type": "mob",
+    "img": "icons/svg/skull.svg",
+    "tokenWidth": 1,
+    "tokenHeight": 1,
+    "prototypeToken": {
+      "name": "",
+      "width": 1,
+      "height": 1,
+      "disposition": -1,
+      "displayName": 50
+    },
+    "system": {
+      "abilities": {
+        "str": {
+          "value": 3,
+          "unenhanced": 3
+        },
+        "dex": {
+          "value": 3,
+          "unenhanced": 3
+        },
+        "con": {
+          "value": 3,
+          "unenhanced": 3
+        },
+        "int": {
+          "value": 4,
+          "unenhanced": 4
+        },
+        "cha": {
+          "value": 4,
+          "unenhanced": 4
+        }
+      },
+      "attributes": {
+        "hp": {
+          "value": 8,
+          "max": 8,
+          "temp": 0,
+          "pct": 100,
+          "bars": 4,
+          "hpPerBar": 2
+        },
+        "mana": {
+          "value": 0,
+          "max": 0,
+          "pct": 100
+        },
+        "evade": {
+          "items": 0,
+          "buffs": 0,
+          "total": 0
+        },
+        "dr": {
+          "armor": 1,
+          "items": 0,
+          "buffs": 0,
+          "total": 1
+        },
+        "speed": {
+          "move": 20,
+          "step": 10
+        },
+        "aiFavor": 0,
+        "size": "petite",
+        "evadeBase": null,
+        "surpriseBase": null,
+        "treasure": "",
+        "debuffs": "",
+        "externalBuffs": {
+          "buff1": "",
+          "buff2": "",
+          "buff3": ""
+        },
+        "xp": 0
+      },
+      "details": {
+        "level": 4,
+        "designFloor": 1,
+        "floor": "Floor 1",
+        "creatureType": "Rat Hybrid",
+        "description": "",
+        "aiDescription": "",
+        "notes": "",
+        "special": ""
+      },
+      "tags": [
+        "creature.rat_kin"
+      ]
+    },
+    "items": [
+      {
+        "name": "Longsword",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "dex",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "1d8",
+            "stat": "dex",
+            "damageType": "Slashing"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 12,
+          "autoHit": false,
+          "rangeFeet": 5,
+          "onHit": {
+            "debuffs": [],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "1wx6ski1wx6ski1w",
+          "equipped": true
+        },
+        "_id": "1wx6ski1wx6ski1w"
+      },
+      {
+        "name": "Firebolt Spell",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "dex",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "1d6",
+            "stat": "dex",
+            "damageType": "Fire"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 12,
+          "autoHit": false,
+          "rangeFeet": 30,
+          "onHit": {
+            "debuffs": [],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "1wn76vj1wn76vj1w",
+          "equipped": true
+        },
+        "_id": "1wn76vj1wn76vj1w"
+      },
+      {
+        "name": "Heal Others Spell",
+        "type": "spell",
+        "img": "icons/svg/heal.svg",
+        "system": {
+          "identifier": "1wd7l6k1wd7l6k1w",
+          "rank": 1,
+          "stat": "int",
+          "manaCost": 0,
+          "range": "10 feet",
+          "rangeFeet": 10,
+          "duration": "Instantaneous",
+          "checkType": "none",
+          "healing": {
+            "hasHealing": true,
+            "barsFormula": "1d4",
+            "targetFilter": "ally"
+          },
+          "baseDamage": {
+            "dice": "",
+            "stat": "none",
+            "damageType": ""
+          },
+          "effects": "",
+          "description": "",
+          "notes": "",
+          "tags": [
+            "action.heal"
+          ]
+        },
+        "_id": "1wd7l6k1wd7l6k1w"
+      },
+      {
+        "name": "Remains",
+        "type": "loot",
+        "img": "icons/svg/chest.svg",
+        "system": {
+          "quantity": 1,
+          "notes": "Harvested materials or a trophy from this mob.",
+          "description": "Remains from defeating this mob. Can be traded or used in crafting.",
+          "tags": [],
+          "identifier": "6jw8mv6jw8mv6jw8",
+          "outcomes": []
+        },
+        "_id": "6jw8mv6jw8mv6jw8"
+      }
+    ],
+    "_id": "dccmob1100000001",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.details.description",
+            "system.details.aiDescription",
             "prototypeToken.name"
           ]
         }

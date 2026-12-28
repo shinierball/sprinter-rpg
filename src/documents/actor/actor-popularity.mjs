@@ -23,6 +23,7 @@ import {
 import { POPULARITY_EVENTS } from '../../models/fields/modifier-fields.mjs';
 import { buildKillContext, parseRollContext, serializeRollContext } from '../../utils/roll/roll-context.mjs';
 import { getCurrentFloor } from './actor-environment.mjs';
+import { dayIndex } from '../../utils/time/timing.mjs';
 import { COGSessionEngine } from '../session/session-engine.mjs';
 import { runKeyed } from '../../utils/keyed-queue.mjs';
 import { findDamageUndoRecord, isApplicationId, markDamageUndoKillAwarded } from '../../utils/damage/damage-undo.mjs';
@@ -64,9 +65,13 @@ function runningCombatId(actor, hint = '') {
   return fighting?.id ?? '';
 }
 
-/** The scope tokens of this moment for `actor`: the running combat it counts against, and the current floor. */
+/**
+ * The scope tokens of this moment for `actor`: the running combat it counts against, the current floor, and the 30-hour day of
+ * the world clock (10.99m, D7.7: an event trigger limited `oncePer: 'day'`; Popularity's records read only `combat` and `floor`).
+ */
 export function currentTokens(actor, combatHint = '') {
-  return popularityTokens({ combatId: runningCombatId(actor, combatHint), floor: getCurrentFloor() });
+  const day = `day:${dayIndex(Number(globalThis.game?.time?.worldTime) || 0)}`;
+  return { ...popularityTokens({ combatId: runningCombatId(actor, combatHint), floor: getCurrentFloor() }), day };
 }
 
 /** What `event` would award this actor right now (rows matched, once-per split), before any prompt or write. */

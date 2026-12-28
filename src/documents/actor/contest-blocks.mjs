@@ -15,6 +15,7 @@ import { getAttackDifficultyState } from './attack-targets.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { getTagDefinition } from '../../data/tag-definitions.mjs';
 import { cardSummary, OMIT_ALL } from '../../utils/item-describer/card-summary.mjs';
+import { countedFloorOf } from '../../utils/floor/mob-floor.mjs';
 
 /** The debuff refs of a contest's comma-separated `onFailDebuff` (the form that rides on the card's button), each once. */
 export function contestFailDebuffs(onFailDebuff) {
@@ -76,7 +77,7 @@ export function getContestData(actor, item, options = {}) {
   let calculatedDC = customDC > 0 ? customDC + dcBonus : Math.max(10, 10 + rank + statMod + dcBonus);
   // A mob attack's Difficulty is N+F like its to-hit (3.48 section 3.3): the Floor is added. Attack items only.
   if (isAttackItem && actor.type === 'mob') {
-    const floor = Number(options.floor ?? getCurrentFloor()) || 0;
+    const floor = Number(options.floor ?? countedFloorOf(actor, getCurrentFloor())) || 0;
     // The stat-block number: the card adds the mob's Action shift once (renderAttackContestBlock, E6.10 D-M4).
     const state = customDC > 0 ? null : getAttackDifficultyState(actor, item, floor);
     calculatedDC = state ? state.base + state.floor + dcBonus : customDC + dcBonus + floor;

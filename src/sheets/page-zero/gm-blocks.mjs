@@ -24,9 +24,10 @@ export function mobIdentity(actor, context) {
 }
 
 /** One Difficulty tile: the shifted number, with the stat block and the reasons for the shift in its tooltip. */
-function difficultyTile(key, label, readout) {
+function difficultyTile(key, label, readout, floorReadout = '') {
   const reasons = readout?.shifted ? `Stat block ${readout.base}; ${readout.title}` : '';
-  return { key, label, value: Number(readout?.dc) || 0, tip: reasons };
+  // `floorReadout` ("Floor 3 + 2 (AI)") is filled for the GM only (10.101b)
+  return { key, label, value: Number(readout?.dc) || 0, tip: [reasons, floorReadout].filter(Boolean).join('; ') };
 }
 
 /** Evade DC and Surprise DC as read-only tiles (a mob never rolls; its crawlers roll against these). */
@@ -34,8 +35,8 @@ export function mobDifficultiesBlock(context) {
   return {
     mobDifficulties: {
       tiles: [
-        difficultyTile('evade', 'Evade DC', context.mobEvade),
-        difficultyTile('surprise', 'Surprise DC', context.mobSurprise)
+        difficultyTile('evade', 'Evade DC', context.mobEvade, context.mobFloorReadout),
+        difficultyTile('surprise', 'Surprise DC', context.mobSurprise, context.mobFloorReadout)
       ]
     }
   };

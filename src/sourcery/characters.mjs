@@ -20,7 +20,8 @@ import { fetchBlock } from './resolver.mjs';
 import { providedKeys } from './field-maps.mjs';
 import { hydrateWithReport } from './hydrator.mjs';
 import { emptiedPaths } from './redacted.mjs';
-import { isLeftOut } from './import-plan.mjs';
+import { isLeftOut, usableSources, sourceBlocks, mergeSources, sourceRead } from './import-plan.mjs';
+import { BLOCK_SOURCE } from './merge-blocks.mjs';
 
 /** The kind word of a character in the importer (its field map, its plan entries). */
 const CHARACTER_KIND = 'character';
@@ -37,22 +38,27 @@ const CATALOG_TYPES = Object.freeze({
  * write it.
  * @param {{ hydrated: Map<string, object>, entities: object[] }} plan from `planImport`
  * @param {{ docs: { id: string, type: string, hidden?: boolean, doc: object }[] }[]} canon `compileCanon` result
- * @returns {{ find: (kind: string, ref: string) => object|null, list: (kind: string) => object[] }}
+ * @returns {{ find: (kind: string, ref: string) => object|null, list: (kind: string) => object[], omitted: (kind: string) => object[] }}
+ *   `omitted`: the hidden documents it left out, by kind, so the builder can name the rows they would have given
  */
 export function importCatalog(plan, canon) {
   const leftOut = new Set((plan.entities ?? []).filter(isLeftOut).map(e => e.id));
   const planned = new Set((plan.entities ?? []).map(e => e.id));
   const byKind = new Map(Object.keys(CATALOG_TYPES).map(kind => [kind, []]));
+  const omittedByKind = new Map(Object.keys(CATALOG_TYPES).map(kind => [kind, []]));
   for (const pack of canon ?? []) {
     for (const { id, type, hidden = false, doc } of pack.docs) {
-      if (hidden && (leftOut.has(id) || !planned.has(id))) continue;
+      if (hidden && (leftOut.has(id) || !planned.has(id))) {
+        for (const [kind, types] of Object.entries(CATALOG_TYPES)) if (types.includes(type)) omittedByKind.get(kind).push(doc);
+        continue;
+      }
       const out = plan.hydrated?.get(id) ?? doc;
       for (const [kind, types] of Object.entries(CATALOG_TYPES)) if (types.includes(type)) byKind.get(kind).push(out);
     }
   }
   const list = kind => byKind.get(kind) ?? [];
   const find = (kind, ref) => (typeof ref === 'string' && ref ? list(kind).find(def => catalogMatch(def, ref)) ?? null : null);
-  return { find, list };
+  return { find, list, omitted: kind => omittedByKind.get(kind) ?? [] };
 }
 
 /** The entry of a character no sheet read: its book (when a sheets file names it) and why. */
@@ -77,8 +83,25 @@ function compileCharacter(spec, catalog) {
   return { doc, leftOffRefs: (out.leftOffRefs ?? []).map(r => ({ ref: r.ref, _id: r._id })) };
 }
 
+/**
+ * Hydrate a character from its PDF block with what the block sources lend laid over it, key by key (`mergeBlocks`, D8.1; 17.12):
+ * the same merge, flag and counts as `planImport`. With no source, or none that lends text, it is the PDF's hydration alone.
+ * @returns {{ spec: object, r: object, counts: object }} `counts` holds the source counts of the entry (empty with no source text)
+ */
+function hydrateCharacter(doc, block, options, { sources, id, anchors }) {
+  const lent = sources.length ? sourceBlocks(sources, id, CHARACTER_KIND, null) : [];
+  const merged = lent.length ? mergeSources(block, lent) : null;
+  if (!merged || ![...merged.from.values()].includes(BLOCK_SOURCE.OTHER)) {
+    const r = hydrateWithReport(doc, block, options);
+    return { spec: r.spec, r, counts: {} };
+  }
+  const r = hydrateWithReport(doc, merged.block, options);
+  const read = sourceRead(r, merged.from, { doc, pdfBlock: block, kind: CHARACTER_KIND, anchors, options });
+  return { spec: read.spec, r, counts: read.counts };
+}
+
 /** The plan of a character an anchors entry names (a block crawler): resolved through the entry as the importer reads a mob. */
-function planBlockCrawler({ loaded, recognition, spec, anchored, catalog }) {
+function planBlockCrawler({ loaded, recognition, spec, anchored, catalog, sources }) {
   const { book, entry } = anchored;
   const assigned = recognition.books[book];
   const id = spec._id;
@@ -87,13 +110,14 @@ function planBlockCrawler({ loaded, recognition, spec, anchored, catalog }) {
   const { resolution, block } = fetchBlock(loaded[assigned.fileIndex].index, entry, entry.as ?? CHARACTER_KIND, { shift: assigned.shift });
   if (resolution.status !== 'resolved' || !block) return { entry: entryOf(id, book, { reason: 'not-found' }) };
   const { doc, leftOffRefs } = compileCharacter(spec, catalog);
-  const r = hydrateWithReport(doc, block, { kind: CHARACTER_KIND, casing: entry.casing, nameEdits: entry.nameEdits, map: entry.map, provided: providedKeys(entry), check: entry.check ?? {}, source: 'pdf', resolved: true });
-  const emptyPaths = emptiedPaths(r.spec);
+  const options = { kind: CHARACTER_KIND, casing: entry.casing, nameEdits: entry.nameEdits, map: entry.map, provided: providedKeys(entry), check: entry.check ?? {}, source: 'pdf', resolved: true };
+  const { spec: out, r, counts } = hydrateCharacter(doc, block, options, { sources, id, anchors: entry });
+  const emptyPaths = emptiedPaths(out);
   return {
-    doc: r.spec,
+    doc: out,
     entry: entryOf(id, book, {
       state: 'resolved', filled: r.filled.length, fromBook: r.filled.length, verified: r.verified.length, unverified: r.unverified.length,
-      itemNames: r.itemNames.length, emptyPaths, needsText: emptyPaths.length > 0, leftOffRefs
+      itemNames: r.itemNames.length, emptyPaths, needsText: emptyPaths.length > 0, leftOffRefs, ...counts
     })
   };
 }
@@ -107,13 +131,17 @@ function planBlockCrawler({ loaded, recognition, spec, anchored, catalog }) {
  * @param {object[]} input.specs the `characters` pack's crawler builder specs (typed `crawler`)
  * @param {object} input.plan from `planImport` (`entities`, `hydrated`)
  * @param {object[]} input.canon `compileCanon` result
+ * @param {object[]} [input.blockSources] `planImport`'s block sources (17.12): each source's `blockFor(id, 'character')` is laid over
+ *   the sheet's or the block's text by `mergeBlocks`, as `planImport` does; a character with no PDF text takes nothing from them.
+ *   With none, the plan is as it is without them.
  * @returns {{ characters: object[], characterDocs: Map<string, object> }}
  *   `characters`: one entry per spec `{ id, kind: 'character', pack: 'characters', book, hidden: true, state, reason, filled, fromBook, verified, unverified, itemNames, emptyPaths, needsText, leftOffRefs }`:
  *   `resolved` (its sheet was found), `unresolved` with `reason: 'not-found'` (the book was provided and the sheet did not resolve),
  *   `'no-book'` (the book was not provided) or `'no-anchor'` (no sheet recipe names it); `characterDocs`: the compiled, hydrated
- *   document of each resolved one, by `_id`
+ *   document of each resolved one, by `_id`; an entry whose text a source lent also carries `planImport`'s source counts
  */
-export function planCharacters({ loaded, recognition, sheetFiles, specs, plan, canon }) {
+export function planCharacters({ loaded, recognition, sheetFiles, specs, plan, canon, blockSources = [] }) {
+  const sources = usableSources(blockSources);
   const catalog = importCatalog(plan, canon);
   const characters = [];
   const characterDocs = new Map();
@@ -126,7 +154,7 @@ export function planCharacters({ loaded, recognition, sheetFiles, specs, plan, c
       // A block crawler (10.96k) has no sheet: its anchors entry reads the mob's heading, as a mob, for its name.
       const anchored = anchoredEntry(recognition, id);
       if (!anchored) { characters.push(entryOf(id, null, { reason: 'no-anchor' })); continue; }
-      const planned = planBlockCrawler({ loaded, recognition, spec, anchored, catalog });
+      const planned = planBlockCrawler({ loaded, recognition, spec, anchored, catalog, sources });
       characters.push(planned.entry);
       if (planned.doc) characterDocs.set(id, planned.doc);
       continue;
@@ -138,12 +166,13 @@ export function planCharacters({ loaded, recognition, sheetFiles, specs, plan, c
     // Only a character that will be written is compiled: the builder leaves off a ref the catalog lacks (`missingRef: 'drop'`) and lists it.
     const { doc, leftOffRefs } = compileCharacter(spec, catalog);
     const block = sheetBlock(loaded[assigned.fileIndex].index, sheet, template, resolution.page);
-    const r = hydrateWithReport(doc, block, { kind: CHARACTER_KIND, check: sheet.check, provided: Object.keys(sheet.fields), source: 'pdf', resolved: true });
-    const emptyPaths = emptiedPaths(r.spec);
-    characterDocs.set(id, r.spec);
+    const options = { kind: CHARACTER_KIND, check: sheet.check, provided: Object.keys(sheet.fields), source: 'pdf', resolved: true };
+    const { spec: out, r, counts } = hydrateCharacter(doc, block, options, { sources, id, anchors: { check: sheet.check } });
+    const emptyPaths = emptiedPaths(out);
+    characterDocs.set(id, out);
     characters.push(entryOf(id, book, {
       state: 'resolved', filled: r.filled.length, fromBook: r.filled.length, verified: r.verified.length, unverified: r.unverified.length,
-      itemNames: r.itemNames.length, emptyPaths, needsText: emptyPaths.length > 0, leftOffRefs
+      itemNames: r.itemNames.length, emptyPaths, needsText: emptyPaths.length > 0, leftOffRefs, ...counts
     }));
   }
   return { characters, characterDocs };

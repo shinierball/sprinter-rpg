@@ -25,6 +25,7 @@ export const KIND_OF_TYPE = Object.freeze({
  * filters on these marks: a `sheets` book is no rulebook with anchors.
  * `characters: true` (10.96l) marks a book that ships a heading anchors file for its canon characters only, with no tables: its file is
  * read, and the book listed, only with the canon characters.
+ * A book is only ever appended: `BOOK_BLOCKS` takes each book's id block from its place here, so an insertion would move every later book.
  */
 export const BOOKS = Object.freeze([
   { id: 'core', label: 'Core', hubs: true, maps: true },
@@ -33,7 +34,8 @@ export const BOOKS = Object.freeze([
   { id: 'survival', label: 'Survival' },
   { id: 'atlas', label: 'Atlas' },
   { id: 'pregens', label: 'Pre-gens', sheets: true, anchors: false },
-  { id: 'par', label: 'Par for the Course', characters: true }
+  { id: 'par', label: 'Par for the Course', characters: true },
+  { id: 'almanac', label: 'Almanac', hubs: true, maps: true }
 ]);
 
 /** The registry's kind tag of a document kind (`kind.skill`). */
@@ -63,6 +65,9 @@ const BOX_KIND_CANON = Object.freeze({ pack: 'boxKinds', documentName: null });
 /** The world compendiums holding the imported tables and the per-book table journals. */
 export const TABLE_PACK = Object.freeze({ pack: 'tables', documentName: 'RollTable', category: 'sourceryTables', kind: kindTag('rolltable'), label: 'Tables' });
 export const JOURNAL_PACK = Object.freeze({ pack: 'journals', documentName: 'JournalEntry', category: 'sourceryJournals', kind: kindTag('journal'), label: 'Table Journals' });
+
+/** The world compendium of rulebook journal entries another source writes (17.10). The PDF import never writes it, and a re-import keeps every document of it (`keptIds`). */
+export const RULEBOOK_PACK = Object.freeze({ pack: 'rulebook', documentName: 'JournalEntry', category: 'sourceryRulebook', kind: kindTag('journal'), label: 'Rulebook' });
 
 /** The world compendium holding the neighborhoods and quests a book prints (10.80): one JournalEntry per hub. */
 export const HUB_PACK = Object.freeze({ pack: 'hubs', documentName: 'JournalEntry', category: 'sourceryHubs', kind: kindTag('hub'), label: 'Neighborhoods and Quests' });

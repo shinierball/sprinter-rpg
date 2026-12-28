@@ -204,6 +204,9 @@ export function keepOnly(block, keys) {
   return block;
 }
 
+/** A hit's place: its page and run, and its card when it is a card hit (17.14). */
+const hitKey = h => (Number.isInteger(h.card) ? `${h.page}:c${h.card}:${h.j}` : `${h.page}:${h.j}`);
+
 /**
  * A same-hash heading inside an earlier hit's block opens the next segment (narrative, sidebar, stat block); it is not
  * a second candidate. Hits are in content order.
@@ -212,9 +215,9 @@ function withoutSegmentOpeners(index, hits, hash) {
   const skip = new Set();
   const kept = [];
   for (const h of hits) {
-    if (skip.has(`${h.page}:${h.j}`)) continue;
+    if (skip.has(hitKey(h))) continue;
     kept.push(h);
-    for (const o of collectBlock(index, { ...h, hash }).openers) skip.add(`${o.page}:${o.j}`);
+    for (const o of collectBlock(index, { ...h, hash }).openers) skip.add(hitKey(o));
   }
   return kept;
 }
@@ -235,8 +238,8 @@ export function candidatesFor(index, anchor) {
 /** The hits `withoutSegmentOpeners` dropped from a candidate pool (same class as the candidates), in content order. */
 export function droppedOpeners(index, anchor, candidates = candidatesFor(index, anchor)) {
   if (!candidates.length || anchor.kind === 'table' || anchor.kind === 'row') return [];
-  const kept = new Set(candidates.map(h => `${h.page}:${h.j}`));
-  return (index.hashes.get(anchor.hash) ?? []).filter(h => h.via === candidates[0].via && !kept.has(`${h.page}:${h.j}`));
+  const kept = new Set(candidates.map(h => hitKey(h)));
+  return (index.hashes.get(anchor.hash) ?? []).filter(h => h.via === candidates[0].via && !kept.has(hitKey(h)));
 }
 
 /**

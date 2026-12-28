@@ -14,7 +14,7 @@ import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { resolveReachedRankBreaks } from '../../utils/skill/rank-breaks.mjs';
 import { gateAttackRange, findOutOfRange } from '../../utils/attack/attack-range.mjs';
 import { rankBreakConditionRounds } from '../../utils/time/durations.mjs';
-import { buildRollContext, extendContext } from '../../utils/roll/roll-context.mjs';
+import { buildRollContext, extendContext, userTargets } from '../../utils/roll/roll-context.mjs';
 import { confirmRuleBreak, RULE_BREAK_REFUSALS } from '../../utils/rule-break.mjs';
 import { spendActivationUses } from './buff-activation.mjs';
 import { gateItemCooldown, gateGrantedCooldown } from './cooldown-gate.mjs';
@@ -352,7 +352,7 @@ export async function applySpellHealing(actor, spell, opts, updates) {
   const isExplicitSelf = opts.target === 'self' || targetFilter === 'self';
   const isExplicitNonSelf = (targetFilter === 'ally' || targetFilter === 'allies' || targetFilter === 'area') && !isExplicitSelf;
   const isSelfTarget = isExplicitSelf || !isExplicitNonSelf;
-  const singleTarget = isSingleTargetHeal(spell, { isSelfTarget, targetCount: globalThis.game?.user?.targets?.size ?? 0, targetFilter });
+  const singleTarget = isSingleTargetHeal(spell, { isSelfTarget, targetCount: userTargets(opts).length, targetFilter });
   const rolled = await rollHealing(actor, spell, { rank: effectiveRank, resolvedBreaks });
   const barsToHeal = rolled.readable && !rolled.full ? rolled.bars + healBonusSlots(actor, spell, { singleTarget }) : 0;
 

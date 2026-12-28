@@ -19,6 +19,7 @@ import { addGearGrant } from './gear-grants.mjs';
 import { startGrantRow } from './grant-row-fields.mjs';
 import { setQueryBuckets } from './actions-tags.mjs';
 import { conditionWithTier } from '../../utils/gear/gear-sets.mjs';
+import { setUpContingency } from '../../documents/actor/contingency-setup.mjs';
 
 /**
  * @typedef {object} RowKind
@@ -170,6 +171,13 @@ export const ROW_ACTIONS = {
     const rows = readRows(this.item, table);
     const swapped = swapWithNeighbour(rows, rowIndex(target), target.dataset.direction);
     if (swapped) await this.item.update({ [`system.${table.field}`]: swapped });
+  },
+
+  /** Pay a Contingency `use` row's Mana now (and an Action in combat), on the carrier's owner: the row's Set up button. */
+  async setUpContingency(event, target) {
+    const actor = this.item?.parent;
+    if (!actor?.items || !this.item?.isOwner) return;
+    await setUpContingency(actor, { sourceId: this.item.id, index: rowIndex(target) });
   },
 
   /** Insert a deep copy of a modifier row right after it. */

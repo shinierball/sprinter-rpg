@@ -13,9 +13,11 @@ import { lineLengthFormulaOf } from '../area/area-line-roll.mjs';
 import { statSizeLabel } from '../skill/stat-size.mjs';
 import { langText } from '../lang-text.mjs';
 import { firstScalar } from '../first-scalar.mjs';
+import { healthGateOf } from './health-gate.mjs';
 
 const TEXT = Object.freeze({
   'COG.AttackMechanics.ToHit': '{n}+F to hit',
+  'COG.AttackMechanics.UsableAtHealth': 'usable at {n}% Health or less',
   'COG.AttackMechanics.Range': '{n}ft range',
   'COG.AttackMechanics.AreaRadius': '{n}ft {label} radius',
   'COG.AttackMechanics.AreaSized': '{n}ft {label}',
@@ -49,7 +51,7 @@ const wholeFeet = (v) => {
 };
 
 /** Parts printed together as one comma-joined sentence. */
-const FIRST_SENTENCE = new Set(['toHit', 'autoHit', 'range', 'area']);
+const FIRST_SENTENCE = new Set(['toHit', 'autoHit', 'healthGate', 'range', 'area']);
 
 /** The "around you" wording of a Burst by whom it affects (any other filter reads as everyone). */
 const AROUND_YOU_KEYS = Object.freeze({
@@ -151,7 +153,7 @@ function saveText(contest, labelOf) {
  * @param {object} system attack `system` (an item is accepted too)
  * @param {{ tags?: Set<string>, labelOf?: (ref: string) => string, extraSplash?: number }} [opts] labelOf names a debuff ref (callers pass
  *   `conditionLabel`); the default title-cases the identifier; `extraSplash` is the feet the owner's gear adds (`collectAreaBonus`)
- * @returns {{ parts: Array<{ key: 'toHit'|'autoHit'|'range'|'area'|'cooldown'|'save'|'onHit'|'evadeFail'|'slotLoss'|'crit'|'lethal', text: string }>, text: string }}
+ * @returns {{ parts: Array<{ key: 'toHit'|'autoHit'|'healthGate'|'range'|'area'|'cooldown'|'save'|'onHit'|'evadeFail'|'slotLoss'|'crit'|'lethal', text: string }>, text: string }}
  */
 export function describeAttackMechanics(system, opts = {}) {
   const sys = system?.system && typeof system.system === 'object' ? system.system : (system ?? {});
@@ -163,6 +165,8 @@ export function describeAttackMechanics(system, opts = {}) {
     push('toHit', mechText('COG.AttackMechanics.ToHit', { n: Math.max(0, Math.floor(Number(hit))) }));
   }
   if (sys.autoHit === true) push('autoHit', mechText('COG.AttackMechanics.AutoHit'));
+  const gate = healthGateOf({ system: sys });
+  if (gate !== null) push('healthGate', mechText('COG.AttackMechanics.UsableAtHealth', { n: gate }));
   const range = wholeFeet(sys.rangeFeet);
   if (range) push('range', mechText('COG.AttackMechanics.Range', { n: range }));
   push('area', areaText(sys.area, opts?.extraSplash));

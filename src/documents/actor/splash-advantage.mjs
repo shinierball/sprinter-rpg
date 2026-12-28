@@ -22,6 +22,9 @@ import { mobDifficultyShift, MOB_QUALITIES } from './attack-targets.mjs';
 
 const KEY = 'COG.SplashAdvantage';
 
+/** What reaches a target standing in an area's Splash ring (core p. 83: half the damage, before its own Evade halves it again). */
+export const SPLASH_DAMAGE_FACTOR = 0.5;
+
 /** Localised text of the Splash Advantage (the Evade reason and the unmeasured note), English when no catalogue is loaded. */
 export const splashText = langText({
   [`${KEY}.Reason`]: 'In the Splash ({label})',
@@ -43,9 +46,12 @@ function attackerOf(card) {
  */
 export function splashAdvantageFor({ attackCard, evader } = {}) {
   const none = { standing: null, labels: [], unmeasured: false };
-  const scene = globalThis.canvas?.scene;
-  if (!attackCard || !scene) return none;
-  const regions = areaRegionsForMessages(scene, [attackCard.id, castMessageIdOf(attackCard)]);
+  if (!attackCard) return none;
+  const messageIds = [attackCard.id, castMessageIdOf(attackCard)];
+  const found = sceneOfPlacedArea(messageIds, evader);
+  const scene = found?.scene ?? globalThis.canvas?.scene;
+  if (!scene) return none;
+  const regions = found?.regions ?? areaRegionsForMessages(scene, messageIds);
   if (!regions.length) {
     const item = attackCardOf(attackCard)?.attackItemUuid ? globalThis.fromUuidSync?.(attackCardOf(attackCard).attackItemUuid) : null;
     const attacker = attackerOf(attackCard);
@@ -57,6 +63,19 @@ export function splashAdvantageFor({ attackCard, evader } = {}) {
   const { standing, region } = splashStanding(token, regions);
   const labels = standing === 'splash' ? (areaFlagsOf(region)?.splashAdvantage ?? []).filter((l) => typeof l === 'string' && l) : [];
   return { standing, labels, unmeasured: false };
+}
+
+/**
+ * The scene a card's placed area lives on, found from the data and not from the viewer (a player's Apply is written by the
+ * GM's client, which may view another scene): the scene the evader's token stands on when it holds Regions for the card,
+ * else a scene that holds them and the evader's token, else any scene that holds them.
+ * @returns {{ scene: object, regions: object[] }|null} null when no scene holds Regions for the card
+ */
+function sceneOfPlacedArea(messageIds, evader) {
+  const own = evader?.token?.parent ?? null;
+  const known = new Set([own, globalThis.canvas?.scene, ...Array.from(globalThis.game?.scenes ?? [])].filter(Boolean));
+  const holding = [...known].map((scene) => ({ scene, regions: areaRegionsForMessages(scene, messageIds) })).filter((c) => c.regions.length);
+  return holding.find((c) => c.scene === own) ?? holding.find((c) => findHolderToken(c.scene, evader)) ?? holding[0] ?? null;
 }
 
 // -- Mob victims (10.21d3) -------------------------------------------------------------------------------------

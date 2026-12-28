@@ -8,6 +8,7 @@ import { SIM_SIDES, blankSimActor } from '../../../utils/combat-sim/sim-shape.mj
 import { notSimulatedFor, notSimulatedEntry } from '../../../utils/combat-sim/not-simulated.mjs';
 import { isMobSide, isPlayerControlled } from '../../../utils/combat/combat-sides.mjs';
 import { getCurrentFloor } from '../../../utils/floor/current-floor.mjs';
+import { countedFloorOf } from '../../../utils/floor/mob-floor.mjs';
 import { getHpPerBar } from '../../combat-metrics.mjs';
 import { topSlotAddOf } from '../../../utils/damage/slot-math.mjs';
 import { antiPiercingGearDr, targetDamageContexts } from '../../actor/damage-math.mjs';
@@ -37,6 +38,7 @@ import { actingRank, castRankOf } from '../../../utils/skill/rank-source.mjs';
 import { effectiveCooldown } from '../../../utils/time/cooldowns.mjs';
 import { resolveAreaGeometry, areaReach } from '../../../utils/area/area-geometry.mjs';
 import { offersSpellAttack } from '../../../utils/attack/spell-cast-link.mjs';
+import { healthGateOf } from '../../../utils/attack/health-gate.mjs';
 import { parseDiceSum } from '../../../utils/rng.mjs';
 import { isPotion, isHealingItem } from '../../../utils/tag/tag-mechanics.mjs';
 import { outcomeHealBars } from '../../../utils/loot/outcome-defaults.mjs';
@@ -52,7 +54,7 @@ const SIM_STATS = ['str', 'dex', 'con', 'int', 'cha'];
 const ENGINE_FLAGS = [
   RULE_FLAGS.noActions, RULE_FLAGS.forfeitsAction, RULE_FLAGS.onlyAttackMove, RULE_FLAGS.noMove, RULE_FLAGS.noCast,
   RULE_FLAGS.noHealing, RULE_FLAGS.selfDirected, RULE_FLAGS.commandCheck, RULE_FLAGS.commandTogether, RULE_FLAGS.mount,
-  RULE_FLAGS.noRedirect, RULE_FLAGS.antiPiercing, RULE_FLAGS.uncountedAlly
+  RULE_FLAGS.noRedirect, RULE_FLAGS.antiPiercing, RULE_FLAGS.uncountedAlly, RULE_FLAGS.noEvadeFailExtras
 ];
 /** A non-boss mob attacks once a round (`recordCombatantAction`'s cap, p. 81). */
 const MOB_ATTACKS_PER_ROUND = 1;
@@ -122,6 +124,8 @@ function attackOption(actor, item, { profile = null, floor, isMob }) {
     damage, ignoreDR: ignoresDr(actor, item, skill), naturals: collectNaturalRange(actor, { item, skill }),
     unreadableDice: unreadableDice([...damage.parts, ...damage.critParts]), ...cooldownOf(item, rank)
   };
+  // An attack marked usable only at a share of the Health Bar: the simulator holds it back until its bearer is there.
+  if (healthGateOf(item) !== null) option.healthGatePercent = healthGateOf(item);
   if (isSpell) option.manaCost = spellCostPlan(actor, item, {}, { isGrantedSpell: isGrantedSpellOf(item) }).manaCost;
   const onHit = onHitOf(item, rank);
   if (onHit) option.onHit = onHit;
@@ -203,7 +207,8 @@ function optionsOf(actor, { floor, isMob }) {
  * @returns {import('../../../utils/combat-sim/sim-shape.mjs').SimActor}
  */
 export function simSnapshot(actor, { fresh = false, floor, id, side, alliesCount = 2 } = {}) {
-  const atFloor = floor ?? getCurrentFloor();
+  // A mob's numbers are read at the Floor the mob counts (the AI Imbalance dial's bonus included); a crawler's at the Floor given.
+  const atFloor = countedFloorOf(actor, floor ?? getCurrentFloor());
   const out = blankSimActor();
   const sys = actor.system ?? {};
   const isMob = actor.type === 'mob';
@@ -285,6 +290,9 @@ function matchupOf(attacker, option, target, floor) {
     out.dc = difficulty.dc;
     out.disadvantaged = difficulty.disadvantaged;
     out.net = difficulty.net;
+    // The Floor this mob's Evade Major Fail adds, only when the dial moved it off the fight's Floor
+    const counted = countedFloorOf(attacker, floor);
+    if (counted !== floor) out.attackFloor = counted;
     if (!isPlayerControlled(target) && target.type !== 'mount_vehicle') {
       out.npcVsNpc = { attack: difficulty.dc, evade: getEvadeTargetDC(target, floor, { attacker }) };
     }

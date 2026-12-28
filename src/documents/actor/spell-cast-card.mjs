@@ -38,6 +38,7 @@ import { areaSystemAt } from '../../utils/area/area-geometry.mjs';
 import { castOptionDataAttr } from '../../utils/skill/cast-options.mjs';
 import { castOptionLabel, castOptionText } from '../../utils/skill/cast-option-label.mjs';
 import { conditionLabel } from './condition-data.mjs';
+import { countedFloorOf } from '../../utils/floor/mob-floor.mjs';
 
 const TARGET_TEXT = Object.freeze({ 'COG.SpellCard.TargetAuraAndArea': 'Self + {filter}' });
 const targetText = langText(TARGET_TEXT);
@@ -232,7 +233,7 @@ function castAttackHtml(actor, spell, sys, opts = {}) {
   const statKey = (sys.stat || 'int').toLowerCase();
   const statMod = actor.system?.abilities?.[statKey]?.mod ?? 0;
   const label = actor.type === 'mob'
-    ? `${attackText('COG.SpellCast.DeclareAttack')} (auto-hit vs Evade DC ${getAttackDifficulty(actor, spell, getCurrentFloor())})`
+    ? `${attackText('COG.SpellCast.DeclareAttack')} (auto-hit vs Evade DC ${getAttackDifficulty(actor, spell, countedFloorOf(actor, getCurrentFloor()))})`
     : `${attackText('COG.SpellCast.RollAttack')} (1d20 + Rank ${rank} + ${statKey.toUpperCase()} Mod ${statMod >= 0 ? `+${statMod}` : statMod})`;
   return `
         <div style="margin-top: 8px;">

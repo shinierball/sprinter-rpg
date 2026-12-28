@@ -49,6 +49,21 @@ function mergeRows(stored, submitted) {
   });
 }
 
+/** The limit a new Contingency `use` row starts with (D7.7): once a day. */
+const USE_ROW_LIMIT = Object.freeze({ oncePer: 'day', limit: 1 });
+
+/**
+ * An `eventTriggers` row whose kind was just set to `use` and that names no limit scope starts
+ * once a day (D7.11); a row that already was `use`, or names a scope, keeps what it has.
+ */
+function prefillUseLimit(stored, rows) {
+  const before = toArray(stored);
+  return rows.map((row, i) => {
+    if (!row || typeof row !== 'object' || row.kind !== 'use' || before[i]?.kind === 'use' || row.oncePer) return row;
+    return { ...row, ...USE_ROW_LIMIT };
+  });
+}
+
 /** The blueprint's and a template's minimums: a blank input stores 0 (no minimum). */
 const REQUIREMENT_KEYS = ['minSkillRank', 'minTableTier'];
 
@@ -341,6 +356,7 @@ export function processItemFormData(item, data, { isGM } = {}) {
     sys[path] = clearBlankScale(mergeRows(item.system?.[path], sys[path]));
     if (Object.hasOwn(PICK_ARRAYS, path)) sys[path] = sys[path].map((row) => (row && typeof row === 'object' && row.pick && typeof row.pick === 'object' ? { ...row, pick: mergeRowPick(null, row.pick) } : row));
   }
+  if (Array.isArray(sys.eventTriggers)) sys.eventTriggers = prefillUseLimit(item.system?.eventTriggers, sys.eventTriggers);
   if (Array.isArray(sys.appliedBuffs)) sys.appliedBuffs = cleanAppliedBuffs(sys.appliedBuffs);
   // The Advancement box: a blank line is no limit (no row); a row naming a route the box does not show (a module's, gone) is kept.
   if (sys.rankLimits !== undefined) {

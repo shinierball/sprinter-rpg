@@ -1,5 +1,12 @@
 {
   "COG": {
+    "Generator": {
+      "Link": {
+        "Row": "Throw switch",
+        "Thrown": "{name} throws the switch.",
+        "Disarmed": "{name} is disarmed."
+      }
+    },
     "Hub": {
       "Grind": {
         "In": "Grinding in {name}",
@@ -525,6 +532,7 @@
         "NameTrap": "Trap",
         "NameCache": "Hiding place",
         "NameDoor": "Door",
+        "NameSwitch": "Switch",
         "NameHiddenDoor": "Hidden door",
         "Earlier": "{name} searched here {minutes} minutes ago.",
         "EarlierNow": "{name} searched here just now.",
@@ -2579,6 +2587,84 @@
       "Note": "{user} cleared the result on {vehicle}. Was: {result}",
       "Healed": "{hp} HP restored.",
       "Favor": "{favor} AI Favor taken back from {name}."
+    },
+    "BacklotOffer": {
+      "Title": "The Backlot",
+      "Body": "An example scene, The Backlot, ships with the system: a studio lot with traps, locks, hidden caches, shops, a Sound Stage and four example crawlers. Import it?",
+      "Import": "Import",
+      "ImportHere": "Import and start here",
+      "ImportHereTip": "Import and start here makes the Backlot the active scene and replaces the empty Earth: Surface scene.",
+      "GmOnly": "Only the GM can import the Backlot.",
+      "Missing": "The Backlot Adventure is not in this world's system compendiums."
+    },
+    "MobGenerator": {
+      "Sheet": {
+        "Title": "Generator",
+        "Armed": "[ARMED]",
+        "Disarmed": "[DISARMED]",
+        "ArmedTip": "It spawns on its triggers.",
+        "DisarmedTip": "It has been shut off and spawns nothing until armed again.",
+        "Alive": "Alive",
+        "AliveTip": "Its spawns on this scene that are not Dead, over the most it may have alive at once (no cap shows the count alone).",
+        "Spawned": "Spawned",
+        "SpawnedTip": "Everything it has spawned, over the most it will ever spawn (no cap shows the count alone).",
+        "Disarm": "Disarm",
+        "DisarmTip": "Skill checks made to shut it off, over the checks it takes.",
+        "NoExplosion": "Does not explode",
+        "ExplosionArea": "{radius} ft + {splash} ft Splash",
+        "AtBars": "on {bars} bars",
+        "OnEvent": "on {event}",
+        "Key": "Key",
+        "Makes": "Makes",
+        "Produce": { "actor": "One kind of actor", "table": "A roll table of actors" },
+        "ActorUuid": "Actor",
+        "TableUuid": "Roll table",
+        "Zone": "Spawn zone",
+        "WhenFires": "When it fires",
+        "SpawnMode": { "auto": "Spawns by itself", "ask": "Asks the GM first" },
+        "MaxAlive": "Most alive",
+        "Budget": "Most ever",
+        "Lifetime": "Shuts down after (rounds)",
+        "WhenDisarmed": "When disarmed",
+        "OnDisarm": { "inert": "Stays, switched off", "remove": "Is removed" },
+        "ArmedToggle": "Armed",
+        "ArmedHint": "Off shuts the generator down without a skill check; on arms it again.",
+        "CapsHint": "A cap of 0 is no cap. Spawn now is in the sheet's header menu."
+      },
+      "GmOnly": "Only the GM can spawn from a generator.",
+      "Cap": {
+        "Title": "Generator cap",
+        "Ask": "{name} would spawn {over} more than its caps allow ({caps}). Spawn them anyway as a Rule Break?",
+        "maxAlive": "too many alive",
+        "budget": "budget spent"
+      },
+      "Reason": {
+        "round": "Round {round}",
+        "death": "A death",
+        "manual": "Spawned by hand",
+        "enter": "A crawler entered the Region"
+      },
+      "Card": {
+        "Spawned": "{name} spawned {count}: {names}",
+        "SpawnedNone": "{name} spawned nothing.",
+        "Missing": "{missing} could not be made: the generator's source mob (or a result of its table) is missing or is not an Actor.",
+        "Over": "{over} more not spawned: {caps}.",
+        "Arrival": "Arrived during {step}; acts from the next round.",
+        "Removed": "Removed.",
+        "Remove": "Remove these",
+        "SpawnOver": "Spawn the other {over} anyway (Rule Break)",
+        "ShutDown": "{name} shut down: its {rounds} rounds are up."
+      },
+      "Ask": {
+        "Head": "{name} would spawn {count} {names}",
+        "Over": "Its caps allow {allowed}; {over} more would be over: {caps}.",
+        "Spawn": "Spawn",
+        "Skip": "Skip",
+        "SpawnAll": "Spawn all {count} anyway (Rule Break)",
+        "Skipped": "Skipped.",
+        "SpawnNow": "Spawn now",
+        "NoToken": "Place this generator on a scene first: Spawn now needs its token."
+      }
     },
     "VehicleExplosion": {
       "AtZero": "{name} is at 0%.",
@@ -4984,6 +5070,7 @@
       "CauseCountdown": "The countdown ran out.",
       "CauseHit": "A hit ran the countdown out.",
       "CauseClock": "The clock ran the countdown out.",
+      "CauseSelfDestruct": "Self Destruct: a self kill, no one is credited.",
       "KillByHand": "The hit that downed them is no longer on record: the GM awards the kill by hand."
     },
     "Deity": {
@@ -5795,6 +5882,7 @@
       "NoBackgroundTables": "No background tables are registered for the active content theme. Write the story traits by hand.",
       "SourceryImportBackgrounds": "Import the core rulebook or the Crawlers book with Sourcery to fill the background tables.",
       "SourceryNotPrimary": "Imported backgrounds and story tables are used when Rulebook Content is the primary theme (Configure Settings).",
+      "SourceryKeptRows": "{count} embedded rows kept from the characters already in this world (their book was not provided in this import).",
       "NoMercenaryCatalog": "No catalog mercenaries are registered for the active content theme. Use Recruit Custom Mercenary to create one.",
       "SkillPickerTooltip": "Choose from the skill library",
       "GrantCoreSkills": "Grant core skills",
@@ -5883,6 +5971,29 @@
       "None": "Spend none",
       "Spend": "Spend {n}"
     },
+    "Contingency": {
+      "HeldTitle": "Held by Contingency",
+      "HeldUnits": "{item}: {held} of {have} are held by {sources}. Use one anyway as a Rule Break?",
+      "HeldUnitsReason": "{item}: {held} of {have} are held by {sources}",
+      "HeldUses": "{item}: its last {held} use(s) are held by {sources}. Use it anyway as a Rule Break?",
+      "HeldUsesReason": "{item}: its last {held} use(s) are held by {sources}",
+      "HeldBadge": "[HELD]",
+      "HeldBadgeN": "[HELD {n}]",
+      "HeldTooltip": "Held by {sources}: kept back for the Contingency. Using it by hand is a Rule Break.",
+      "SetUpNotUse": "That row does not use an item: nothing to set up.",
+      "SetUpNotCarried": "{item} is not carried: nothing set up.",
+      "SetUpNoMana": "{item} costs no Mana: nothing to set up.",
+      "SetUpAlready": "{source} is already set up.",
+      "SetUpChanged": "{source} changed: nothing set up.",
+      "ManaTitle": "Insufficient Mana",
+      "ManaMessage": "Insufficient Mana ({current}/{cost}). Set up {source} with {item} anyway as a Rule Break?",
+      "ManaReason": "Insufficient Mana ({current}/{cost})",
+      "ActionLabel": "Set up {source}",
+      "ActionNote": "{item}, {mana} Mana",
+      "Card": "{actor} sets up {source}: {item}, {mana} Mana paid.",
+      "CardAction": "An Action (round {round}).",
+      "CardRuleBreak": "Rule Break: {reason}"
+    },
     "EventTrigger": {
       "Healed": "{label}: healed {slots} {slotWord}",
       "HealBlocked": "{label}: no healing",
@@ -5907,7 +6018,14 @@
       "Slot": "slot",
       "Slots": "slots",
       "RuleBreakTitle": "Trigger Limit",
-      "RuleBreakMessage": "{label} already fired {used} of {limit} times this {scope}. Fire it again as a Rule Break?"
+      "RuleBreakMessage": "{label} already fired {used} of {limit} times this {scope}. Fire it again as a Rule Break?",
+      "Use": "{label}: uses {item}",
+      "UseNotCarried": "{label}: {item} is not carried",
+      "UseNotSetUp": "{label}: {item} is not set up (its Mana is paid when it is set up)",
+      "UseSpent": "{label}: already fired {used} of {limit} times this {scope}; not used (a Rule Break needs the holder's owner or the GM)",
+      "UseRefused": "{label}: {item} was not used ({reason})",
+      "UseDeclined": "a Rule Break was declined",
+      "Die": "{label}: {actor} dies"
     },
     "RaceClass": {
       "RuleBreakTitle": "Race and Class Not Unlocked",
@@ -6011,6 +6129,9 @@
     "SplashAdvantage": {
       "Reason": "In the Splash ({label})",
       "NotMeasured": "Splash not measured: no area placed for this attack"
+    },
+    "EvadeWaiver": {
+      "Line": "No extra damage from a failed Evade for this creature."
     },
     "EvadeAftermath": {
       "ReasonNatural20": "Evade Natural 20 against this mob",
@@ -6221,7 +6342,77 @@
         "attacks": "Attacks",
         "abilities": "Abilities",
         "lore": "Loot and Lore",
+        "generator": "Generator",
         "review": "Review"
+      },
+      "Generator": {
+        "Guidance": "A generator is a mob that spawns other mobs while it stands. Its health bars, Evade and DR are the ones set on the earlier stages; it can also be shut off without damage, and explode when destroyed.",
+        "Enable": "This mob is a generator",
+        "Key": "Key",
+        "KeyHint": "A name that links a switch or trigger Region on the scene to this generator. Leave blank when none is linked.",
+        "Makes": "Makes",
+        "Produce": { "actor": "One kind of actor", "table": "A roll table of actors" },
+        "ActorUuid": "Actor",
+        "TableUuid": "Roll table",
+        "DropHint": "Drop an actor or a roll table on this window, or paste its uuid.",
+        "Zone": "Spawn zone",
+        "ZoneHint": "A spawn zone key on the scene. Blank spawns beside the generator.",
+        "WhenFires": "When it fires",
+        "SpawnMode": {
+          "auto": "Spawns by itself",
+          "ask": "Asks the GM first"
+        },
+        "SpawnModeHint": {
+          "auto": "It spawns on its own within its caps, then posts a summary with a Remove button.",
+          "ask": "Each time posts a GM card with Spawn and Skip; nothing appears until the GM presses Spawn."
+        },
+        "MaxAlive": "Most alive at once",
+        "Budget": "Most it will ever spawn",
+        "Lifetime": "Shuts down after (rounds)",
+        "CapsHint": "A cap of 0 is no cap. A spawn a cap refuses is shown to the GM, who may allow it anyway.",
+        "WhenDisarmed": "When disarmed",
+        "OnDisarm": {
+          "inert": "Stays, switched off",
+          "remove": "Is removed"
+        },
+        "List": {
+          "triggers": "Triggers",
+          "triggersHint": "What makes it spawn. A generator with no trigger spawns only when the GM presses Spawn now.",
+          "triggersEmpty": "No triggers.",
+          "disarms": "Disarms",
+          "disarmsHint": "Ways to shut it off besides damage. A skill disarm is a trap's: a check by a crawler who reaches it. A switch is only an opt-in to a linked switch Region.",
+          "disarmsEmpty": "No way to disarm it: only damage stops it.",
+          "Add": "Add {kind}"
+        },
+        "Kind": "Kind",
+        "Remove": "Remove this row",
+        "Field": {
+          "count": "Spawns",
+          "every": "Every (rounds)",
+          "startRound": "From round",
+          "scope": "Listens",
+          "range": "Range (feet)",
+          "includeOwn": "Counts its own spawn",
+          "checks": "Checks to disarm",
+          "dc": "Difficulty",
+          "dcAuto": "The floor's"
+        },
+        "Scope": {
+          "radius": "Within range",
+          "scene": "On this scene",
+          "floor": "On this floor"
+        },
+        "QueryHint": "Which deaths count, or which skills disarm it, is a tag query: a skill disarm starts on a trap's skills (no Passives). Refine it on the mob sheet after creating.",
+        "Explosion": "Explosion",
+        "Explodes": "Explodes when destroyed",
+        "GradeLabel": "Self Destruct grade",
+        "Grade": "Grade {grade} (d{faces})",
+        "RankFollowsFloor": "Rank follows the Floor",
+        "Rank": "Rank",
+        "RankFromFloor": "its Rank is the Floor",
+        "RankOwn": "its own Rank",
+        "ExplosionLine": "Self Destruct R{rank}: {rank}d{faces}+{rank} Force, 50 ft + 50 ft Splash, on 0 bars ({source}).",
+        "ExplosionHint": "Adds the Self Destruct skill and a Contingency that uses it once a day at 0 Health Bars to the Abilities list, where either can be edited or removed."
       },
       "Footer": {
         "Ready": "The mob follows the rules and is ready to create.",
@@ -6314,6 +6505,8 @@
         "HitDifficulty": "Hit Difficulty (before the Floor)",
         "HitHint": "Blank uses the mob's Evade.",
         "AutoHit": "Hits automatically (no Evade)",
+        "UsableAtHealth": "Usable at or below % Health",
+        "UsableAtHealthPlaceholder": "Always",
         "Range": "Range (ft)",
         "Cooldown": "Cooldown",
         "CooldownUnit": "Cooldown unit",
@@ -7148,6 +7341,9 @@
       "HitDifficultyHint": "Used when a mob makes this attack; the Floor is added. Leave blank to use the mob's Evade.",
       "AutoHit": "Hits automatically",
       "AutoHitHint": "When a mob makes this attack its card gives the target no Evade and goes straight to damage.",
+      "UsableAtHealth": "Usable at or below % Health",
+      "UsableAtHealthPlaceholder": "Always",
+      "UsableAtHealthHint": "Whole percent of its Health Bar. Used while it has more Health than this, the attack asks a Rule Break first. Leave blank when it has no such limit.",
       "RangeFeet": "Range (ft)",
       "HasArea": "Area attack",
       "ReadsAs": "Reads as:",
@@ -7203,6 +7399,11 @@
       "HiddenAimed": "It lands off target, in a direction you choose.",
       "Roll": "Roll direction (1d8)",
       "RollFlavor": "Scatter direction (1d8)"
+    },
+    "HealthGate": {
+      "Title": "Too Healthy For This Attack",
+      "Message": "{name} is at {current}% of its Health Bar; {attack} is usable at {percent}% or less. Use it anyway as a Rule Break?",
+      "Badge": "Above {n}%"
     },
     "Reload": {
       "Line": "Reload needed: spend one Action to reload (core pp. 181-182).",
@@ -7330,6 +7531,7 @@
     "AttackMechanics": {
       "ToHit":"{n}+F to hit",
       "AutoHit": "Hits automatically",
+      "UsableAtHealth": "usable at {n}% Health or less",
       "Range": "{n}ft range",
       "AreaRadius": "{n}ft {label} radius",
       "AreaSized": "{n}ft {label}",
@@ -7422,6 +7624,43 @@
       "On": "On",
       "Off": "Off",
       "NoCharacter": "Small-screen mode: no character is assigned to you. The GM sets one in User Configuration."
+    },
+    "ViewerGauge": {
+      "Title": "Viewer gauge",
+      "Live": "Live",
+      "OffAir": "Off air",
+      "Band": {
+        "deadAir": "Dead air",
+        "tuningIn": "Tuning in",
+        "buzzing": "Buzzing",
+        "mustSee": "Must-see",
+        "record": "Record audience"
+      },
+      "EndLeft": "Dead air",
+      "EndRight": "Record",
+      "Count": "{count} watching",
+      "Unit": {
+        "million": "million",
+        "billion": "billion",
+        "trillion": "trillion",
+        "quadrillion": "quadrillion",
+        "quintillion": "quintillion"
+      },
+      "Bajillion": "a bajillion",
+      "CountHint": "House flavour: the show's audience, not a rule.",
+      "Top": {
+        "Name": "Viewer gauge top",
+        "Hint": "GM: the top of the viewer gauge's count. Only level 100 changes.",
+        "quintillion": "A quintillion",
+        "bajillion": "A bajillion"
+      },
+      "GmHint": "Drag the needle, scroll, or use the arrow keys. Live shows it to the players.",
+      "GmOnly": "Only the GM can change the viewer gauge.",
+      "HideTool": "Hide Viewer Gauge",
+      "SettingName": "Hide Viewer Gauge",
+      "SettingHint": "Hides the viewer gauge on this browser. It also hides with the crawler HUD.",
+      "Keybinding": "Toggle Viewer Gauge",
+      "KeybindingHint": "Hides or shows the viewer gauge on this browser. No key is bound by default."
     },
     "Hud": {
       "HideTool": "Hide Crawler HUD",
@@ -7811,9 +8050,57 @@
       "Button": "Write recipe",
       "Hint": "Write this potion's recipe into one of your recipe books (Alchemy Rank {need})."
     },
+    "Imbalance": {
+      "GmOnly": "Only the GM can change the AI Imbalance.",
+      "LootShifted": "House rule, AI Imbalance ({stage}): this {from} Box's loot is rolled as {to}.",
+      "LootShiftTop": "House rule, AI Imbalance ({stage}): this {from} Box's loot is already the top tier.",
+      "FloorReadout": "Floor {floor} + {bonus} (AI)",
+      "Window": {
+        "Title": "AI Imbalance",
+        "Button": "AI Imbalance",
+        "ButtonHint": "Open the AI Imbalance window (house rule, GM only)",
+        "StageLabel": "Stage",
+        "Current": "Now: {effect}",
+        "DriftLabel": "Drift",
+        "DriftHint": "Per floor: the dial moves one stage up each time the party goes down a floor.",
+        "GmOnly": "Only the GM sees the AI Imbalance window."
+      },
+      "Effect": {
+        "LootNone": "No loot shift",
+        "LootOne": "Loot +{n} tier",
+        "LootMany": "Loot +{n} tiers",
+        "MobsNone": "mobs at the Floor",
+        "MobsBonus": "mobs Floor +{n}"
+      },
+      "Drift": {
+        "off": "Off",
+        "per-floor": "Per floor"
+      },
+      "Card": {
+        "Title": "AI Imbalance",
+        "Changed": "{who} moved the AI Imbalance from {from} to {to}.",
+        "Drifted": "The party reached Floor {floor}: the AI Imbalance drifted from {from} to {to}.",
+        "Undo": "Undo",
+        "Undone": "[UNDONE]",
+        "Moved": "The AI Imbalance has moved since; nothing was undone."
+      },
+      "FightHint": "AI Imbalance ({stage}): mobs fight at Floor {floor} + {bonus}.",
+      "Stage": {
+        "steady": "Steady",
+        "twitchy": "Twitchy",
+        "erratic": "Erratic",
+        "unhinged": "Unhinged",
+        "primal": "Primal"
+      },
+      "StageHint": {
+        "primal": "Primal (house rule): the System AI at its least restrained."
+      }
+    },
     "MobSheet": {
       "EvadeAutoTitle": "Evade Base: automatic {base} (10 + DEX mod {mod}, DEX {score}). Effective DC {dc} on Floor {floor}.",
-      "SurpriseAutoTitle": "Surprise Base: automatic {base} (10 + INT mod {mod}, INT {score}). Effective DC {dc} on Floor {floor}."
+      "SurpriseAutoTitle": "Surprise Base: automatic {base} (10 + INT mod {mod}, INT {score}). Effective DC {dc} on Floor {floor}.",
+      "EvadeAutoTitleNoFloor": "Evade Base: automatic {base} (10 + DEX mod {mod}, DEX {score}). Effective DC {dc}.",
+      "SurpriseAutoTitleNoFloor": "Surprise Base: automatic {base} (10 + INT mod {mod}, INT {score}). Effective DC {dc}."
     },
     "MobAttack": {
       "Header": "Mob Attack Declared \u2014 Hits Automatically",
@@ -7826,6 +8113,7 @@
       "SureFlavor": "Hits automatically",
       "EvadeDC": "Evade DC {dc}",
       "EvadeBreakdown": "Base {base} + Floor {floor}",
+      "EvadeBreakdownBase": "Base {base}",
       "EvadeShift": "{sign}{n} ({label})",
       "FlatLabel": "Check modifiers",
       "EvadeButton": "Roll Evade vs Attack (DC {dc})",
@@ -8161,6 +8449,110 @@
       "HiddenCount": "{count} AI-written entries hidden",
       "EmptyLists": "The race and class lists are empty because AI-written content is hidden (World Settings, AI-Written Content). Import your own books or make your own."
     },
+    "PrizeWriter": {
+      "Title": "Prize Writer",
+      "Button": "Write with Claude",
+      "ButtonHint": "Describe the prize in words and let Claude draft it. You review everything before anything is made.",
+      "Intro": "Say what you want: an achievement, the boxes it pays, the prizes inside. Claude drafts it as a bundle you review before anything is made. Your own Anthropic key pays for each request.",
+      "Words": "What to write",
+      "WordsHint": "A Silver achievement for surviving a cooking show, paying a catering box with a snack prize...",
+      "Model": "Model",
+      "EffortLabel": "Effort",
+      "Effort": {
+        "low": "Low (cheaper, faster)",
+        "medium": "Medium",
+        "high": "High (slower)"
+      },
+      "SendNote": "Nothing is sent until you press Write. The request goes from this browser to Anthropic and is charged to your key, on {model}.",
+      "Write": "Write",
+      "Stop": "Stop",
+      "NoWords": "Type what you want written first.",
+      "Done": "The bundle is ready: review it, then Create.",
+      "DoneUploaded": "The skill was uploaded to your workspace and the bundle is ready: review it, then Create.",
+      "ReviewLast": "Review the last result again",
+      "ReviewLastHint": "Opens the review on the bundle the last Write made. It is kept in memory only and is gone when this window closes; Save bundle in the review keeps it as a file.",
+      "OpenBundle": "Open a bundle",
+      "OpenBundleHint": "Open a prize-bundle.json written by the Claude Code skill. You can also drop the file on this window.",
+      "Key": {
+        "None": "No API key yet.",
+        "Add": "Add key",
+        "Locked": "Key {hint} is stored and locked.",
+        "Unlock": "Unlock",
+        "Lock": "Lock now",
+        "Unlocked": "Key {hint} is unlocked for this session.",
+        "Memory": "Key held in memory only; it is forgotten when you reload.",
+        "Forget": "Forget key"
+      },
+      "Skill": {
+        "Current": "Skill: up to date in your workspace.",
+        "Stale": "Skill: will update on Write (the game's content changed).",
+        "None": "Skill: not installed; the first Write uploads it.",
+        "Manual": "Skill: the one you named; used as it is.",
+        "DownloadCli": "Download for Claude Code",
+        "DownloadCliHint": "A zip of the skill for Claude Code sessions. Unzip it into ~/.claude/skills/. Claude Code writes prize-bundle.json; open it here.",
+        "DownloadApi": "Download skill for upload",
+        "DownloadApiHint": "The skill as a zip to upload to your Anthropic workspace yourself.",
+        "Downloaded": "Saved {filename}.",
+        "ManualNote": "Your browser blocked the upload to Anthropic. Download the skill, upload it to your Anthropic workspace yourself (the Console's Skills page, or unzip it and run ant apply), then paste the skill id here.",
+        "ReplaceNote": "To use a different skill, paste its id here and save it.",
+        "IdLabel": "Skill id",
+        "SaveId": "Use this skill",
+        "NoId": "Paste the skill id first.",
+        "IdSaved": "The skill id is saved; press Write again."
+      },
+      "Progress": {
+        "Title": "Progress",
+        "Turn": "Request {turn}",
+        "Read": "Reading {file}",
+        "Lookup": "Looking up {name}"
+      },
+      "Usage": {
+        "Line": "{input} tokens in ({cached} cached), {output} out: about {cost}.",
+        "NoPrice": "{input} tokens in ({cached} cached), {output} out; no price known for this model.",
+        "ContainerNote": "Code execution also uses container hours (about {price} an hour after your organization's free hours). An estimate, never a bill."
+      },
+      "Error": {
+        "auth": "Anthropic refused the key. Check it in your Anthropic Console, then add it again.",
+        "rate": "Anthropic says you are sending too fast. Wait {seconds} and press Write again.",
+        "overloaded": "Anthropic is overloaded right now. Press Write again in a minute.",
+        "bad-request": "Anthropic did not accept the request: {detail}",
+        "not-found": "Something the request names was not found (the stored skill, or the model). The stored skill was cleared; press Write again.",
+        "network": "The request could not reach Anthropic. Check your connection.",
+        "aborted": "Cancelled. Your words are kept.",
+        "server": "Anthropic had a server error. Press Write again in a minute.",
+        "cors": "Your browser blocked the upload of the skill to Anthropic. Use the manual install below.",
+        "max-tokens": "The reply was cut off at the output limit. Ask for less at once.",
+        "refusal": "The model declined this request ({category}).",
+        "turn-cap": "The model did not finish in the allowed number of steps. Ask for less at once.",
+        "bundle": "The reply was not a usable bundle. Press Write again.",
+        "locked": "No key is unlocked. Add or unlock the key first.",
+        "unexpected": "Something went wrong before the request finished. Your words are kept.",
+      "Seconds": "{n} seconds",
+      "AMoment": "a moment"
+      },
+      "Dialog": {
+        "AddTitle": "Anthropic API key",
+        "UnlockTitle": "Unlock the Prize Writer key",
+        "KeyAdvice": "Use a key from its own Anthropic workspace with a spend limit. A leaked key spends money, and can read or delete that workspace's skills.",
+        "KeyLabel": "API key",
+        "Remember": "Remember on this browser (locked with a passphrase)",
+        "Passphrase": "Passphrase",
+        "PassphraseRepeat": "Passphrase again",
+        "PassphraseHint": "A longer phrase is harder to guess. Nothing about it is stored.",
+        "ThreatNote": "The key is stored encrypted under your passphrase, in this browser only, never in the world. Anything running in this page while it is unlocked could still read it.",
+        "InsecureNote": "This page is not a secure context, so the key cannot be stored: it stays in memory until you reload.",
+        "Save": "Save",
+        "Unlock": "Unlock",
+        "Cancel": "Cancel",
+        "UnlockIntro": "Type the passphrase for key {hint}.",
+        "NeedKey": "Paste the API key first.",
+        "NeedPassphrase": "Type a passphrase, or untick Remember.",
+        "PassphraseMismatch": "The two passphrases differ.",
+        "WrongPassphrase": "That passphrase does not open the stored key.",
+        "ForgetTitle": "Forget the key",
+        "ForgetBody": "Forget the stored key and the passphrase lock? You can add it again later."
+      }
+    },
     "ItemFromWords": {
       "Title": "Describe an Item",
       "Button": "Describe it (with a chatbot)",
@@ -8204,8 +8596,18 @@
         "Authorship": "Who wrote it",
         "Hidden": "AI-written content is hidden in this world, so this item will be hidden. Choose another mark to see it.",
         "Create": "Create",
-        "Type": { "gear": "Armor and Worn Gear", "weapon": "Weapon", "loot": "Loot", "buff": "Buff", "debuff": "Debuff" },
-        "Kind": { "skills": "Skill", "spells": "Spell", "buffs": "Buff", "debuffs": "Debuff" }
+        "CreateBundle": "Create all",
+        "LeaveOut": "Leave out",
+        "NothingCreatable": "Nothing was created: every document is left out or could not be read. Fix or restore one, or close the window.",
+        "Made": "Made",
+        "NoDocuments": "The reply held no documents, so there is nothing to create.",
+        "SaveBundle": "Save bundle",
+        "SaveBundleHint": "Downloads this result as prize-bundle.json, with your picks. Open a bundle reads it back, so a result you paid for outlives this window and a reload. A document already made is in the file too.",
+        "SavedBundle": "Saved {filename}.",
+        "BundlePartial": "{made} made. Not made: {rest}.",
+        "NotJson": "That file is not a bundle: {reason}",
+        "Type": { "gear": "Armor and Worn Gear", "weapon": "Weapon", "loot": "Loot", "box": "Loot Box", "achievement": "Achievement", "buff": "Buff", "debuff": "Debuff" },
+        "Kind": { "skills": "Skill", "spells": "Spell", "buffs": "Buff", "debuffs": "Debuff", "items": "Item" }
       }
     },
     "Authorship": {
@@ -8350,6 +8752,18 @@
           "Add": "Add reaction",
           "AddBar": "Reaction",
           "ConditionHint": "Applies when the other party has"
+        },
+        "GeneratorTrigger": {
+          "Title": "Generator triggers",
+          "Add": "Add trigger",
+          "AddBar": "Generator trigger",
+          "ConditionHint": "A death counts when its tags match (empty: any death in reach)"
+        },
+        "GeneratorDisarm": {
+          "Title": "Generator disarms",
+          "Add": "Add disarm",
+          "AddBar": "Generator disarm",
+          "ConditionHint": "A crawler's skill counts when its tags match"
         }
       },
       "Field": {
@@ -8357,6 +8771,8 @@
         "kind": "Kind",
         "disabled": "Disabled",
         "disabledHint": "Off: the row stays but never applies",
+        "atBars": "Health Bars",
+        "holds": "Holds",
         "value": "Value",
         "dice": "Dice",
         "stat": "Stat mod",
@@ -8416,7 +8832,19 @@
         "RerollMinutes": "Extra minutes",
         "ShiftSteps": "Steps",
         "VehicleMoveAdd": "Move (ft)",
-        "VehicleMoveMultiplier": "Move multiplier"
+        "VehicleMoveMultiplier": "Move multiplier",
+        "count": "Spawns",
+        "every": "Every (rounds)",
+        "startRound": "From round",
+        "includeOwn": "Counts its own spawn",
+        "checks": "Checks to disarm",
+        "dc": "Difficulty",
+        "key": "Key",
+        "consume": "Consumes the key",
+        "query": "Tag query",
+        "id": "Row id",
+        "GeneratorScope": "Listens",
+        "GeneratorRange": "Range (feet)"
       },
       "Choice": {
         "None": "None",
@@ -8446,11 +8874,14 @@
           "use": "a use",
           "levelUp": "a Level gained",
           "checkOutcome": "a check's outcome",
-          "activate": "the Use of this buff"
+          "activate": "the Use of this buff",
+          "hit": "a hit in combat",
+          "bars": "Health Bars at or below"
         },
         "oncePer": {
           "combat": "Combat",
-          "floor": "Floor"
+          "floor": "Floor",
+          "day": "Day"
         },
         "usesPer": {
           "floor": "Once per floor"
@@ -8468,11 +8899,16 @@
           "damage": "Damage",
           "check": "Skill check",
           "healthBar": "Health Bar",
-          "lift": "Lift limit"
+          "lift": "Lift limit",
+          "radius": "Within range",
+          "scene": "On this scene",
+          "floor": "On this floor"
         }
       },
       "Hint": {
-        "notoriety": "0 = anyone"
+        "notoriety": "0 = anyone",
+        "eventHit": "Damage from someone else lands while the holder is in a started combat (an Evade, a self-hit or slot-mode damage does not count).",
+        "eventBars": "Damage takes the holder's standing Health Bars from above the number to it or below."
       },
       "Blank": {
         "AllDamage": "All damage",
@@ -8480,7 +8916,8 @@
       },
       "Placeholder": {
         "Label": "Shown in the damage breakdown",
-        "NoCeiling": "No ceiling"
+        "NoCeiling": "No ceiling",
+        "FloorDifficulty": "The floor's"
       },
       "Badge": {
         "NotRegistered": "Row kind \"{value}\" is not registered",
@@ -8985,6 +9422,14 @@
           }
         },
         "Trigger": {
+          "die": {
+            "Label": "The user dies",
+            "Hint": "When the event happens, the holder is Dead at once (a crawler with no Dying), as a self kill: nobody is credited with it. Self Destruct carries this on its own use."
+          },
+          "use": {
+            "Label": "Use an item",
+            "Hint": "When the event happens, the holder uses the named item by itself (a Contingency): a consumable is drunk, a spell cast or a skill used, aimed by the item (a heal or buff at the holder, an attack at the attacker on a hit). A day limit of 1 is the usual dial; past it nothing is used."
+          },
           "heal": {
             "Label": "Heal",
             "Hint": "When the event happens (a kill), the holder heals the row's value in Health Bar slots, or the row's dice rolled when it has them. A Target other than Self Only heals the people it reaches (a chosen party member) instead. Once per, with a limit, caps it in a combat or a floor; past it a Rule Break is asked."
@@ -9190,6 +9635,34 @@
             "Hint": "The creature has the mode named by the option at its own Move now, so a Move that is halved or raised carries over. A Climb Move means walls and ceilings cost no extra movement."
           }
         },
+        "GeneratorTrigger": {
+          "round": {
+            "Label": "Every round",
+            "Hint": "Spawns at the end of a round (Step 5), from the start round on, every so many rounds."
+          },
+          "kill": {
+            "Label": "On a death",
+            "Hint": "Spawns for each death in reach whose creature matches the tags. Its own spawn does not count unless the row says so."
+          },
+          "manual": {
+            "Label": "By hand",
+            "Hint": "Spawns when the GM presses Spawn now or calls the API."
+          },
+          "enter": {
+            "Label": "On entry",
+            "Hint": "Spawns when a crawler enters a Generator Link Region (role Trigger) that has this generator's key."
+          }
+        },
+        "GeneratorDisarm": {
+          "skill": {
+            "Label": "Skill check",
+            "Hint": "Crawlers disarm it as they would a trap: successful checks with a matching skill, against the Difficulty."
+          },
+          "switch": {
+            "Label": "Linked switch",
+            "Hint": "A crawler in reach of a Generator Link Region (role Switch) with this generator's key can throw it to shut this generator off."
+          }
+        },
         "Reaction": {
           "attitude": {
             "Label": "Attitude",
@@ -9306,6 +9779,20 @@
       "Reads": {
         "Title": "Reads as",
         "Nothing": "Does nothing yet"
+      },
+      "State": {
+        "NotCarried": "[NOT CARRIED]",
+        "NotCarriedHint": "The holder carries no usable item with this identifier: the row fires \"not carried\" and uses nothing.",
+        "NotSetUp": "[NOT SET UP]",
+        "NotSetUpHint": "Its spell's Mana is paid when it is set up: until then the row fires \"not set up\" and uses nothing.",
+        "SetUp": "[SET UP: {n} Mana]",
+        "SetUpHint": "{n} Mana paid in advance: the Contingency casts free when it fires, then must be set up again.",
+        "SetUpButton": "Set up",
+        "SetUpButtonHint": "Pays {n} Mana now. In combat, takes an Action.",
+        "SpentDay": "[SPENT TODAY]",
+        "SpentCombat": "[SPENT THIS COMBAT]",
+        "SpentFloor": "[SPENT THIS FLOOR]",
+        "SpentHint": "Fired {used} of {limit} times this {scope}."
       }
     },
     "CopyBlueprint": {
@@ -9318,6 +9805,18 @@
   },
   "BEHAVIOR": {
     "TYPES": {
+      "generatorLink": {
+        "FIELDS": {
+          "key": {
+            "label": "Generator key",
+            "hint": "The generators on this scene with the same key are the ones this Region switches off or sets spawning."
+          },
+          "role": {
+            "label": "Role",
+            "hint": "Switch: a crawler in reach can throw it to disarm the linked generators. Trigger: a crawler entering the Region sets them spawning."
+          }
+        }
+      },
       "spawnZone": {
         "FIELDS": {
           "key": {
@@ -9627,7 +10126,8 @@
       "trap": "Trap",
       "cache": "Cache",
       "spawnZone": "Spawn Zone",
-      "encounter": "Encounter"
+      "encounter": "Encounter",
+      "generatorLink": "Generator Link"
     },
     "Item": {
       "skill": "Skill",

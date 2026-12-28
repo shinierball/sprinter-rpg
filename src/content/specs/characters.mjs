@@ -3201,41 +3201,40 @@ export const COG_CHARACTERS = [
       },
       {
         "_id": "dccce10000070003",
-        "type": "attack",
+        "type": "spell",
         "name": "Heal Others",
         "system": {
-          "toHitStat": "dex",
-          "toHitRank": 0,
+          "rank": 1,
+          "stat": "int",
+          "manaCost": 0,
+          "range": "30 feet",
+          "rangeFeet": 30,
+          "duration": "Instantaneous",
+          "checkType": "none",
+          "healing": {
+            "hasHealing": true,
+            "barsFormula": "2d6",
+            "targetFilter": "ally"
+          },
           "baseDamage": {
-            "dice": "0",
+            "dice": "",
             "stat": "none",
-            "damageType": "Physical"
+            "damageType": "",
+            "damageTypes": []
           },
-          "damageModifiers": [],
-          "effects": "",
-          "ignoreDR": false,
-          "hitDifficulty": null,
-          "autoHit": false,
-          "rangeFeet": 0,
-          "onHit": {
-            "debuffs": [],
-            "debuffMode": "all",
-            "evadeFail": {
-              "degree": "major_fail",
-              "debuffs": [],
-              "mode": "all"
-            },
-            "slotLoss": {
-              "minSlotsLost": 1,
-              "debuffs": [],
-              "mode": "all"
-            }
-          },
+          "description": "",
+          "notes": "",
           "tags": [
-            "action.attack"
+            "action.heal"
           ],
+          "critMultiplierR5": 1,
+          "critMultiplierR15": 1,
           "identifier": "dccce10000070003",
-          "equipped": true
+          "damageModifiers": [],
+          "defenseModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "rankDamageParts": []
         }
       }
     ],
@@ -3704,6 +3703,1837 @@ export const COG_CHARACTERS = [
     ],
     "hotlist": [
       "dccce16000010002"
+    ],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000011",
+    "name": "New Crawler 0011",
+    "species": "animal",
+    "level": 13,
+    "stats": {
+      "str": 16,
+      "dex": 11,
+      "con": 19,
+      "int": 5,
+      "cha": 25
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000110003",
+        "ref": "dccskl0000000011",
+        "rank": 6
+      },
+      {
+        "_id": "dccce10000110004",
+        "ref": "dccskl0000000018",
+        "rank": 7
+      },
+      {
+        "_id": "dccce10000110005",
+        "ref": "dccskl0000000019",
+        "rank": 9
+      },
+      {
+        "_id": "dccce10000110006",
+        "ref": "dccskl0000000013",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000110007",
+        "ref": "dccskl0000000021",
+        "rank": 9
+      }
+    ],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce10000110001",
+        "type": "race",
+        "ref": "dccrce0000000019"
+      },
+      {
+        "_id": "dccce10000110002",
+        "type": "class",
+        "ref": "dcccls0000000048"
+      },
+      {
+        "_id": "dccce10000110008",
+        "ref": "dccitm1000000070",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000110009",
+        "ref": "dccitm1000000074",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000110010",
+        "ref": "dccitm1000000079",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000110011",
+        "ref": "dccitm1000000081",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000110012",
+        "ref": "dccitm1000000082",
+        "type": "gear",
+        "quantity": 1
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000012",
+    "name": "New Crawler 0012",
+    "species": "animal",
+    "level": 27,
+    "stats": {
+      "str": 43,
+      "dex": 23,
+      "con": 34,
+      "int": 15,
+      "cha": 25
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000120003",
+        "ref": "dccskl0000000011",
+        "rank": 6
+      },
+      {
+        "_id": "dccce10000120004",
+        "ref": "dccskl0000000018",
+        "rank": 8
+      },
+      {
+        "_id": "dccce10000120005",
+        "ref": "dccskl0000000019",
+        "rank": 9
+      },
+      {
+        "_id": "dccce10000120006",
+        "ref": "dccskl0000000013",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000120007",
+        "ref": "dccskl0000000021",
+        "rank": 9
+      }
+    ],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce10000120001",
+        "type": "race",
+        "ref": "dccrce0000000019"
+      },
+      {
+        "_id": "dccce10000120002",
+        "type": "class",
+        "ref": "dcccls0000000048"
+      },
+      {
+        "_id": "dccce10000120008",
+        "ref": "dccitm1000000070",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000120009",
+        "ref": "dccitm1000000079",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000120010",
+        "ref": "dccitm1000000074",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000120011",
+        "ref": "dccitm1000000081",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000120012",
+        "ref": "dccitm1000000082",
+        "type": "gear",
+        "quantity": 1
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000013",
+    "name": "New Crawler 0013",
+    "species": "animal",
+    "level": 41,
+    "stats": {
+      "str": 73,
+      "dex": 32,
+      "con": 34,
+      "int": 17,
+      "cha": 25
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000130003",
+        "ref": "dccskl0000000054",
+        "rank": 3
+      },
+      {
+        "_id": "dccce10000130004",
+        "ref": "dccskl0000000056",
+        "rank": 7
+      },
+      {
+        "_id": "dccce10000130005",
+        "ref": "dccskl0000000073",
+        "rank": 11
+      },
+      {
+        "_id": "dccce10000130006",
+        "ref": "dccskl0000000011",
+        "rank": 6
+      },
+      {
+        "_id": "dccce10000130007",
+        "ref": "dccskl0000000083",
+        "rank": 9
+      },
+      {
+        "_id": "dccce10000130008",
+        "ref": "dccskl0000000018",
+        "rank": 8
+      },
+      {
+        "_id": "dccce10000130009",
+        "ref": "dccskl0000000019",
+        "rank": 12
+      },
+      {
+        "_id": "dccce10000130010",
+        "ref": "dccskl0000000013",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000130011",
+        "ref": "dccskl0000000098",
+        "rank": 7
+      },
+      {
+        "_id": "dccce10000130012",
+        "ref": "dccskl0000000021",
+        "rank": 9
+      }
+    ],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce10000130001",
+        "type": "race",
+        "ref": "dccrce0000000019"
+      },
+      {
+        "_id": "dccce10000130002",
+        "type": "class",
+        "ref": "dcccls0000000048"
+      },
+      {
+        "_id": "dccce10000130013",
+        "ref": "dccitm1000000066",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000130014",
+        "ref": "dccitm1000000068",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000130015",
+        "ref": "dccitm1000000069",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000130016",
+        "ref": "dccitm1000000070",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000130017",
+        "ref": "dccitm1000000075",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000130018",
+        "ref": "dccitm1000000079",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000130019",
+        "ref": "dccitm1000000081",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000130020",
+        "ref": "dccitm1000000082",
+        "type": "gear",
+        "quantity": 1
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000014",
+    "name": "New Crawler 0014",
+    "species": "animal",
+    "level": 13,
+    "size": "small",
+    "stats": {
+      "str": 20,
+      "dex": 21,
+      "con": 6,
+      "int": 29,
+      "cha": 70
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000140003",
+        "ref": "dccskl0000000058",
+        "rank": 2
+      },
+      {
+        "_id": "dccce10000140004",
+        "ref": "dccskl0000000080",
+        "rank": 6
+      },
+      {
+        "_id": "dccce10000140005",
+        "ref": "dccskl0000000090",
+        "rank": 8
+      },
+      {
+        "_id": "dccce10000140006",
+        "ref": "dccskl0000000003",
+        "rank": 7
+      }
+    ],
+    "spells": [
+      {
+        "_id": "dccce10000140007",
+        "ref": "dccspl0000000026",
+        "rank": 9
+      },
+      {
+        "_id": "dccce10000140008",
+        "ref": "dccspl0000000038",
+        "rank": 5
+      }
+    ],
+    "gear": [
+      {
+        "_id": "dccce10000140001",
+        "type": "race",
+        "ref": "dccrce0000000003"
+      },
+      {
+        "_id": "dccce10000140002",
+        "type": "class",
+        "ref": "dcccls0000000013"
+      },
+      {
+        "_id": "dccce10000140009",
+        "ref": "dccitm1000000065",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000140010",
+        "ref": "dccitm1000000071",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000140011",
+        "ref": "dccitm1000000072",
+        "type": "gear",
+        "quantity": 1
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000015",
+    "name": "New Crawler 0015",
+    "species": "animal",
+    "level": 26,
+    "size": "small",
+    "stats": {
+      "str": 33,
+      "dex": 17,
+      "con": 17,
+      "int": 40,
+      "cha": 94
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000150003",
+        "ref": "dccskl0000000058",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000150004",
+        "ref": "dccskl0000000003",
+        "rank": 7
+      }
+    ],
+    "spells": [
+      {
+        "_id": "dccce10000150005",
+        "ref": "dccspl0000000005",
+        "rank": 1
+      },
+      {
+        "_id": "dccce10000150006",
+        "ref": "dccspl0000000026",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000150007",
+        "ref": "dccspl0000000035",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000150008",
+        "ref": "dccspl0000000038",
+        "rank": 5
+      }
+    ],
+    "gear": [
+      {
+        "_id": "dccce10000150001",
+        "type": "race",
+        "ref": "dccrce0000000003"
+      },
+      {
+        "_id": "dccce10000150002",
+        "type": "class",
+        "ref": "dcccls0000000013"
+      },
+      {
+        "_id": "dccce10000150009",
+        "ref": "dccitm1000000065",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000150010",
+        "ref": "dccitm1000000072",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000150011",
+        "ref": "dccitm1000000080",
+        "type": "gear",
+        "quantity": 1
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000016",
+    "name": "New Crawler 0016",
+    "species": "animal",
+    "level": 40,
+    "size": "small",
+    "stats": {
+      "str": 47,
+      "dex": 17,
+      "con": 9,
+      "int": 54,
+      "cha": 108
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000160003",
+        "ref": "dccskl0000000058",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000160004",
+        "ref": "dccskl0000000003",
+        "rank": 7
+      }
+    ],
+    "spells": [
+      {
+        "_id": "dccce10000160005",
+        "ref": "dccspl0000000002",
+        "rank": 1
+      },
+      {
+        "_id": "dccce10000160006",
+        "ref": "dccspl0000000005",
+        "rank": 3
+      },
+      {
+        "_id": "dccce10000160007",
+        "ref": "dccspl0000000026",
+        "rank": 11
+      },
+      {
+        "_id": "dccce10000160008",
+        "ref": "dccspl0000000035",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000160009",
+        "ref": "dccspl0000000038",
+        "rank": 5
+      }
+    ],
+    "gear": [
+      {
+        "_id": "dccce10000160001",
+        "type": "race",
+        "ref": "dccrce0000000003"
+      },
+      {
+        "_id": "dccce10000160002",
+        "type": "class",
+        "ref": "dcccls0000000013"
+      },
+      {
+        "_id": "dccce10000160010",
+        "ref": "dccitm1000000065",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000160011",
+        "ref": "dccitm1000000072",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000160012",
+        "ref": "dccitm1000000080",
+        "type": "gear",
+        "quantity": 1
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000017",
+    "name": "New Crawler 0017",
+    "species": "animal",
+    "level": 1,
+    "stats": {
+      "str": 2,
+      "dex": 2,
+      "con": 2,
+      "int": 1,
+      "cha": 1
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000170001",
+        "ref": "dccskl0000000002",
+        "rank": 3
+      },
+      {
+        "_id": "dccce10000170002",
+        "ref": "dccskl0000000001",
+        "rank": 3
+      }
+    ],
+    "spells": [],
+    "gear": [],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000018",
+    "name": "New Crawler 0018",
+    "species": "animal",
+    "level": 26,
+    "stats": {
+      "str": 25,
+      "dex": 20,
+      "con": 36,
+      "int": 1,
+      "cha": 11
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000180001",
+        "ref": "dccskl0000000002",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000180002",
+        "ref": "dccskl0000000001",
+        "rank": 5
+      }
+    ],
+    "spells": [],
+    "gear": [],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000019",
+    "name": "New Crawler 0019",
+    "species": "animal",
+    "level": 9,
+    "stats": {
+      "str": 11,
+      "dex": 30,
+      "con": 51,
+      "int": 8,
+      "cha": 8
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000190003",
+        "ref": "dccskl0000000007",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000190004",
+        "ref": "dccskl0000000067",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000190005",
+        "ref": "dccskl0000000078",
+        "rank": 3
+      },
+      {
+        "_id": "dccce10000190006",
+        "ref": "dccskl0000000012",
+        "rank": 3
+      },
+      {
+        "_id": "dccce10000190007",
+        "ref": "dccskl0000000094",
+        "rank": 3
+      }
+    ],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce10000190001",
+        "type": "race",
+        "ref": "dccrce0000000008"
+      },
+      {
+        "_id": "dccce10000190002",
+        "type": "class",
+        "ref": "dcccls0000000030"
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000020",
+    "name": "New Crawler 0020",
+    "species": "animal",
+    "level": 41,
+    "stats": {
+      "str": 51,
+      "dex": 34,
+      "con": 51,
+      "int": 8,
+      "cha": 12
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000200003",
+        "ref": "dccskl0000000007",
+        "rank": 12
+      },
+      {
+        "_id": "dccce10000200004",
+        "ref": "dccskl0000000053",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000200005",
+        "ref": "dccskl0000000078",
+        "rank": 6
+      },
+      {
+        "_id": "dccce10000200006",
+        "ref": "dccskl0000000012",
+        "rank": 6
+      },
+      {
+        "_id": "dccce10000200007",
+        "ref": "dccskl0000000015",
+        "rank": 8
+      }
+    ],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce10000200001",
+        "type": "race",
+        "ref": "dccrce0000000008"
+      },
+      {
+        "_id": "dccce10000200002",
+        "type": "class",
+        "ref": "dcccls0000000030"
+      },
+      {
+        "_id": "dccce10000200008",
+        "ref": "dccitm1000000076",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000200009",
+        "ref": "dccitm1000000016",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000200010",
+        "ref": "dccitm1000000083",
+        "type": "gear",
+        "quantity": 1
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000021",
+    "name": "New Crawler 0021",
+    "species": "human",
+    "level": 10,
+    "size": "medium",
+    "stats": {
+      "str": 39,
+      "dex": 8,
+      "con": 19,
+      "int": 10,
+      "cha": 8
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000210003",
+        "ref": "dccskl0010000001",
+        "rank": 6
+      },
+      {
+        "_id": "dccce10000210004",
+        "ref": "dccskl0000000053",
+        "rank": 7
+      },
+      {
+        "_id": "dccce10000210005",
+        "ref": "dccskl0000000070",
+        "rank": 6
+      },
+      {
+        "_id": "dccce10000210006",
+        "ref": "dccskl0000000006",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000210007",
+        "ref": "dccskl0000000100",
+        "rank": 4
+      }
+    ],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce10000210001",
+        "type": "race",
+        "ref": "dccrce0000000015"
+      },
+      {
+        "_id": "dccce10000210002",
+        "type": "class",
+        "ref": "dcccls0000000025"
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000022",
+    "name": "New Crawler 0022",
+    "species": "animal",
+    "level": 10,
+    "size": "large",
+    "stats": {
+      "str": 21,
+      "dex": 12,
+      "con": 30,
+      "int": 9,
+      "cha": 1
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000220003",
+        "ref": "dccskl0000000045",
+        "rank": 2
+      },
+      {
+        "_id": "dccce10000220004",
+        "ref": "dccskl0000000065",
+        "rank": 2
+      },
+      {
+        "_id": "dccce10000220005",
+        "ref": "dccskl0000000042",
+        "rank": 3
+      },
+      {
+        "_id": "dccce10000220006",
+        "ref": "dccskl0000000032",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000220007",
+        "ref": "dccskl0000000028",
+        "rank": 5
+      }
+    ],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce10000220001",
+        "type": "race",
+        "ref": "dccrce0000000016"
+      },
+      {
+        "_id": "dccce10000220002",
+        "type": "class",
+        "ref": "dcccls0000000031"
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000023",
+    "name": "New Crawler 0023",
+    "species": "animal",
+    "level": 11,
+    "size": "medium",
+    "stats": {
+      "str": 6,
+      "dex": 12,
+      "con": 6,
+      "int": 12,
+      "cha": 12
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000230003",
+        "ref": "dccskl0000000065",
+        "rank": 3
+      },
+      {
+        "_id": "dccce10000230004",
+        "ref": "dccskl0000000077",
+        "rank": 6
+      },
+      {
+        "_id": "dccce10000230005",
+        "ref": "dccskl0000000009",
+        "rank": 8
+      }
+    ],
+    "spells": [
+      {
+        "_id": "dccce10000230006",
+        "ref": "dccspl0000000017",
+        "rank": 2
+      },
+      {
+        "_id": "dccce10000230007",
+        "ref": "dccspl0000000020",
+        "rank": 5
+      }
+    ],
+    "gear": [
+      {
+        "_id": "dccce10000230001",
+        "type": "race",
+        "ref": "dccrce0000000017"
+      },
+      {
+        "_id": "dccce10000230002",
+        "type": "class",
+        "ref": "dcccls0000000035"
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000024",
+    "name": "New Crawler 0024",
+    "species": "animal",
+    "level": 2,
+    "size": "petite",
+    "stats": {
+      "str": 2,
+      "dex": 9,
+      "con": 3,
+      "int": 12,
+      "cha": 8
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000240003",
+        "ref": "dccskl0000000040",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000240004",
+        "ref": "dccskl0000000065",
+        "rank": 3
+      },
+      {
+        "_id": "dccce10000240005",
+        "ref": "dccskl0000000066",
+        "rank": 2
+      }
+    ],
+    "spells": [
+      {
+        "_id": "dccce10000240006",
+        "ref": "dccspl0000000013",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000240007",
+        "ref": "dccspl0000000022",
+        "rank": 7
+      },
+      {
+        "_id": "dccce10000240008",
+        "ref": "dccspl0000000039",
+        "rank": 5
+      }
+    ],
+    "gear": [
+      {
+        "_id": "dccce10000240001",
+        "type": "race",
+        "ref": "dccrce0000000014"
+      },
+      {
+        "_id": "dccce10000240002",
+        "type": "class",
+        "ref": "dcccls0000000033"
+      },
+      {
+        "_id": "dccce10000240009",
+        "ref": "dccitm1000000038",
+        "type": "loot",
+        "quantity": 1
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000025",
+    "name": "New Crawler 0025",
+    "species": "animal",
+    "level": 13,
+    "size": "petite",
+    "stats": {
+      "str": 5,
+      "dex": 13,
+      "con": 6,
+      "int": 22,
+      "cha": 12
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000250003",
+        "ref": "dccskl0000000040",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000250004",
+        "ref": "dccskl0000000065",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000250005",
+        "ref": "dccskl0000000066",
+        "rank": 2
+      }
+    ],
+    "spells": [
+      {
+        "_id": "dccce10000250006",
+        "ref": "dccspl0000000013",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000250007",
+        "ref": "dccspl0000000022",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000250008",
+        "ref": "dccspl0000000039",
+        "rank": 8
+      }
+    ],
+    "gear": [
+      {
+        "_id": "dccce10000250001",
+        "type": "race",
+        "ref": "dccrce0000000014"
+      },
+      {
+        "_id": "dccce10000250002",
+        "type": "class",
+        "ref": "dcccls0000000033"
+      },
+      {
+        "_id": "dccce10000250009",
+        "ref": "dccitm1000000038",
+        "type": "loot",
+        "quantity": 1
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000026",
+    "name": "New Crawler 0026",
+    "species": "animal",
+    "level": 10,
+    "size": "medium",
+    "stats": {
+      "str": 13,
+      "dex": 27,
+      "con": 7,
+      "int": 6,
+      "cha": 4
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000260003",
+        "ref": "dccskl0000000042",
+        "rank": 6
+      },
+      {
+        "_id": "dccce10000260004",
+        "ref": "dccskl0000000052",
+        "rank": 2
+      },
+      {
+        "_id": "dccce10000260005",
+        "ref": "dccskl0000000065",
+        "rank": 4
+      },
+      {
+        "_id": "dccce10000260006",
+        "ref": "dccskl0000000010",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000260007",
+        "ref": "dccskl0000000014",
+        "rank": 7
+      }
+    ],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce10000260001",
+        "type": "race",
+        "ref": "dccrce0000000023"
+      },
+      {
+        "_id": "dccce10000260002",
+        "type": "class",
+        "ref": "dcccls0000000051"
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000027",
+    "name": "New Crawler 0027",
+    "species": "animal",
+    "level": 10,
+    "size": "large",
+    "stats": {
+      "str": 16,
+      "dex": 26,
+      "con": 12,
+      "int": 6,
+      "cha": 1
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000270003",
+        "ref": "dccskl0000000040",
+        "rank": 4
+      },
+      {
+        "_id": "dccce10000270004",
+        "ref": "dccskl0000000025",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000270005",
+        "ref": "dccskl0000000027",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000270006",
+        "ref": "dccskl0000000013",
+        "rank": 2
+      },
+      {
+        "_id": "dccce10000270007",
+        "ref": "dccskl0000000019",
+        "rank": 2
+      }
+    ],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce10000270001",
+        "type": "race",
+        "ref": "dccrce0000000007"
+      },
+      {
+        "_id": "dccce10000270002",
+        "type": "class",
+        "ref": "dcccls0000000027"
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000028",
+    "name": "New Crawler 0028",
+    "species": "human",
+    "level": 10,
+    "size": "medium",
+    "stats": {
+      "str": 5,
+      "dex": 8,
+      "con": 15,
+      "int": 27,
+      "cha": 8
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000280003",
+        "ref": "dccskl0000000077",
+        "rank": 9
+      }
+    ],
+    "spells": [
+      {
+        "_id": "dccce10000280004",
+        "ref": "dccspl0000000017",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000280005",
+        "ref": "dccspl0000000029",
+        "rank": 3
+      },
+      {
+        "_id": "dccce10000280006",
+        "ref": "dccspl0000000049",
+        "rank": 10
+      }
+    ],
+    "gear": [
+      {
+        "_id": "dccce10000280001",
+        "type": "race",
+        "ref": "dccrce0000000015"
+      },
+      {
+        "_id": "dccce10000280002",
+        "type": "class",
+        "ref": "dcccls0000000023"
+      },
+      {
+        "_id": "dccce10000280007",
+        "ref": "dccitm1000000038",
+        "type": "loot",
+        "quantity": 1
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000029",
+    "name": "New Crawler 0029",
+    "species": "animal",
+    "level": 10,
+    "size": "medium",
+    "stats": {
+      "str": 20,
+      "dex": 17,
+      "con": 13,
+      "int": 4,
+      "cha": 9
+    },
+    "starterMode": "none",
+    "skills": [
+      {
+        "_id": "dccce10000290003",
+        "ref": "dccskl0000000024",
+        "rank": 8
+      },
+      {
+        "_id": "dccce10000290004",
+        "ref": "dccskl0000000008",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000290005",
+        "ref": "dccskl0000000013",
+        "rank": 2
+      },
+      {
+        "_id": "dccce10000290006",
+        "ref": "dccskl0000000106",
+        "rank": 6
+      },
+      {
+        "_id": "dccce10000290007",
+        "ref": "dccskl0000000014",
+        "rank": 6
+      }
+    ],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce10000290001",
+        "type": "race",
+        "ref": "dccrce0000000001"
+      },
+      {
+        "_id": "dccce10000290002",
+        "type": "class",
+        "ref": "dcccls0000000010"
+      },
+      {
+        "_id": "dccce10000290008",
+        "ref": "dccitm1000000076",
+        "type": "gear",
+        "quantity": 1
+      },
+      {
+        "_id": "dccce10000290009",
+        "ref": "dccitm1000000048",
+        "type": "gear",
+        "quantity": 1
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000030",
+    "name": "New Crawler 0030",
+    "species": "human",
+    "level": 10,
+    "size": "medium",
+    "stats": {
+      "str": 8,
+      "dex": 5,
+      "con": 14,
+      "int": 26,
+      "cha": 10
+    },
+    "starterMode": "none",
+    "skills": [],
+    "spells": [
+      {
+        "_id": "dccce10000300003",
+        "ref": "dccspl0000000008",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000300004",
+        "ref": "dccspl0000000019",
+        "rank": 2
+      },
+      {
+        "_id": "dccce10000300005",
+        "ref": "dccspl0000000029",
+        "rank": 5
+      }
+    ],
+    "gear": [
+      {
+        "_id": "dccce10000300001",
+        "type": "race",
+        "ref": "dccrce0000000015"
+      },
+      {
+        "_id": "dccce10000300002",
+        "type": "class",
+        "ref": "dcccls0000000024"
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1000000031",
+    "name": "New Crawler 0031",
+    "species": "animal",
+    "level": 10,
+    "size": "large",
+    "stats": {
+      "str": 4,
+      "dex": 6,
+      "con": 10,
+      "int": 30,
+      "cha": 4
+    },
+    "starterMode": "none",
+    "skills": [],
+    "spells": [
+      {
+        "_id": "dccce10000310003",
+        "ref": "dccspl0000000007",
+        "rank": 10
+      },
+      {
+        "_id": "dccce10000310004",
+        "ref": "dccspl0000000008",
+        "rank": 5
+      },
+      {
+        "_id": "dccce10000310005",
+        "ref": "dccspl0000000042",
+        "rank": 3
+      },
+      {
+        "_id": "dccce10000310006",
+        "ref": "dccspl0000000039",
+        "rank": 6
+      }
+    ],
+    "gear": [
+      {
+        "_id": "dccce10000310001",
+        "type": "race",
+        "ref": "dccrce0000000025"
+      },
+      {
+        "_id": "dccce10000310002",
+        "type": "class",
+        "ref": "dcccls0000000036"
+      }
+    ],
+    "hotlist": [],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1700000001",
+    "name": "New Crawler 0001",
+    "species": "human",
+    "level": 8,
+    "size": "medium",
+    "stats": {
+      "str": 3,
+      "dex": 6,
+      "con": 6,
+      "int": 10,
+      "cha": 4
+    },
+    "starterMode": "none",
+    "skills": [],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce17000010001",
+        "type": "race",
+        "ref": "dccrce0000000015"
+      },
+      {
+        "_id": "dccce17000010002",
+        "type": "attack",
+        "name": "Shock Treatment Spell",
+        "system": {
+          "toHitStat": "dex",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "3d2",
+            "stat": "int",
+            "damageType": "Electric"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 14,
+          "autoHit": false,
+          "rangeFeet": 30,
+          "onHit": {
+            "debuffs": [],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "dccce17000010002",
+          "equipped": true
+        }
+      }
+    ],
+    "hotlist": [
+      "dccce17000010002"
+    ],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1700000002",
+    "name": "New Crawler 0002",
+    "species": "human",
+    "level": 8,
+    "size": "medium",
+    "stats": {
+      "str": 10,
+      "dex": 6,
+      "con": 10,
+      "int": 1,
+      "cha": 2
+    },
+    "starterMode": "none",
+    "skills": [],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce17000020001",
+        "type": "race",
+        "ref": "dccrce0000000015"
+      },
+      {
+        "_id": "dccce17000020002",
+        "type": "attack",
+        "name": "Foot Soldier",
+        "system": {
+          "toHitStat": "dex",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "2d4",
+            "stat": "str",
+            "damageType": "Bludgeoning"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 14,
+          "autoHit": false,
+          "rangeFeet": 5,
+          "onHit": {
+            "debuffs": [],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "dccce17000020002",
+          "equipped": true
+        }
+      }
+    ],
+    "hotlist": [
+      "dccce17000020002"
+    ],
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "type": "crawler",
+    "_id": "dccchr1700000003",
+    "name": "New Crawler 0003",
+    "species": "human",
+    "level": 7,
+    "size": "medium",
+    "stats": {
+      "str": 4,
+      "dex": 3,
+      "con": 6,
+      "int": 10,
+      "cha": 3
+    },
+    "starterMode": "none",
+    "skills": [],
+    "spells": [],
+    "gear": [
+      {
+        "_id": "dccce17000030001",
+        "type": "race",
+        "ref": "dccrce0000000015"
+      },
+      {
+        "_id": "dccce17000030002",
+        "type": "attack",
+        "name": "Pen is Mightier Than the Sword, Sword",
+        "system": {
+          "toHitStat": "int",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "2d8",
+            "stat": "int",
+            "damageType": "Slashing"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 14,
+          "autoHit": false,
+          "rangeFeet": 5,
+          "onHit": {
+            "debuffs": [],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "dccce17000030002",
+          "equipped": true
+        }
+      }
+    ],
+    "hotlist": [
+      "dccce17000030002"
     ],
     "flags": {
       "sprinter-rpg": {

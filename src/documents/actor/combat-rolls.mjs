@@ -19,6 +19,7 @@ import { rollAttackDamage } from './combat-damage.mjs';
 import { techniqueInPlayTags, isTechniqueApplicable, findDamageEffectSkill, getAiFavorRating } from './actor-techniques.mjs';
 import { ENGINE_SITUATIONS } from '../../data/tag-vocabulary.mjs';
 import { confirmUnusableSkill } from '../../utils/skill/animal-skills.mjs';
+import { gateAttackHealth } from '../../utils/attack/health-gate.mjs';
 import { confirmFellowWorshipperAttack } from './worship-obligations.mjs';
 import { gateItemCooldown } from './cooldown-gate.mjs';
 import { retryReasonFor } from './retry-gate.mjs';
@@ -46,7 +47,7 @@ import {
   buildAttackOptions, resolveAttackChoices, settleChoiceToggles, readChoiceOptions, emptyChoices, ruleBreakReasons, confirmChoiceRuleBreaks,
   choicesToDamageOptions, choicesFlag, replacingVariant, commitPick
 } from '../../utils/attack/attack-options.mjs';
-import { attackOptionsLineHtml, damageButtonLabel } from '../../utils/attack/attack-options-line.mjs';
+import { attackOptionsLineHtml, damageButtonLabel, chipFlagFor } from '../../utils/attack/attack-options-line.mjs';
 import { attackText } from '../../utils/attack/attack-text.mjs';
 import { mobAttackText } from '../../utils/combat/declared-attacks.mjs';
 import { escapeAttr, trustedHtml } from '../../utils/escape-attr.mjs';
@@ -70,6 +71,7 @@ import { scatterRider } from './attack-scatter.mjs';
 import { extraAttackRider } from './extra-attack.mjs';
 import { isRuleBreak } from '../../utils/rule-break.mjs';
 import { recordItemUse } from '../item/item-history-record.mjs';
+import { countedFloorOf, foldsFloorIntoBase } from '../../utils/floor/mob-floor.mjs';
 
 /**
  * Evaluate Advantage and Disadvantage state for a given roll.
@@ -186,7 +188,7 @@ function attackPlaceAreaHtml(actor, attackItem) {
 async function rollMobAttackAutoHit(actor, attackItem, options = {}, picked = null, favorBonus = 0) {
   const choices = picked?.choices ?? readChoiceOptions(options) ?? emptyChoices();
   const reasons = picked?.reasons ?? [];
-  const currentFloor = typeof getCurrentFloor === 'function' ? getCurrentFloor() : 1;
+  const currentFloor = countedFloorOf(actor, typeof getCurrentFloor === 'function' ? getCurrentFloor() : 1);
   // The mob's Difficulty and its net Advantage shift (E6.10): the attack's own context, fixed when the card posts.
   const diff = getAttackDifficultyState(actor, attackItem, currentFloor, { context: picked?.context ?? null, options });
   const evadeDC = diff.dc;
@@ -253,7 +255,7 @@ async function rollMobAttackAutoHit(actor, attackItem, options = {}, picked = nu
     `;
   }
 
-  const autoHitBannerHtml = mobDeclarationBannerHtml({ variant: 'attack', evadeDC, floor: currentFloor, isArea, base: diff.base, shift: diff.shift, flat: diff.flat, label: diff.label, compared: targetResults.some(r => r.npcVsNpc), sure });
+  const autoHitBannerHtml = mobDeclarationBannerHtml({ variant: 'attack', evadeDC, floor: currentFloor, worldFloor: getCurrentFloor(), foldFloor: foldsFloorIntoBase(actor), isArea, base: diff.base, shift: diff.shift, flat: diff.flat, label: diff.label, compared: targetResults.some(r => r.npcVsNpc), sure });
   const controlsHtml = mobDeclarationControlsHtml({ isArea, targetCount: targetResults.length, inCombat: Boolean(activeCombatFor(actor)) });
 
   const optionsLineHtml = await attackOptionsLineHtml(attackChoicesFlag);
@@ -327,8 +329,12 @@ async function rollAttackRoll(actor, attackItem, type, options) {
   const unusableGate = await confirmUnusableSkill(attackItem, options);
   if (!unusableGate.proceed) return null;
   const unusableFlag = unusableGate.ruleBreak ? { ruleBreak: true } : {};
+  // An attack marked usable only at a share of the Health Bar, used above it, asks a Rule Break (never a block).
+  const healthGate = await gateAttackHealth(actor, attackItem, { options });
+  if (!healthGate.proceed) return null;
 
-  if (!(await confirmFellowWorshipperAttack(actor, attackTargetEntries(actor, options).map((e) => e.actor), options)).proceed) return null;
+  const worshipGate = await confirmFellowWorshipperAttack(actor, attackTargetEntries(actor, options).map((e) => e.actor), options);
+  if (!worshipGate.proceed) return null;
 
   // A bearer who cannot take Actions asks first, mobs included (a skill that is not an attack is a Check, gated by rollSkill).
   const actionBlockGate = (attackItem.type === 'skill' && !isAttackSkill(attackItem)) || !actionBlockApplies(actor, 'attack', options)
@@ -340,6 +346,8 @@ async function rollAttackRoll(actor, attackItem, type, options) {
     ? ZERO_ZONE_CLEAR
     : await gateZeroZone(actor, attackItem, { verb: 'Use', options });
   if (!zeroZoneGate.proceed) return null;
+  // What the confirmed gates above record on the card, in the order a crawler's card has always spread them.
+  const attackGateFlags = { ...unusableFlag, ...zeroZoneGate.flags, ...actionBlockGate.flags, ...worshipGate.flags };
   // A window the previous use spent closes now, before this attack reads its Rank and rows (the count itself waits for the gates below).
   await spendActivationUses(actor, [], { settleOnly: true });
 
@@ -479,12 +487,13 @@ async function rollAttackRoll(actor, attackItem, type, options) {
   for (const gate of effectGates) await gate.commit();
   // A passenger who fired a mounted weapon after the Rule Break confirm is recorded on the card.
   const mountedFlags = options.vehicle?.ruleBreak === true ? { ruleBreak: true } : {};
-  const cooldownFlags = { ...attackGate?.flags, ...Object.assign({}, ...effectGates.map(g => g.flags)), ...rangeGate.flags, ...handsGate.flags, ...mountedGate.flags, ...reloadGate.flags, ...ammunitionGate.flags, ...thrownGate.flags, ...mountedFlags, ...(options.extraAttack?.ruleBreak === true ? { ruleBreak: true } : {}) };
+  const cooldownFlags = { ...attackGate?.flags, ...healthGate.flags, ...Object.assign({}, ...effectGates.map(g => g.flags)), ...rangeGate.flags, ...handsGate.flags, ...mountedGate.flags, ...reloadGate.flags, ...ammunitionGate.flags, ...thrownGate.flags, ...mountedFlags, ...(options.extraAttack?.ruleBreak === true ? { ruleBreak: true } : {}) };
 
   if (isMob) {
     // Mobs earn no AI Favor, make no check and mark nothing, but they respect cooldowns (3.22-8, Q225 (a)).
-    const mobRuleBreak = Boolean(choiceRuleBreak.ruleBreak || cooldownFlags.ruleBreak);
-    return rollMobAttackAutoHit(actor, attackItem, currentOptions, { choices, model, reasons, ruleBreak: mobRuleBreak, cooldownFlags, context: situationContext, outOfRange: rangeGate.outOfRange }, 0);
+    // A confirmed unusable skill, zero zone or no-Actions block reaches the mob's card as a crawler's (10.105).
+    const mobRuleBreak = Boolean(choiceRuleBreak.ruleBreak || cooldownFlags.ruleBreak || attackGateFlags.ruleBreak);
+    return rollMobAttackAutoHit(actor, attackItem, currentOptions, { choices, model, reasons, ruleBreak: mobRuleBreak, cooldownFlags: { ...attackGateFlags, ...cooldownFlags }, context: situationContext, outOfRange: rangeGate.outOfRange }, 0);
   }
 
   // Mark one skill for advancement: the Damage Effect's skill when the player chose it (the default with an
@@ -635,7 +644,9 @@ async function rollAttackRoll(actor, attackItem, type, options) {
   const evadeBtnHtml = evadeButtonHtml(actor, roll, currentFloor, { rollContext, isArea: attackIsArea, pvpDC: targetResults.find(tr => tr.pvp)?.targetDC });
 
   const rollHtml = typeof roll.render === 'function' ? trustedHtml(await roll.render()) : '';
-  const optionsLineHtml = await attackOptionsLineHtml(attackChoicesFlag);
+  // The chip follows every Rule Break the card records except the once-per-floor one, which has its own line (a derived value: the stored `attackChoices` is unchanged).
+  const chipFlag = chipFlagFor(attackChoicesFlag, Boolean(attackGateFlags.ruleBreak || choiceFlags.ruleBreak || cooldownFlags.ruleBreak || camera.flags.ruleBreak));
+  const optionsLineHtml = await attackOptionsLineHtml(chipFlag);
   const contestHtml = attackItem.type === 'attack' && !allOutOfRange(targetResults) ? await renderAttackContestBlock(actor, attackItem, inRangeRows(targetResults), roll.total) : '';
   // The riders of the first target's degree: where a Throw lands, the weapon that needs a reload, the free extra Attack.
   const riderTags = [...rollContext.tags];
@@ -663,9 +674,7 @@ async function rollAttackRoll(actor, attackItem, type, options) {
     isAttackRoll: true,
     ...camera.flags,
     ...(attackIsArea ? { isArea: true } : {}),
-    ...unusableFlag,
-    ...zeroZoneGate.flags,
-    ...actionBlockGate.flags,
+    ...attackGateFlags,
     ...choiceFlags,
     ...cooldownFlags,
     ...floorRuleBreak.flags,

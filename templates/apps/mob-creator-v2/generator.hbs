@@ -1,0 +1,102 @@
+{{!-- Generator stage: the mob spawns other mobs, can be shut off without damage and explodes when destroyed.  The part root is hidden unless this is the active stage (parts: stage ids in app.mjs). --}}
+<section class="cog-creator-section cog-mobv2-panel" data-stage="generator"{{#unless active}} hidden{{/unless}}>
+  <h3 class="cog-mobv2-title">{{localize titleKey}}</h3>
+  {{#if active}}
+  <p class="cog-rule-hint"><i class="fa-solid fa-circle-info"></i> {{localize 'COG.MobCreator.Generator.Guidance'}}</p>
+  <label class="cog-checkbox-label"><input type="checkbox" data-change-action="setGenerator" data-type="bool" {{#if enabled}}checked{{/if}} /> <span>{{localize 'COG.MobCreator.Generator.Enable'}}</span></label>
+  {{#if enabled}}
+  <div class="cog-mobv2-grid">
+    <div class="cog-form-group">
+      <label for="{{rootId}}-gen-key">{{localize 'COG.MobCreator.Generator.Key'}}</label>
+      <input type="text" id="{{rootId}}-gen-key" data-change-action="setGeneratorField" data-path="key" value="{{key}}" />
+      <p class="cog-rule-hint">{{localize 'COG.MobCreator.Generator.KeyHint'}}</p>
+    </div>
+    <div class="cog-form-group">
+      <label for="{{rootId}}-gen-produce-mode">{{localize 'COG.MobCreator.Generator.Makes'}}</label>
+      <select id="{{rootId}}-gen-produce-mode" data-change-action="setGeneratorField" data-path="produce.mode">
+        {{#each produceModeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </div>
+    {{#if isActorMode}}
+    <div class="cog-form-group">
+      <label for="{{rootId}}-gen-uuid">{{localize 'COG.MobCreator.Generator.ActorUuid'}}</label>
+      <input type="text" id="{{rootId}}-gen-uuid" data-change-action="setGeneratorField" data-path="produce.uuid" value="{{produceUuid}}" placeholder="Actor.&hellip;" />
+      <p class="cog-rule-hint">{{localize 'COG.MobCreator.Generator.DropHint'}}</p>
+    </div>
+    {{else}}
+    <div class="cog-form-group">
+      <label for="{{rootId}}-gen-table">{{localize 'COG.MobCreator.Generator.TableUuid'}}</label>
+      <input type="text" id="{{rootId}}-gen-table" data-change-action="setGeneratorField" data-path="produce.tableUuid" value="{{produceTableUuid}}" placeholder="RollTable.&hellip;" />
+      <p class="cog-rule-hint">{{localize 'COG.MobCreator.Generator.DropHint'}}</p>
+    </div>
+    {{/if}}
+    <div class="cog-form-group">
+      <label for="{{rootId}}-gen-zone">{{localize 'COG.MobCreator.Generator.Zone'}}</label>
+      <input type="text" id="{{rootId}}-gen-zone" data-change-action="setGeneratorField" data-path="produce.zone" value="{{produceZone}}" />
+      <p class="cog-rule-hint">{{localize 'COG.MobCreator.Generator.ZoneHint'}}</p>
+    </div>
+    <div class="cog-form-group">
+      <label for="{{rootId}}-gen-spawn-mode">{{localize 'COG.MobCreator.Generator.WhenFires'}}</label>
+      <select id="{{rootId}}-gen-spawn-mode" data-change-action="setGeneratorField" data-path="spawnMode">
+        {{#each spawnModeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+      <p class="cog-rule-hint">{{spawnModeHint}}</p>
+    </div>
+    <div class="cog-form-group">
+      <label for="{{rootId}}-gen-max-alive">{{localize 'COG.MobCreator.Generator.MaxAlive'}}</label>
+      <input type="number" min="0" id="{{rootId}}-gen-max-alive" data-change-action="setGeneratorField" data-path="caps.maxAlive" data-type="int" value="{{caps.maxAlive}}" />
+    </div>
+    <div class="cog-form-group">
+      <label for="{{rootId}}-gen-budget">{{localize 'COG.MobCreator.Generator.Budget'}}</label>
+      <input type="number" min="0" id="{{rootId}}-gen-budget" data-change-action="setGeneratorField" data-path="caps.budget" data-type="int" value="{{caps.budget}}" />
+    </div>
+    <div class="cog-form-group">
+      <label for="{{rootId}}-gen-lifetime">{{localize 'COG.MobCreator.Generator.Lifetime'}}</label>
+      <input type="number" min="0" id="{{rootId}}-gen-lifetime" data-change-action="setGeneratorField" data-path="caps.lifetimeRounds" data-type="int" value="{{caps.lifetimeRounds}}" />
+    </div>
+    <div class="cog-form-group">
+      <label for="{{rootId}}-gen-on-disarm">{{localize 'COG.MobCreator.Generator.WhenDisarmed'}}</label>
+      <select id="{{rootId}}-gen-on-disarm" data-change-action="setGeneratorField" data-path="onDisarm">
+        {{#each onDisarmOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </div>
+  </div>
+  <p class="cog-rule-hint">{{localize 'COG.MobCreator.Generator.CapsHint'}}</p>
+
+  {{#each lists}}
+  <h4 class="cog-mobv2-subtitle">{{title}}</h4>
+  <p class="cog-rule-hint">{{hint}}</p>
+  <div class="cog-mobv2-toolbar">
+    {{#each addButtons}}<button type="button" class="cog-btn" data-action="addGeneratorRow" data-list="{{../id}}" data-kind="{{kind}}"><i class="fa-solid fa-plus"></i> {{label}}</button>{{/each}}
+  </div>
+  {{#each rows}}
+  {{> "systems/sprinter-rpg/templates/apps/mob-creator-v2/cards/generator-row.hbs"}}
+  {{else}}
+  <p class="cog-rule-hint">{{empty}}</p>
+  {{/each}}
+  {{/each}}
+
+  <h4 class="cog-mobv2-subtitle">{{localize 'COG.MobCreator.Generator.Explosion'}}</h4>
+  <label class="cog-checkbox-label"><input type="checkbox" data-change-action="setGeneratorField" data-path="explodes" data-type="bool" {{#if explodes}}checked{{/if}} /> <span>{{localize 'COG.MobCreator.Generator.Explodes'}}</span></label>
+  {{#if explodes}}
+  <div class="cog-mobv2-grid">
+    <div class="cog-form-group">
+      <label for="{{rootId}}-gen-grade">{{localize 'COG.MobCreator.Generator.GradeLabel'}}</label>
+      <select id="{{rootId}}-gen-grade" data-change-action="setGeneratorField" data-path="grade">
+        {{#each gradeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </div>
+    <div class="cog-form-group">
+      <label class="cog-checkbox-label"><input type="checkbox" data-change-action="setGeneratorField" data-path="rankFollowsFloor" data-type="bool" {{#if rankFollowsFloor}}checked{{/if}} /> <span>{{localize 'COG.MobCreator.Generator.RankFollowsFloor'}}</span></label>
+      {{#unless rankFollowsFloor}}
+      <label for="{{rootId}}-gen-rank">{{localize 'COG.MobCreator.Generator.Rank'}}</label>
+      <input type="number" min="1" max="{{maxRank}}" id="{{rootId}}-gen-rank" data-change-action="setGeneratorField" data-path="rank" data-type="int" value="{{rank}}" />
+      {{/unless}}
+    </div>
+  </div>
+  <p class="cog-mobv2-readout">{{explosionLine}}</p>
+  <p class="cog-rule-hint">{{localize 'COG.MobCreator.Generator.ExplosionHint'}}</p>
+  {{/if}}
+  {{/if}}
+  {{/if}}
+</section>

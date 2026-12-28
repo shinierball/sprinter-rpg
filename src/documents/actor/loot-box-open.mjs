@@ -65,6 +65,8 @@ import { RANKED_ITEM_TYPES, isInventoryItem } from '../../utils/document-types.m
 import { withFlags } from '../../utils/flags.mjs';
 import { withLootBox, lootBoxOf, prerollOf, lootBoxOpenPatch, withLootBoxGmNote } from '../../utils/loot/loot-flags.mjs';
 import { gmWhisper } from '../../utils/owner-recipients.mjs';
+import { currentImbalance } from '../../utils/imbalance/imbalance-setting.mjs';
+import { shiftedLootTier } from '../../utils/imbalance/loot-shift.mjs';
 
 /** The one GM relay action of an open. */
 export const RELAY_ACTION_LOOT_BOX_OPEN = 'lootBoxOpen';
@@ -392,9 +394,13 @@ const givesSomething = (prizes) => prizes.some((p) => p?.type === 'item' || p?.t
  * generator tables, a homebrew tier with neither), a box kept sealed and a unit whose pick has no candidates
  * (`blocked`, the labels of those picks) are `empty`: not spent, the GM told. `answers` are the unit's picks by row index.
  */
-async function resolveUnit(actor, view, entry, { services, houseTables, answers, blocked = [], party }) {
+async function resolveUnit(actor, view, entry, { services, houseTables, answers, blocked = [], party, lootSteps = 0, stage = null }) {
   const box = sanitizeLootBox(view.box);
   const tierDef = lootBoxTierDef(entry.tier);
+  // The AI Imbalance shift: what the box generates is rolled at a higher tier; the box itself keeps its own
+  const shift = shiftedLootTier(tierDef.id, lootSteps);
+  const lootDef = lootBoxTierDef(shift.id);
+  const notes = [];
   const where = { box: entry.name || view.name || '', actor: actor.name ?? '' };
   if (blocked.length) {
     return {
@@ -414,14 +420,23 @@ async function resolveUnit(actor, view, entry, { services, houseTables, answers,
       kept = true;
       rows = [];
     } else {
-      if (!houseTables.has(tierDef.id)) {
-        const found = tierDef.houseTableKey ? await services.loadTable({ key: tierDef.houseTableKey }) : null;
-        houseTables.set(tierDef.id, Boolean(found));
+      if (!houseTables.has(lootDef.id)) {
+        const found = lootDef.houseTableKey ? await services.loadTable({ key: lootDef.houseTableKey }) : null;
+        houseTables.set(lootDef.id, Boolean(found));
       }
-      rows = defaultBoxContents(tierDef, { houseTableFound: houseTables.get(tierDef.id) });
+      rows = defaultBoxContents(lootDef, { houseTableFound: houseTables.get(lootDef.id) });
     }
   }
-  const ctx = { actor, box: { itemId: view.id, name: entry.name, tier: tierDef.id }, tierDef, depth: 1, services, party: defaulted ? null : party };
+  // D2.2: only what the box generates is shifted: the tier's default (a defaulted box that is not kept) and a magicItem row with no tier of its own.
+  // A hand-filled box of named tiers and plain items rolls nothing at the shifted tier, so it has no shift to report.
+  const usesShift = (defaulted && !kept) || rows.some((row) => row.kind === 'magicItem' && !row.tier);
+  if (lootSteps > 0 && usesShift) {
+    const stageLabel = stage ? boxText(stage.labelKey) : '';
+    const shown = stage && stageLabel !== stage.labelKey ? stageLabel : (stage?.label ?? '');
+    const key = shift.clamped ? 'COG.Imbalance.LootShiftTop' : 'COG.Imbalance.LootShifted';
+    if (shift.clamped || shift.id !== shift.from) notes.push(boxText(key, { stage: shown, from: tierDef.label, to: lootDef.label }));
+  }
+  const ctx = { actor, box: { itemId: view.id, name: entry.name, tier: tierDef.id, lootTier: lootDef.id }, tierDef: lootDef, depth: 1, services, party: defaulted ? null : party };
   const acc = await runRows(rows, ctx, answers);
   const fromHouseTable = defaulted && rows[0]?.kind === 'table';
   const empty = defaulted && !fromHouseTable && !givesSomething(acc.prizes);
@@ -429,7 +444,7 @@ async function resolveUnit(actor, view, entry, { services, houseTables, answers,
     acc.warnings.push(boxText(kept ? 'COG.LootBoxOpen.KeptWarn' : 'COG.LootBoxOpen.EmptyWarn', where));
     acc.prizes = [{ type: 'line', text: boxText('COG.LootBoxOpen.EmptyReveal'), notice: true }];
   } else if (defaulted && !kept && !fromHouseTable) {
-    const gold = await runRows(defaultBoxGold(tierDef), ctx, new Map());
+    const gold = await runRows(defaultBoxGold(lootDef), ctx, new Map());
     acc.prizes.push(...gold.prizes);
     acc.warnings.push(...gold.warnings);
   }
@@ -437,7 +452,7 @@ async function resolveUnit(actor, view, entry, { services, houseTables, answers,
     acc.prizes.unshift({ type: 'line', text: boxText('COG.LootBoxOpen.PartyCounted', { size: party.size }) });
     if (party.source === 'alone') acc.warnings.push(boxText('COG.LootBoxOpen.PartyAlone', { name: actor.name ?? '' }));
   }
-  return { itemId: view.id, name: entry.name, tier: tierDef.id, unit: entry.unit, empty, prizes: acc.prizes, warnings: acc.warnings };
+  return { itemId: view.id, name: entry.name, tier: tierDef.id, unit: entry.unit, empty, prizes: acc.prizes, warnings: acc.warnings, notes };
 }
 
 // --- the chat cards ----------------------------------------------------------------------------------------------------
@@ -474,7 +489,7 @@ export function lootBoxCardHtml(view) {
 }
 
 /** The GM's note: generated items with entries to finish (with a link to each) and every warning. '' when there is none. */
-export function lootBoxGmNoteHtml(reveals, warnings) {
+export function lootBoxGmNoteHtml(reveals, warnings, notes = []) {
   const pending = [];
   for (const r of reveals ?? []) {
     for (const p of r.prizes ?? []) {
@@ -484,9 +499,11 @@ export function lootBoxGmNoteHtml(reveals, warnings) {
     }
   }
   const warned = [...new Set(warnings ?? [])].map((w) => `<li>${escapeAttr(w)}</li>`);
-  if (!pending.length && !warned.length) return '';
+  const noted = [...new Set(notes ?? [])].map((n) => `<li>${escapeAttr(n)}</li>`);
+  if (!pending.length && !warned.length && !noted.length) return '';
   return `<div class="cog-chat-card cog-lootbox-gm-note"><header><strong>${escapeAttr(boxText('COG.LootBoxOpen.GmTitle'))}</strong></header>`
-    + (pending.length ? `<ul>${pending.join('')}</ul>` : '') + (warned.length ? `<ul class="cog-lootbox-warnings">${warned.join('')}</ul>` : '') + '</div>';
+    + (pending.length ? `<ul>${pending.join('')}</ul>` : '') + (warned.length ? `<ul class="cog-lootbox-warnings">${warned.join('')}</ul>` : '')
+    + (noted.length ? `<ul class="cog-lootbox-notes">${noted.join('')}</ul>` : '') + '</div>';
 }
 
 /** Post the ceremony card (public, authored by the opener) and the GM's whispered note. Returns the card. */
@@ -503,7 +520,7 @@ async function postCards(actor, result, user) {
     }),
     ...(result.ruleBreak ? { ruleBreak: true } : {})
   }));
-  const note = lootBoxGmNoteHtml(result.reveals, result.warnings);
+  const note = lootBoxGmNoteHtml(result.reveals, result.warnings, result.notes);
   if (note) {
     const whisper = gmWhisper();
     await ChatMessageClass.create(withLootBoxGmNote({ speaker, content: note, whisper }));
@@ -684,16 +701,20 @@ export async function openBoxViews(actor, views, request, user, { sources, rng, 
 
   const houseTables = new Map();
   const resolved = [];
+  // The dial is read once for the whole open (a steady stage: no shift)
+  const dial = currentImbalance().stage;
+  const lootSteps = dial.lootTierSteps ?? 0;
   for (const entry of plan) {
     const view = byId.get(entry.itemId);
     if (!view) continue;
     const unitKey = `${entry.itemId}:${entry.unit}`;
     const blocked = (scan.blockedUnits.get(unitKey) ?? []).map((label) => label || boxText('COG.LootBoxOpen.ChoiceDefaultLabel'));
-    resolved.push(await resolveUnit(actor, view, entry, { services, houseTables, answers: scan.answers.get(unitKey), blocked, party }));
+    resolved.push(await resolveUnit(actor, view, entry, { services, houseTables, answers: scan.answers.get(unitKey), blocked, party, lootSteps, stage: dial }));
   }
   const openedAt = Number.isFinite(now) ? now : Date.now();
   const { creates, goldDelta, reveals } = foldPrizes(resolved, { openedAt });
   const warnings = [...new Set(resolved.flatMap((u) => u.warnings))];
+  const notes = [...new Set(resolved.flatMap((u) => u.notes ?? []))];
 
   // Foundry does not promise to return created documents in input order, so each create carries its own id
   const nextId = typeof globalThis.foundry?.utils?.randomID === 'function'
@@ -732,7 +753,7 @@ export async function openBoxViews(actor, views, request, user, { sources, rng, 
   await spendUnits(actor, spend ? reveals : [], wonBoxes.map(prizeBoxEntry));
   for (const w of warnings) notify('warn', w);
 
-  const result = { ...base, reveals, gold: goldDelta, warnings, openedAt };
+  const result = { ...base, reveals, gold: goldDelta, warnings, notes, openedAt };
   const card = await postCards(actor, result, user);
   return { ...result, messageId: card?.id ?? '' };
 }

@@ -1,0 +1,27 @@
+{{#unless visible}}
+<div class="cog-vg-empty"></div>
+{{else}}
+<div class="cog-vg{{#if isGM}} is-gm{{/if}}{{#unless live}} is-off-air{{/unless}}{{#if buried}} is-buried{{/if}}" style="--cog-vg-level: {{level}}" data-tooltip-text="{{hint}}">
+  <div class="cog-vg-title">
+    <span>{{title}}</span>
+    {{#if isGM}}
+      <button type="button" class="cog-vg-onair" data-action="toggleLive">&#9679; {{liveLabel}}</button>
+    {{else}}
+      <span class="cog-vg-onair">&#9679; {{liveLabel}}</span>
+    {{/if}}
+  </div>
+  <svg viewBox="0 0 200 118" {{#if isGM}}role="slider" tabindex="0"{{else}}role="meter"{{/if}} aria-label="{{title}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{level}}" aria-valuetext="{{ariaText}}">
+    <g fill="none" stroke-width="12">
+      {{#each arcs}}
+        <path class="{{cls}}" d="{{d}}" />
+      {{/each}}
+    </g>
+    <text class="cog-vg-end" x="6" y="114">{{endLabels.left}}</text>
+    <text class="cog-vg-end" x="194" y="114" text-anchor="end">{{endLabels.right}}</text>
+    <g class="cog-vg-needle"><line x1="100" y1="100" x2="172" y2="100" /></g>
+    <circle class="cog-vg-hub" cx="100" cy="100" r="7" />
+  </svg>
+  <div class="cog-vg-band-label">{{band.label}}</div>
+  <div class="cog-vg-count" data-tooltip-text="{{countHint}}">{{count}}</div>
+</div>
+{{/unless}}

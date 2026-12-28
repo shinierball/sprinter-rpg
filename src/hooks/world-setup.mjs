@@ -8,6 +8,9 @@ import { macroKeyOf } from '../data/macro-key.mjs';
 import { ensureBackgroundTables } from '../data/rules/background-table-rules.mjs';
 import { ensureTagSystemJournal } from '../data/journal-tag-system.mjs';
 import { SYSTEM_ID } from '../constants.mjs';
+import { withFlags } from '../utils/flags.mjs';
+import { DEFAULT_SCENE_FLAG } from '../utils/world/fresh-world.mjs';
+import { offerBacklotImport } from '../documents/world/backlot-offer.mjs';
 import { PLAYER_PERMISSIONS_GRANTED_SETTING, ITEM_CREATE_GRANTED_SETTING } from '../settings/player-permissions-setting.mjs';
 
 export async function runGMWorldSetup() {
@@ -66,6 +69,9 @@ export async function runGMWorldSetup() {
 
   // 4. A world with no scenes starts on Earth: Surface
   await ensureDefaultScene();
+
+  // 5. The GM is offered the example Backlot scene once
+  await offerBacklotImport();
 }
 
 /**
@@ -93,14 +99,15 @@ async function ensureDefaultScene() {
   if (typeof SceneDocClass?.create !== 'function') return null;
   const { name, background, width, height } = DEFAULT_SCENE;
   try {
-    return await SceneDocClass.create({
+    // The flag marks this scene as the system's own, so a later offer can tell it from a scene the GM made.
+    return await SceneDocClass.create(withFlags({
       name,
       width,
       height,
       active: true,
       navigation: true,
       levels: [{ name, background: { src: background } }]
-    });
+    }, { [DEFAULT_SCENE_FLAG]: true }));
   } catch (err) {
     console.warn(`Sprinter RPG | Could not create the "${name}" scene:`, err);
     return null;

@@ -12,6 +12,9 @@ import { SYSTEM_PATH } from '../constants.mjs';
 import { awardAchievement } from '../documents/actor/achievement-award.mjs';
 import { refuseGmOnlyItem } from '../documents/actor/gm-only-items.mjs';
 import { launcher } from '../data/launchers.mjs';
+import { COGPrizeWriterApp } from './prize-writer-app.mjs';
+import { prizeWriterAvailable } from '../utils/item-from-words/prize-writer-access.mjs';
+import { prizeWriterText } from './prize-writer-text.mjs';
 
 const LAUNCHER = launcher('achievement-library');
 
@@ -47,7 +50,8 @@ export class COGAchievementManagerApp extends CatalogBrowserMixin(COGToolApp) {
       setTier: COGAchievementManagerApp.#onSetTier,
       awardAchievement: COGAchievementManagerApp.#onAward,
       announceAchievement: COGAchievementManagerApp.#onAnnounce,
-      deleteAchievement: COGAchievementManagerApp.#onDelete
+      deleteAchievement: COGAchievementManagerApp.#onDelete,
+      writeWithClaude: COGAchievementManagerApp.#onWriteWithClaude
     }
   };
 
@@ -197,6 +201,7 @@ export class COGAchievementManagerApp extends CatalogBrowserMixin(COGToolApp) {
     context.totalLibraryCount = allLibrary.length;
     this._badgeTabs(context.tabs, { library: context.totalLibraryCount, party: `${crawlers.length} Crawlers` });
     context.showLibraryHint = catalogEntries('achievements').length === 0;
+    context.prizeWriter = !this.onPick && prizeWriterAvailable() ? { label: prizeWriterText('Button'), hint: prizeWriterText('ButtonHint') } : null;
 
     return context;
   }
@@ -275,6 +280,11 @@ export class COGAchievementManagerApp extends CatalogBrowserMixin(COGToolApp) {
     if (actor && typeof actor.announceAchievement === 'function') {
       await actor.announceAchievement(itemId);
     }
+  }
+
+  /** The Library tab's "Write with Claude": the Prize Writer window (GM only, behind its live flag). */
+  static async #onWriteWithClaude() {
+    return COGPrizeWriterApp.open();
   }
 
   /** Delete achievement from Party tab */

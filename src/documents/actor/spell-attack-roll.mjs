@@ -26,7 +26,7 @@ import { collectNaturalRange, naturalRangeTag } from '../../utils/roll/natural-r
 import {
   buildAttackOptions, resolveAttackChoices, ruleBreakReasons, confirmChoiceRuleBreaks, commitPick, settleChoiceToggles, choicesFlag
 } from '../../utils/attack/attack-options.mjs';
-import { attackOptionsLineHtml } from '../../utils/attack/attack-options-line.mjs';
+import { attackOptionsLineHtml, chipFlagFor } from '../../utils/attack/attack-options-line.mjs';
 import { gateItemCooldown } from './cooldown-gate.mjs';
 import { gateActionBlock, actionBlockApplies, ACTION_BLOCK_CLEAR } from './action-block.mjs';
 import { collectAttackToHit, rollTargetToHitDice } from '../../utils/attack/per-target-to-hit.mjs';
@@ -50,6 +50,7 @@ import { scatterRider } from './attack-scatter.mjs';
 import { castRankOf, castRankDataAttr } from '../../utils/skill/rank-source.mjs';
 import { castOptionOf, castOptionDataAttr } from '../../utils/skill/cast-options.mjs';
 import { areaSystemAt } from '../../utils/area/area-geometry.mjs';
+import { countedFloorOf, foldsFloorIntoBase } from '../../utils/floor/mob-floor.mjs';
 
 /**
  * `gateAttackRange` for the attack roll, skipping the targets the cast card already confirmed. A confirmed
@@ -91,7 +92,9 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
   // A bearer who cannot take Actions asks first, before any pop-up or roll.
   const actionBlockGate = actionBlockApplies(actor, 'cast', options) ? await gateActionBlock(actor, 'cast', { options }) : ACTION_BLOCK_CLEAR;
   if (!actionBlockGate.proceed) return null;
-  if (!(await confirmFellowWorshipperAttack(actor, attackTargetEntries(actor, options).map((e) => e.actor), options)).proceed) return null;
+  const worshipGate = await confirmFellowWorshipperAttack(actor, attackTargetEntries(actor, options).map((e) => e.actor), options);
+  if (!worshipGate.proceed) return null;
+  const worshipRuleBreak = worshipGate.ruleBreak;
 
   if (declaresAttacks(actor)) {
     // Mobs never roll (3.22-11): the same declared choices, cooldown gates and Rule Break prompt as a mob weapon attack.
@@ -125,11 +128,11 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
     await commitPick(actor, spellItem, mobResolved);
     for (const gate of effectGates) await gate.commit();
     const mobCooldownFlags = { ...Object.assign({}, ...effectGates.map(g => g.flags)), ...mobRange.flags };
-    const mobRuleBreak = Boolean(mobCheck.ruleBreak || actionBlockGate.ruleBreak ||mobCooldownFlags.ruleBreak || mobFloorRuleBreak.flags.ruleBreak);
+    const mobRuleBreak = Boolean(mobCheck.ruleBreak || actionBlockGate.ruleBreak ||mobCooldownFlags.ruleBreak || mobFloorRuleBreak.flags.ruleBreak || worshipRuleBreak);
     const mobChoicesFlag = choicesFlag(mobChoices, mobModel, { ruleBreak: mobRuleBreak, reasons: mobReasons });
     const mobOptionsLineHtml = await attackOptionsLineHtml(mobChoicesFlag);
 
-    const currentFloor = typeof getCurrentFloor === 'function' ? getCurrentFloor() : 1;
+    const currentFloor = countedFloorOf(actor, typeof getCurrentFloor === 'function' ? getCurrentFloor() : 1);
     // The spell's own Difficulty (`hitDifficulty` or the mob's Evade) and its net Advantage shift (E6.10).
     const diff = getAttackDifficultyState(actor, spellItem, currentFloor, { context: mobSituationContext, options });
     const evadeDC = diff.dc;
@@ -168,7 +171,7 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
       `;
     }
 
-    const autoHitBannerHtml = mobDeclarationBannerHtml({ variant: 'spell', evadeDC, floor: currentFloor, isArea, base: diff.base, shift: diff.shift, flat: diff.flat, label: diff.label, compared: targetResults.some(r => r.npcVsNpc) });
+    const autoHitBannerHtml = mobDeclarationBannerHtml({ variant: 'spell', evadeDC, floor: currentFloor, worldFloor: getCurrentFloor(), foldFloor: foldsFloorIntoBase(actor), isArea, base: diff.base, shift: diff.shift, flat: diff.flat, label: diff.label, compared: targetResults.some(r => r.npcVsNpc) });
     const controlsHtml = mobDeclarationControlsHtml({ isArea, targetCount: targetResults.length, inCombat: Boolean(activeCombatFor(actor)) });
 
     const contestData = getContestData(actor, spellItem, options);
@@ -392,7 +395,9 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
   const contestHtml = contestData && !allOutOfRange(targetResults) ? await contestBlockHtml(actor, spellItem, contestData, roll.total, inRangeRows(targetResults)) : '';
   // The pop-up's answers ride on the card: the spell damage that answers it rolls from this snapshot (3.22-11).
   const attackChoicesFlag = choicesFlag(choices, model, { ruleBreak: choiceRuleBreak.ruleBreak, reasons: choiceReasons });
-  const optionsLineHtml = await attackOptionsLineHtml(attackChoicesFlag);
+  // The chip follows every Rule Break the card records except the once-per-floor one, which has its own line.
+  const cardRuleBreak = Boolean(choiceRuleBreak.ruleBreak || actionBlockGate.ruleBreak || effectCooldownFlags.ruleBreak || rangeGate.ruleBreak || rangeGate.flags?.ruleBreak || worshipRuleBreak);
+  const optionsLineHtml = await attackOptionsLineHtml(chipFlagFor(attackChoicesFlag, cardRuleBreak));
   // Where a failed Fireball lands (core pp. 83, 200): the first target's degree, a real 1d8 for the direction.
   const scatter = await scatterRider({ tags: [...rollContext.tags], skill: spellItem, row: targetResults[0] });
   const content = [rollHtml, floorRuleBreak.html, optionsLineHtml, targetResultsHtml, scatter?.html, fumbleTag, dmgBtnHtml, conditionActionsHtml, evadeBtnHtml, contestHtml, interruptPromptsHtml].filter(Boolean).join('');
@@ -418,7 +423,7 @@ export async function rollSpellAttack(actor, spellItem, options = {}) {
     ...actionBlockGate.flags,
     ...effectCooldownFlags,
     ...rangeGate.flags,
-    ...(choiceRuleBreak.ruleBreak || actionBlockGate.ruleBreak ||effectCooldownFlags.ruleBreak || rangeGate.ruleBreak ? { ruleBreak: true } : {}),
+    ...(choiceRuleBreak.ruleBreak || actionBlockGate.ruleBreak ||effectCooldownFlags.ruleBreak || rangeGate.ruleBreak || worshipRuleBreak ? { ruleBreak: true } : {}),
     attackChoices: attackChoicesFlag,
     ...(castLink.castMessageId ? { castMessageId: castLink.castMessageId } : {}),
     ...(conditionsApplied ? { conditionsApplied, conditionTargetUuids } : {}),

@@ -10,8 +10,11 @@ const toInt = text => {
   return Number.isInteger(n) ? n : null;
 };
 
-/** `Category[;,] Size (n)[ to Size (n)][, creature words]`: the separator after the category may be a semicolon, a comma or nothing. */
-const TYPE_LINE = /^([A-Za-z][A-Za-z ]{0,38}?)\s*[;,]?\s*([A-Za-z]+)\s*\((\d+)\)(?:\s+to\s+([A-Za-z]+)\s*\((\d+)\))?\s*(?:,\s*(.*))?$/;
+/**
+ * `Category[;,] Size[,] (n)[ to Size (n)][, creature words]`: the separator after the category may be a semicolon, a comma or
+ * nothing; one core block (17.9e) prints a stray comma between the size word and its number.
+ */
+const TYPE_LINE = /^([A-Za-z][A-Za-z ]{0,38}?)\s*[;,]?\s*([A-Za-z]+)\s*,?\s*\((\d+)\)(?:\s+to\s+([A-Za-z]+)\s*\((\d+)\))?\s*(?:,\s*(.*))?$/;
 
 /**
  * Read a type line.

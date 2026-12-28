@@ -28,6 +28,7 @@ import { ACTION_HUD_POSITION_SETTING } from '../utils/ui/action-hud-position.mjs
 import { itemDisplayName } from '../utils/tag/display-name.mjs';
 import { actionListView } from '../utils/ui/action-list-view.mjs';
 import { isActionHudActor } from '../utils/document-types.mjs';
+import { replaceOrAppend } from './hud-mount.mjs';
 import { situationsInForceView } from '../utils/attack/situations-in-force.mjs';
 import { changesMarks } from '../utils/attack/situation-marks.mjs';
 import { rollDamageFromHitCard } from '../utils/damage/hit-card-damage.mjs';
@@ -94,18 +95,6 @@ function hudActorOffered(actor) {
 function hotbarOffered(actor) {
   const hotlist = actor?.system?.hotlist;
   return hotlist != null && typeof hotlist === 'object';
-}
-
-/** Mount a frameless HUD next to a host element, falling back to the interface layer, then the body. */
-function replaceOrAppend(element, parentFor) {
-  const doc = globalThis.document;
-  if (!doc) return;
-  const existing = doc.getElementById(element.id);
-  if (existing) {
-    existing.replaceWith(element);
-    return;
-  }
-  parentFor(doc)?.appendChild(element);
 }
 
 /**

@@ -12,6 +12,7 @@ import { giftWorshipTier, highestWorshipTier } from '../deity/worship-state.mjs'
 import { actorSizeNumber } from '../../data/sizes.mjs';
 import { PAID_DR_STAT_MODES, paidDrStatMode } from '../character/paid-dr-stat.mjs';
 import { mountOf } from '../pet/pet-lookup.mjs';
+import { countedFloorOf } from '../floor/mob-floor.mjs';
 
 /**
  * Scalars: a row's "this much per something". A scalar is a registered
@@ -591,7 +592,7 @@ function registerBuiltIns() {
   registerScalar({
     id: 'floor', label: 'COG.Rows.Scalar.floor.Label', hint: 'COG.Rows.Scalar.floor.Hint',
     needs: ['world'],
-    resolve: () => getCurrentFloor(),
+    resolve: ({ actor }) => countedFloorOf(actor, getCurrentFloor()),
     describe: () => 'per Floor'
   }, core);
 

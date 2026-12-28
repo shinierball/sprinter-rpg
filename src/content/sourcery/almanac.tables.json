@@ -1,0 +1,7 @@
+{
+  "book": "almanac",
+  "journal": {"_id":"dccjnle8fc907f50"},
+  "tables": [
+    {"id":"t-almanac-1","_id":"dcctblc0c1bb0095","number":1,"rollColumn":true,"columns":1,"rows":[{"range":[1,1]},{"range":[2,2]},{"range":[3,3]},{"range":[4,4]},{"range":[5,5]},{"range":[6,6]}],"formula":"1d6","grind":{"scope":"neighborhood","floors":[2]}}
+  ]
+}

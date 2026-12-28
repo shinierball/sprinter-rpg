@@ -3,7 +3,7 @@
  * Foundry reruns `getSceneControlButtons` only on a reset render, so `refreshHudVisibility` re-renders the controls when
  * the state changes from elsewhere (the Shift+H keybinding, Configure Settings).
  */
-import { isHudHidden, setHudHidden } from '../utils/effects/hud-visibility.mjs';
+import { isHudHidden, setHudHidden, isViewerGaugeHidden, setViewerGaugeHidden } from '../utils/effects/hud-visibility.mjs';
 import { worldZeroZone, setWorldZeroZone } from '../utils/effects/zero-zone.mjs';
 import { COGAttackSituationsApp } from '../apps/attack-situations-app.mjs';
 import { COGObstaclesApp } from '../apps/obstacles-app.mjs';
@@ -19,6 +19,16 @@ export function onGetSceneControlButtons(controls) {
     toggle: true,
     active: isHudHidden(),
     onChange: (_event, active) => setHudHidden(active)
+  };
+  // Hides the viewer gauge alone, for this browser.
+  tools.cogHideViewerGauge = {
+    name: 'cogHideViewerGauge',
+    order: 94,
+    title: 'COG.ViewerGauge.HideTool',
+    icon: 'fa-solid fa-gauge-high',
+    toggle: true,
+    active: isViewerGaugeHidden(),
+    onChange: (_event, active) => setViewerGaugeHidden(active)
   };
   // GM only: the world zero zone switch (the player never sees this tool).
   tools.cogZeroZone = {

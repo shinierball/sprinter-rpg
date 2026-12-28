@@ -592,6 +592,11 @@ body.cog-small-screen .cog-hideable-hud {
   display: none !important;
 }
 
+/* The viewer gauge's own switch hides only the gauge; the rule above hides it with the rest of the HUD. */
+body.cog-viewer-gauge-hidden #cog-viewer-gauge {
+  display: none;
+}
+
 /* 7.17b: the GM-only ZERO ZONE pill on the floor clock; clicking it ends the zone. */
 .cog-hud-zero-zone-pill {
   background: var(--cog-accent-fill);

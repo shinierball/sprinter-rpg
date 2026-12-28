@@ -9,27 +9,8 @@ import { ABILITIES } from '../ui/field-options.mjs';
 import { PROMPT_EXAMPLES } from '../../data/item-from-words-examples.mjs';
 import { isPartyTag } from '../../data/tag-vocabulary.mjs';
 import { WEAPON_TAG_NAMESPACES } from './draft-fields.mjs';
-import {
-  PROMPT_INTRO, PROMPT_INTRO_TYPED, PROMPT_RULES, PROMPT_SHAPE, PROMPT_HEADINGS, PROMPT_FIELD_NOTES, PROMPT_FIELD_TYPE_WORDS
-} from './prompt-text.mjs';
-
-const sameList = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
-
-/** `name (number, integer, min 0; one of: a, b; an id from skills)`. A list the vocabulary also prints once (damage types, stats, slots, weapon tags) is named instead of repeated. */
-function fieldText(field, shared) {
-  const notes = [(field.path && PROMPT_FIELD_TYPE_WORDS[field.path]) || field.type];
-  if (field.integer) notes.push('integer');
-  if (field.min !== undefined) notes.push(`min ${field.min}`);
-  if (field.max !== undefined) notes.push(`max ${field.max}`);
-  if (field.choices?.length) {
-    const choices = field.choices.filter((c) => c !== '');
-    const named = shared.find(([list]) => list.length && sameList(list, choices));
-    notes.push(named ? `one of ${named[1]}` : `one of: ${choices.join(', ')}`);
-  }
-  if (field.ref) notes.push(`an id from the ${field.ref} list`);
-  if (field.path && PROMPT_FIELD_NOTES[field.path]) notes.push(PROMPT_FIELD_NOTES[field.path]);
-  return `${field.path ?? field.name} (${notes.join(', ')})`;
-}
+import { PROMPT_INTRO, PROMPT_INTRO_TYPED, PROMPT_RULES, PROMPT_SHAPE, PROMPT_HEADINGS } from './prompt-text.mjs';
+import { fieldText } from './vocabulary-text.mjs';
 
 const fieldsTextOf = (fields, shared) => fields.map((field) => fieldText(field, shared)).join('; ');
 const idList = (entries) => entries.map(({ id, label }) => (label && label !== id ? `${id} (${label})` : id)).join(', ');

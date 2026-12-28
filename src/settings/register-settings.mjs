@@ -1,10 +1,13 @@
 /**
  * World/client settings registration.
  */
-import { refreshEnvironmentDisplays, onCurrentFloorChange, CRAWLER_COUNT_SETTING, FLOOR_TIMER_SETTING } from '../documents/actor/actor-environment.mjs';
+import { refreshEnvironmentDisplays, onCurrentFloorChange, reprepareFloorReaders, CRAWLER_COUNT_SETTING, FLOOR_TIMER_SETTING } from '../documents/actor/actor-environment.mjs';
 import { SYSTEM_ID } from '../constants.mjs';
+import { AI_IMBALANCE_SETTING, DEFAULT_IMBALANCE, currentImbalance } from '../utils/imbalance/imbalance-setting.mjs';
 import { OBSTACLES_FOR_PLAYERS_SETTING } from '../data/rules/obstacle-rules.mjs';
-import { HUD_HIDDEN_SETTING, refreshHudVisibility } from '../utils/effects/hud-visibility.mjs';
+import { VIEWER_GAUGE_LEVEL_SETTING, VIEWER_GAUGE_LIVE_SETTING, VIEWER_GAUGE_TOP_SETTING, onViewerGaugeSettingChange } from '../utils/viewer-gauge/gauge-state.mjs';
+import { VIEWER_GAUGE_TOPS, DEFAULT_VIEWER_GAUGE_TOP } from '../utils/viewer-gauge/gauge-scale.mjs';
+import { HUD_HIDDEN_SETTING, VIEWER_GAUGE_HIDDEN_SETTING, refreshHudVisibility } from '../utils/effects/hud-visibility.mjs';
 import { STOCK_SITUATIONS_OPEN_SETTING } from '../utils/attack/stock-situations.mjs';
 import { EXPLORING_HAZARDS_SETTING, TRAVEL_PACE_SETTING, TRAVEL_LOG_SETTING } from '../utils/exploring/exploring-settings.mjs';
 import { ZERO_ZONE_SETTING, onZeroZoneChange } from '../utils/effects/zero-zone.mjs';
@@ -35,6 +38,7 @@ import { GEAR_SETS_SETTING } from '../data/rules/gear-sets.mjs';
 import { PRIMARY_THEME_SETTING, DISABLED_THEMES_SETTING } from '../content/registry/themes.mjs';
 import { AI_CONTENT_SETTING } from '../content/registry/authorship.mjs';
 import { PLAYER_PERMISSIONS_GRANTED_SETTING, ITEM_CREATE_GRANTED_SETTING } from './player-permissions-setting.mjs';
+import { BACKLOT_OFFERED_SETTING } from './backlot-offered-setting.mjs';
 import { THEME_CLEANUP_SEEN_SETTING } from '../content/theme-cleanup.mjs';
 import { STANDING_DIFFICULTY_SETTING } from '../utils/roll/check-difficulty.mjs';
 import { DELIBERATE_PAUSE_SETTING, UNPAUSE_BY_DEFAULT_SETTING } from '../utils/time/pause-settings.mjs';
@@ -47,6 +51,7 @@ import { menuLaunchers } from '../data/launchers.mjs';
 import { LIVE_FLAGS, registerLiveFlags } from '../utils/live-flags.mjs';
 import { bookCollapseHours } from '../utils/floor/collapse-time.mjs';
 import { POPULARITY_CHECKLIST_SETTING, emptyChecklistState } from '../documents/actor/popularity-checklist.mjs';
+import { registerPrizeWriterSettings } from '../utils/item-from-words/prize-writer-settings.mjs';
 import { MIGRATED_VERSION_SETTING, isMigrationWrite } from '../documents/migrations/world-migration.mjs';
 
 /**
@@ -55,6 +60,8 @@ import { MIGRATED_VERSION_SETTING, isMigrationWrite } from '../documents/migrati
  */
 export function registerSettings({ launchers, onAiContentChange }) {
   // Register System Settings
+  registerPrizeWriterSettings(game.settings);
+
   game.settings.register(SYSTEM_ID, ARCHIVED_COMBATS_SETTING, {
     name: 'Archived Combats',
     hint: 'Stores permanently archived combat encounters and round-by-round action history.',
@@ -148,6 +155,34 @@ export function registerSettings({ launchers, onAiContentChange }) {
     onChange: () => refreshHudVisibility()
   });
 
+  game.settings.register(SYSTEM_ID, VIEWER_GAUGE_HIDDEN_SETTING, {
+    name: 'COG.ViewerGauge.SettingName',
+    hint: 'COG.ViewerGauge.SettingHint',
+    scope: 'client',
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => refreshHudVisibility()
+  });
+
+  // The viewer gauge (10.98): the GM's level, whether players see it, and the top of its flavour count. All world scope.
+  game.settings.register(SYSTEM_ID, VIEWER_GAUGE_LEVEL_SETTING, {
+    scope: 'world', config: false, type: Number, default: 0, onChange: onViewerGaugeSettingChange
+  });
+  game.settings.register(SYSTEM_ID, VIEWER_GAUGE_LIVE_SETTING, {
+    scope: 'world', config: false, type: Boolean, default: false, onChange: onViewerGaugeSettingChange
+  });
+  game.settings.register(SYSTEM_ID, VIEWER_GAUGE_TOP_SETTING, {
+    name: 'COG.ViewerGauge.Top.Name',
+    hint: 'COG.ViewerGauge.Top.Hint',
+    scope: 'world',
+    config: true,
+    type: String,
+    choices: Object.fromEntries(Object.values(VIEWER_GAUGE_TOPS).map((id) => [id, `COG.ViewerGauge.Top.${id}`])),
+    default: DEFAULT_VIEWER_GAUGE_TOP,
+    onChange: onViewerGaugeSettingChange
+  });
+
   game.settings.register(SYSTEM_ID, HELP_PROMPT_SETTING, {
     name: 'COG.Assist.HelpPromptName',
     hint: 'COG.Assist.HelpPromptHint',
@@ -239,6 +274,18 @@ export function registerSettings({ launchers, onAiContentChange }) {
     config: true,
     type: Number,
     default: 1
+  });
+
+  // The AI Imbalance dial (house rule): a stage id and the drift mode, GM-written, shown by no player view.
+  game.settings.register(SYSTEM_ID, AI_IMBALANCE_SETTING, {
+    onChange: () => {
+      reprepareFloorReaders();
+      globalThis.Hooks?.callAll?.('cogImbalanceChanged', { imbalance: currentImbalance() });
+    },
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: { ...DEFAULT_IMBALANCE }
   });
 
   // The neighborhood the party is in (the key of a hub; '' = none). Open windows and the clock redraw, as for the floor.
@@ -515,6 +562,14 @@ export function registerSettings({ launchers, onAiContentChange }) {
 
   // True once the default Player permissions were granted, so a GM's later removal of one stands.
   game.settings.register(SYSTEM_ID, PLAYER_PERMISSIONS_GRANTED_SETTING, {
+    scope: 'world',
+    config: false,
+    type: Boolean,
+    default: false
+  });
+
+  // True once the GM was offered the example Backlot scene, so the card is never posted twice.
+  game.settings.register(SYSTEM_ID, BACKLOT_OFFERED_SETTING, {
     scope: 'world',
     config: false,
     type: Boolean,

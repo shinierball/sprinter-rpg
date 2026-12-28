@@ -24,7 +24,7 @@ import { rollEvade } from '../actor/combat-targeting.mjs';
 import { skillByQuery } from '../actor/skill-by-query.mjs';
 import { getCurrentFloor, decrementFloorTimer } from '../actor/actor-environment.mjs';
 import { zoneNoticeRecipients } from '../../models/region-behaviors/zero-zone-behavior.mjs';
-import { regionVisibility } from './obstacle-place.mjs';
+import { regionVisibility } from '../../utils/obstacle/region-data.mjs';
 import { isForcedMovement } from '../../utils/combat/forced-move-action.mjs';
 import { gmWhisper } from '../../utils/owner-recipients.mjs';
 import { tokensInRegion as tokensStandingIn, tokensNearRegion } from '../../utils/area/region-shapes.mjs';

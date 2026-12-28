@@ -54,6 +54,22 @@ export function slotsStanding(hp, { hpPerBar, hpMax = 0, topSlotAdd = 0 }) {
 }
 
 /**
+ * Whether Health went from more than `atBars` standing slots to `atBars` or fewer (10.99m, the `bars` trigger event): the
+ * crossing of a Health Bar count, as `healthRowsReached` (utils/character/transform-rules.mjs) is the crossing of a share of
+ * `hp.max`. Only `hp.value` is read: temporary bars are not slots of the Health Bar. `atBars: 0` is crossed only by the hit
+ * that empties the last slot. Pure.
+ * @param {number} beforeHp Health before the application
+ * @param {number} afterHp Health after it
+ * @param {{ hpPerBar: number, hpMax?: number, topSlotAdd?: number }} bar the holder's slot layout (`slotsStanding`'s)
+ * @param {number} atBars the row's threshold, in the holder's own slots
+ * @returns {boolean}
+ */
+export function barsCrossed(beforeHp, afterHp, bar, atBars) {
+  const at = Math.max(0, Math.floor(Number(atBars) || 0));
+  return slotsStanding(beforeHp, bar) > at && slotsStanding(afterHp, bar) <= at;
+}
+
+/**
  * Health Bar slots a hit removes when a held item enlarges the top slot (`topSlotAdd`, 12.43e, Question 4454 a).
  * The top slot (the 100% slot) holds `hpPerBar + topSlotAdd` HP: while it is whole, the first `topSlotAdd` HP of
  * damage are part of it and only what is left over empties slots of `hpPerBar`. Once it is gone every slot is

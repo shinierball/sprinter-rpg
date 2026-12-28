@@ -11,6 +11,7 @@ import { attackDamageDisplay } from '../../utils/damage/damage-parts.mjs';
 import { reloadText, magazineReadout, showsReloadBadge } from '../../documents/item/weapon-reload.mjs';
 import { ammunitionReadout } from '../../documents/item/ammunition.mjs';
 import { resolveWeaponSkills } from '../../documents/actor/weapon-skills.mjs';
+import { healthGateOf, healthGateHolds, healthGateText } from '../../utils/attack/health-gate.mjs';
 
 /**
  * Prepares consistent display properties for attack table rows
@@ -48,6 +49,9 @@ export function prepareAttackDisplay(item, actor) {
   item.canStow = isGear || item.type === 'attack';
   // A weapon marked as needing its reload shows the badge (derived readout of the item flag)
   item.reloadBadge = showsReloadBadge(item) ? reloadText('COG.Reload.Badge') : '';
+  // An attack gated at a share of the Health Bar shows a badge while its owner has more Health than that (derived readout)
+  const gate = actor ? healthGateOf(item) : null;
+  item.healthGateBadge = gate !== null && !healthGateHolds(actor.system?.attributes?.hp, gate) ? healthGateText('COG.HealthGate.Badge', { n: gate }) : '';
 
   // What the weapon's matching ammunition stacks add up to (derived readout)
   const hitSkill = isGear && actor ? resolveWeaponSkills(actor, item).matchingSkill : null;

@@ -3,6 +3,7 @@
 <div class="cog-item-setup" style="font-family: 'Oswald', sans-serif; padding: 6px;">
   {{#if isPicker}}
     <p class="cog-text-secondary">{{localize "COG.ItemSetup.Pick.Intro"}}</p>
+    {{#if prizeWriter}}<button type="button" class="cog-btn cog-btn-secondary" data-action="writeWithClaude" data-tooltip-text="{{prizeWriter.hint}}"><i class="fa-solid fa-wand-magic-sparkles"></i> {{prizeWriter.label}}</button>{{/if}}
     {{> "systems/sprinter-rpg/templates/apps/item-setup/kind-groups.hbs"}}
   {{else}}
     {{> "systems/sprinter-rpg/templates/apps/workbench/mode-switch.hbs"}}

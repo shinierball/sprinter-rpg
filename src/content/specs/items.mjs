@@ -2516,6 +2516,897 @@ export const COG_ITEMS = [
     }
   },
   {
+    "_id": "dccitm1000000065",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000065",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "dex",
+          "value": 1
+        },
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 1
+        },
+        {
+          "kind": "skill",
+          "identifier": "double-tap",
+          "label": "",
+          "value": 3
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000066",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000066",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "rule.no-magic-base"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000067",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000067",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "skill",
+          "identifier": "detect-trap",
+          "label": "",
+          "value": 5
+        }
+      ],
+      "hasActivatedAbility": true,
+      "cooldown": {
+        "value": 5,
+        "unit": "hours"
+      },
+      "outcomes": [
+        {
+          "name": "",
+          "type": "spell",
+          "spellIdentifier": "dccspl0000000045",
+          "spellRank": 15,
+          "targetType": "target"
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000068",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000068",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "str",
+          "value": 0,
+          "percent": 5
+        }
+      ],
+      "defenseModifiers": [
+        {
+          "kind": "immunity",
+          "label": "Cone Area of Effect Attacks",
+          "condition": {
+            "all": [
+              "shape.cone"
+            ],
+            "any": [],
+            "none": []
+          }
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000069",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000069",
+      "slot": "torso",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "str",
+          "value": 1
+        },
+        {
+          "kind": "stat",
+          "stat": "dex",
+          "value": 1
+        },
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 1
+        },
+        {
+          "kind": "stat",
+          "stat": "int",
+          "value": 1
+        },
+        {
+          "kind": "stat",
+          "stat": "cha",
+          "value": 1
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000070",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000070",
+      "slot": "legs",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 2
+        }
+      ],
+      "hasActivatedAbility": true,
+      "cooldown": {
+        "value": 30,
+        "unit": "hours"
+      },
+      "outcomes": [
+        {
+          "name": "",
+          "type": "spell",
+          "spellIdentifier": "protective-shell",
+          "spellRank": 15,
+          "targetType": "self"
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000071",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000071",
+      "slot": "head",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "int",
+          "value": 5
+        },
+        {
+          "kind": "skill",
+          "identifier": "good-first-impression",
+          "label": "",
+          "value": 5
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000072",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000072",
+      "slot": "pack",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "rule.no-magic-base"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000073",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000073",
+      "slot": "pack",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "rule.no-magic-base"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000074",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000074",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 4
+        }
+      ],
+      "defenseModifiers": [
+        {
+          "kind": "resistance",
+          "label": "",
+          "damageType": "Poison"
+        },
+        {
+          "kind": "resistance",
+          "label": "",
+          "damageType": "Ice"
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000075",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000075",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "checkModifiers": [
+        {
+          "kind": "bonus",
+          "value": 1,
+          "label": "",
+          "condition": {
+            "all": [],
+            "any": [
+              "check.skill",
+              "check.stat"
+            ],
+            "none": []
+          }
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000076",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000076",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": true,
+      "wieldMode": "two_handed",
+      "associatedSkills": [
+        "crossbow"
+      ],
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "dex",
+          "value": 15
+        },
+        {
+          "kind": "stat",
+          "stat": "str",
+          "value": 10
+        }
+      ],
+      "damageModifiers": [
+        {
+          "mode": "add",
+          "stat": "str",
+          "label": ""
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "weapon.crossbow",
+        "weaponClass.ranged",
+        "rule.endless-basic-ammunition"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000077",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000077",
+      "slot": "pack",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "rule.no-magic-base"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000078",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000078",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": true,
+      "associatedSkills": [
+        "club"
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "weapon.club",
+        "weaponClass.melee",
+        "rule.no-magic-base"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000079",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000079",
+      "slot": "legs",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "defenseModifiers": [
+        {
+          "kind": "reflect",
+          "label": "Damage Reflection 8:1",
+          "value": 8,
+          "flat": 1
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000080",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000080",
+      "slot": "head",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "int",
+          "value": 3
+        },
+        {
+          "kind": "skill",
+          "identifier": "acute-ears",
+          "label": "",
+          "value": 2
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000081",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000081",
+      "slot": "torso",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "skill",
+          "identifier": "regeneration",
+          "label": "",
+          "value": 7
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000082",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000082",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "str",
+          "value": 3
+        },
+        {
+          "kind": "stat",
+          "stat": "dex",
+          "value": 1
+        },
+        {
+          "kind": "skill",
+          "identifier": "dccskl0000000018",
+          "label": "",
+          "value": 2
+        },
+        {
+          "kind": "skill",
+          "identifier": "powerful-strike",
+          "label": "",
+          "value": 1
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000083",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000083",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "str",
+          "value": 0,
+          "percent": 5
+        },
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 0,
+          "percent": 5
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000085",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000085",
+      "slot": "pack",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "rule.no-magic-base"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000086",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000086",
+      "slot": "pack",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "rule.no-magic-base"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000087",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000087",
+      "slot": "accessory",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "cha",
+          "value": -1
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "sense.water_breathing"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccitm1000000088",
+    "name": "",
+    "type": "gear",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "identifier": "dccitm1000000088",
+      "slot": "pack",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": false,
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "rule.no-magic-base"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
     "_id": "dccitm1400000001",
     "name": "",
     "type": "gear",
@@ -3174,6 +4065,52 @@ export const COG_ITEMS = [
         "kind.gear",
         "pet.carrier"
       ]
+    }
+  },
+  {
+    "_id": "dccitm1700000001",
+    "name": "",
+    "type": "gear",
+    "img": "icons/weapons/hammers/hammer-mallet-wood.webp",
+    "system": {
+      "identifier": "dccitm1700000001",
+      "slot": "hands",
+      "quantity": 1,
+      "equipped": false,
+      "isWeapon": true,
+      "associatedSkills": [
+        "warhammer"
+      ],
+      "damageModifiers": [
+        {
+          "mode": "forcedMove",
+          "option": "push",
+          "value": 10
+        }
+      ],
+      "asTriggers": [
+        {
+          "type": "debuff",
+          "identifier": "stunned"
+        }
+      ],
+      "description": "",
+      "tags": [
+        "kind.gear",
+        "weapon.warhammer",
+        "weaponClass.melee",
+        "weaponGroup.bashing"
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
     }
   },
   {

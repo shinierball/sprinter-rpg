@@ -53,7 +53,7 @@ function fallbackPoint() {
 async function choosePlacement(geometry, scene, casterToken) {
   const casterCentre = casterToken ? tokenCenterOf(casterToken, scene) : null;
   const casterAnchored = geometry.anchor === 'caster' && casterCentre;
-  const needsRotation = geometry.regionKind !== 'burst' && geometry.regionKind !== 'circle';
+  const needsRotation = !['burst', 'circle', 'scene'].includes(geometry.regionKind);
   const interactive = typeof globalThis.canvas?.regions?.placeRegion === 'function';
 
   // A burst has no direction: it is simply the caster's circle.

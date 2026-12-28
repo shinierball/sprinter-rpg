@@ -15,6 +15,7 @@ import { placeGroups, placeScenario, scenarioTokens } from './place.mjs';
 import { sceneHubTrapKeys } from './scenario-regions.mjs';
 import { sceneSpawnZones } from './spawn-zone.mjs';
 import { loadActors } from '../combat/sim/sim-session.mjs';
+import { isGeneratorActor } from '../../utils/generator/generator-config.mjs';
 import { isBossTags } from '../combat/sim/mob-pool.mjs';
 
 const dialogApi = () => globalThis.foundry?.applications?.api?.DialogV2;
@@ -39,9 +40,10 @@ export function partySizeNow() {
   return Math.max(1, crawlers.length);
 }
 
-/** What a pinned actor is for scaling: a crawler (any non-mob) and a boss never resize (10.95 D3). */
+/** What a pinned actor is for scaling: a crawler (any non-mob), a boss and a mob generator never resize (10.95 D3). */
 function actorKindOf(doc) {
   if (doc.type !== 'mob') return 'character';
+  if (isGeneratorActor(doc)) return 'generator';
   const tags = Array.isArray(doc.system?.tags) ? doc.system.tags.filter((t) => typeof t === 'string') : [];
   return isBossTags(tags) ? 'boss' : 'mob';
 }

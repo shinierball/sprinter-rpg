@@ -15,6 +15,7 @@ import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { isMaskedDebuff, publicDebuffName } from '../../utils/effects/debuff-mask.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { appliedInRound, durationsTickedRoundOf, markDurationsTicked } from '../../utils/time/duration-flags.mjs';
+import { combatSceneOf } from '../combat/combat-scene.mjs';
 
 /**
  * Duration stamping and expiry.
@@ -269,7 +270,7 @@ function roundTimedEffects(combat) {
     if (!actor?.items) continue;
     for (const item of asArray(actor.items)) take(actor, item, c.id);
   }
-  const scene = combat.scene ?? globalThis.canvas?.scene;
+  const scene = combatSceneOf(combat);
   if (scene) for (const { holder, item } of activeAurasOnScene(scene, { combat })) take(holder, item, null);
   return found;
 }

@@ -2,6 +2,6 @@
 {{#if descriptionField}}
 <div class="cog-wb-description" data-wb-description>
   <span class="cog-field-label">{{localize "COG.Workbench.Description.Label"}}</span>
-  {{> "systems/sprinter-rpg/templates/items/parts/description-editor.hbs"}}
+  {{> "systems/sprinter-rpg/templates/items/parts/description-editor.hbs"}}{{!-- not alone on its line: see description-editor.hbs --}}
 </div>
 {{/if}}

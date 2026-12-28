@@ -16,6 +16,7 @@ import { SYSTEM_ID } from '../constants.mjs';
 import { resolveRecordedActor } from '../utils/actor-uuid.mjs';
 import { XP_CONFIG_SETTING, DEFAULT_XP_WEIGHTS } from '../utils/combat/xp-config.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { rewardWithheld } from '../utils/imbalance/no-reward.mjs';
 
 /** What a live combat stores once its XP is awarded (`{ xpAwarded, awardedCrawlers, ... }`), so an award is not paid twice. */
 const XP_AWARDED_FLAG = 'xpAwarded';
@@ -101,6 +102,7 @@ export class COGExperienceTracker {
     const roundHistory = combatData.roundHistory || roundHistoryOf(combatData);
 
     const mobs = [];
+    const withheld = [];
     const crawlers = [];
 
     for (const c of combatants) {
@@ -109,7 +111,7 @@ export class COGExperienceTracker {
         : COGCombat.isMobCombatant(c);
       if (isMob) {
         // Only defeated mobs are worth XP; mobs still standing are not counted.
-        if (c.isDefeated === true) mobs.push(c);
+        if (c.isDefeated === true) (rewardWithheld(c) ? withheld : mobs).push(c);
       } else {
         crawlers.push(c);
       }
@@ -123,7 +125,7 @@ export class COGExperienceTracker {
 
     const totalPool = (customPool !== null && Number.isFinite(Number(customPool)) && Number(customPool) >= 0)
       ? Number(customPool)
-      : (calculatedMobPool > 0 ? calculatedMobPool : (crawlers.length * 100));
+      : (calculatedMobPool > 0 || withheld.length ? calculatedMobPool : (crawlers.length * 100));
 
     if (crawlers.length === 0) {
       return {

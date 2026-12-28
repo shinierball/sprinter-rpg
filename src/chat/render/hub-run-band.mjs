@@ -11,6 +11,7 @@ import { partySizeNow } from '../../documents/hub/run-scenario.mjs';
 import { bandOptions } from '../../utils/hub/band-options.mjs';
 import { referenceBandOf } from '../../utils/hub/scenario-scale.mjs';
 import { localiseKey } from '../../utils/lang-text.mjs';
+import { imbalanceFightHint } from '../../utils/imbalance/fight-hint.mjs';
 import { el } from './element.mjs';
 
 /** The select's marker attribute (`data-hub-run-band`) as a selector; the handler finds the select beside its button by it. */
@@ -46,6 +47,12 @@ export function renderHubRunBand(root, message) {
     const found = parsed ? findHub(parsed.kind, parsed.key) : null;
     const scenario = (found?.page?.system?.scenarios ?? []).find((row) => row?.id === button.dataset.scenario) ?? null;
     if (!scenario) continue;
+    const hint = imbalanceFightHint();
+    if (hint) {
+      const line = el(doc, 'span', 'cog-label-hint cog-hub-run-imbalance', hint);
+      line.dataset.gmOnly = 'true';
+      button.before(line);
+    }
     button.before(bandSelect(doc, bandOptions(partySizeNow(), referenceBandOf(scenario))));
   }
 }

@@ -9,7 +9,7 @@ import { NEIGHBORHOOD_TAG_PREFIX } from '../../data/tag-vocabulary.mjs';
 import { hubTag } from '../../utils/hub/key.mjs';
 import { hubLabelOf } from '../../utils/hub/labels.mjs';
 import { addListRow, listAt, removeListRow } from '../../utils/hub/rows.mjs';
-import { sceneTags, sceneTagsUpdate } from '../../utils/floor/safe-room.mjs';
+import { sceneTags, sceneTagsUpdate } from '../../utils/floor/scene-tags.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 
 const isGM = () => globalThis.game?.user?.isGM === true;

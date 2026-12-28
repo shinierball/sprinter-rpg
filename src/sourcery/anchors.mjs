@@ -9,8 +9,9 @@
  * Entry (every field except `id` and `anchor` is optional):
  *   id          the frozen document `_id` (1-64 of A-Z a-z 0-9 _ -)
  *   anchor      { kind: 'heading', hash, via? }  64 hex characters, SHA-256 of the normalised heading; `via`
- *               ('heading' | 'alias' | 'inline') restricts the candidates to that class of hit, for an
- *               entity printed as a table row or a lead-in under a name that is also a heading elsewhere
+ *               ('heading' | 'alias' | 'inline' | 'card') restricts the candidates to that class of hit, for an
+ *               entity printed as a table row or a lead-in under a name that is also a heading elsewhere; `card`
+ *               (17.14) is the only way to reach a heading of a tilted card (`cards.mjs`)
  *               { kind: 'table', number }  the literal `TABLE n:` label
  *               { kind: 'row', number, hash }  one row of that table: the row one of whose cells is the heading whose
  *               hash is `hash` (the row's name). The table reader (`table-slicer.mjs`) cuts the rows; the cell is the
@@ -47,7 +48,7 @@
  *               a Class prerequisite names), anchored at that Class's heading
  *               With `head` (only into `name`, with `last: k` and `skip: j`) the selector keeps the k words that start j words after the
  *               START of the picked line: a list bullet that opens with its name and runs on in a long parenthesis
- *               With `word` (into `name`, `word: n` 1-40, with `last: k`) the selector keeps the k words that start at the nth
+ *               With `word` (into `name`, `word: n` 1-64, with `last: k`) the selector keeps the k words that start at the nth
  *               word of the picked line: a name the book prints mid-paragraph; with `stat` too, of a stat-block paragraph (a skill
  *               a crawler's block lists after a label, 10.96l3). With `word` and no `last` (into a text key, never
  *               `name`) it keeps the line from its nth word to its end (10.80f). A name pick drops a trailing comma or colon
@@ -82,10 +83,12 @@ const MAX_CASING = 200;
 const MAX_PAGE = 100000;
 const MAX_TABLE = 9999;
 const MAX_PICKS = 16;
+/** The furthest word a `word` pick starts at (Question 6510: a name 44 words into a long paragraph). */
+export const MAX_WORD = 64;
 const MAX_ITEMS = 48;
 const MAX_NAME_EDITS = 12;
 const MAX_NAME_POS = 200;
-const VIAS = new Set(['heading', 'alias', 'inline']);
+const VIAS = new Set(['heading', 'alias', 'inline', 'card']);
 const LINE_HASH = /^[0-9a-f]{16}$/;
 /**
  * The source keys a `label` selector may write. `body` feeds a description; no source key feeds a
@@ -181,7 +184,7 @@ export function readPicks(raw) {
     // `word` with no `last` (into a text key, never `name`): the line from its `word`th word to its end: a paragraph whose
     // first words are another target's (a quest box's title line set in one run with the box's first paragraph, 10.80f).
     if (p.word !== undefined && p.last === undefined && into !== 'name') {
-      const word = readInt(p.word, 40);
+      const word = readInt(p.word, MAX_WORD);
       if (!word || p.skip !== undefined || p.tail === true || p.head === true || p.stat === true || p.after !== undefined || p.label === true || p.other === true || p.lead === true) { bad++; continue; }
       pick.word = word;
       picks.push(pick);
@@ -190,7 +193,7 @@ export function readPicks(raw) {
     // `word` + `last` with `stat` (10.96l3): the same words, from a paragraph of the stat block: a name the block prints after a
     // paragraph's label (a skill in `Label: Skill (n), Skill (n)`).
     if (p.word !== undefined) {
-      const word = readInt(p.word, 40);
+      const word = readInt(p.word, MAX_WORD);
       const last = readInt(p.last, 8);
       if (into !== 'name' || !word || !last || p.skip !== undefined || p.tail === true || p.head === true || p.after !== undefined || p.label === true || p.other === true || p.lead === true) { bad++; continue; }
       if (p.stat === true) pick.stat = true;

@@ -1,6 +1,7 @@
-import { cooldownState, effectiveCooldown, gateCooldown } from '../../utils/time/cooldowns.mjs';
+import { cooldownState, effectiveCooldown, gateCooldown, isDailyLimit } from '../../utils/time/cooldowns.mjs';
 import { TIME_UNITS, SECONDS_PER_ROUND, timingAmount } from '../../utils/time/timing.mjs';
 import { currentTimeContext } from './dungeon-time.mjs';
+import { gateHeldUses } from './contingency-hold.mjs';
 
 /**
  * The cooldown gate at every use site. One helper around
@@ -44,8 +45,14 @@ export async function gateItemCooldown(actor, item, { key = 'self', grantRow = n
   const amount = timingAmount(spec, { actor, source: carrier, carrier, row: spec, context: { phase: 'use', item: carrier } });
   const records = Array.isArray(holder?.system?.useRecords) ? holder.system.useRecords : [];
   const record = records.find(r => r?.key === key) ?? null;
+  const now = currentTimeContext(actor);
+  // A ready daily use a Contingency holds back asks first (the item's own record only; a not-ready cooldown asks its own question)
+  const held = key === 'self' && holder === item && isDailyLimit(spec, { amount })
+    ? await gateHeldUses(actor, item, { state: cooldownState(spec, record, now, { amount }), options })
+    : null;
+  if (held && !held.proceed) return { proceed: false, ruleBreak: false, state: cooldownState(spec, record, now, { amount }), flags: NO_FLAGS, commit: NO_COMMIT };
   const gate = await gateCooldown({
-    name: item?.name || 'Item', spec, record, now: currentTimeContext(actor), amount, key, options
+    name: item?.name || 'Item', spec, record, now, amount, key, options
   });
   if (!gate.proceed) return { proceed: false, ruleBreak: false, state: gate.state, flags: NO_FLAGS, commit: NO_COMMIT };
 
@@ -58,8 +65,9 @@ export async function gateItemCooldown(actor, item, { key = 'self', grantRow = n
     const next = [...current.filter(r => r?.key !== key).map(plainRecord), gate.nextRecord];
     await holder.update({ 'system.useRecords': next });
   };
-  const flags = gate.ruleBreak ? { ruleBreak: true, cooldownRuleBreak: true } : NO_FLAGS;
-  return { proceed: true, ruleBreak: gate.ruleBreak, state: gate.state, flags, commit };
+  const cooldownFlags = gate.ruleBreak ? { ruleBreak: true, cooldownRuleBreak: true } : NO_FLAGS;
+  const flags = held?.ruleBreak ? { ...cooldownFlags, ...held.flags } : cooldownFlags;
+  return { proceed: true, ruleBreak: gate.ruleBreak || held?.ruleBreak === true, state: gate.state, flags, commit };
 }
 
 /** How long a not-ready cooldown has left, as one comparable number (seconds). */

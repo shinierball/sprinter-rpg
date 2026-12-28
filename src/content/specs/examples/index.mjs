@@ -123,6 +123,8 @@ import { SPECS as boomOperatorItems } from './items/boom-operator.mjs';
 import { SPECS as boomOperatorMobs } from './mobs/boom-operator.mjs';
 import { SPECS as castingCallMobs } from './mobs/casting-call.mjs';
 import { SPECS as sureThingMobs } from './mobs/sure-thing.mjs';
+import { SPECS as waiverSeasonItems } from './items/waiver-season.mjs';
+import { SPECS as waiverSeasonMobs } from './mobs/waiver-season.mjs';
 import { SPECS as scaleModelItems } from './items/scale-model.mjs';
 import { SPECS as wildCardItems } from './items/wild-card.mjs';
 import { SPECS as wildCardMobs } from './mobs/wild-card.mjs';
@@ -131,6 +133,10 @@ import { SPECS as lastCallItems } from './items/last-call.mjs';
 import { SPECS as lastCallActors } from './actors/last-call.mjs';
 import { SPECS as lastCallMobs } from './mobs/last-call.mjs';
 import { SPECS as lastCallJournals } from './journals/last-call.mjs';
+import { SPECS as ratingsSlumpItems } from './items/ratings-slump.mjs';
+import { SPECS as ratingsSlumpMobs } from './mobs/ratings-slump.mjs';
+import { SPECS as warmUpActItems } from './items/warm-up-act.mjs';
+import { SPECS as warmUpActMobs } from './mobs/warm-up-act.mjs';
 import { SPECS as stagehandsLockerItems } from './items/stagehands-locker.mjs';
 import { SPECS as movingPartsItems } from './items/moving-parts.mjs';
 import { SPECS as balanceCheckActors } from './actors/balance-check.mjs';
@@ -152,6 +158,13 @@ import { SPECS as nightMarketActors } from './actors/night-market.mjs';
 import { SPECS as nightMarketMobs } from './mobs/night-market.mjs';
 import { SPECS as nightMarketTables } from './tables/night-market.mjs';
 import { SPECS as nightMarketJournals } from './journals/night-market.mjs';
+import { SPECS as backlotTourItems } from './items/backlot-tour.mjs';
+import { SPECS as backlotTourActors } from './actors/backlot-tour.mjs';
+import { SPECS as backlotTourMobs } from './mobs/backlot-tour.mjs';
+import { SPECS as backlotTourScenes } from './scenes/backlot-tour.mjs';
+import { SPECS as backlotTourGuides } from './guides/backlot-tour.mjs';
+import { SPECS as lastMinuteMobs } from './mobs/last-minute.mjs';
+import { SPECS as backlotTourAdventures } from './adventures/backlot-tour.mjs';
 
 export { COVERAGE_SPECS } from './coverage.mjs';
 export { EXAMPLE_EFFECT_SPECS } from './effects.mjs';
@@ -292,10 +305,23 @@ const RELEASE_FILES = Object.freeze([
   { set: 'last-call', kind: 'items', specs: lastCallItems },
   { set: 'last-call', kind: 'actors', specs: lastCallActors },
   { set: 'last-call', kind: 'mobs', specs: lastCallMobs },
-  { set: 'last-call', kind: 'journals', specs: lastCallJournals }
+  { set: 'last-call', kind: 'journals', specs: lastCallJournals },
+  { set: 'ratings-slump', kind: 'items', specs: ratingsSlumpItems },
+  { set: 'ratings-slump', kind: 'mobs', specs: ratingsSlumpMobs },
+  { set: 'warm-up-act', kind: 'items', specs: warmUpActItems },
+  { set: 'warm-up-act', kind: 'mobs', specs: warmUpActMobs },
+  { set: 'backlot-tour', kind: 'items', specs: backlotTourItems },
+  { set: 'backlot-tour', kind: 'actors', specs: backlotTourActors },
+  { set: 'backlot-tour', kind: 'mobs', specs: backlotTourMobs },
+  { set: 'backlot-tour', kind: 'scenes', specs: backlotTourScenes },
+  { set: 'backlot-tour', kind: 'guides', specs: backlotTourGuides },
+  { set: 'backlot-tour', kind: 'adventures', specs: backlotTourAdventures },
+  { set: 'waiver-season', kind: 'items', specs: waiverSeasonItems },
+  { set: 'waiver-season', kind: 'mobs', specs: waiverSeasonMobs },
+  { set: 'last-minute', kind: 'mobs', specs: lastMinuteMobs }
 ]);
 
-/** Kind order inside a set's `specs`: referenced documents come first. `mobs` are Actors (the examples-actors pack); `journals` are the neighborhoods and quests (the examples-journals pack). */
+/** Kind order inside a set's `specs`: referenced documents come first. The `scenes`, `guides` (journals) and `adventures` kinds (10.100c) ship only inside an Adventure pack, so they are not here and not in a pack's kinds. `mobs` are Actors (the examples-actors pack); `journals` are the neighborhoods and quests (the examples-journals pack). */
 const KIND_ORDER = Object.freeze(['items', 'actors', 'mobs', 'tables', 'journals']);
 
 /** The 3.4 documents of the two legacy sets, by kind. */
@@ -311,7 +337,7 @@ const LEGACY_KINDS = Object.freeze({
 /** The shiny source stamp (7.7c, with the 7.16 authorship: the set's, or the ledger's for a named `_id`) on every spec of a set and on each embedded item without a stamp of its own. The spec files stay as they are. */
 function kindsOf(id, authorship) {
   const stamp = { theme: 'shiny', set: id };
-  const kinds = { items: [], actors: [], mobs: [], tables: [], journals: [] };
+  const kinds = { items: [], actors: [], mobs: [], tables: [], journals: [], scenes: [], guides: [], adventures: [] };
   for (const [kind, specs] of Object.entries(LEGACY_KINDS[id] ?? {})) kinds[kind] = [...specs];
   for (const file of RELEASE_FILES.filter((f) => f.set === id)) kinds[file.kind].push(...file.specs);
   return Object.freeze(Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, Object.freeze(v.map((spec) => stampSpec(spec, { ...stamp, authorship: authorshipFor(spec._id, authorship) })))])));
@@ -332,10 +358,13 @@ export const EXAMPLE_ACTOR_SPECS = Object.freeze(EXAMPLE_SETS.flatMap((s) => [..
 /** Every example RollTable spec (the examples-tables pack). */
 export const EXAMPLE_TABLE_SPECS = Object.freeze(EXAMPLE_SETS.flatMap((s) => s.kinds.tables));
 
+/** Every example Adventure spec (the examples-backlot pack): the scenes, guide and actors an Adventure carries are named by it. */
+export const EXAMPLE_ADVENTURE_SPECS = Object.freeze(EXAMPLE_SETS.flatMap((s) => s.kinds.adventures));
+
 /** Every example neighborhood and quest spec (the examples-journals pack). */
 export const EXAMPLE_JOURNAL_SPECS = Object.freeze(EXAMPLE_SETS.flatMap((s) => s.kinds.journals));
 
-const PACK_KINDS = Object.freeze({ 'examples-items': ['items'], 'examples-actors': ['actors', 'mobs'], 'examples-tables': ['tables'], 'examples-journals': ['journals'] });
+const PACK_KINDS = Object.freeze({ 'examples-items': ['items'], 'examples-actors': ['actors', 'mobs'], 'examples-tables': ['tables'], 'examples-journals': ['journals'], 'examples-backlot': ['adventures'] });
 
 /**
  * The sets that have documents in an examples pack, for the `build:packs` compendium folders.

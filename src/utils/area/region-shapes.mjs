@@ -19,6 +19,9 @@ export const areaFlagsOf = (region) => readFlag(region, AREA_FLAG) ?? null;
 /** The update fragment that changes fields of a region's area flag. */
 export const areaUpdate = (patch) => Object.fromEntries(Object.entries(patch).map(([key, value]) => [flagPath(`${AREA_FLAG}.${key}`), value]));
 
+/** The region kind of a whole-scene area: the scene's rectangle, no Splash ring, no wall clipping. */
+const SCENE_REGION = 'scene';
+
 /** Cone angle used when a shape definition carries none (the cone is a 60 degree arc). */
 const DEFAULT_CONE_ANGLE = 60;
 const OWNER = () => globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
@@ -88,6 +91,7 @@ export function regionDefaults({ scene, userId, level, token } = {}) {
  * - `cone`: a native cone, apex at the origin.
  * - `line`: a native line from the origin (a line from the caster, or a wall at the placed point).
  * - `rectangle`: a native rectangle centred on the placed point.
+ * - `scene`: the scene's whole rectangle (a Self Destruct "whole scene"), whatever the origin.
  */
 export const AREA_REGION_BUILDERS = {
   burst: (geometry, { x, y, px, gridded }) => ({
@@ -106,7 +110,11 @@ export const AREA_REGION_BUILDERS = {
   rectangle: (geometry, { x, y, px, rotation }) => ({
     type: 'rectangle', x, y, width: round2(geometry.length * px), height: round2(geometry.width * px),
     anchorX: 0.5, anchorY: 0.5, rotation, hole: false, gridBased: false
-  })
+  }),
+  scene: (_geometry, { scene }) => {
+    const rect = scene?.dimensions?.sceneRect ?? { x: 0, y: 0, width: Number(scene?.width) || 0, height: Number(scene?.height) || 0 };
+    return { type: 'rectangle', x: round2(rect.x), y: round2(rect.y), width: round2(rect.width), height: round2(rect.height), anchorX: 0, anchorY: 0, rotation: 0, hole: false, gridBased: false };
+  }
 };
 
 /** The registered builder for a geometry's region kind, falling back to the burst circle for an unknown kind. */
@@ -158,7 +166,8 @@ export function buildAreaShape(geometry, { scene, origin, rotation = 0 }) {
     y: round2(Number(origin?.y) || 0),
     px: pixelsPerUnit(scene),
     rotation: Number(rotation) || 0,
-    gridded
+    gridded,
+    scene
   });
 }
 
@@ -197,7 +206,9 @@ export function buildAreaRegions(geometry, ctx = {}) {
   const groupId = ctx.groupId || globalThis.foundry?.utils?.randomID?.() || `grp${Math.random().toString(36).slice(2, 10)}`;
   const combat = globalThis.game?.combat;
   const core = buildAreaShape(geometry, { scene, origin, rotation });
-  const defaults = regionDefaults({ scene, userId, level, token: casterToken });
+  const { restriction, ...unrestricted } = regionDefaults({ scene, userId, level, token: casterToken });
+  // A whole-scene area reaches every token: no wall clips it
+  const defaults = geometry.regionKind === SCENE_REGION ? unrestricted : { ...unrestricted, ...(restriction ? { restriction } : {}) };
   const areaFlags = (role) => ({
     kind: ctx.kind ?? 'marker',
     role,

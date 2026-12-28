@@ -33,6 +33,12 @@
       </div>
     </div>
     <div class="cog-modifier-hint cog-text-secondary" style="font-size: 10px; margin-bottom: 6px;">{{localize "COG.AttackProfile.HitDifficultyHint"}}</div>
+    <div class="cog-field-row" style="margin-bottom: 6px;">
+      <div class="cog-field-group small" data-tooltip-text="{{localize "COG.AttackProfile.UsableAtHealthHint"}}">
+        <span class="cog-field-label">{{localize "COG.AttackProfile.UsableAtHealth"}}</span>
+        <input class="cog-field-input" type="number" min="1" max="100" step="1" name="system.usableAtHealthPercent" value="{{system.usableAtHealthPercent}}" placeholder="{{localize "COG.AttackProfile.UsableAtHealthPlaceholder"}}" />
+      </div>
+    </div>
     <label class="cog-checkbox-label" style="margin-bottom: 6px;" data-tooltip-text="{{localize "COG.AttackProfile.AutoHitHint"}}">
       <input class="cog-checkbox-lg" type="checkbox" name="system.autoHit" {{#if system.autoHit}}checked{{/if}} /> <span>{{localize "COG.AttackProfile.AutoHit"}}</span>
     </label>

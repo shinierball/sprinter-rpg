@@ -4,7 +4,7 @@ This page lists what a world macro or a module may use from the system, and says
 
 ## 1. The promise
 
-- **What is supported.** Only the entries on this page. They are on four roots, `game.cog`, `CONFIG.COG`, `window.cog` and the content registry, plus two hooks.
+- **What is supported.** Only the entries on this page. They are on four roots, `game.cog`, `CONFIG.COG`, `window.cog` and the content registry, plus three hooks.
 - **From which release.** The promise starts with the first release that ships the list. Earlier releases carry no promise about these names.
 - **How an entry leaves.** A supported entry is removed, or changes what kind of value it is (a function becoming a class, a table becoming a list), only after one published release marked it deprecated and named the entry to use instead. Section 8 lists what is deprecated.
 - **File paths are not supported.** Do not import a file from `systems/sprinter-rpg/`. Files move between releases. Everything a module needs from a file is an entry below.
@@ -70,6 +70,7 @@ Hooks.on('sprinter-rpg.registerContent', (registry) => {
 | `registry.registerEnchantmentCategory(...)` | Registers an enchantment category. |
 | `registry.registerGearSet(...)` | Registers a gear set: `{ id, label, size, buff?, description? }`. Pieces carry the tag `set.<id>`; a wearer with `size` pieces on holds the Buff the set names. A world's own sets (the `gearSets` setting) replace a registered set of the same id. |
 | `registry.registerHeritage(...)` | Registers a heritage. |
+| `registry.registerImbalanceStage(...)` | Registers an AI Imbalance stage (house rule: what a stage of the GM's dial does to loot boxes and mobs). |
 | `registry.registerLootBoxTier(...)` | Registers a loot box tier. |
 | `registry.registerLootGenerator(...)` | Registers a loot generator. |
 | `registry.registerMagicItemBase(...)` | Registers a base item for generated magic items. |
@@ -79,6 +80,7 @@ Hooks.on('sprinter-rpg.registerContent', (registry) => {
 | `registry.registerPopularityChange(...)` | Registers a Popularity change. |
 | `registry.registerReferences(...)` | Registers reference entries of a kind. |
 | `registry.registerRowKind(...)` | Registers a row kind on a modifier array. A kind may carry `appraise(row, ctx)`, which returns the `{ bonusLevel, category }` the row is worth in an item's price. |
+| `registry.registerTriggerEvent(...)` | Experimental. Registers a condition an Event Triggers row may name: `(id, { label, hint, fields, limitable, rowMatches })`. `fields` are the row fields only this event reads (the row editor shows them on its rows only); `limitable: false` hides the row's limit; `rowMatches(row, context)` may refuse a row. Your module fires the event itself. |
 | `registry.registerValueFacet(...)` | Registers a value facet: `{ id, order?, appraise(item, ctx) }` returns the effects of an item the row kinds do not price (a tag, a field of your own). Both hooks receive a context `ctx` with the resolvers `skillOf(ref)` (a Skill definition or null), `conditionOf(kind, ref)` (a buff or debuff definition, `kind` `'buffs'` or `'debuffs'`), `tagDef(id)` (a tag's definition, its `price` block included) and `tableResults(ref)` (`[{ weight, data }]`: a roll table's results as item data with their weights, or null when the table does not resolve, which leaves the effect unpriced), plus `depth` (0 at the top; a resolver returns null inside a named document) and `prices` (the Item Prices numbers). An entry may carry a `note`, which the price tooltip shows after its gold. |
 | `registry.registerRuleFlag(...)` | Registers a rule flag. |
 | `registry.registerRuleSkill(...)` | Registers a Skill the rules read by key. |
@@ -131,6 +133,7 @@ These are on `CONFIG.COG`. A table is a plain object (or a list, or a number) th
 | `CONFIG.COG.lockStates` | The states of a lock (locked, picked, broken). |
 | `CONFIG.COG.lockTiers` | Lock tiers: how a lock's Difficulty is worked out and whether it needs tools. Add one with `game.cog.obstacles.registerLockTier(`. |
 | `CONFIG.COG.lootBoxFx` | The opening effects of the Loot Box Showcase. A tier that names an `fx` lists it here and ships its own CSS. |
+| `CONFIG.COG.imbalanceStages` | AI Imbalance stages (house rule). Add one with `registry.registerImbalanceStage(`. |
 | `CONFIG.COG.lootBoxTiers` | Loot box tiers. Add one with `registry.registerLootBoxTier(`. |
 | `CONFIG.COG.lootGenerators` | Loot generators. Add one with `registry.registerLootGenerator(`. |
 | `CONFIG.COG.magicItemBases` | The base items a generated magic item is built on. Add one with `registry.registerMagicItemBase(`. |
@@ -229,6 +232,13 @@ else ui.notifications?.warn('Crawler Induction Terminal is not available.');
 | `window.cog.setCurrentFloor` | Sets the current Floor. |
 | `window.cog.setFloorTimer` | Sets the Floor timer. |
 
+**The viewer gauge** on `window.cog` (experimental: the shape may change before promotion):
+
+| Function | What it is |
+|---|---|
+| `window.cog.getViewerGauge` | *(experimental)* `getViewerGauge()` returns `{ level, live, top }`: the needle's level (0 to 100, more viewers = further right), whether players can see it, and the GM's chosen top of the count scale. |
+| `window.cog.setViewerGauge` | *(experimental)* `setViewerGauge(level, { live })` sets the level (rounded and clamped to 0-100) and, when `live` is given, whether players see the gauge. GM only: a player gets one warning and nothing is written. Returns the stored state. |
+
 **Console helpers** on `window.cog`:
 
 | Entry | What it is |
@@ -286,6 +296,12 @@ else ui.notifications?.warn('Crawler Induction Terminal is not available.');
 | `game.cog.createAndEditItem` | Creates an item and opens its sheet. |
 | `game.cog.damagePartOf` | Builds the damage part a row adds, for a row kind that adds damage. |
 | `game.cog.exportCrawlerToPdf` | Fills the character sheet PDF for a crawler and returns the bytes. |
+| `game.cog.generators` | *(experimental)* The namespace of mob generators (a mob tagged `mob.generator`). |
+| `game.cog.generators.aliveOf` | *(experimental)* `aliveOf(scene, { key })` returns the tokens on the scene carrying that spawn key whose actor is not Dead (the count a generator's `maxAlive` cap reads). |
+| `game.cog.generators.emit` | *(experimental)* `emit(event)` runs an event against every armed generator on `event.scene`: `{ kind, scene, round?, combatId?, victim?: { uuid, tags, spawnOf?, at? }, regionKey?, worldTime?, by? }`. Each generator's trigger rows (a core kind: `round`, `kill`, `manual`; or one a module registered) answer with a count; it then spawns what its caps allow or, in `ask` mode, posts a GM card with Spawn / Skip. GM only. Resolves `[{ generator, count, mode: 'spawned'\|'asked'\|'shutdown', tokenIds, over }]`. |
+| `game.cog.generators.fire` | *(experimental)* `fire(tokenOrUuid, { count })` is the mob sheet's "Spawn now": spawns `count` mobs at once (without it, the sum of the generator's `manual` rows, else 1), never asks, and does not check that the generator is armed. A count past its caps asks the Rule Break first. GM only. Resolves like `spawn`, or null when the token is not a generator. |
+| `game.cog.generators.list` | *(experimental)* `list(scene)` returns `[{ token, key, armed, dead, alive, spawned, caps }]` for every generator token on the scene; `dead` is true when its actor carries a Dead debuff. |
+| `game.cog.generators.spawn` | *(experimental)* `spawn(source, { count = 1, scene, at, reason = '', ruleBreak = false, tags = [], quiet = false })` spawns mobs from a generator token (a TokenDocument or its uuid; its produce, zone and caps) or from an inline source `{ produce: { mode: 'actor'\|'table', uuid?, tableUuid?, zone? }, side?, caps?: { maxAlive?, budget? }, key? }` (then `scene` and `at` or `produce.zone` place it; `caps.budget` limits that call alone). GM only: a player's call is refused. Mobs a cap refuses are not spawned and come back as `over` (the GM card carries a Rule Break button); `reason: 'manual'` asks the Rule Break first and spawns past the cap when confirmed; `ruleBreak: true` skips the question. `tags` are added to each token's own tags in the same create call; `quiet` posts no card (the card is otherwise whispered to the GMs). Resolves `{ tokenIds, over, ruleBreak, missing }` (`missing`: mobs whose actor could not be found, so not spawned), or null when the source is not a generator or the call was refused. |
 | `game.cog.getCurrentFloor` | The current Floor number. |
 | `game.cog.openItemBuilder` | Opens the advanced item builder on `kind`; with no `kind` it opens Create New Item, whose kinds each reach the builder by their Advanced switch. |
 | `game.cog.openItemSetup` | `openItemSetup({ kind, actor, seed, createOptions, onCreated })` opens the Workbench for a kind that has one (a new weapon, with no setup window), else that kind's setup page, and returns the window it opened. Any other option is dropped. `openItemBuilder` and `openWeaponBuilder` take the same five options; given a `kind` they open the advanced builder, whose Workbench / Advanced switch reaches the Workbench. |
@@ -508,6 +524,7 @@ A shape's `id` is permanent. A GM can define a weapon type on the Workbench and 
 |---|---|---|
 | `'sprinter-rpg.registerContent'` | Once, during the system's `init`. | The content registry. |
 | `'sprinter-rpg.combatCleanUp'` | At the end of a combat round's Clean Up step, after every registered clean-up step. | `(combat, { round })` |
+| `'sprinter-rpg.sourceryImporterSources'` | Each time the Sourcery importer window opens, before it plans an import. A module lends text to the import by calling `register({ id, label, books, blockFor(entryId, kind), prepare? })`: `id` up to 32 characters, `books` the book ids it stands for when no PDF was chosen, `blockFor` returns the entry's text block (`{ name, quote, body, fields, items }`) or null, and `prepare` may be async (a source whose `prepare` throws is left out of that read). A source's text wins one key at a time over the PDF's. With a source registered the window offers "Read without PDFs". | `(register)` |
 
 ## 8. Deprecated
 

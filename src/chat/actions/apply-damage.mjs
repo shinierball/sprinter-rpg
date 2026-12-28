@@ -42,6 +42,7 @@ import { findDebuffDefinition } from '../../content/catalog-lookup.mjs';
 import { addPendingRoundDamage } from '../../documents/actor/pending-round-damage.mjs';
 import { activeCombatFor } from '../../documents/combat/combatants.mjs';
 import { hitFactors, targetDamageContexts } from '../../documents/actor/damage-math.mjs';
+import { splashAdvantageFor, SPLASH_DAMAGE_FACTOR } from '../../documents/actor/splash-advantage.mjs';
 import { castOptionText } from '../../utils/skill/cast-option-label.mjs';
 
 /** The Amazing Success mode of a clicked button (E6.9 D6): `auto` (absent), `force` or `off`. */
@@ -341,10 +342,22 @@ function caughtHitOn(targetActor, params, sourceCard) {
   return record ? { toUuid: record.toUuid, toName: record.toName || resolveActorByUuid(record.toUuid)?.name || '' } : null;
 }
 
+/**
+ * What the Splash leaves of the hit for a target the card placed an area for: half when it stands in the ring beyond the
+ * full-damage area (core p. 83), read from the Regions the card's Place Area made (the same lookup the Evade's Advantage uses),
+ * so a card with no check, which has no declared-attack row to carry it, halves the ring too. A card that brings its own
+ * `targetFactors` (Step 3) has already been judged.
+ */
+function splashFactorOnCard(targetActor, params) {
+  if (params.targetFactors || !params.sourceMessageId) return 1;
+  const sourceCard = game.messages?.get?.(params.sourceMessageId) ?? null;
+  return splashAdvantageFor({ attackCard: sourceCard, evader: targetActor }).standing === 'splash' ? SPLASH_DAMAGE_FACTOR : 1;
+}
+
 /** Apply the parsed damage (and any condition tags) to one target. Runs on whichever client writes. */
 export async function applyDamageTo(targetActor, cardParams, ctx) {
   // `targetFactors` (Step 3 only, never read from a button): what reaches this one target, such as half in an area's Splash
-  const factor = cardParams.targetFactors?.[targetActor.uuid] ?? 1;
+  const factor = cardParams.targetFactors?.[targetActor.uuid] ?? splashFactorOnCard(targetActor, cardParams);
   const params = factor === 1 ? cardParams : { ...cardParams, multiplier: cardParams.multiplier * factor };
   const attacker = resolveActorByUuid(params.attackerUuid);
   // A target the attack card marked out of range (3.48-8, not confirmed as a Rule Break) is not hit: no damage, rider or save.

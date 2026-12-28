@@ -40,9 +40,9 @@ const DISARM_KIND = 'disarm';
 const SUCCESS_RANK = degreeRank(COG_ROLL_OUTCOMES.SUCCESS);
 const MAJOR_FAIL_RANK = degreeRank(COG_ROLL_OUTCOMES.MAJOR_FAILURE);
 
-const isSuccess = (outcome) => degreeRank(outcome) >= SUCCESS_RANK;
+export const isSuccess = (outcome) => degreeRank(outcome) >= SUCCESS_RANK;
 /** A Major Fail or a Natural 1: the degrees that put the spring button on the GM's copy (p. 258, "their dice did it"). */
-const isSlip = (outcome) => degreeRank(outcome) >= 0 && degreeRank(outcome) <= MAJOR_FAIL_RANK;
+export const isSlip = (outcome) => degreeRank(outcome) >= 0 && degreeRank(outcome) <= MAJOR_FAIL_RANK;
 const hasQuery = (q) => Boolean(q?.all?.length || q?.any?.length || q?.none?.length);
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -50,24 +50,28 @@ const hasQuery = (q) => Boolean(q?.all?.length || q?.any?.length || q?.none?.len
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * How an actor would disarm a placed trap: the route (`backfire`, `skill`, `stat`), the skill items to roll (more than one means the
- * disarmer picks), the Difficulty spec and, for Backfire, the minutes it takes.
+ * How an actor would disarm something with a trap's disarm fields (a placed trap, or a mob generator's `skill` row): the route
+ * (`backfire`, `skill`, `stat`), the skill items to roll (more than one means the disarmer picks), the Difficulty spec and, for
+ * Backfire, the minutes it takes.
  * @param {object} actor
- * @param {object} behavior the trap behaviour document
+ * @param {{ disarm?: { query?: object, dc?: number|null, checks?: number } }} trap the disarm fields
+ * @param {object} findSpec the Difficulty spec used when no `dc` is typed
  * @returns {{ route: 'backfire'|'skill'|'stat', options: object[], spec: object, minutes: number }}
  */
-function disarmPlan(actor, behavior) {
-  const trap = behavior.system.trap;
+export function disarmPlanFor(actor, trap, findSpec) {
   const backfire = ownedSkillsByQuery(actor, BACKFIRE_QUERY)[0] ?? null;
   const others = backfire || !hasQuery(trap.disarm?.query) ? [] : ownedSkillsByQuery(actor, trap.disarm.query);
   const { route, options } = disarmRoute({ backfire, others });
   return {
     route,
     options: options.map((entry) => entry.item),
-    spec: disarmSpecOf(trap, behavior.system.findSpec, route),
+    spec: disarmSpecOf(trap, findSpec, route),
     minutes: route === 'backfire' ? backfireMinutes(backfire.rank) : 0
   };
 }
+
+/** How an actor would disarm a placed trap. @param {object} behavior the trap behaviour document */
+const disarmPlan = (actor, behavior) => disarmPlanFor(actor, behavior.system.trap, behavior.system.findSpec);
 
 /** Ask the disarmer which of their skills to roll (DialogV2 with one button per skill). Null when closed. */
 async function chooseSkill(items) {
@@ -92,8 +96,17 @@ async function chooseSkill(items) {
  * @returns {Promise<object|null>} the card, or null when the disarmer closed the skill pick
  */
 async function rollDisarm(actor, behavior, { tokenUuid = '' } = {}) {
-  const plan = disarmPlan(actor, behavior);
-  const obstacle = { kind: DISARM_KIND, targetUuid: behavior.uuid, tokenUuid, ruleBreak: false };
+  return rollDisarmPlan(actor, disarmPlan(actor, behavior), { kind: DISARM_KIND, targetUuid: behavior.uuid, tokenUuid, ruleBreak: false });
+}
+
+/**
+ * Roll a disarm plan's check (the picked skill, or an Int Stat Check) carrying an obstacle reference for the GM's client to settle.
+ * @param {object} actor
+ * @param {ReturnType<typeof disarmPlanFor>} plan
+ * @param {{ kind: string, targetUuid: string, tokenUuid: string, ruleBreak: boolean }} obstacle
+ * @returns {Promise<object|null>} the card, or null when the disarmer closed the skill pick
+ */
+export async function rollDisarmPlan(actor, plan, obstacle) {
   if (plan.route === 'stat') return actor.rollStat('int', { obstacle, difficulty: plan.spec });
   const skill = plan.options.length > 1 ? await chooseSkill(plan.options) : plan.options[0];
   return skill ? actor.rollSkill(skill, { obstacle, difficulty: plan.spec }) : null;
@@ -107,6 +120,27 @@ async function rollDisarm(actor, behavior, { tokenUuid = '' } = {}) {
 export async function disarmTrap(behavior) {
   await behavior.update({ 'system.state.armed': false });
   await disableTeleportBehaviors(behavior.parent);
+}
+
+/**
+ * The lines, notes and buttons every disarm card carries, whatever is being disarmed: the outcome line, the progress count, the
+ * Stat Check or Backfire note, and Backfire's "advance the clock" button on a success. The caller adds what is its own (a trap's
+ * crafted note, the slip button).
+ * @param {{ plan: ReturnType<typeof disarmPlanFor>, roller: object, outcome: string, done: number, needed: number, cleared: boolean, name: string, kind: string }} card
+ */
+export function disarmCardParts({ plan, roller, outcome, done, needed, cleared, name, kind }) {
+  const lines = [];
+  if (cleared && isSuccess(outcome)) lines.push({ text: text('COG.Obstacle.Disarm.Done', { name }), tone: 'good' });
+  else if (isSuccess(outcome)) lines.push({ text: text('COG.Obstacle.Disarm.Step', { done, needed }), tone: 'good' });
+  else lines.push({ text: text('COG.Obstacle.Disarm.NoProgress'), tone: 'neutral' });
+  const notes = [text('COG.Obstacle.Disarm.Progress', { done, needed })];
+  const buttons = [];
+  if (plan.route === 'stat') notes.push(text('COG.Obstacle.Disarm.Stat'));
+  if (plan.route === 'backfire') {
+    notes.push(text('COG.Obstacle.Disarm.Minutes', { minutes: plan.minutes }));
+    if (isSuccess(outcome)) buttons.push({ kind, button: 'advance', label: text('COG.Obstacle.Disarm.Advance', { minutes: plan.minutes }), data: { minutes: String(plan.minutes), actorUuid: roller.uuid } });
+  }
+  return { lines, notes, buttons };
 }
 
 /**
@@ -132,20 +166,8 @@ async function settleDisarm(message, { record, ref, prior, outcome }) {
       armed = false;
     }
   }
-  const cleared = !armed;
-  const lines = [];
-  if (cleared && isSuccess(outcome)) lines.push({ text: text('COG.Obstacle.Disarm.Done', { name }), tone: 'good' });
-  else if (isSuccess(outcome)) lines.push({ text: text('COG.Obstacle.Disarm.Step', { done, needed }), tone: 'good' });
-  else lines.push({ text: text('COG.Obstacle.Disarm.NoProgress'), tone: 'neutral' });
-
-  const notes = [text('COG.Obstacle.Disarm.Progress', { done, needed })];
-  const buttons = [];
   const plan = disarmPlan(roller, behavior);
-  if (plan.route === 'stat') notes.push(text('COG.Obstacle.Disarm.Stat'));
-  if (plan.route === 'backfire') {
-    notes.push(text('COG.Obstacle.Disarm.Minutes', { minutes: plan.minutes }));
-    if (isSuccess(outcome)) buttons.push({ kind: DISARM_KIND, button: 'advance', label: text('COG.Obstacle.Disarm.Advance', { minutes: plan.minutes }), data: { minutes: String(plan.minutes), actorUuid: roller.uuid } });
-  }
+  const { lines, notes, buttons } = disarmCardParts({ plan, roller, outcome, done, needed, cleared: !armed, name, kind: DISARM_KIND });
   if (Array.from(sys.tags ?? []).includes(`${TRAP_TAGS.kindPrefix}crafted`)) notes.push(text('COG.Obstacle.Disarm.Crafted'));
   if (isSlip(outcome)) {
     notes.push(text('COG.Obstacle.Disarm.Slipped', { name: roller.name }));
@@ -173,6 +195,9 @@ const buttons = {
     return minutes;
   }
 };
+
+/** The "advance the clock" card button, shared by every disarm kind that can take Backfire's minutes. */
+export const advanceButton = buttons.advance;
 
 // ---------------------------------------------------------------------------------------------------------------
 // The Search window row, and registration

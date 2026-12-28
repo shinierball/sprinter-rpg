@@ -230,12 +230,14 @@ async function markDefeated(actor) {
  * GM undoes a death by deleting the Dead debuff. Nothing else is deleted.
  * @param {Actor} actor
  * The kill is credited now, to `downedBy` (or the one stored on the Dying debuff): the hit that took the last slot (D9).
- * @param {{ cause?: 'countdown'|'hit'|'instant'|'clock', applicationId?: string|null, downedBy?: object|null }} [opts]
+ * `selfKill` is a death nobody is credited with, whoever downed the actor (Self Destruct): no trophy, kill Popularity, kill triggers,
+ * patron notice or kill riders.
+ * @param {{ cause?: 'countdown'|'hit'|'instant'|'clock'|'selfDestruct', applicationId?: string|null, downedBy?: object|null, selfKill?: boolean }} [opts]
  */
-export async function die(actor, { cause = 'countdown', applicationId = null, downedBy = null } = {}) {
+export async function die(actor, { cause = 'countdown', applicationId = null, downedBy = null, selfKill = false } = {}) {
   if (isDead(actor)) return null;
   const dying = dyingDebuff(actor);
-  const downing = downedBy ?? readFlag(dying, DYING_FLAG)?.downedBy ?? null;
+  const downing = selfKill ? null : (downedBy ?? readFlag(dying, DYING_FLAG)?.downedBy ?? null);
   await dying?.delete();
   const data = conditionData(DEAD_CONDITION, { duration: 'Permanent' });
   data.system.durationConfig = { type: 'permanent', value: 0 };

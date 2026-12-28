@@ -47,6 +47,7 @@
                 {{/if}}
                 {{#if spell.isOffline}}<span class="cog-state-badge cog-badge-undone" data-tooltip-text="{{spell.offlineTip}}">[OFFLINE]</span>{{/if}}
                 {{> "systems/sprinter-rpg/templates/apps/partials/cooldown-badge.hbs" badge=spell.cooldownBadge}}
+                {{#if spell.held}}<span class="cog-state-badge cog-badge-undone" data-tooltip-text="{{spell.held.tooltip}}">{{spell.held.text}}</span>{{/if}}
                 <span class="cog-badge cog-bg-info-fill cog-text-on-fill" style="font-size: 9px; padding: 1px 4px; border-radius: 2px;" title="Spell role: {{spell.roleLabel}}">{{upper spell.roleLabel}}</span>
               </div>
             </td>

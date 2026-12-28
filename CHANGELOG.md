@@ -1,5 +1,29 @@
 # Changelog
 
+## 8.14.0
+
+Things that make more things: mob generators, a stream of mobs, a System AI that tips the scale, an example scene to try them in, and a seventh book in the import. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.
+
+Worlds that imported the books: re-run the import on this release, with the same PDFs, to get the books' achievements and the loot boxes they pay, more gear and characters, and corrected mob attack lists. The Almanac is a new book: add its PDF to import it.
+
+What plays differently after the upgrade: an attack card shows `[RULE BREAK]` whenever a Rule Break was confirmed on the way to it, on a crawler's card as on a mob's. A GM who opens a world is offered the Backlot example scene once; declining changes nothing. Nothing else changes until a GM uses a new feature.
+
+- **Mob generators.** A mob can be a generator: it makes other mobs each round, on a kill, when a crawler enters a Region, or when the GM presses Spawn now. It has caps (how many alive, how many in all, how many rounds), ways to shut it off (Skill checks, a key item, a switch Region) and it can explode when destroyed. Authored in the Mob Creator and on the mob sheet. Past a cap it asks for a Rule Break. New example set: Warm-Up Act.
+- **Contingency and Self Destruct.** An Event Triggers row can use an item for its owner when a condition is met: at a number of Health Bars, when hit, once a day. The units it keeps back show `[HELD]`, and using one by hand asks for a Rule Break. Self Destruct turns its user into an area attack with no one credited for the kill.
+- **AI Imbalance (house rule).** A GM window with a dial of five stages, Steady to Primal. As it rises, mobs fight as if on a deeper Floor and generated loot rolls a tier higher. It can drift one stage up per Floor. A mob tagged `rule.imbalance-proof` is one the AI does not touch.
+- **Mob Stream (house rule).** Waves of one mob type, sent each round or by Next wave until the GM stops it, with a cap on how many stand at once. A stream's mobs pay no experience and no loot (tag `mob.stream`). New example set: Ratings Slump.
+- **The Backlot.** An example scene ships as an Adventure: a studio lot with traps, locks, hidden caches, shops, loot containers, a generator and four example crawlers, with a guide to each station. A GM is offered it once per world; "Import and start here" replaces a new world's empty first scene. New example set: The Backlot Tour.
+- **Viewer gauge.** A needle gauge for the audience, lower right of the screen. The GM sets the level and switches it Live for players; each browser can hide it. Macros read and set it with `window.cog.getViewerGauge` and `setViewerGauge`.
+- **The Almanac in the import.** The importer reads a seventh book, released in parts through 2027: its mobs, races, class, weapon, achievements, characters, table, and neighborhood with its map and boss fight. Each later part is imported by picking the newest file. An import of one book alone keeps the rows a character took from a book that was not provided.
+- **Attacks usable only when hurt.** An attack has an optional "Usable at or below % Health": used while the mob has more Health than that, it asks for a Rule Break. On the mob sheet, in the Mob Creator and in the Combat Simulator. New example set: Last Minute.
+- **New tags.** `creature.swarm`; a rule tag that waives the extra damage of a failed Evade (a Natural 1 still counts for an attack's other effects); two perk tags for no drowning or starving and for fresh poison. New example set: Waiver Season.
+- **More of the books.** The import brings the core rulebook's and the toolkit's achievements, 146 of them, with their loot box kinds, and more gear, Skills, a buff and characters. Two achievement cards printed at a tilt are now read.
+- **The books, corrected.** Mob attack lists match the page: five attacks the stat blocks do not print are gone, two missing ones are added, and one mob's heal is a healing spell. The toolkit's bosses carry their printed Health Bar count. An imported table is the same document after every re-import.
+- **Rule Breaks on mob cards.** A mob's attack card records every confirmed Rule Break (an unusable Skill, a zero zone, a blocked action), and a confirmed attack on a fellow worshipper is recorded as one.
+- **Fixes.** A Splash is judged on the scene the area was placed on, so a target in the ring takes half damage even while the GM views another map. A "when used, use an item" row no longer sets itself off again without end. An item sheet's description editor no longer indents the lines of stored text. A long review in the Item from Words window scrolls, so Create can be reached.
+- **For modules.** `registry.registerImbalanceStage`, `registry.registerTriggerEvent` (experimental), `game.cog.generators` (experimental) and a hook that lets a module lend text to the import. The module and macro guide names each.
+- **Being tested.** One change ships switched off: the **Prize Writer**, where the GM describes achievements, loot boxes and prizes in words and Claude drafts them through the GM's own Anthropic key. It has not yet been run against the real service, so it stays off and Item from Words works as before.
+
 ## 8.13.0
 
 Encounters at the difficulty you choose, and more of the books arriving through the import: their maps as ready scenes, their printed encounters, and their characters. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.

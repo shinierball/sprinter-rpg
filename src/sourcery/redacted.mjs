@@ -53,7 +53,9 @@ export function isUnresolved(doc) {
  */
 export function noBookTextReason(doc) {
   if (isUnresolved(doc)) return 'unresolved';
-  if (emptiedPaths(doc).length && sourceryOf(doc).source === 'pdf') return 'partial';
+  const { source } = sourceryOf(doc);
+  // Imported from any source (the PDFs, or another text source) but some text paths came up empty.
+  if (emptiedPaths(doc).length && typeof source === 'string' && source !== '' && source !== 'none') return 'partial';
   if (isRedacted(doc) || emptiedPaths(doc).length) return 'redacted';
   return null;
 }

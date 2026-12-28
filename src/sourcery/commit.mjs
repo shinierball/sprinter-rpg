@@ -6,16 +6,17 @@
  * with the world pack ids as link targets. Pure up to `commitImport`, which talks to Foundry only through an `io` object.
  */
 import { buildPayload } from '../data/builders/item-payload.mjs';
-import { bookTableSpecs, defaultDocUuid } from './table-builders.mjs';
+import { bookTableSpecs, defaultDocUuid, withStableResultIds } from './table-builders.mjs';
 import { bookHubSpecs } from './hub-specs.mjs';
-import { BOOKS, IMPORT_PACKS, TABLE_PACK, JOURNAL_PACK, VEHICLE_PACK, HUB_PACK, CHARACTER_PACK, worldPackId, worldPackName } from './canon.mjs';
+import { BOOKS, IMPORT_PACKS, TABLE_PACK, JOURNAL_PACK, VEHICLE_PACK, HUB_PACK, CHARACTER_PACK, RULEBOOK_PACK, worldPackId, worldPackName } from './canon.mjs';
 import { isLeftOut } from './import-plan.mjs';
 import { setSourceStamp } from '../utils/content-source.mjs';
 import { sourceryOf, withSourcery } from './redacted.mjs';
 import { fieldMapFor } from './field-maps.mjs';
 import { isHiddenId } from '../content/visibility.mjs';
 import { plainText } from './text.mjs';
-import { getPath } from '../utils/set-path.mjs';
+import { getPath, setPath } from '../utils/set-path.mjs';
+import { deepEqual } from '../utils/migrations/migrate-tree.mjs';
 
 const CATALOG_VERSION = 1;
 const CHUNK = 50;
@@ -96,7 +97,7 @@ export function buildCommitSet(plan, { canon, warnings = [], sceneOf }) {
   for (const [bookId, results] of Object.entries(plan.tableResults)) {
     const file = plan.books[bookId].tables;
     const specs = bookTableSpecs(file, results, { ...options, label: `Tables (${plan.books[bookId].label})` });
-    for (const spec of specs.rollTables) rollTables.push(stampedWithBook(buildPayload('rolltable', spec, { warnings }), bookId));
+    for (const spec of specs.rollTables) rollTables.push(stampedWithBook(withStableResultIds(buildPayload('rolltable', spec, { warnings })), bookId));
     for (const spec of specs.vehicles) vehicles.push(stampedWithBook(buildPayload('mount_vehicle', spec, { warnings }), bookId));
     if (file.journalId) journals.push(stampedWithBook(buildPayload('journal', specs.journal, { warnings }), bookId));
   }
@@ -106,7 +107,7 @@ export function buildCommitSet(plan, { canon, warnings = [], sceneOf }) {
   // The characters come before the hubs: a hub's NPC row links the character written (`writeHubs` gets `characters.characterIds`).
   const characters = plan.characters ? writeCharacters(plan, packs) : null;
   const hubBooks = plan.hubs ? writeHubs(plan, packs, { warnings, tableUuid, sceneOf, characterIds: characters?.characterIds }) : null;
-  return { packs, warnings, keepable, borrowed, tableBooks: new Set(Object.keys(plan.tableResults ?? {})), ...(characters ? { characterBooks: characters.characterBooks } : {}), ...(hubBooks ? { hubBooks } : {}), loadouts: buildWordStore(plan, 'kit'), boxKinds: buildWordStore(plan, 'boxKind') };
+  return { packs, warnings, keepable, borrowed, tableBooks: new Set(Object.keys(plan.tableResults ?? {})), ...(characters ? { characterBooks: characters.characterBooks } : {}), ...(characters?.leftOffRows.size ? { leftOffRows: characters.leftOffRows } : {}), ...(hubBooks ? { hubBooks } : {}), loadouts: buildWordStore(plan, 'kit'), boxKinds: buildWordStore(plan, 'boxKind') };
 }
 
 /**
@@ -114,19 +115,80 @@ export function buildCommitSet(plan, { canon, warnings = [], sceneOf }) {
  * Actor per sheet that resolved, stamped as a hub is (the `book` inside the `sourcery` flag is what `keptIds` reads). A character
  * its sheet did not resolve is left out (`isLeftOut`), as a hidden document is. Pushes the characters pack onto `packs` when any
  * was written.
- * @returns {{ characterBooks: Set<string>, characterIds: Set<string> }} the books whose characters this run writes, and their `_id`s
+ * Each written character's left-off row `_id`s are collected too (`leftOffRows`), for `commitImport` to keep from the character already in the world.
+ * @returns {{ characterBooks: Set<string>, characterIds: Set<string>, leftOffRows: Map<string, Set<string>> }} the books whose characters this run writes, their `_id`s, and the left-off row ids by character
  */
 function writeCharacters(plan, packs) {
   const docs = [];
+  const leftOffRows = new Map();
   const characterBooks = new Set();
   for (const e of plan.characters) {
     const doc = isLeftOut(e) ? null : plan.characterDocs?.get(e.id);
     if (!doc) continue;
     characterBooks.add(e.book);
-    docs.push(stampedWithBook(withSourcery(structuredClone(doc), { resolved: true, source: 'pdf', book: e.book }), e.book));
+    const lost = (e.leftOffRefs ?? []).map(r => r?._id).filter(id => typeof id === 'string' && id);
+    if (lost.length) leftOffRows.set(e.id, new Set(lost));
+    // The planned flag carries the hydrator's keys (`emptied`, `unverified`, `generated`, `nameKept`) and a block source's `source`/`module`/`mixed` (17.12); with no source it is the PDF's.
+    const flag = sourceryOf(doc);
+    docs.push(stampedWithBook(withSourcery(structuredClone(doc), { ...flag, resolved: true, source: flag.source ?? 'pdf', book: e.book }), e.book));
   }
   if (docs.length) packs.push({ ...CHARACTER_PACK, packId: worldPackId(CHARACTER_PACK.pack), docs });
-  return { characterBooks, characterIds: new Set(docs.map(d => d._id)) };
+  return { characterBooks, characterIds: new Set(docs.map(d => d._id)), leftOffRows };
+}
+
+/** A stored document without the `_stats` Foundry writes at every depth (who created it and when): not part of what a row says. */
+function withoutStats(value) {
+  if (Array.isArray(value)) return value.map(withoutStats);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== '_stats').map(([key, v]) => [key, withoutStats(v)]));
+}
+
+/**
+ * The rows a character's book left off, kept from the character already in the world (its embedded item of the same `_id`, as the
+ * earlier import wrote it), each put back after the row that preceded it there, and its hotlist or external-buff slot restored.
+ * A character that does not exist yet, or lacks the row, is written as planned.
+ * @param {object[]} docs the characters this run writes
+ * @param {object[]} existing the characters of the world's pack
+ * @param {Map<string, Set<string>>} leftOffRows left-off row ids by character `_id`
+ * @param {(doc: object) => object} [asStored] a planned character in the form the world stores it (`existing` is read in that form)
+ * @returns {{ docs: object[], kept: number }}
+ */
+function keepLeftOffRows(docs, existing, leftOffRows, asStored = (doc) => doc) {
+  const before = new Map(existing.map(d => [d._id, d]));
+  let kept = 0;
+  const out = docs.map(doc => {
+    const lost = leftOffRows.get(doc._id);
+    const old = before.get(doc._id);
+    if (!lost || !old) return doc;
+    const oldItems = old.items ?? [];
+    const have = new Set((doc.items ?? []).map(i => i._id));
+    // A world row equal to the build's own stand-in changes nothing: it is neither written back nor counted as kept.
+    const planned = new Map((asStored(doc).items ?? []).map(i => [i._id, withoutStats(i)]));
+    const replaced = oldItems.filter(i => lost.has(i._id) && have.has(i._id) && !deepEqual(withoutStats(i), planned.get(i._id)));
+    const rows = oldItems.filter(i => lost.has(i._id) && !have.has(i._id));
+    if (!rows.length && !replaced.length) return doc;
+    const next = structuredClone(doc);
+    next.items ??= [];
+    // A row the build stood in for with a plain one (the same `_id`) is replaced in place by the world's.
+    for (const row of replaced) next.items[next.items.findIndex(i => i._id === row._id)] = structuredClone(row);
+    for (const row of rows) {
+      let at = 0;
+      for (let k = oldItems.indexOf(row) - 1; k >= 0; k -= 1) {
+        const found = next.items.findIndex(i => i._id === oldItems[k]._id);
+        if (found >= 0) { at = found + 1; break; }
+      }
+      next.items.splice(at, 0, structuredClone(row));
+    }
+    const restored = new Set([...rows, ...replaced].map(r => r._id));
+    for (const [path, slots] of [['system.hotlist', old.system?.hotlist], ['system.attributes.externalBuffs', old.system?.attributes?.externalBuffs]]) {
+      for (const [slot, id] of Object.entries(slots ?? {})) {
+        if (restored.has(id) && getPath(next, `${path}.${slot}`) === undefined) setPath(next, `${path}.${slot}`, id);
+      }
+    }
+    kept += rows.length + replaced.length;
+    return next;
+  });
+  return { docs: out, kept };
 }
 
 /**
@@ -170,7 +232,8 @@ function writeHubs(plan, packs, { warnings, tableUuid, sceneOf, characterIds = n
 }
 
 const WORD_STORE_VERSION = 1;
-const MAX_WORD_STORE_ENTRIES = 32;
+/** The most entries a stored word store is read with: a bound on a hand-edited setting, set well above the canon's largest kind (the box kinds, 52). */
+const MAX_WORD_STORE_ENTRIES = 256;
 const MAX_WORD_STORE_TEXT = 200;
 /** The text paths of an entry the book fills (the kind's field map's), the only keys a stored entry may carry. */
 const textPathsOf = kind => fieldMapFor(kind).map(m => m.path);
@@ -194,7 +257,7 @@ function buildWordStore(plan, kind) {
 }
 
 /**
- * Sanitise a stored word store (a missing or damaged one reads as empty): at most 32 entries, an id that is a book
+ * Sanitise a stored word store (a missing or damaged one reads as empty): at most `MAX_WORD_STORE_ENTRIES` entries, an id that is a book
  * document id, a book that is one of `BOOKS`, text only under the kind's field map paths, each value a trimmed string of at
  * most 200 characters with `<` and `>` neutralised. Anything else is dropped.
  */
@@ -278,7 +341,7 @@ export function buildCatalog(plan, set, { now = new Date().toISOString() } = {})
 const readBetter = (before, now) => !!before && !now?.own && (before.own || before.fraction > (now?.fraction ?? 0));
 
 /**
- * The documents of an earlier import that a run keeps: canon documents whose book this run did not provide, or only read
+ * The documents of an earlier import that a run keeps (every one of the rulebook pack that this run did not write): canon documents whose book this run did not provide, or only read
  * from another book's file that matches it worse than the file the earlier import read (only text a book filled: ours are
  * rewritten), and tables of books whose tables this run does not write.
  * @returns {Set<string>} kept document `_id`s
@@ -288,6 +351,12 @@ function keptIds(def, docs, set, betterBefore) {
   const hubs = def.pack === HUB_PACK.pack;
   const characters = def.pack === CHARACTER_PACK.pack;
   const keep = new Set();
+  // The rulebook pack: whatever this run did not write itself stays (the PDF import writes none of it).
+  if (def.pack === RULEBOOK_PACK.pack) {
+    const written = new Set(set.packs.find(p => p.pack === def.pack)?.docs.map(d => d._id));
+    for (const doc of docs) if (!written.has(doc._id)) keep.add(doc._id);
+    return keep;
+  }
   for (const doc of docs) {
     const flag = sourceryOf(doc);
     const book = set.borrowed?.get(doc._id);
@@ -340,18 +409,18 @@ export function mergeCatalog(previous, catalog, { kept, tableBooks, keptPacks = 
  * @param {object} catalog from `buildCatalog`
  * @param {object} io Foundry side: `{ hasPack(id), createPack({ name, label, documentName }) -> pack, getPack(id) -> pack,
  *   clearPack(pack, { keep }) (deletes every document whose id is not in `keep`), createDocuments(pack, documentName, docs),
- *   saveCatalog(catalog), saveLoadouts?(store) and loadLoadouts?() for the imported sample kits, saveBoxKinds?(store) and loadBoxKinds?() for the imported loot-box kinds, readDocuments?(pack) -> plain documents, loadCatalog?() -> the stored catalog,
+ *   saveCatalog(catalog), saveLoadouts?(store) and loadLoadouts?() for the imported sample kits, saveBoxKinds?(store) and loadBoxKinds?() for the imported loot-box kinds, readDocuments?(pack) -> plain documents, asStored?(pack, doc) -> a payload as the pack would store it (defaults filled, as `readDocuments` returns one), loadCatalog?() -> the stored catalog,
  *   listSourceryPackIds?() -> ids of every `world.sourcery-*` pack, deletePack?(id) }`; the last two remove packs that
  *   neither this run nor a kept book fills
  * @param {{ onProgress?: (p: { phase: string, done: number, total: number, label: string }) => void, confirm?: (existing: object[], books: { added: string[], replaced: string[], kept: string[] }) => Promise<boolean> }} [options]
  *   `confirm` is asked once when Sourcery packs already exist; declining writes nothing
- * @returns {Promise<{ cancelled: boolean, written: Record<string, number>, kept: Record<string, number>, catalog?: object }>}
- *   `catalog`: the merged catalog that was stored
+ * @returns {Promise<{ cancelled: boolean, written: Record<string, number>, kept: Record<string, number>, keptRows?: number, catalog?: object }>}
+ *   `catalog`: the merged catalog that was stored; `keptRows`: the embedded rows kept from the world's characters (`set.leftOffRows`)
  */
 export async function commitImport(set, catalog, io, { onProgress, confirm } = {}) {
   const wanted = new Set(set.packs.map(p => p.packId));
   const stale = (io.listSourceryPackIds?.() ?? []).filter(id => !wanted.has(id));
-  const existing = [...set.packs.filter(p => io.hasPack(p.packId)), ...stale.map(packId => ({ packId, label: packId }))];
+  const existing = [...set.packs.filter(p => io.hasPack(p.packId)), ...stale.filter(id => id !== worldPackId(RULEBOOK_PACK.pack)).map(packId => ({ packId, label: packId }))];
   const previous = readCatalog(await io.loadCatalog?.());
   const current = readCatalog(catalog);
   if (existing.length && confirm && !(await confirm(existing, bookChanges(previous, current)))) return { cancelled: true, written: {}, kept: {} };
@@ -363,13 +432,21 @@ export async function commitImport(set, catalog, io, { onProgress, confirm } = {
   const kept = {};
   const keptEntries = new Set();
   const counts = {};
+  let keptRows = 0;
   for (const def of set.packs) {
     const label = `Sourcery ${def.label}`;
     const had = io.hasPack(def.packId);
     const pack = had ? await io.getPack(def.packId) : await io.createPack({ name: worldPackName(def.pack), label, documentName: def.documentName });
     const keep = had ? await keepOf(def, pack) : new Set();
+    // The characters' rows their book left off come back from the characters already in the world, read before they are cleared.
+    const world = had && set.leftOffRows?.size && def.pack === CHARACTER_PACK.pack && io.readDocuments ? await io.readDocuments(pack) : null;
     await io.clearPack(pack, { keep });
-    const docs = def.docs.filter(d => !keep.has(d._id));
+    let docs = def.docs.filter(d => !keep.has(d._id));
+    if (world) {
+      const merged = keepLeftOffRows(docs, world, set.leftOffRows, io.asStored ? (doc) => io.asStored(pack, doc) : undefined);
+      docs = merged.docs;
+      keptRows += merged.kept;
+    }
     for (let i = 0; i < docs.length; i += CHUNK) {
       const chunk = docs.slice(i, i + CHUNK);
       await io.createDocuments(pack, def.documentName, chunk);
@@ -385,7 +462,7 @@ export async function commitImport(set, catalog, io, { onProgress, confirm } = {
   const keptPacks = [];
   for (const id of stale) {
     const pack = await io.getPack(id);
-    const def = previous.packs.find(p => p.packId === id);
+    const def = previous.packs.find(p => p.packId === id) ?? (id === worldPackId(RULEBOOK_PACK.pack) ? { ...RULEBOOK_PACK, packId: id, label: `Sourcery ${RULEBOOK_PACK.label}` } : undefined);
     const keep = pack && def ? await keepOf(def, pack) : new Set();
     if (keep.size) {
       await io.clearPack(pack, { keep });
@@ -406,5 +483,5 @@ export async function commitImport(set, catalog, io, { onProgress, confirm } = {
     await io.saveBoxKinds(mergeWordStore(readWordStore(await io.loadBoxKinds?.(), 'boxKind'), readWordStore(set.boxKinds, 'boxKind'), 'boxKind', { provided }));
   }
   onProgress?.({ phase: 'done', done: total, total, label: '' });
-  return { cancelled: false, written, kept, catalog: merged };
+  return { cancelled: false, written, kept, keptRows, catalog: merged };
 }

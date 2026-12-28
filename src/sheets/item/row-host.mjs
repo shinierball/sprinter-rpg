@@ -35,17 +35,19 @@ export function tagPickerOptions() {
  * @param {*} view
  * @param {string[]} keys the `system` keys the host edits
  * @param {string} root the new input-name root (`rows`, `perkRows.customBenefits.0`)
+ * @param {Record<string, string>} [names] a key's name under the root when it differs (a host key stored under another name)
  */
-export function renameRowPaths(view, keys, root) {
+export function renameRowPaths(view, keys, root, names = {}) {
   if (Array.isArray(view)) {
-    view.forEach((v, i) => { view[i] = renameRowPaths(v, keys, root); });
+    view.forEach((v, i) => { view[i] = renameRowPaths(v, keys, root, names); });
     return view;
   }
   if (isPlain(view)) {
-    for (const key of Object.keys(view)) view[key] = renameRowPaths(view[key], keys, root);
+    for (const key of Object.keys(view)) view[key] = renameRowPaths(view[key], keys, root, names);
     return view;
   }
-  if (typeof view === 'string' && keys.some((k) => view.startsWith(`system.${k}.`))) return `${root}.${view.slice('system.'.length)}`;
+  const key = typeof view === 'string' ? keys.find((k) => view.startsWith(`system.${k}.`)) : undefined;
+  if (key !== undefined) return `${root}.${names[key] ?? key}.${view.slice(`system.${key}.`.length)}`;
   return view;
 }
 

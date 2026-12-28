@@ -22,7 +22,7 @@ import { messageAuthorId, parseMessageContent, applyCardEffect, isAuthoredByGmOr
 import { getDamageApplications } from '../chat/damage-applications.mjs';
 import { hasEvadeAction } from './combat/action-ledger.mjs';
 import { isTrustedEvade } from './actor/evade-aftermath.mjs';
-import { splashAdvantageFor } from './actor/splash-advantage.mjs';
+import { splashAdvantageFor, SPLASH_DAMAGE_FACTOR } from './actor/splash-advantage.mjs';
 import { combatantOfActor } from './combat/combatants.mjs';
 import {
   declaredAttacksOf, declaredAttackPath, DECLARATION_STATUS, TARGET_VIA, SKIP_REASONS,
@@ -30,9 +30,6 @@ import {
   isDeclarationId, mobAttackText, declaredRunKey
 } from '../utils/combat/declared-attacks.mjs';
 import { attackCardOf, attackerUuidOf, targetResultsOf } from '../utils/combat/card-flags.mjs';
-
-/** The share of an Area Attack's damage its Splash deals (core p. 83). */
-const SPLASH_DAMAGE_FACTOR = 0.5;
 
 /** Relay action for every declaration write; `payload.op` names the write. */
 export const DECLARED_ATTACK_RELAY = 'declaredAttack';

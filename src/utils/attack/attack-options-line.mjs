@@ -19,6 +19,17 @@ function tagTail(tag) {
   return tail ? tail.charAt(0).toUpperCase() + tail.slice(1) : '';
 }
 
+/**
+ * The flag the chip line renders for a card that records a Rule Break of its own (an unusable skill, a zero zone, no
+ * Actions, a fellow worshipper) as well as the choice confirm. The card's stored `attackChoices` is left as it is: the
+ * damage card and the undo read its `ruleBreak` as the choice confirm only.
+ * @param {object|null|undefined} flag the card's `attackChoices`
+ * @param {boolean} cardRuleBreak whether the card records a Rule Break that shows no line of its own
+ */
+export function chipFlagFor(flag, cardRuleBreak) {
+  return cardRuleBreak === true && flag?.ruleBreak !== true ? { ...flag, ruleBreak: true } : flag;
+}
+
 /** The effect chip text: `Mic Drop R5`, then the variant label if one is picked. */
 function effectText(effect) {
   const name = text(effect.name) || text(effect.identifier);

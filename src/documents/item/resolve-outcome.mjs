@@ -88,7 +88,7 @@ export async function resolveSingleOutcome(outcome, actor, originItem, isMultiMo
   // A debuff or damage row aimed at a mob or target nobody is near lands on no one, not on the user.
   const hostile = (outType === 'debuff' || outType === 'damage');
   const { targetActor, targetName, distLabel } =
-    resolveOutcomeTarget(actor, outcome.targetType || (isMultiMode ? 'self' : 'closest_mob'), context.recipient, { fallbackToUser: !hostile });
+    resolveOutcomeTarget(actor, outcome.targetType || (isMultiMode ? 'self' : 'closest_mob'), context.recipient, { fallbackToUser: !hostile, options: { targets: context.targets } });
 
   let outcomeHtml;
   let evaluatedDmg = 0;

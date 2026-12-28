@@ -6,10 +6,11 @@
  */
 import { partsDistribution } from './dice.mjs';
 import { resolveHit } from './hit.mjs';
-import { flatCheckOf } from './conditions.mjs';
+import { flatCheckOf, actionFlags } from './conditions.mjs';
 import { canPass, bandOf, reaches } from './bands.mjs';
 import { isMeleeOption } from './sim-shape.mjs';
 import { classifyEvade } from '../roll/check-assists.mjs';
+import { RULE_FLAGS } from '../tag/tag-behaviour.mjs';
 import { parseDiceSum, averageDiceSum } from '../rng.mjs';
 import { healFormulaRange } from '../damage/heal-formula.mjs';
 import { attackHits } from '../../documents/session/roll-outcomes.mjs';
@@ -179,12 +180,14 @@ function npcHitChance(matchup) {
 function evadeOutcomes(view, target, matchup, { isArea = false, extraEvade = 0 } = {}) {
   const evade = target.evade;
   const added = num(view.flat?.(target.id)?.evade) + extraEvade + flatCheckOf(target);
-  const key = `evade|${view.floor}|${target.sourceKey}|${matchup.dc}|${num(matchup.evadeFlat)}|${isArea}|${evade.flat}|${evade.advantage}|${evade.areaOutcome}|${added}`;
+  const floor = matchup.attackFloor ?? view.floor;
+  const waiveExtras = actionFlags(target, { dying: null, dead: false }).has(RULE_FLAGS.noEvadeFailExtras);
+  const key = `evade|${waiveExtras}|${floor}|${target.sourceKey}|${matchup.dc}|${num(matchup.evadeFlat)}|${isArea}|${evade.flat}|${evade.advantage}|${evade.areaOutcome}|${added}`;
   return memo(view, key, () => {
     const out = [];
     for (let face = 1; face <= FACES; face += 1) {
       const total = face + num(evade.flat) + num(matchup.evadeFlat) + added;
-      const r = classifyEvade({ total, dc: num(matchup.dc), d20: face, isArea, areaOutcome: evade.areaOutcome ?? 'half', floor: view.floor });
+      const r = classifyEvade({ total, dc: num(matchup.dc), d20: face, isArea, areaOutcome: evade.areaOutcome ?? 'half', floor, waiveExtras });
       out.push({ p: faceWeight(evade.advantage, face), mult: r.double ? 2 : r.damageMultiplier });
     }
     return out;

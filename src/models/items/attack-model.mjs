@@ -23,6 +23,8 @@ export class AttackDataModel extends BaseItemDataModel {
       requires: new fields.ArrayField(new fields.StringField(), { initial: () => [] }),
       // Usable only while the bearer's tags match this query ("only in shark form"); null = always. A race's tags count only while it is in force.
       usableWhile: tagQueryField(fields, { nullable: true, initial: null }),
+      // Usable only while the bearer is at or below this percent of its Health Bar; null = always. Using it above asks a Rule Break.
+      usableAtHealthPercent: new fields.NumberField({ integer: true, min: 1, max: 100, nullable: true, initial: null }),
       toHitStat: new fields.StringField({ initial: 'dex' }),
       toHitRank: new fields.NumberField({ integer: true, min: 0, initial: 0 }),
       // Optional override of the chosen Skill's Base Damage: only the sub-fields it fills replace the Skill's

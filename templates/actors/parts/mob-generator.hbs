@@ -1,0 +1,83 @@
+{{!--
+  The mob sheet's Generator section (a mob carrying `mob.generator`).
+  Context: `generator` from `generatorSectionContext` (inputs, readouts, rowEditors). Each `name` is a stored path used once on the sheet; the row editors'
+  names are computed in the context (they are `system.generator.triggers.<i>.<field>` and `system.generator.disarms.<i>.<field>`); the controls with no
+  stored path are actions.
+--}}
+<div class="cog-stat-block mob-generator-block" style="margin-top: 8px;">
+  <div class="cog-banner-header">
+    <span><i class="fa-solid fa-seedling"></i> {{localize 'COG.MobGenerator.Sheet.Title'}}</span>
+    <span class="cog-state-badge {{#if generator.badge.armed}}cog-badge-done{{else}}cog-badge-undone{{/if}}" data-tooltip-text="{{generator.badge.tip}}">{{generator.badge.text}}</span>
+  </div>
+  <div style="padding: 8px; display: flex; flex-direction: column; gap: 8px;">
+    <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+      {{#each generator.tiles as |tile|}}
+      <div class="cog-p0-tile is-{{tile.key}}" data-tooltip-text="{{tile.tip}}"><span class="cog-p0-lbl">{{tile.label}}</span><b>{{tile.value}}</b></div>
+      {{/each}}
+    </div>
+    <p class="cog-rule-hint" data-generator-explosion><i class="fa-solid fa-burst"></i> {{generator.explosion}}</p>
+    <div class="cog-field-row">
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize 'COG.MobGenerator.Sheet.Key'}}</span>
+        <input class="cog-field-input" type="text" name="system.generator.key" value="{{generator.key}}" />
+      </div>
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize 'COG.MobGenerator.Sheet.Makes'}}</span>
+        <select class="cog-field-input" name="system.generator.produce.mode">
+          {{#each generator.produceModeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize 'COG.MobGenerator.Sheet.ActorUuid'}}</span>
+        <input class="cog-field-input" type="text" name="system.generator.produce.uuid" value="{{generator.produceUuid}}" placeholder="Actor.&hellip;" />
+      </div>
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize 'COG.MobGenerator.Sheet.TableUuid'}}</span>
+        <input class="cog-field-input" type="text" name="system.generator.produce.tableUuid" value="{{generator.produceTableUuid}}" placeholder="RollTable.&hellip;" />
+      </div>
+      <div class="cog-field-group">
+        <span class="cog-field-label">{{localize 'COG.MobGenerator.Sheet.Zone'}}</span>
+        <input class="cog-field-input" type="text" name="system.generator.produce.zone" value="{{generator.produceZone}}" />
+      </div>
+    </div>
+    <div class="cog-field-row">
+      <div class="cog-field-group small">
+        <span class="cog-field-label">{{localize 'COG.MobGenerator.Sheet.WhenFires'}}</span>
+        <select class="cog-field-input" name="system.generator.spawnMode">
+          {{#each generator.spawnModeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="cog-field-group small">
+        <span class="cog-field-label">{{localize 'COG.MobGenerator.Sheet.MaxAlive'}}</span>
+        <input class="cog-field-input" type="number" min="0" name="system.generator.caps.maxAlive" value="{{generator.caps.maxAlive}}" />
+      </div>
+      <div class="cog-field-group small">
+        <span class="cog-field-label">{{localize 'COG.MobGenerator.Sheet.Budget'}}</span>
+        <input class="cog-field-input" type="number" min="0" name="system.generator.caps.budget" value="{{generator.caps.budget}}" />
+      </div>
+      <div class="cog-field-group small">
+        <span class="cog-field-label">{{localize 'COG.MobGenerator.Sheet.Lifetime'}}</span>
+        <input class="cog-field-input" type="number" min="0" name="system.generator.caps.lifetimeRounds" value="{{generator.caps.lifetimeRounds}}" />
+      </div>
+      <div class="cog-field-group small">
+        <span class="cog-field-label">{{localize 'COG.MobGenerator.Sheet.WhenDisarmed'}}</span>
+        <select class="cog-field-input" name="system.generator.onDisarm">
+          {{#each generator.onDisarmOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <label class="cog-field-group small" data-tooltip-text="{{localize 'COG.MobGenerator.Sheet.ArmedHint'}}"><span class="cog-field-label">{{localize 'COG.MobGenerator.Sheet.ArmedToggle'}}</span><input type="checkbox" name="system.generator.state.armed" {{#if generator.armed}}checked{{/if}} /></label>
+    </div>
+    <p class="cog-rule-hint">{{localize 'COG.MobGenerator.Sheet.CapsHint'}}</p>
+    {{#each generator.rowEditors.blocks as |block|}}
+      {{> "systems/sprinter-rpg/templates/items/parts/modifier-rows.hbs" block=block tagOptions=../generator.rowEditors.tagOptions}}
+    {{/each}}
+    {{#if generator.rowEditors.addBar.length}}
+    <div class="cog-modifier-addbar">
+      <span class="cog-field-label">{{localize "COG.Rows.AddRow"}}</span>
+      {{#each generator.rowEditors.addBar as |b|}}
+        <button type="button" class="cog-link-button cog-modifier-add-chip" data-action="addRow" data-row-table="{{b.arrayKey}}"><i class="fa-solid {{b.icon}}"></i> {{localize b.labelKey}}</button>
+      {{/each}}
+    </div>
+    {{/if}}
+  </div>
+</div>

@@ -14153,6 +14153,334 @@ export const COG_CORE_MOBS = [
     "name": "",
     "type": "mob",
     "img": "icons/svg/skull.svg",
+    "tokenWidth": 1,
+    "tokenHeight": 1,
+    "prototypeToken": {
+      "name": "",
+      "width": 1,
+      "height": 1,
+      "disposition": -1,
+      "displayName": 50
+    },
+    "system": {
+      "abilities": {
+        "str": {
+          "value": 22,
+          "unenhanced": 22
+        },
+        "dex": {
+          "value": 53,
+          "unenhanced": 53
+        },
+        "con": {
+          "value": 25,
+          "unenhanced": 25
+        },
+        "int": {
+          "value": 53,
+          "unenhanced": 53
+        },
+        "cha": {
+          "value": 52,
+          "unenhanced": 52
+        }
+      },
+      "attributes": {
+        "hp": {
+          "value": 65,
+          "max": 65,
+          "temp": 0,
+          "pct": 100,
+          "bars": 13,
+          "hpPerBar": 5
+        },
+        "mana": {
+          "value": 0,
+          "max": 0,
+          "pct": 100
+        },
+        "evade": {
+          "items": 0,
+          "buffs": 0,
+          "total": 0
+        },
+        "dr": {
+          "armor": 0,
+          "items": 0,
+          "buffs": 0,
+          "total": 0
+        },
+        "speed": {
+          "move": 25,
+          "step": 10
+        },
+        "aiFavor": 0,
+        "size": "medium",
+        "evadeBase": null,
+        "surpriseBase": null,
+        "treasure": "",
+        "debuffs": "",
+        "externalBuffs": {
+          "buff1": "",
+          "buff2": "",
+          "buff3": ""
+        },
+        "xp": 0
+      },
+      "details": {
+        "level": 60,
+        "designFloor": 3,
+        "floor": "Floor 3",
+        "creatureType": "Humanoid",
+        "description": "",
+        "aiDescription": "",
+        "notes": "",
+        "special": ""
+      },
+      "tags": [
+        "creature.humanoid"
+      ]
+    },
+    "items": [
+      {
+        "name": "Energy Bolt Spell",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "dex",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "7d6",
+            "stat": "dex",
+            "damageType": "Force"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 16,
+          "autoHit": false,
+          "rangeFeet": 50,
+          "onHit": {
+            "debuffs": [],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "jluc0bjluc0bjluc",
+          "equipped": true
+        },
+        "_id": "jluc0bjluc0bjluc"
+      },
+      {
+        "name": "Charming Seduction Spell",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "dex",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "0",
+            "stat": "none",
+            "damageType": "Physical"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 16,
+          "autoHit": false,
+          "rangeFeet": 10,
+          "onHit": {
+            "debuffs": [],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "jvtxpajvtxpajvtx",
+          "equipped": true
+        },
+        "_id": "jvtxpajvtxpajvtx"
+      },
+      {
+        "name": "Sacrificial Blade",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "dex",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "6d4",
+            "stat": "str",
+            "damageType": "Slashing"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 15,
+          "autoHit": false,
+          "rangeFeet": 5,
+          "onHit": {
+            "debuffs": [
+              "blood-trail"
+            ],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "k5tje9k5tje9k5tj",
+          "equipped": true
+        },
+        "_id": "k5tje9k5tje9k5tj"
+      },
+      {
+        "name": "Water Lily Spell",
+        "type": "attack",
+        "img": "icons/svg/sword.svg",
+        "system": {
+          "toHitStat": "dex",
+          "toHitRank": 0,
+          "baseDamage": {
+            "dice": "0",
+            "stat": "none",
+            "damageType": "Physical"
+          },
+          "damageModifiers": [],
+          "effects": "",
+          "ignoreDR": false,
+          "hitDifficulty": 16,
+          "autoHit": false,
+          "rangeFeet": 10,
+          "onHit": {
+            "debuffs": [],
+            "debuffMode": "all",
+            "evadeFail": {
+              "degree": "major_fail",
+              "debuffs": [],
+              "mode": "all"
+            },
+            "slotLoss": {
+              "minSlotsLost": 1,
+              "debuffs": [],
+              "mode": "all"
+            }
+          },
+          "tags": [
+            "action.attack"
+          ],
+          "identifier": "kft538kft538kft5",
+          "equipped": true
+        },
+        "_id": "kft538kft538kft5"
+      },
+      {
+        "name": "Ice Immunity",
+        "type": "buff",
+        "img": "icons/svg/aura.svg",
+        "system": {
+          "tags": [],
+          "defenseModifiers": [
+            {
+              "label": "Ice Immunity",
+              "kind": "immunity",
+              "damageType": "Ice"
+            }
+          ],
+          "active": true,
+          "identifier": "1q4u6ti1q4u6ti1q",
+          "damageModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "tradeModifiers": [],
+          "vehicleModifiers": [],
+          "grants": []
+        },
+        "_id": "1q4u6ti1q4u6ti1q",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      },
+      {
+        "name": "Remains",
+        "type": "loot",
+        "img": "icons/svg/chest.svg",
+        "system": {
+          "quantity": 1,
+          "notes": "Harvested materials or a trophy from this mob.",
+          "description": "Remains from defeating this mob. Can be traded or used in crafting.",
+          "tags": [],
+          "identifier": "ba7l72ba7l72ba7l",
+          "outcomes": []
+        },
+        "_id": "ba7l72ba7l72ba7l",
+        "flags": {
+          "sprinter-rpg": {
+            "sourcery": {
+              "kept": "unprinted"
+            }
+          }
+        }
+      }
+    ],
+    "_id": "dccmob1000000199",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "resolved": true,
+          "source": "pdf",
+          "nameKept": true,
+          "redacted": true,
+          "emptied": [
+            "system.details.description",
+            "system.details.aiDescription",
+            "system.details.notes",
+            "items.jvtxpajvtxpajvtx.system.effects",
+            "items.kft538kft538kft5.system.effects",
+            "prototypeToken.name"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "",
+    "type": "mob",
+    "img": "icons/svg/skull.svg",
     "tokenWidth": 2,
     "tokenHeight": 2,
     "prototypeToken": {
@@ -22375,7 +22703,8 @@ export const COG_CORE_MOBS = [
         "special": ""
       },
       "tags": [
-        "creature.aberration"
+        "creature.aberration",
+        "creature.swarm"
       ]
     },
     "items": [
@@ -25303,53 +25632,6 @@ export const COG_CORE_MOBS = [
           "equipped": true
         },
         "_id": "1rbpdwu1rbpdwu1r"
-      },
-      {
-        "name": "Note",
-        "type": "attack",
-        "img": "icons/svg/sword.svg",
-        "system": {
-          "toHitStat": "dex",
-          "toHitRank": 0,
-          "baseDamage": {
-            "dice": "0",
-            "stat": "none",
-            "damageType": "Physical"
-          },
-          "damageModifiers": [],
-          "effects": "",
-          "ignoreDR": false,
-          "hitDifficulty": null,
-          "autoHit": false,
-          "rangeFeet": 0,
-          "onHit": {
-            "debuffs": [],
-            "debuffMode": "all",
-            "evadeFail": {
-              "degree": "major_fail",
-              "debuffs": [],
-              "mode": "all"
-            },
-            "slotLoss": {
-              "minSlotsLost": 1,
-              "debuffs": [],
-              "mode": "all"
-            }
-          },
-          "tags": [
-            "action.attack"
-          ],
-          "identifier": "1rlozlt1rlozlt1r",
-          "equipped": true
-        },
-        "_id": "1rlozlt1rlozlt1r",
-        "flags": {
-          "sprinter-rpg": {
-            "sourcery": {
-              "kept": "unprinted"
-            }
-          }
-        }
       },
       {
         "name": "Remains",
@@ -30163,7 +30445,7 @@ export const COG_CORE_MOBS = [
         },
         "speed": {
           "move": 20,
-          "step": 10
+          "step": 20
         },
         "aiFavor": 0,
         "size": "medium",
@@ -31483,7 +31765,7 @@ export const COG_CORE_MOBS = [
         },
         "speed": {
           "move": 20,
-          "step": 10
+          "step": 20
         },
         "aiFavor": 0,
         "size": "medium",
@@ -34049,44 +34331,43 @@ export const COG_CORE_MOBS = [
         "_id": "c1rd5c1rd5c1rd5c"
       },
       {
-        "name": "Heal Others",
-        "type": "attack",
-        "img": "icons/svg/sword.svg",
-        "system": {
-          "toHitStat": "dex",
-          "toHitRank": 0,
-          "baseDamage": {
-            "dice": "0",
-            "stat": "none",
-            "damageType": "Physical"
-          },
-          "damageModifiers": [],
-          "effects": "Target heals 2d6 HB, 30ft range",
-          "ignoreDR": false,
-          "hitDifficulty": null,
-          "autoHit": false,
-          "rangeFeet": 0,
-          "onHit": {
-            "debuffs": [],
-            "debuffMode": "all",
-            "evadeFail": {
-              "degree": "major_fail",
-              "debuffs": [],
-              "mode": "all"
-            },
-            "slotLoss": {
-              "minSlotsLost": 1,
-              "debuffs": [],
-              "mode": "all"
-            }
-          },
-          "tags": [
-            "action.attack"
-          ],
-          "identifier": "1yj709c1yj709c1y",
-          "equipped": true
-        },
         "_id": "1yj709c1yj709c1y",
+        "name": "Heal Others",
+        "img": "icons/svg/heal.svg",
+        "system": {
+          "rank": 1,
+          "stat": "int",
+          "manaCost": 0,
+          "range": "30 feet",
+          "rangeFeet": 30,
+          "duration": "Instantaneous",
+          "checkType": "none",
+          "healing": {
+            "hasHealing": true,
+            "barsFormula": "2d6",
+            "targetFilter": "ally"
+          },
+          "baseDamage": {
+            "dice": "",
+            "stat": "none",
+            "damageType": "",
+            "damageTypes": []
+          },
+          "description": "",
+          "notes": "",
+          "tags": [
+            "action.heal"
+          ],
+          "critMultiplierR5": 1,
+          "critMultiplierR15": 1,
+          "identifier": "1yj709c1yj709c1y",
+          "damageModifiers": [],
+          "defenseModifiers": [],
+          "attackModifiers": [],
+          "checkModifiers": [],
+          "rankDamageParts": []
+        },
+        "type": "spell",
         "flags": {
           "sprinter-rpg": {
             "sourcery": {

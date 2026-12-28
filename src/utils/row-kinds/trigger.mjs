@@ -15,7 +15,7 @@ import { parseDiceSum, averageDiceSum } from '../rng.mjs';
 const HEALTH_SLOTS = 10;
 
 /** The scopes a row's `limit` counts in, as the row summary says them. */
-const ONCE_PER_TEXT = Object.freeze({ combat: 'a combat', floor: 'a floor' });
+const ONCE_PER_TEXT = Object.freeze({ combat: 'a combat', floor: 'a floor', day: 'a day' });
 
 /** The row's scope as stored (`''` for none or anything unknown). */
 const oncePerOf = (row) => (Object.hasOwn(ONCE_PER_TEXT, row?.oncePer) ? row.oncePer : '');
@@ -233,6 +233,51 @@ registerCoreKind('eventTriggers', {
   },
   summarize(row) {
     return `Health to full on ${row.event || 'activate'}`;
+  }
+});
+
+/** The item identifier a `use` row names, trimmed; '' when it names none. */
+const useRef = (row) => (typeof row?.identifier === 'string' ? row.identifier.trim() : '');
+
+// 10.99m (D7.5, Contingency): uses one of the holder's own items, named by its identifier, when the event happens (a hit in combat,
+// Health Bars at or below `atBars`). The use runs after the event-trigger queue lets go (`event-triggers.mjs`, deferred effects),
+// through `useTriggeredItem`. `holds` rides on the effect for the hold (10.99n) to read; nothing here spends it. Unpriced: the worth is the named item's.
+registerCoreKind('eventTriggers', {
+  id: 'use',
+  label: 'COG.Rows.Kind.Trigger.use.Label',
+  hint: 'COG.Rows.Kind.Trigger.use.Hint',
+  fields: ['identifier', 'holds', 'oncePer', 'limit'],
+  appraise() { return null; },
+  apply: {
+    // acc: Array<{ type: 'use', ref, event, holds, attackerUuid, sourceId, index, key, label, oncePer, limit }>
+    fire(acc, row, ctx) {
+      const ref = useRef(row);
+      if (!ref) return false;
+      const attackerUuid = row.event === 'hit' ? String(ctx.context?.damage?.attackerUuid ?? '') : '';
+      acc.push({ type: 'use', ref, event: row.event, holds: Math.max(1, Math.trunc(Number(row.holds)) || 1), attackerUuid, sourceId: ctx.source?.id ?? '', index: Number(ctx.index) || 0, ...effectBase(row, ctx) });
+    }
+  },
+  summarize(row) {
+    return [`Use ${useRef(row) || 'an item'} on ${row.event || 'kill'}`, limitText(row)].filter(Boolean).join(', ');
+  }
+});
+
+// The holder dies when the event happens (Self Destruct's own use). The death runs after the event-trigger queue lets go
+// (`event-triggers.mjs`, deferred effects), as a self kill: nobody is credited. Unpriced: the worth is the skill's.
+registerCoreKind('eventTriggers', {
+  id: 'die',
+  label: 'COG.Rows.Kind.Trigger.die.Label',
+  hint: 'COG.Rows.Kind.Trigger.die.Hint',
+  fields: [],
+  appraise() { return null; },
+  apply: {
+    // acc: Array<{ type: 'die', key, label, oncePer, limit }>
+    fire(acc, row, ctx) {
+      acc.push({ type: 'die', ...effectBase(row, ctx) });
+    }
+  },
+  summarize(row) {
+    return `The user dies on ${row.event || 'kill'}`;
   }
 });
 

@@ -6,6 +6,7 @@
 import { bossStarForTier } from '../../documents/actor/actor-constants.mjs';
 import { bossTierFromTags } from '../../data/mob-creation-rules.mjs';
 import { BOSS_MAPS } from '../../data/rules/boss-maps.mjs';
+import { rewardWithheld } from '../imbalance/no-reward.mjs';
 
 /** Each dead mob carries this much Misc. Junk (p. 215). */
 export const MOB_JUNK_DICE = '1d6';
@@ -97,7 +98,7 @@ function bossRewardFor(tierId) {
  */
 export function fightLootSnapshot(rows) {
   const list = Array.isArray(rows) ? rows : [];
-  const dead = list.filter((r) => r?.actorType === 'mob' && r.mobSide && r.defeated);
+  const dead = list.filter((r) => r?.actorType === 'mob' && r.mobSide && r.defeated && !rewardWithheld(r));
   const crawlers = [];
   for (const r of list) {
     if (r?.actorType !== 'crawler' || r.mobSide || crawlers.some((c) => c.uuid === r.uuid)) continue;

@@ -13,6 +13,7 @@ import {
   OBSTACLE_KINDS, listObstacles, setTrapArmed, setObstacleHidden, resetObstacle, refreshFromItem, panToObstacle, nearestCrawlerToken,
   askCrawlerToSearch
 } from '../documents/obstacle/obstacle-admin.mjs';
+import { generatorObstacleEntries, setGeneratorArmed, resetGenerator } from '../documents/generator/generator-disarm.mjs';
 
 const text = langText({
   'COG.Obstacle.Overview.Title': 'Obstacles',
@@ -23,6 +24,7 @@ const text = langText({
   'COG.Obstacle.Overview.Heading.trap': 'Traps',
   'COG.Obstacle.Overview.Heading.cache': 'Caches',
   'COG.Obstacle.Overview.Heading.door': 'Doors',
+  'COG.Obstacle.Overview.Heading.generator': 'Generators',
   'COG.Obstacle.Overview.Badge.armed': 'ARMED',
   'COG.Obstacle.Overview.Badge.disarmed': 'DISARMED',
   'COG.Obstacle.Overview.Badge.found': 'FOUND',
@@ -48,13 +50,15 @@ const text = langText({
   'COG.Obstacle.Overview.Asked': 'Asked {name} for a Perception check.'
 });
 
-const KIND_ICONS = Object.freeze({ trap: 'fa-solid fa-person-falling', cache: 'fa-solid fa-box-open', door: 'fa-solid fa-door-closed' });
-const KIND_ORDER = Object.freeze([OBSTACLE_KINDS.trap, OBSTACLE_KINDS.cache, OBSTACLE_KINDS.door]);
+const KIND_ICONS = Object.freeze({ trap: 'fa-solid fa-person-falling', cache: 'fa-solid fa-box-open', door: 'fa-solid fa-door-closed', generator: 'fa-solid fa-industry' });
+const KIND_ORDER = Object.freeze([OBSTACLE_KINDS.trap, OBSTACLE_KINDS.cache, OBSTACLE_KINDS.door, OBSTACLE_KINDS.generator]);
 /** The hooks whose firing means the list may have changed. */
 const WATCHED_HOOKS = Object.freeze([
   'createRegion', 'updateRegion', 'deleteRegion', 'createRegionBehavior', 'updateRegionBehavior', 'deleteRegionBehavior',
   'createWall', 'updateWall', 'deleteWall'
 ]);
+/** The hooks a generator's state change fires (its count and arming live on the actor; its token is a Scene child). */
+const GENERATOR_HOOKS = Object.freeze(['updateActor', 'createToken', 'updateToken', 'deleteToken']);
 
 const notify = (level, message) => globalThis.ui?.notifications?.[level]?.(message);
 
@@ -78,8 +82,10 @@ const lockStateBadge = (entry) => {
 /** The badges of one entry. */
 function badgesOf(entry) {
   const out = [];
-  if (entry.kind === OBSTACLE_KINDS.trap) out.push(entry.armed ? badge('armed', { tone: 'warn' }) : badge('disarmed'));
-  out.push(entry.hidden ? badge('hidden') : badge('found'));
+  const generator = entry.kind === OBSTACLE_KINDS.generator;
+  if (entry.kind === OBSTACLE_KINDS.trap || generator) out.push(entry.armed ? badge('armed', { tone: 'warn' }) : badge('disarmed'));
+  if (entry.hidden) out.push(badge('hidden'));
+  else if (!generator) out.push(badge('found'));
   if (entry.locked) out.push(badge('locked', { tone: 'warn' }));
   else if (lockStateBadge(entry)) out.push(lockStateBadge(entry));
   if (entry.kind === OBSTACLE_KINDS.cache && entry.opened) out.push(badge('opened', { tip: entry.openedBy ? text('COG.Obstacle.Overview.OpenedBy', { name: entry.openedBy }) : '' }));
@@ -132,7 +138,7 @@ export class COGObstaclesApp extends COGToolApp {
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    const entries = listObstacles(this.scene);
+    const entries = this.#entries();
     context.text = { Empty: text('COG.Obstacle.Overview.Empty'), NoScene: text('COG.Obstacle.Overview.NoScene') };
     context.hasScene = Boolean(this.scene);
     context.groups = KIND_ORDER.map((kind) => ({
@@ -142,16 +148,22 @@ export class COGObstaclesApp extends COGToolApp {
     return context;
   }
 
+  /** Every listed obstacle, the generators (when mob generators are on) after the traps, caches and doors. */
+  #entries() {
+    return [...listObstacles(this.scene), ...generatorObstacleEntries(this.scene)];
+  }
+
   /** One row: its badges, its Difficulty chips and its buttons with their tooltips. */
   #rowOf(entry) {
     const crawler = nearestCrawlerToken(this.scene, entry);
     const trap = entry.kind === OBSTACLE_KINDS.trap;
+    const generator = entry.kind === OBSTACLE_KINDS.generator;
     return {
       uuid: entry.uuid, kind: entry.kind, name: entry.name, badges: badgesOf(entry),
       chips: [chip('find', entry.find), chip('pick', entry.pick)].filter(Boolean),
-      ask: crawler ? { tip: text('COG.Obstacle.Overview.Ask', { name: crawlerName(crawler) }) } : null,
-      arm: trap ? { icon: entry.armed ? 'fa-solid fa-hand' : 'fa-solid fa-bomb', tip: text(entry.armed ? 'COG.Obstacle.Overview.Disarm' : 'COG.Obstacle.Overview.Arm') } : null,
-      hide: { icon: entry.hidden ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash', tip: text(entry.hidden ? 'COG.Obstacle.Overview.Reveal' : 'COG.Obstacle.Overview.Hide') },
+      ask: crawler && !generator ? { tip: text('COG.Obstacle.Overview.Ask', { name: crawlerName(crawler) }) } : null,
+      arm: trap || generator ? { icon: entry.armed ? 'fa-solid fa-hand' : 'fa-solid fa-bomb', tip: text(entry.armed ? 'COG.Obstacle.Overview.Disarm' : 'COG.Obstacle.Overview.Arm') } : null,
+      hide: generator ? null : { icon: entry.hidden ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash', tip: text(entry.hidden ? 'COG.Obstacle.Overview.Reveal' : 'COG.Obstacle.Overview.Hide') },
       reset: { tip: text('COG.Obstacle.Overview.Reset') },
       refresh: entry.sourceUuid ? { tip: text('COG.Obstacle.Overview.Refresh') } : null,
       pan: { tip: text('COG.Obstacle.Overview.Pan') }
@@ -162,7 +174,7 @@ export class COGObstaclesApp extends COGToolApp {
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
     const rerender = () => { if (this.rendered) this.render(); };
-    this.hookIds = WATCHED_HOOKS.map((name) => [name, globalThis.Hooks?.on?.(name, rerender)]);
+    this.hookIds = [...WATCHED_HOOKS, ...GENERATOR_HOOKS].map((name) => [name, globalThis.Hooks?.on?.(name, rerender)]);
   }
 
   /** @override */
@@ -174,7 +186,7 @@ export class COGObstaclesApp extends COGToolApp {
 
   /** The listing entry a button names, read fresh so a write never uses a stale document. */
   #entryOf(target) {
-    return listObstacles(this.scene).find((e) => e.uuid === target.dataset.uuid) ?? null;
+    return this.#entries().find((e) => e.uuid === target.dataset.uuid) ?? null;
   }
 
   static async #onAsk(event, target) {
@@ -187,7 +199,7 @@ export class COGObstaclesApp extends COGToolApp {
 
   static async #onToggleArm(event, target) {
     const entry = this.#entryOf(target);
-    if (entry) await setTrapArmed(entry.doc, !entry.armed);
+    if (entry) await (entry.kind === OBSTACLE_KINDS.generator ? setGeneratorArmed(entry.doc, !entry.armed) : setTrapArmed(entry.doc, !entry.armed));
     await this.render();
   }
 
@@ -199,7 +211,7 @@ export class COGObstaclesApp extends COGToolApp {
 
   static async #onReset(event, target) {
     const entry = this.#entryOf(target);
-    if (entry) await resetObstacle(entry);
+    if (entry) await (entry.kind === OBSTACLE_KINDS.generator ? resetGenerator(entry.doc) : resetObstacle(entry));
     await this.render();
   }
 

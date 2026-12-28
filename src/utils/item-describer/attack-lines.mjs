@@ -17,6 +17,7 @@ const unperiod = (text) => String(text).replace(/\.$/, '');
 const PART_LINES = Object.freeze({
   toHit: { kind: 'attack', path: 'system.hitDifficulty' },
   autoHit: { kind: 'attack', path: 'system.autoHit' },
+  healthGate: { kind: 'attack', path: 'system.usableAtHealthPercent' },
   range: { kind: 'attack', path: 'system.rangeFeet' },
   area: { kind: 'area', path: 'system.area' },
   cooldown: { kind: 'timing', path: 'system.cooldown' },

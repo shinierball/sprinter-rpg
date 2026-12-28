@@ -2,10 +2,10 @@
   "id": "sprinter-rpg",
   "title": "Sprinter RPG",
   "description": "A Foundry VTT system for crawler-style dungeon roleplaying games.",
-  "version": "8.13.0",
+  "version": "8.14.0",
   "url": "https://github.com/shinierball/sprinter-rpg",
   "manifest": "https://github.com/shinierball/sprinter-rpg/releases/latest/download/system.json",
-  "download": "https://github.com/shinierball/sprinter-rpg/releases/download/v8.13.0/sprinter-rpg.zip",
+  "download": "https://github.com/shinierball/sprinter-rpg/releases/download/v8.14.0/sprinter-rpg.zip",
   "socket": true,
   "relationships": {
     "requires": [
@@ -108,7 +108,8 @@
       "trap": {},
       "cache": {},
       "spawnZone": {},
-      "encounter": {}
+      "encounter": {},
+      "generatorLink": {}
     },
     "JournalEntryPage": {
       "hub": {
@@ -319,6 +320,17 @@
         "PLAYER": "NONE",
         "ASSISTANT": "OWNER"
       }
+    },
+    {
+      "name": "examples-backlot",
+      "label": "Shiny Backlot",
+      "path": "packs/examples-backlot",
+      "type": "Adventure",
+      "system": "sprinter-rpg",
+      "ownership": {
+        "PLAYER": "NONE",
+        "ASSISTANT": "OWNER"
+      }
     }
   ],
   "packFolders": [
@@ -330,7 +342,8 @@
         "examples-items",
         "examples-actors",
         "examples-tables",
-        "examples-journals"
+        "examples-journals",
+        "examples-backlot"
       ]
     },
     {

@@ -6,6 +6,7 @@
  * examples compile through `buildPayload('crawler', spec)`, which reaches this module's registered delegate.
  */
 
+import { catalogMatch } from '../../content/compiled-catalog.mjs';
 import { contentRegistry } from '../../content/registry.mjs';
 import {
   STARTER_RANK, STARTER_POTION_COUNT, findLoadout, defaultLoadout, resolveLoadoutId, getStarterWeaponDefinition, weaponTagsForSkill, importedWeaponName,
@@ -405,7 +406,15 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
   }
 
   // The sheet's own spells (`spells`). One that resolves to Heal is the crawler's Heal at the sheet's Rank, so the builder's own is not added.
-  const sheetSpells = (spellRows ?? []).map((row) => catalogRowItem(row, 'spells', 'spell')).filter(Boolean);
+  // A build that drops what the catalog lacks may leave the sheet's own Heal row off because the Heal document is hidden: the plain Heal that stands in then takes
+  // that row's `_id`, so the world's copy of the row replaces it in place instead of sitting beside it.
+  let leftOffHealId = '';
+  const sheetSpells = (spellRows ?? []).map((row) => {
+    const item = catalogRowItem(row, 'spells', 'spell');
+    const ref = refOf(row?.ref);
+    if (!item && ref && rowIdOf(row) && catalog.omitted?.('spells').some((def) => def.system?.identifier === 'heal' && catalogMatch(def, ref))) leftOffHealId = rowIdOf(row);
+    return item;
+  }).filter(Boolean);
   const sheetHeal = sheetSpells.find((spell) => spell.system?.identifier === 'heal');
   if (sheetHeal) withRole(sheetHeal, 'heal');
   itemPayloads.push(...sheetSpells);
@@ -444,6 +453,7 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
         description: 'Heal 2 Health Bar slots.'
       }
     }, 'heal'));
+    if (leftOffHealId) itemPayloads[itemPayloads.length - 1]._id = leftOffHealId;
   }
 
   // If starterMode === 'weapon': add the weapon to inventory (gear) and equip it. The weapon is the starter attack: no
@@ -542,6 +552,14 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
 
   // Core skills (`kind.core`: Intervene, Call a Play) every crawler has, skipping any already in the payload (E7.9 D9)
   itemPayloads.push(...coreSkillPayloads(itemPayloads, catalog));
+  // A build that drops what the catalog lacks also reports the rows it would have added from the documents the catalog hides: the core skills, and Heal when
+  // only a plain one stands in. They get the ids a build with those documents gives them (`keptOff` is read after the ids are set, below).
+  const keptOff = [];
+  if (dropMissing && typeof catalog.omitted === 'function') {
+    for (const phantom of coreSkillPayloads(itemPayloads, { list: (kind) => catalog.omitted(kind) })) keptOff.push({ ref: phantom.system?.identifier, item: phantom, absent: true });
+    const heal = itemPayloads.find((item) => item.type === 'spell' && item.system?.identifier === 'heal');
+    if (heal && !sheetHeal && !healCanonical && !leftOffHealId && catalog.omitted('spells').some((def) => def.system?.identifier === 'heal')) keptOff.push({ ref: 'heal', item: heal, absent: false });
+  }
 
   const pools = startingPools(stats, itemPayloads);
   const maxHp = pools.hp;
@@ -627,6 +645,7 @@ export function buildCrawlerPayload(spec = {}, options = {}) {
   const keptRow = (item) => keptRows.find((row) => row.type === item?.type && row.identifier === String(item?.system?.identifier ?? '').trim());
   const ids = seeded && keptRows.length ? (item) => keptRow(item)?._id ?? seeded(item) : seeded;
   if (ids) for (const item of payload.items) if (!item._id) item._id = ids(item);
+  if (ids) for (const { ref, item, absent } of keptOff) leftOff(ref, absent ? ids(item) : item._id);
 
   // Slots that name an embedded item by `_id`: an id the payload lacks is dropped with a warning (silently when the build itself left that row off)
   const embeddedIds = new Set(payload.items.map((item) => item._id).filter(Boolean));

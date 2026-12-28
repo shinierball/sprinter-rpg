@@ -19,10 +19,11 @@ const DYING_CARD_TEXT = Object.freeze({
   'COG.Dying.CauseCountdown': 'The countdown ran out.',
   'COG.Dying.CauseHit': 'A hit ran the countdown out.',
   'COG.Dying.CauseClock': 'The clock ran the countdown out.',
+  'COG.Dying.CauseSelfDestruct': 'Self Destruct: a self kill, no one is credited.',
   'COG.Dying.KillByHand': 'The hit that downed them is no longer on record: the GM awards the kill by hand.'
 });
 
-const CAUSE_KEYS = Object.freeze({ countdown: 'COG.Dying.CauseCountdown', hit: 'COG.Dying.CauseHit', clock: 'COG.Dying.CauseClock' });
+const CAUSE_KEYS = Object.freeze({ countdown: 'COG.Dying.CauseCountdown', hit: 'COG.Dying.CauseHit', clock: 'COG.Dying.CauseClock', selfDestruct: 'COG.Dying.CauseSelfDestruct' });
 
 /** Localized text with the English default for a client that has not loaded the language file. */
 export const dyingCardText = langText(DYING_CARD_TEXT);

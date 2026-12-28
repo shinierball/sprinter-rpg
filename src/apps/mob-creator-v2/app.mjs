@@ -9,7 +9,8 @@ import { COGToolApp } from '../tool-app.mjs';
 import { MobDraft } from '../../data/mob-creator/draft.mjs';
 import { SYSTEM_PATH } from '../../constants.mjs';
 import { readControl } from '../crawler-creator/stage-context.mjs';
-import { FIRST_STAGE, isStage, neighbourStage, stageFooter, stagePart, stageRail, statBlock, STAGES } from './context.mjs';
+import { ALL_STAGES, FIRST_STAGE, isStage, neighbourStage, stageFooter, stagePart, stageRail, statBlock } from './context.mjs';
+import { dropProduce } from './stages/generator.mjs';
 import { DEFAULT_FILL_FOCUS } from './stages/stats.mjs';
 import { PICK_LIST_ACTIONS } from './stages/pick-lists.mjs';
 import { debuffChoices } from './stages/attacks.mjs';
@@ -27,7 +28,7 @@ const FLOOR_TPL = `${SYSTEM_PATH}/templates/apps/floor-simulator`;
 const WORKBENCH_TPL = `${SYSTEM_PATH}/templates/apps/workbench`;
 
 /** The stage ids are part ids: one part per stage, hidden unless it is the active one. */
-const STAGE_IDS = STAGES.map((s) => s.id);
+const STAGE_IDS = ALL_STAGES.map((s) => s.id);
 /** The parts that read the draft whatever the stage. */
 const SHELL_PARTS = Object.freeze(['rail', 'preview', 'footer']);
 /** What a typed text control changes besides itself: the stat block's name. Numbers change the readouts in the stage too. */
@@ -36,14 +37,15 @@ const TEXT_FIELDS = new Set(['name', 'creatureType', 'description', 'aiDescripti
 const CARD_TEMPLATES = Object.freeze({
   attacks: ['attack'],
   abilities: ['held-item', 'trait'],
-  lore: ['trophy']
+  lore: ['trophy'],
+  generator: ['generator-row']
 });
 
 /** The template of a stage part: its own, or the placeholder of a stage that is not built yet. */
 const STAGE_TEMPLATES = Object.freeze({});
 
 /** The actions every stage's controls share, merged with each stage's own. */
-const STAGE_ACTIONS = Object.assign({}, ...STAGES.map((s) => s.actions ?? {}));
+const STAGE_ACTIONS = Object.assign({}, ...ALL_STAGES.map((s) => s.actions ?? {}));
 
 export class COGMobCreatorV2App extends COGToolApp {
   static LAUNCHER = LAUNCHER;
@@ -122,6 +124,12 @@ export class COGMobCreatorV2App extends COGToolApp {
     }));
   }
 
+  /** The Generator stage's part is rendered only while mob generators are on (a stage the rail does not list has no part). @override */
+  _configureRenderOptions(options) {
+    super._configureRenderOptions(options);
+    if (Array.isArray(options.parts)) options.parts = options.parts.filter((id) => !STAGE_IDS.includes(id) || isStage(id));
+  }
+
   /** Each part reads its own slice of the context at the top level (the rail template is the floor simulator's). @override */
   async _preparePartContext(partId, context, options) {
     const part = await super._preparePartContext(partId, context, options);
@@ -155,7 +163,10 @@ export class COGMobCreatorV2App extends COGToolApp {
   async #onDrop(event) {
     event.preventDefault();
     const dragData = readDragData(event);
-    if (!dragData || !(await dropOnto(this.draft, dragData))) return;
+    if (!dragData) return;
+    // On the Generator stage an Actor or a RollTable names what the generator makes; anything else is an item for the mob
+    const taken = this.active === 'generator' && isStage('generator') && dropProduce(this.draft, dragData);
+    if (!taken && !(await dropOnto(this.draft, dragData))) return;
     await this.render({ parts: this._parts() });
   }
 

@@ -10,7 +10,7 @@
       "table": "t-toolkit-4",
       "mobs": ["dccmob0000000041","dccmob0000000040","dccmob0000000066","dccmob0000000067","dccmob0000000069","dccmob0000000079"],
       "bosses": ["dccmob0000000046"],
-      "items": [],
+      "items": [{"id":"dccach1100000024","pack":"achievements","role":"reward"},{"id":"dccach1100000001","pack":"achievements","role":"reward"},{"id":"dccach1100000025","pack":"achievements","role":"reward"},{"id":"dccach1100000035","pack":"achievements","role":"reward"}],
       "counts": {"quarters":4,"stages":0,"npcs":3,"clues":[0]},
       "scenarios": [{"tag":"dcchub0000000001-e1","band":"moderate","scene":"v1","groups":[{"mob":"m4","band":"moderate"}]},{"tag":"dcchub0000000001-e2","band":"moderate","scene":"v1","groups":[{"mob":"m2","band":"moderate"},{"mob":"m3","band":"weak"}]},{"tag":"dcchub0000000001-e3","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
@@ -52,7 +52,7 @@
       "table": "t-toolkit-5",
       "mobs": ["dccmob0000000027","dccmob0000000033","dccmob0000000058","dccmob0000000023","dccmob0000000049"],
       "bosses": ["dccmob0000000026"],
-      "items": [],
+      "items": [{"id":"dccach1100000002","pack":"achievements","role":"reward"},{"id":"dccach1100000026","pack":"achievements","role":"reward"},{"id":"dccach1100000003","pack":"achievements","role":"reward"},{"id":"dccach1100000004","pack":"achievements","role":"reward"}],
       "counts": {"quarters":4,"stages":0,"npcs":3,"clues":[0]},
       "scenarios": [{"tag":"dcchub0000000002-e1","band":"weak","scene":"v1","groups":[{"mob":"m2","band":"weak"}]},{"tag":"dcchub0000000002-e2","band":"moderate","scene":"v1","groups":[{"mob":"m1","band":"moderate"}]},{"tag":"dcchub0000000002-e3","band":"weak","scene":"v1","groups":[{"mob":"m2","band":"weak"},{"mob":"m4","band":"strong"}]},{"tag":"dcchub0000000002-e4","band":"weak","scene":"v1","groups":[{"mob":"m4","band":"weak"},{"mob":"m5","band":"moderate"}]},{"tag":"dcchub0000000002-e5","band":"strong","scene":"v1","groups":[{"mob":"m5","band":"strong"}]},{"tag":"dcchub0000000002-e6","scene":"v1","groups":[{"mob":"m1","count":2}]},{"tag":"dcchub0000000002-e8","band":"moderate","scene":"v1","groups":[{"mob":"m2","band":"moderate"},{"mob":"m5","band":"strong"}]},{"tag":"dcchub0000000002-e9","band":"strong","scene":"v1","groups":[{"mob":"m2","band":"strong"}]},{"tag":"dcchub0000000002-e10","band":"weak","scene":"v1","groups":[{"mob":"m1","band":"weak"},{"mob":"m1","band":"weak"}]},{"tag":"dcchub0000000002-e11","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"},{"mob":"m1","count":2,"fixed":true}]}],
       "parts": [
@@ -97,11 +97,11 @@
       "floor": 1,
       "scope": "",
       "table": "t-toolkit-6",
-      "mobs": ["dccmob0000000035","dccmob0000000038","dccmob0000000003","dccmob0000000004","dccmob0000000005"],
+      "mobs": ["dccmob0000000035","dccmob0000000038","dccmob1100000001","dccmob0000000003","dccmob0000000004","dccmob0000000005"],
       "bosses": ["dccmob0000000059"],
-      "items": [],
+      "items": [{"id":"dccach1100000005","pack":"achievements","role":"reward"},{"id":"dccach1100000006","pack":"achievements","role":"reward"},{"id":"dccach1100000027","pack":"achievements","role":"reward"}],
       "counts": {"quarters":4,"stages":0,"npcs":3,"clues":[0]},
-      "scenarios": [{"tag":"dcchub0000000003-e1","scene":"v1","groups":[{"mob":"m4","count":1},{"mob":"m1","count":1},{"mob":"m3","count":2}]},{"tag":"dcchub0000000003-e2","band":"weak","scene":"v1","groups":[{"mob":"m3","band":"weak"},{"mob":"m4","count":1},{"mob":"m1","count":1},{"mob":"m2","count":1},{"mob":"m5","count":1}]},{"tag":"dcchub0000000003-e3","scene":"v1","groups":[{"mob":"m1","count":1},{"mob":"m1","count":2},{"mob":"m3","count":2}]},{"tag":"dcchub0000000003-e4","band":"weak","scene":"v1","groups":[{"mob":"m4","count":1},{"mob":"m3","band":"weak"},{"mob":"m2","band":"weak"}]},{"tag":"dcchub0000000003-e5","band":"moderate","scene":"v1","groups":[{"mob":"m5","band":"moderate"},{"mob":"m4","count":1}]},{"tag":"dcchub0000000003-e6","band":"moderate","scene":"v1","groups":[{"mob":"m3","band":"moderate"},{"mob":"m1","band":"weak"},{"mob":"m2","count":1}]},{"tag":"dcchub0000000003-e7","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
+      "scenarios": [{"tag":"dcchub0000000003-e1","scene":"v1","groups":[{"mob":"m5","count":1},{"mob":"m1","count":1},{"mob":"m4","count":2}]},{"tag":"dcchub0000000003-e2","band":"weak","scene":"v1","groups":[{"mob":"m4","band":"weak"},{"mob":"m5","count":1},{"mob":"m1","count":1},{"mob":"m2","count":1},{"mob":"m6","count":1}]},{"tag":"dcchub0000000003-e3","scene":"v1","groups":[{"mob":"m1","count":1},{"mob":"m1","count":2},{"mob":"m4","count":2}]},{"tag":"dcchub0000000003-e4","band":"weak","scene":"v1","groups":[{"mob":"m5","count":1},{"mob":"m4","band":"weak"},{"mob":"m2","band":"weak"}]},{"tag":"dcchub0000000003-e5","band":"moderate","scene":"v1","groups":[{"mob":"m6","band":"moderate"},{"mob":"m5","count":1}]},{"tag":"dcchub0000000003-e6","band":"moderate","scene":"v1","groups":[{"mob":"m4","band":"moderate"},{"mob":"m1","band":"weak"},{"mob":"m2","count":1}]},{"tag":"dcchub0000000003-e7","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
         {"target":"pages.0","anchor":{"kind":"heading","hash":"d8c2c80ee567dab085865e2b61a5eb91d8bdce6937e86a92dda119c73022ab36"},"pageHint":43,"stop":"heading","check":{"name":"e8a7aac6c71c3572","body":"f3a0887543501cd4"}},
         {"target":"name","anchor":{"kind":"heading","hash":"b7d22f0ac90127fa6904de7c54a5583a2ddb563aeb048b6ebe3f6f883f4be6b5"},"pageHint":43,"nameEdits":[[0,14,""]],"stop":"heading","check":{"name":"aa6ecbb34812cbdd"}},
@@ -148,7 +148,7 @@
       "table": "t-toolkit-7",
       "mobs": ["dccmob0000000083","dccmob0000000039","dccmob0000000024","dccmob0000000074","dccmob0000000054"],
       "bosses": ["dccmob0000000001"],
-      "items": [],
+      "items": [{"id":"dccach1100000007","pack":"achievements","role":"reward"},{"id":"dccach1100000008","pack":"achievements","role":"reward"},{"id":"dccach1100000028","pack":"achievements","role":"reward"},{"id":"dccach1100000009","pack":"achievements","role":"reward"}],
       "counts": {"quarters":4,"stages":0,"npcs":2,"clues":[0]},
       "scenarios": [{"tag":"dcchub0000000004-e2","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"},{"mob":"m4","count":3,"fixed":true}]}],
       "parts": [
@@ -187,7 +187,7 @@
       "table": "t-toolkit-8",
       "mobs": ["dccmob0000000002","dccmob0000000003","dccmob0000000004","dccmob0000000005"],
       "bosses": ["dccmob0000000006"],
-      "items": [],
+      "items": [{"id":"dccach1100000029","pack":"achievements","role":"reward"},{"id":"dccach1100000010","pack":"achievements","role":"reward"},{"id":"dccach1100000030","pack":"achievements","role":"reward"}],
       "counts": {"quarters":0,"stages":3,"npcs":6,"clues":[0]},
       "scenarios": [{"tag":"dcchub0000000005-e2","scene":"v1","groups":[{"mob":"m4","count":2},{"mob":"m3","count":1}]},{"tag":"dcchub0000000005-e3","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
@@ -232,7 +232,7 @@
       "table": "t-toolkit-14",
       "mobs": ["dccmob0000000073","dccmob0000000077","dccmob0000000007","dccmob0000000008","dccmob0000000009"],
       "bosses": ["dccmob0000000010"],
-      "items": [],
+      "items": [{"id":"dccach1100000011","pack":"achievements","role":"reward"},{"id":"dccach1100000031","pack":"achievements","role":"reward"},{"id":"dccach1100000032","pack":"achievements","role":"reward"},{"id":"dccach1100000012","pack":"achievements","role":"reward"}],
       "counts": {"quarters":4,"stages":0,"npcs":2,"clues":[0]},
       "scenarios": [{"tag":"dcchub0000000006-e1","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
@@ -270,7 +270,7 @@
       "table": "t-toolkit-15",
       "mobs": ["dccmob0000000011","dccmob0000000012","dccmob0000000013","dccmob0000000014","dccmob0000000015"],
       "bosses": ["dccmob0000000016"],
-      "items": [],
+      "items": [{"id":"dccach1100000013","pack":"achievements","role":"reward"},{"id":"dccach1100000014","pack":"achievements","role":"reward"},{"id":"dccach1100000015","pack":"achievements","role":"reward"},{"id":"dccach1100000016","pack":"achievements","role":"reward"}],
       "counts": {"quarters":4,"stages":0,"npcs":2,"clues":[0]},
       "scenarios": [{"tag":"dcchub0000000007-e1","band":"strong","scene":"v1","groups":[{"mob":"m5","band":"strong"}]},{"tag":"dcchub0000000007-e2","band":"strong","scene":"v1","groups":[{"mob":"m4","band":"strong"}]},{"tag":"dcchub0000000007-e3","band":"moderate","scene":"v1","groups":[{"mob":"m1","band":"moderate"}]},{"tag":"dcchub0000000007-e4","band":"moderate","scene":"v1","groups":[{"mob":"m4","band":"moderate"}]},{"tag":"dcchub0000000007-e5","band":"moderate","scene":"v1","groups":[{"mob":"m3","band":"moderate"}]},{"tag":"dcchub0000000007-e6","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
@@ -315,7 +315,7 @@
       "table": "t-toolkit-16",
       "mobs": ["dccmob0000000017","dccmob0000000018","dccmob0000000019","dccmob0000000020","dccmob0000000021","dccmob0000000022","dccmob0000000060"],
       "bosses": ["dccmob0000000053"],
-      "items": [],
+      "items": [{"id":"dccach1100000033","pack":"achievements","role":"reward"},{"id":"dccach1100000034","pack":"achievements","role":"reward"},{"id":"dccach1100000017","pack":"achievements","role":"reward"},{"id":"dccach1100000018","pack":"achievements","role":"reward"}],
       "counts": {"quarters":4,"stages":0,"npcs":3,"clues":[0]},
       "scenarios": [{"tag":"dcchub0000000008-e1","band":"strong","scene":"v1","groups":[{"mob":"m6","band":"strong"}]},{"tag":"dcchub0000000008-e2","band":"overwhelming","scene":"v1","groups":[{"mob":"m6","band":"overwhelming"}]},{"tag":"dcchub0000000008-e3","scene":"v1","groups":[{"mob":"m6","count":3}]},{"tag":"dcchub0000000008-e4","band":"moderate","scene":"v1","groups":[{"mob":"m4","band":"moderate"},{"mob":"m5","count":1}]},{"tag":"dcchub0000000008-e5","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [
@@ -360,7 +360,7 @@
       "table": "t-toolkit-17",
       "mobs": ["dccmob0000000037","dccmob0000000055","dccmob0000000057","dccmob0000000080"],
       "bosses": ["dccmob0000000034"],
-      "items": [],
+      "items": [{"id":"dccach1100000019","pack":"achievements","role":"reward"},{"id":"dccach1100000020","pack":"achievements","role":"reward"},{"id":"dccach1100000021","pack":"achievements","role":"reward"},{"id":"dccach1100000022","pack":"achievements","role":"reward"},{"id":"dccach1100000023","pack":"achievements","role":"reward"}],
       "counts": {"quarters":4,"stages":0,"npcs":2,"clues":[0]},
       "scenarios": [{"tag":"dcchub0000000009-e1","band":"strong","scene":"v1","groups":[{"mob":"m2","band":"strong"}]},{"tag":"dcchub0000000009-e2","boss":true,"startCombat":true,"scene":"v1","groups":[{"entry":"bosses:b1"}]}],
       "parts": [

@@ -3,7 +3,7 @@
  * The create data of a book-map Scene (10.94 D6): Foundry v14's shape, with the picture on its one Level. Pure; `CONST` and
  * `foundry.utils` are read at call time.
  */
-import { sceneTagsUpdate } from '../../utils/floor/safe-room.mjs';
+import { sceneTagsUpdate } from '../../utils/floor/scene-tags.mjs';
 
 /**
  * @param {{id: string, name: string, tag: string, layout: {size: number, width: number, height: number}}} entry a MapEntry

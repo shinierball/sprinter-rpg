@@ -267,7 +267,7 @@ export const FIELD_CLASSES = Object.freeze({
     'items.gear.system.description': S, 'items.loot.system.description': S,
     // A block crawler (10.96k) embeds its Race and Class by ref, a copy of the imported document, and its attacks by name (restored from the mob's printed attack lines).
     'items.race.name': N, 'items.race.system.description': S, 'items.race.system.prerequisites': R, 'items.race.system.grantedEffects.*.system.duration': R,
-    'items.class.name': N, 'items.class.system.description': S, 'items.class.system.prerequisites': R,
+    'items.class.name': N, 'items.class.system.description': S, 'items.class.system.prerequisites': R, 'items.class.system.grantedEffects.*.system.duration': R,
     'items.attack.name': N
   },
   // No grammar and no import path; listed for completeness and for the coverage test. Never redacted (src/data/*.mjs).

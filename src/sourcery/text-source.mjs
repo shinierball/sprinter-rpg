@@ -5,9 +5,9 @@
  * A TextSource is anything with `pages(): AsyncIterable<{ page, items, height? }>`:
  *   - `page`   1-based page number, in ascending order.
  *   - `items`  text items in content order (pdf.js order, not PDFKit), each
- *              `{ str, font, size, x, y, w, eol?, rotated? }`. `font` is any per-document font id; `size` is the
+ *              `{ str, font, size, x, y, w, eol?, rotated?, tilt? }`. `font` is any per-document font id; `size` is the
  *              vertical text scale in points; `x`, `y` are the baseline origin (PDF space, y grows upward); `w` is the
- *              advance width.
+ *              advance width; `tilt` is a rotated item's angle in radians (17.14's card reader).
  *   - `height` page height in points (default 792) for the furniture margin test.
  * The pdf.js adapter (`pdfjs-source.mjs`) and the fixture tests both implement it. Everything downstream is pure.
  */
@@ -22,6 +22,7 @@ const num = (v, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) ? 
  */
 export function sanitizeItem(raw) {
   if (!raw || typeof raw.str !== 'string') return null;
+  const tilt = raw.rotated && typeof raw.tilt === 'number' && Number.isFinite(raw.tilt) ? { tilt: Math.round(raw.tilt * 1e4) / 1e4 } : {};
   return {
     str: raw.str,
     font: String(raw.font ?? ''),
@@ -30,7 +31,8 @@ export function sanitizeItem(raw) {
     y: Math.round(num(raw.y) * 10) / 10,
     w: Math.round(num(raw.w) * 10) / 10,
     eol: !!raw.eol,
-    rotated: !!raw.rotated
+    rotated: !!raw.rotated,
+    ...tilt
   };
 }
 

@@ -8,6 +8,7 @@
  * outcome classifier, and names no tag literal.
  */
 import { flagPath, readFlag } from '../flags.mjs';
+import { langText } from '../lang-text.mjs';
 import { CHECK_TAGS, OUTCOME_TAGS, isOutcomeTag, getTagsOf, getInterruptTriggersFromTags, isOfferedOnCheck, isOfferedBeforeCheck, calledAssistTrigger } from '../tag/tag-mechanics.mjs';
 import { matchesTagQuery, matchesTagQueryIgnoring } from '../tag/tag-query.mjs';
 import { COG_ROLL_OUTCOMES, attackHits, evaluateRollOutcome, extractD20Result, isCriticalFailFace, isCriticalHitFace, isDefaultNaturals, sanitizeNaturals, shiftDegree } from '../../documents/session/roll-outcomes.mjs';
@@ -162,7 +163,9 @@ function sanitizeEvade(raw) {
   return {
     isArea: raw.isArea === true,
     areaOutcome: ['full', 'half', 'none'].includes(raw.areaOutcome) ? raw.areaOutcome : 'half',
-    floor: Math.max(0, num(raw.floor))
+    floor: Math.max(0, num(raw.floor)),
+    ...(raw.foldFloor === true ? { foldFloor: true } : {}),
+    ...(raw.waiveExtras === true ? { waiveExtras: true } : {})
   };
 }
 
@@ -290,7 +293,7 @@ function sanitizeRecord(raw) {
  * @param {Array<{ actorId?: string, actorUuid?: string, name?: string, dc?: number|null, bonus?: number }>} [p.targets]
  * @param {number|null} [p.dc] single-DC cards (the Evade's target DC)
  * @param {boolean} [p.hasDamage]
- * @param {{ isArea?: boolean, areaOutcome?: string, floor?: number }|null} [p.evade]
+ * @param {{ isArea?: boolean, areaOutcome?: string, floor?: number, foldFloor?: boolean, waiveExtras?: boolean }|null} [p.evade]
  * @param {object[]} [p.assists]
  * @param {{ messageId?: string, legId?: string, participantId?: string }|null} [p.contest] the race or chase leg this check was rolled for (3.45)
  * @param {{ messageId?: string, participantId?: string }|null} [p.party] the party check card this check was rolled for
@@ -396,6 +399,9 @@ export function isSuccessOutcome(outcomeId) {
 
 // -- Evade ----------------------------------------------------------------------------------------------------
 
+const EVADE_WAIVER_KEY = 'COG.EvadeWaiver.Line';
+const evadeWaiverText = langText({ [EVADE_WAIVER_KEY]: 'No extra damage from a failed Evade for this creature.' });
+
 /** What an Evade earns besides its damage (pp. 79-80): the Injury after combat and the Advantage it gives. */
 const EVADE_AFTERMATH = Object.freeze({
   [COG_ROLL_OUTCOMES.CRITICAL_FAILURE]: { injury: 'major', advantage: null },
@@ -418,10 +424,12 @@ export function evadeAftermath({ total, dc, d20 = null } = {}) {
 /**
  * The book's Evade result for a total against the incoming DC (E6.4/E6.5): Equal succeeds, a Natural 1 always fails
  * and doubles, a Major Fail (short by 10 or more) adds the Floor, and only the highest degree counts. With `attackExtras`
- * false (an Evade against a trap, not a Mob's Attack) neither the Floor nor the doubling applies.
- * @returns {{ isEvaded: boolean, evadeOutcome: string, damageMultiplier: number, floorBonus: number, double: boolean, aftermath: { injury: string|null, advantage: string|null }, bannerText: string, bannerBg: string, bannerBorder: string }}
+ * false (an Evade against a trap, not a Mob's Attack) neither the Floor nor the doubling applies. `foldFloor` (the attacker is a mob
+ * while the AI Imbalance feature is on) leaves the Floor out of the banner's words. `waiveExtras` (the evader takes no extra
+ * damage from a failed Evade) drops the Floor bonus and the doubling and says so on the banner; the hit and its aftermath stand.
+ * @returns {{ isEvaded: boolean, evadeOutcome: string, damageMultiplier: number, floorBonus: number, double: boolean, naturalOne: boolean, aftermath: { injury: string|null, advantage: string|null }, bannerText: string, bannerBg: string, bannerBorder: string }}
  */
-export function classifyEvade({ total, dc, d20 = null, isArea = false, areaOutcome = 'half', floor = 0, attackExtras = true } = {}) {
+export function classifyEvade({ total, dc, d20 = null, isArea = false, areaOutcome = 'half', floor = 0, attackExtras = true, foldFloor = false, waiveExtras = false } = {}) {
   const naturalOne = d20 === 1;
   // (pp. 60, 79): a Natural 20 is the single highest degree, so it evades whatever the total (the
   // area outcome below still decides half or none) and, having evaded, never adds the Floor or doubles.
@@ -431,6 +439,7 @@ export function classifyEvade({ total, dc, d20 = null, isArea = false, areaOutco
   let damageMultiplier = 1;
   let floorBonus = 0;
   let double = false;
+  let natural = false;
   let bannerText;
   let bannerBg;
   let bannerBorder;
@@ -459,15 +468,19 @@ export function classifyEvade({ total, dc, d20 = null, isArea = false, areaOutco
   } else {
     evadeOutcome = 'hit';
     // p. 80's extras (the Floor added on a Major Fail, double damage on a Natural 1) are for an Evade against a Mob's Attack; a trap's check turns them off
-    double = attackExtras && naturalOne;
-    if (attackExtras && !double && dc - total >= 10) floorBonus = Math.max(0, Math.floor(Number(floor) || 0));
+    // `natural` is the Natural 1 itself (the degree a debuff or damage row names); `double` is the damage doubling, which the waiver takes away
+    natural = attackExtras && naturalOne;
+    double = natural && waiveExtras !== true;
+    if (attackExtras && !naturalOne && waiveExtras !== true && dc - total >= 10) floorBonus = Math.max(0, Math.floor(Number(floor) || 0));
     bannerText = 'EVADE FAILED — HIT TAKEN!';
-    if (floorBonus > 0) bannerText += ` MAJOR FAIL: +${floorBonus} DAMAGE (FLOOR)`;
+    if (attackExtras && waiveExtras === true) bannerText += ` ${evadeWaiverText(EVADE_WAIVER_KEY)}`;
+    // `foldFloor`: a mob attacker's Floor may be raised by the AI Imbalance dial, so the line names no Floor at any stage
+    if (floorBonus > 0) bannerText += foldFloor === true ? ` MAJOR FAIL: +${floorBonus} DAMAGE` : ` MAJOR FAIL: +${floorBonus} DAMAGE (FLOOR)`;
     if (double) bannerText += ' CRITICAL FAIL: DOUBLE DAMAGE';
     bannerBg = 'var(--cog-accent-fill)';
     bannerBorder = 'var(--cog-accent-strong-fill)';
   }
-  return { isEvaded, evadeOutcome, damageMultiplier, floorBonus, double, aftermath: evadeAftermath({ total, dc, d20 }), bannerText, bannerBg, bannerBorder };
+  return { isEvaded, evadeOutcome, damageMultiplier, floorBonus, double, naturalOne: natural, aftermath: evadeAftermath({ total, dc, d20 }), bannerText, bannerBg, bannerBorder };
 }
 
 // -- The effective check --------------------------------------------------------------------------------------

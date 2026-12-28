@@ -18,6 +18,9 @@ import { handleCleanseDebuff, handleMendInjury, handleCureDebuff } from './cure.
 import { handleGrantSkillRank, handleGrantStat } from './grant-progression.mjs';
 import { handleDrawTable } from './draw-table.mjs';
 import { handleCastSpell } from './cast-spell.mjs';
+import { handleGeneratorRemoveSpawn, handleGeneratorSpawnOver, handleGeneratorSpawnAsk, handleGeneratorSkipAsk } from './generator-spawn.mjs';
+import { handleMobStreamStop, handleMobStreamNext } from './mob-stream.mjs';
+import { handleBacklotImport, handleBacklotImportHere } from './backlot-offer.mjs';
 import { handleDismissAura } from './dismiss-aura.mjs';
 import { handleDismissZone } from './dismiss-zone.mjs';
 import { handlePlaceTemplate } from './place-template.mjs';
@@ -58,6 +61,7 @@ import { handlePopularityChecklistUndo } from './popularity-checklist.mjs';
 import { handlePopularityChecklistOpen } from './popularity-checklist-open.mjs';
 import { handleMerchantTradeOpen } from './merchant-trade-open.mjs';
 import { handleCreateClassCompanion } from './class-companion.mjs';
+import { handleImbalanceDriftUndo } from './imbalance-drift-undo.mjs';
 import { handleFanBoxAlertAward, handleFanBoxAlertDismiss } from './fan-box-alert.mjs';
 import { handleHitVehicle, handleVehicleEvade } from './vehicle-combat.mjs';
 import { handlePetThrown } from './pet-thrown.mjs';
@@ -101,6 +105,14 @@ export const CHAT_ACTIONS = Object.freeze({
   crawlerVehicleCollision: handleVehicleCollision,
   crawlerVehicleExplode: handleVehicleExplode,
   crawlerVehicleExplodeDismiss: handleVehicleExplodeDismiss,
+  crawlerMobStreamStop: handleMobStreamStop,
+  crawlerMobStreamNext: handleMobStreamNext,
+  crawlerGeneratorRemoveSpawn: handleGeneratorRemoveSpawn,
+  crawlerGeneratorSpawnOver: handleGeneratorSpawnOver,
+  crawlerGeneratorSpawnAsk: handleGeneratorSpawnAsk,
+  crawlerGeneratorSkipAsk: handleGeneratorSkipAsk,
+  crawlerBacklotImport: handleBacklotImport,
+  crawlerBacklotImportHere: handleBacklotImportHere,
   crawlerApplyDamage: handleApplyDamage,
   crawlerApplyReflect: handleApplyReflect,
   crawlerRollSpellAttack: handleRollSpellAttack,
@@ -161,6 +173,7 @@ export const CHAT_ACTIONS = Object.freeze({
   crawlerTradeInterestPay: handleTradeInterestPay,
   crawlerPopularityChecklistUndo: handlePopularityChecklistUndo,
   crawlerPopularityChecklistOpen: handlePopularityChecklistOpen,
+  imbalanceDriftUndo: handleImbalanceDriftUndo,
   crawlerFanBoxAlertAward: handleFanBoxAlertAward,
   crawlerFanBoxAlertDismiss: handleFanBoxAlertDismiss,
   crawlerCameraPickRow: handleCameraPickRow,

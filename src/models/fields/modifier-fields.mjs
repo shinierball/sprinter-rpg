@@ -2,6 +2,7 @@ import { pickField } from './grant-fields.mjs';
 import { tagQueryField, scaleByField, rowScopeField, enchantmentRef } from './tag-fields.mjs';
 import { SELF_TARGET_TAG } from '../../data/tag-vocabulary.mjs';
 import { VULNERABILITY_MULTIPLIER } from '../../utils/damage/vulnerability.mjs';
+import { triggerEventIds } from '../../utils/row-kinds/trigger-events.mjs';
 
 /**
  * One outgoing damage modifier row: label, mode, value, dice, stat, multiplier, damageType, minRank, condition.
@@ -292,17 +293,10 @@ export function popularityTriggersField(fields) {
 }
 
 /**
- * Moments an event trigger can fire on. `kill` is lethal damage applied by the actor, the moment kill Popularity uses.
- * `use` is a posted use card of a skill, attack or spell (`fireUseTriggers`). `levelUp` is each Level a crawler gains
- * (`gainLevels`); it has no limit. `checkOutcome` is offered on a check card whose current outcome matches the row's condition
- * (`outcomeEffectOffers`); it has no limit, the card records that it landed. `activate` is the Use of the activated buff the
- * row is on (`useBuffActivation`); the activation cooldown is its limit. Later events join this list beside the engine
- * code that detects them.
+ * How often an event trigger may fire before it asks for a Rule Break: never limited, within one combat, within one floor, within
+ * one 30-hour day (10.99m, D7.7: the day of `dayIndex`). The events themselves are `row-kinds/trigger-events.mjs`'s registry.
  */
-export const TRIGGER_EVENTS = Object.freeze(['kill', 'use', 'levelUp', 'checkOutcome', 'activate']);
-
-/** How often an event trigger may fire before it asks for a Rule Break: never limited, within one combat, within one floor. */
-const TRIGGER_ONCE_PER = Object.freeze(['', 'combat', 'floor']);
+const TRIGGER_ONCE_PER = Object.freeze(['', 'combat', 'floor', 'day']);
 
 /**
  * Effects that fire when something happens (a kill heals the killer, a kill pays gold). The `kind` names an entry in the
@@ -310,13 +304,18 @@ const TRIGGER_ONCE_PER = Object.freeze(['', 'combat', 'floor']);
  * against the event's context tags (a kill: the killing attack's tags plus the victim's `subject.*` tags). `oncePer` and
  * `limit` say how often the row may fire in a combat or a floor (`limit` uses, then a Rule Break), `value` is the amount the
  * kind reads and `scaleBy` scales it. `minRank`/`maxRank`/`scope` as on damage rows (a `use` row on a skill or spell fires
- * only for a use of that item unless its scope is `owner`).
+ * only for a use of that item unless its scope is `owner`). The events are a registry (`row-kinds/trigger-events.mjs`), read when a
+ * row is validated. `disabled` switches a row off for every event (10.99m, X1); `atBars` is the Health Bar count a `bars` row
+ * fires at, `holds` how many units or daily uses a `use` row keeps back (both 10.99m, D7.3, D7.13).
  * @param {object} fields foundry.data.fields
  */
 export function eventTriggersField(fields) {
   return new fields.ArrayField(new fields.SchemaField({
     label: new fields.StringField({ initial: '' }),
-    event: new fields.StringField({ initial: 'kill', choices: [...TRIGGER_EVENTS] }),
+    disabled: new fields.BooleanField({ initial: false }),
+    event: new fields.StringField({ initial: 'kill', choices: () => triggerEventIds() }),
+    atBars: new fields.NumberField({ integer: true, min: 0, initial: 2 }),
+    holds: new fields.NumberField({ integer: true, min: 1, initial: 1 }),
     kind: new fields.StringField({ initial: 'heal' }),
     value: new fields.NumberField({ initial: 1 }),
     // A dice formula (`1d2+1d4`), read by the `heal` kind: when set it is rolled for the slots and `value` is ignored

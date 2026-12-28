@@ -22,6 +22,10 @@ import {
   hitFactors, targetDamageContexts, damageBucketsFor, typeEntriesFor, capEntries, addDamageTaken, totalDrFor, spendDr, spendHpPools, hpPoolUpdates, perTargetRecord
 } from './damage-math.mjs';
 import { evadeFailDegree } from '../../utils/attack/evade-degrees.mjs';
+import { damageTriggerEventsOf } from '../../utils/damage/damage-trigger-events.mjs';
+import { topSlotAddOf } from '../../utils/damage/slot-math.mjs';
+import { activeCombatFor } from '../combat/combatants.mjs';
+import { fireDamageTriggers } from './damage-triggers.mjs';
 
 /**
  * Log the hit in the combat metrics (when an attacker or damage exists) and, if that did not log, in the session ledger.
@@ -88,7 +92,7 @@ async function recordUndo(targetActor, record) {
 }
 
 /** The undo record of one application. Reads `game.user` and the clock. */
-function undoRecordOf({ appId, messageId, attackerActor, attackName, actualDamage, per, killTrophy, lethal = false, dyingTicked = false, killContext = null, before, after, reflect = null, retaliate = null }) {
+function undoRecordOf({ appId, messageId, attackerActor, attackName, actualDamage, per, killTrophy, lethal = false, dyingTicked = false, killContext = null, before, after, reflect = null, retaliate = null, damageTriggerEvents = [] }) {
   return {
     applicationId: appId,
     messageId: messageId ?? null,
@@ -110,6 +114,8 @@ function undoRecordOf({ appId, messageId, attackerActor, attackName, actualDamag
     killAwarded: false,
     // set once the kill's event triggers (a heal, gold) have fired, so a second click or a replayed request fires nothing
     triggersFired: false,
+    // 10.99m (D7.4): the trigger events this application may fire on its target, decided once here; the relay fires only these
+    damageTriggerEvents,
     before,
     after,
     reflect,
@@ -307,7 +313,13 @@ export const COGDamage = {
     // A fully Evaded attack did not land (the trigger is the touch), so it earns no retaliation.
     const retaliations = quiet || factors.evadeMult === 0 ? [] : collectDamageRetaliations(targetActor, defenseContext);
     const retaliate = retaliations.length ? { rows: retaliations, used: [] } : null;
-    const record = (extra) => undoRecordOf({ appId, messageId, attackerActor, attackName, actualDamage: pools.actualDamage, per, before, after, reflect, retaliate, ...extra });
+    // 10.99m (D7.4): which trigger events this application may fire on the target (`hit`, `bars`), judged once and stored
+    const bar = { hpPerBar, hpMax: Number(targetActor.system?.attributes?.hp?.max) || 0, topSlotAdd: topSlotAddOf(targetActor) };
+    const damageTriggerEvents = damageTriggerEventsOf({
+      selfHit: !attackerActor || attackerActor === targetActor, slotMode: Boolean(factors.slotMode), noTriggers: Boolean(noTriggers),
+      evaded: factors.evadeMult === 0, inCombat: Boolean(activeCombatFor(targetActor)), beforeHp: before.hp, afterHp: after.hp, bar
+    });
+    const record = (extra) => undoRecordOf({ appId, messageId, attackerActor, attackName, actualDamage: pools.actualDamage, per, before, after, reflect, retaliate, damageTriggerEvents, ...extra });
     // The death can come inside the update (Con Mod 0), so the record the credit reads is stored first
     if (deferred) await recordUndo(targetActor, record({ killTrophy: null }));
     // A Dying actor who takes damage loses a round of the countdown instead (R5; Question 3037)
@@ -338,6 +350,8 @@ export const COGDamage = {
     // A form row set to a share of Health tells the GM when this hit reaches it
     await postHealthCue(targetActor, { before: before.hp, after: after.hp, appId });
     await noticePatronDeath(targetActor, attackerActor, { isLethal: lethalNow });
+    // 10.99m (D7.4): the target's own `hit` and `bars` rows (a Contingency)
+    await fireDamageTriggers(targetActor, { appId, events: damageTriggerEvents, beforeHp: before.hp, afterHp: after.hp, bar, attackerActor, defenseContext, combat, options: killOptions });
     return damageResult({
       appId, targetActor, adjustedRaw, dr, pools, hpPerBar, reflections, retaliations, damageType, damageBuckets, typeBreakdown,
       isImmune, isResistant: types.anyResistant, loggedMetrics, stageA, per, dying, lethalNow

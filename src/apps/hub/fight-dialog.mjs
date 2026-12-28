@@ -8,6 +8,7 @@ import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { localiseKey } from '../../utils/lang-text.mjs';
 import { WARN_NOTE, WARN_SKIPPED } from '../../utils/hub/scenario-scale.mjs';
 import { bandOptions } from '../../utils/hub/band-options.mjs';
+import { imbalanceFightHint } from '../../utils/imbalance/fight-hint.mjs';
 
 /** The select's field name for a group (a group id is typed text, so it is never put in a name). */
 const fieldOf = (index) => `side${Number(index)}`;
@@ -57,6 +58,7 @@ export function fightRunContext(preview, plan, band, t = localiseKey) {
   });
   return {
     hint: t('COG.Hub.Fight.RunHint', { size: preview.partySize }),
+    imbalanceHint: imbalanceFightHint(),
     bandLabel: t('COG.Hub.Fight.Band'),
     bandOptions: bandOptions(preview.partySize, band, t).map((o) => ({ id: o.value, selected: o.selected, label: o.label })),
     groups,
@@ -88,7 +90,7 @@ function fightGroupsHtml(context) {
 export function fightRunHtml(preview, plan, band) {
   const context = fightRunContext(preview, plan, band);
   const options = context.bandOptions.map((o) => `<option value="${escapeAttr(o.id)}"${o.selected ? ' selected' : ''}>${escapeAttr(o.label)}</option>`).join('');
-  return `<div class="cog-hub-run-head"><span>${escapeAttr(context.hint)}</span> <label class="cog-hub-field"><span>${escapeAttr(context.bandLabel)}</span> <select name="${BAND_FIELD}">${options}</select></label></div><div data-fight-groups>${fightGroupsHtml(context)}</div>`;
+  return `<div class="cog-hub-run-head"><span>${escapeAttr(context.hint)}</span> <label class="cog-hub-field"><span>${escapeAttr(context.bandLabel)}</span> <select name="${BAND_FIELD}">${options}</select></label></div>${context.imbalanceHint ? `<p class="cog-label-hint">${escapeAttr(context.imbalanceHint)}</p>` : ''}<div data-fight-groups>${fightGroupsHtml(context)}</div>`;
 }
 
 /**

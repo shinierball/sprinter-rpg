@@ -13,7 +13,7 @@
 import { rowSourceLabel } from '../effects/row-source-label.mjs';
 
 /**
- * @typedef {'damage'|'target'|'forced'|'defense'|'derived'|'evade'|'reflect'|'retaliate'|'cap'|'fall'|'fire'|'effect'|'incoming'|'rollBonus'|'rollAdvantage'|'assist'|'craft'|'boxChoose'|'boxOpen'|'magicItem'|'require'|'react'|'trade'|'waive'|'area'} Stage
+ * @typedef {'damage'|'target'|'forced'|'defense'|'derived'|'evade'|'reflect'|'retaliate'|'cap'|'fall'|'fire'|'effect'|'incoming'|'rollBonus'|'rollAdvantage'|'assist'|'craft'|'boxChoose'|'boxOpen'|'magicItem'|'require'|'react'|'trade'|'waive'|'area'|'generatorFire'|'generatorDisarm'} Stage
  * @typedef {object} RowKindDef
  * @property {string} id /^[A-Za-z][\w.-]*$/ ; built-ins unprefixed, modules prefixed ('my-module.ward')
  * @property {string} label i18n key (or plain text from a module) for the kind select
@@ -69,7 +69,7 @@ export const ROW_ARRAYS = Object.freeze({
   recoveryModifiers: Object.freeze({ roles: Object.freeze(['self']), kindField: null, default: 'default', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['resource', 'multiplier']) }),
   popularityTriggers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: null, default: 'default', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['event', 'value', 'oncePer']) }),
   // 9.6c: effects that fire at a moment (a kill heals or pays). `fire` is the one stage, read by `fireEventTriggers` (documents/actor/event-triggers.mjs); each kind pushes a plain effect description and writes nothing.
-  eventTriggers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: 'kind', default: 'heal', open: true, enforce: true, stages: Object.freeze(['fire']), fields: Object.freeze(['value', 'dice', 'debuff', 'identifier', 'target', 'range', 'skill', 'oncePer', 'limit']) }),
+  eventTriggers: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: 'kind', default: 'heal', open: true, enforce: true, stages: Object.freeze(['fire']), fields: Object.freeze(['value', 'dice', 'debuff', 'identifier', 'target', 'range', 'skill', 'holds', 'oncePer', 'limit']) }),
   aiFavorRatings: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: null, default: 'default', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['value']) }),
   statSubstitutions: Object.freeze({ roles: Object.freeze(['self', 'subject']), kindField: null, default: 'default', open: false, enforce: false, stages: Object.freeze([]), fields: Object.freeze(['scope', 'from', 'to', 'optional']) }),
   // How a Mob or NPC reacts to a crawler. `react` is the one stage; each kind pushes a plain entry onto `acc[kind]` and writes nothing.
@@ -82,7 +82,10 @@ export const ROW_ARRAYS = Object.freeze({
   // kind (the row is recorded for the GM). Not stored on any document.
   magicProperties: Object.freeze({ modifierRows: false, roles: Object.freeze(['self']), kindField: 'property', default: '', open: true, enforce: false, stages: Object.freeze(['magicItem']), fields: Object.freeze(['damageTypes', 'label']) }),
   // 7.38: what a race or class needs (`system.requirements[]`). `require` is the one stage, read by the checker (utils/character/requirements.mjs); rows are joined with AND.
-  requirements: Object.freeze({ modifierRows: false, roles: Object.freeze(['self']), kindField: 'kind', default: 'stat', open: true, enforce: false, stages: Object.freeze(['require']), fields: Object.freeze(['stat', 'value', 'identifier', 'options', 'query', 'text', 'label']) })
+  requirements: Object.freeze({ modifierRows: false, roles: Object.freeze(['self']), kindField: 'kind', default: 'stat', open: true, enforce: false, stages: Object.freeze(['require']), fields: Object.freeze(['stat', 'value', 'identifier', 'options', 'query', 'text', 'label']) }),
+  // 10.99b: when a mob generator spawns (`system.generator.triggers[]`) and how it is shut off without damage (`.disarms[]`). `generatorFire` pushes `{ rowId, count, reason }` onto `acc.fires` and writes nothing (utils/generator/fire.mjs); `generatorDisarm` is read by the disarm engine (10.99e).
+  generatorTriggers: Object.freeze({ modifierRows: false, roles: Object.freeze(['self']), kindField: 'kind', default: 'round', open: true, enforce: false, stages: Object.freeze(['generatorFire']), fields: Object.freeze(['count', 'every', 'startRound', 'scope', 'range', 'query', 'includeOwn']) }),
+  generatorDisarms: Object.freeze({ modifierRows: false, roles: Object.freeze(['self']), kindField: 'kind', default: 'skill', open: true, enforce: false, stages: Object.freeze(['generatorDisarm']), fields: Object.freeze(['checks', 'dc', 'query', 'key', 'consume']) })
 });
 
 const NUMERIC_FIELDS = new Set(['value', 'multiplier', 'percent', 'flat']);
@@ -107,7 +110,9 @@ export const ROW_KINDS = {
   boxContents: {},
   magicProperties: {},
   requirements: {},
-  reactions: {}
+  reactions: {},
+  generatorTriggers: {},
+  generatorDisarms: {}
 };
 
 const priorities = new Map();

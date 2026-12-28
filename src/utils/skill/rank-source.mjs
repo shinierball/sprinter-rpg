@@ -30,9 +30,12 @@ export function isFloorRanked(skill) {
   return ranksFollowFloorOf(ownerOf(skill));
 }
 
-/** The skill's base Rank before bonuses: the current Floor for a floor-ranked skill, else its stored Rank. */
+/**
+ * The skill's base Rank before bonuses: the current Floor for a floor-ranked skill, else its stored Rank. A mob's floor-ranked
+ * skill takes the Floor its owner counts: the owner's derived `floorBonus` (the AI Imbalance dial's share, 0 while that is off).
+ */
 export function baseRankOf(skill) {
-  if (isFloorRanked(skill)) return getCurrentFloor();
+  if (isFloorRanked(skill)) return getCurrentFloor() + (Number(ownerOf(skill)?.system?.attributes?.floorBonus) || 0);
   return Number(skill?.system?.rank ?? skill?.rank) || 0;
 }
 

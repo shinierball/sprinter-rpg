@@ -13,6 +13,7 @@ import { obstaclesNear } from '../utils/obstacle/obstacles-in-reach.mjs';
 import { hasConcealmentTag, checkMinutes, checkSkillIdentifier, SEARCH_REACH_FEET, SEARCH_SCAN_FEET } from '../data/rules/detect-rules.mjs';
 import { isSecretDoor } from '../utils/obstacle/hidden-door-flag.mjs';
 import { rollSearch } from '../documents/obstacle/obstacle-detect.mjs';
+import { isHiddenSwitch } from '../documents/generator/generator-link.mjs';
 
 const text = langText({
   'COG.Obstacle.Search.Window.Title': 'Search',
@@ -33,7 +34,9 @@ const text = langText({
   'COG.Obstacle.Search.Window.NoActor': 'This token has no actor to search with.',
   'COG.Obstacle.Search.NameTrap': 'Trap',
   'COG.Obstacle.Search.NameCache': 'Hiding place',
-  'COG.Obstacle.Search.NameDoor': 'Door'
+  'COG.Obstacle.Search.NameDoor': 'Door',
+  'COG.Obstacle.Search.NameGenerator': 'Generator',
+  'COG.Obstacle.Search.NameSwitch': 'Switch'
 });
 
 const SPOT = 'spot';
@@ -42,6 +45,8 @@ const AREA = 'area';
 const localised = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
 /** The hooks whose firing means what is found or locked nearby may have changed (a find is written by the GM's client). */
 const WATCHED_HOOKS = Object.freeze(['updateRegion', 'updateRegionBehavior', 'updateWall']);
+/** A generator's disarm count and arming live on its actor, so a change there redraws the list too. */
+const GENERATOR_HOOKS = Object.freeze(['updateActor']);
 const foundCount = (behavior) => behavior?.system?.state?.found?.length ?? 0;
 
 export class COGObstacleSearchApp extends COGToolApp {
@@ -112,7 +117,7 @@ export class COGObstacleSearchApp extends COGToolApp {
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
     const rerender = () => { if (this.rendered) this.render(); };
-    this.hookIds = WATCHED_HOOKS.map((name) => [name, globalThis.Hooks?.on?.(name, rerender) ?? rerender]);
+    this.hookIds = [...WATCHED_HOOKS, ...GENERATOR_HOOKS].map((name) => [name, globalThis.Hooks?.on?.(name, rerender) ?? rerender]);
   }
 
   /** @override */
@@ -129,15 +134,19 @@ export class COGObstacleSearchApp extends COGToolApp {
     const entries = [
       ...near.traps.map((doc) => ({ kind: 'trap', doc, name: doc.system?.name || doc.parent?.name || text('COG.Obstacle.Search.NameTrap'), hidden: foundCount(doc) === 0 })),
       ...near.caches.map((doc) => ({ kind: 'cache', doc, name: doc.system?.name || doc.parent?.name || text('COG.Obstacle.Search.NameCache'), hidden: hasConcealmentTag(doc.system?.tags) && foundCount(doc) === 0 })),
-      ...near.doors.filter((wall) => !isSecretDoor(wall)).map((doc) => ({ kind: 'door', doc, name: text('COG.Obstacle.Search.NameDoor'), hidden: false }))
+      ...near.doors.filter((wall) => !isSecretDoor(wall)).map((doc) => ({ kind: 'door', doc, name: text('COG.Obstacle.Search.NameDoor'), hidden: false })),
+      // A generator is a token, listed while the searcher can see it (its row is its Disarm); `near.generators` is empty with mob generators off
+      // A switch is a generatorLink Region listed for a crawler in reach; a GM-only Region shows to the GM alone
+      ...near.switches.map((doc) => ({ kind: 'switch', doc, name: doc.parent?.name || doc.name || text('COG.Obstacle.Search.NameSwitch'), hidden: isHiddenSwitch(doc) })),
+      ...near.generators.map((doc) => ({ kind: 'generator', doc, name: doc.name || doc.actor?.name || text('COG.Obstacle.Search.NameGenerator'), hidden: doc.hidden === true }))
     ];
     const rows = [];
     for (const entry of entries) {
       if (entry.hidden && !isGM) continue;
       const target = { kind: entry.kind, doc: entry.doc, uuid: entry.doc.uuid, name: entry.name, hidden: entry.hidden };
       const actions = Object.values(SEARCH_ROWS).filter((row) => row.appliesTo(target, ctx)).map((row) => ({ id: row.id, label: localised(row.label) }));
-      // A door nobody has a row for is not worth a line; a trap or a cache found is news
-      if (entry.kind === 'door' && !actions.length) continue;
+      // A door or a generator nobody has a row for is not worth a line; a trap or a cache found is news
+      if ((entry.kind === 'door' || entry.kind === 'generator' || entry.kind === 'switch') && !actions.length) continue;
       rows.push({ ...target, actions });
     }
     return rows;

@@ -15,6 +15,7 @@ import { getRequiredGrindingHours, getAdvancementTarget } from '../../data/rules
 import { catalogEntries } from '../../content/catalog-lookup.mjs';
 import { sortItems } from './context-items.mjs';
 import { cooldownBadge, grantedCooldownBadge } from '../../utils/time/cooldown-badge.mjs';
+import { contingencyHolds, heldBadgeOf } from '../../documents/actor/contingency-hold.mjs';
 import { currentTimeContext } from '../../documents/actor/dungeon-time.mjs';
 import { isAttackSkill, skillGroupLabel, spellRole, spellRoleLabel } from '../../utils/tag/tag-mechanics.mjs';
 import { offersSpellAttack } from '../../utils/attack/spell-cast-link.mjs';
@@ -322,16 +323,20 @@ export function prepareSkillsAndSpells(context, actor) {
   context.spells.sort(sortItems);
 
   const now = currentTimeContext(actor);
+  // What the actor's Contingencies hold back, read once for every row's [HELD] badge
+  const holds = contingencyHolds(actor);
   // 12.44 piece 1 (Question 4985 b): a granted Skill row's RANK cell reads its modified Rank, not a fixed 0
   for (const skill of context.skills) {
     if (skill.isGranted && !skill.isSkillUse) skill.grantedRankShown = Number(skill.modifiedRank) || 0;
     if (!skill.isGranted) skill.cooldownBadge = cooldownBadge(actor, skill, now);
+    if (holds && !skill.isGranted) skill.held = heldBadgeOf(actor, skill, holds);
     else if (skill.isSkillUse) skill.cooldownBadge = grantedCooldownBadge(actor, skill, now);
     skill.checkTypeLabel = checkTypeLabel(skill.system?.checkType);
     if (!skill.isGranted) skill.checkTypeOptions = checkTypeOptions(skill.system?.checkType);
   }
   for (const spell of context.spells) {
     spell.cooldownBadge = spell.isGranted ? grantedCooldownBadge(actor, spell, now) : cooldownBadge(actor, spell, now);
+    if (holds && !spell.isGranted) spell.held = heldBadgeOf(actor, spell, holds);
   }
 
   return { grantedSkills, grantedSpells };

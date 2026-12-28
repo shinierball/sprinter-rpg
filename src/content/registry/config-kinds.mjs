@@ -1,7 +1,7 @@
 /**
  * src/content/registry/config-kinds.mjs
  * The `CONFIG.COG`-backed kinds a content module registers under one priority rule: tags and tag namespaces, boss
- * tiers, loot box tiers, creature sizes, vehicle kinds, used forms, loot generators, magic item bases, enchantment
+ * tiers, loot box tiers, AI Imbalance stages, creature sizes, vehicle kinds, used forms, loot generators, magic item bases, enchantment
  * categories and heritages. An equal or higher priority owner refuses a registration; a higher one replaces it; `reset`
  * restores what was replaced and removes what was added.
  *
@@ -17,6 +17,7 @@ import { BOSS_TIERS, TIER_TAG_PREFIX } from '../../data/mob-creation-rules.mjs';
 import { CREATURE_SIZES, registerSize as registerCreatureSize, sizeDefProblem } from '../../data/sizes.mjs';
 import { VEHICLE_KINDS, registerVehicleKind as registerVehicleKindRule, vehicleKindProblem } from '../../data/rules/vehicle-rules.mjs';
 import { LOOT_BOX_TIERS, lootBoxTierDefProblem, sanitizeMagicItemBlock } from '../../data/loot-box-tiers.mjs';
+import { IMBALANCE_STAGES, imbalanceStageDefProblem } from '../../utils/imbalance/stages.mjs';
 import { USED_FORMS, usedFormDefProblem, registerUsedForm as registerUsedFormDef } from '../../data/rules/used-forms.mjs';
 import { LOOT_GENERATORS, lootGeneratorDefProblem, registerLootGenerator as registerLootGeneratorDef } from '../../data/rules/loot-generators.mjs';
 import { MAGIC_ITEM_BASES, magicItemBaseDefProblem, registerMagicItemBase as registerMagicItemBaseDef } from '../../data/rules/magic-item-bases.mjs';
@@ -90,6 +91,13 @@ const KINDS = Object.freeze({
         entry.magicItem = block;
       }
       live[id] = entry;
+      return true;
+    }
+  },
+  imbalanceStage: {
+    name: 'registerImbalanceStage', config: 'imbalanceStages', table: IMBALANCE_STAGES, requiresConfig: true, problem: imbalanceStageDefProblem,
+    apply: (reg, def, live) => {
+      live[def.id] = { ...def, label: def.label.trim() };
       return true;
     }
   }
@@ -276,6 +284,18 @@ export function registerBossTier(reg, def, opts) {
  */
 export function registerLootBoxTier(reg, def, opts) {
   return registerConfigKind(reg, 'lootBoxTier', def, opts);
+}
+
+/**
+ * Register an AI Imbalance stage (house rule): writes `CONFIG.COG.imbalanceStages[id]` under the same priority rule.
+ * `reset()` restores the registry.
+ * @param {object} reg
+ * @param {{ id: string, label: string, rank?: number, lootTierSteps?: number, mobFloorBonus?: number, stream?: { band: string }|null }} def
+ * @param {{ priority?: number }} [opts]
+ * @returns {boolean} whether the stage was registered
+ */
+export function registerImbalanceStage(reg, def, opts) {
+  return registerConfigKind(reg, 'imbalanceStage', def, opts);
 }
 
 /**

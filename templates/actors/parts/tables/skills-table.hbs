@@ -59,6 +59,7 @@
                 {{/if}}
                 {{> "systems/sprinter-rpg/templates/shared/source-badge.hbs" badge=skill.sourceBadge}}
                 {{> "systems/sprinter-rpg/templates/apps/partials/cooldown-badge.hbs" badge=skill.cooldownBadge}}
+                {{#if skill.held}}<span class="cog-state-badge cog-badge-undone" data-tooltip-text="{{skill.held.tooltip}}">{{skill.held.text}}</span>{{/if}}
                 {{#if skill.useLocked}}
                   <span class="cog-badge cog-badge-core cog-skill-lock-badge" style="white-space: nowrap;" data-tooltip-text="{{skill.advanceNote}}">[LOCKED]</span>
                 {{/if}}

@@ -7117,7 +7117,7 @@ export const COG_SPELLS = [
       "stat": "int",
       "manaCost": 1,
       "range": "Self",
-      "duration": "Until dismissed",
+      "duration": "Until a saferoom or a new floor",
       "cooldown": {
         "value": 0,
         "unit": ""

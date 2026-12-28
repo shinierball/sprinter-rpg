@@ -4,6 +4,594 @@
  */
 export const COG_BOX_KINDS = [
   {
+    "id": "dccbxk1000000001",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000002",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000003",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000004",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000005",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000006",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000007",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000008",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000009",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000010",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000011",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000012",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000013",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000014",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000015",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000016",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000017",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000018",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000019",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000020",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000021",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000022",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000023",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000024",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000025",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000026",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000027",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000028",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000029",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000030",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000031",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000032",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000033",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000034",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000035",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000036",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000037",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000038",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000039",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000040",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000041",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000042",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000043",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000044",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000045",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000046",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000047",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000048",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1000000049",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
     "id": "dccbxk1100000001",
     "name": "",
     "flags": {
@@ -29,6 +617,162 @@ export const COG_BOX_KINDS = [
   },
   {
     "id": "dccbxk1100000003",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1100000004",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1100000005",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1100000006",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1100000007",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1100000008",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1100000009",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1100000010",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1100000011",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1100000012",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1100000013",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1100000014",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1700000001",
+    "name": "",
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": []
+        }
+      }
+    }
+  },
+  {
+    "id": "dccbxk1700000002",
     "name": "",
     "flags": {
       "sprinter-rpg": {

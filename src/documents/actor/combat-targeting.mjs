@@ -7,6 +7,7 @@ import { COGSessionEngine } from '../session/session-engine.mjs';
 import { newRollId } from '../../utils/roll/check-difficulty.mjs';
 import { getCurrentFloor } from './actor-environment.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
+import { evadeExtrasWaived } from '../../utils/attack/evade-link.mjs';
 import { CHECK_TAGS } from '../../utils/tag/tag-mechanics.mjs';
 import { buildCheckRecord, classifyEvade, combatRefFor, rollerTokenIdOf, CHECK_RECORD_FLAG } from '../../utils/roll/check-assists.mjs';
 import { checkRerollStamp } from './check-reroll-stamp.mjs';
@@ -77,6 +78,7 @@ export function evadeRollPlan(actor, rollContext, { extraAdvantages = [], extraD
  * @param {number} [options.attackTotal] - Incoming attack total (fallback for opposed checks)
  * @param {string} [options.attackerName] - Name of the attacker
  * @param {number} [options.floor] - Dungeon floor
+ * @param {boolean} [options.foldFloor=false] - The attacker is a mob whose Floor reads folded into its numbers: the Major Fail lines name no Floor
  * @param {boolean} [options.isArea=false] - Whether the attack has an area of effect
  * @param {string|null} [options.attackMessageId] - The attack message this Evade answers (links it to the damage card's apply)
  * @param {boolean} [options.appliedBefore=false] - Damage from that attack was already applied to this crawler
@@ -154,12 +156,17 @@ export async function rollEvade(actor, options = {}) {
   // Natural 1 (the kept d20 without modifiers, a Critical Fail) doubles it. Both are recorded for the damage card's apply.
   let floorBonus = 0;
   let double = false;
+  let naturalOne = false;
   const floorNumber = Number(options.floor) || getCurrentFloor();
+  // The attack card says the attacker is a mob whose Floor reads folded: the Major Fail lines name no Floor
+  const foldFloor = options.foldFloor === true;
+  // This evader takes no Floor bonus or doubling from a failed Evade: the card words it and a reroll keeps it
+  const waiveExtras = evadeExtrasWaived(actor);
 
   if (targetDC !== null) {
     const d20Face = roll?.dice?.[0]?.total ?? roll?.terms?.[0]?.results?.[0]?.result ?? null;
-    const verdict = classifyEvade({ total: roll.total, dc: targetDC, d20: d20Face, isArea, areaOutcome, floor: floorNumber, attackExtras: !sanitizeObstacleCheckRef(options.obstacle) });
-    ({ isEvaded, evadeOutcome, damageMultiplier, floorBonus, double } = verdict);
+    const verdict = classifyEvade({ total: roll.total, dc: targetDC, d20: d20Face, isArea, areaOutcome, floor: floorNumber, attackExtras: !sanitizeObstacleCheckRef(options.obstacle), foldFloor, waiveExtras });
+    ({ isEvaded, evadeOutcome, damageMultiplier, floorBonus, double, naturalOne } = verdict);
     const { bannerText, bannerBg, bannerBorder } = verdict;
     const attackerLabel = options.attackerName ? ` vs ${options.attackerName}` : '';
     const dcLabel = options.targetDC !== undefined ? `DC ${targetDC}` : `Attack Roll ${targetDC}`;
@@ -170,7 +177,7 @@ export async function rollEvade(actor, options = {}) {
     resultHtml = `
       <div class="cog-evade-result-banner cog-bg-dyn cog-text-on-fill" style="--cog-bg-dyn: ${bannerBg}; margin-top: 6px; padding: 4px 8px; border-radius: 3px; font-family: var(--font-primary, 'Oswald', sans-serif); font-size: 12px; font-weight: bold; text-align: center; text-transform: uppercase; border: 1px solid ${bannerBorder};">
         <i class="fa-solid ${isEvaded ? 'fa-shield-halved' : 'fa-burst'}"></i>
-        ${bannerText}
+        ${escapeAttr(bannerText)}
         <span style="font-size: 10px; font-weight: normal; margin-left: 4px;">(${escapeAttr(roll.total)} vs ${targetDC})</span>
       </div>
     `;
@@ -212,6 +219,10 @@ export async function rollEvade(actor, options = {}) {
     damageMultiplier,
     floorBonus,
     double,
+    // The Natural 1 is kept apart from the doubling: a waiver clears `double` but the Evade was still a Critical Fail
+    ...(naturalOne ? { naturalOne } : {}),
+    ...(foldFloor ? { foldFloor } : {}),
+    ...(waiveExtras ? { waiveExtras } : {}),
     attackMessageId,
     evaderUuid: actor.uuid,
     ...(options.ruleBreak === true ? { ruleBreak: true } : {}),
@@ -226,7 +237,7 @@ export async function rollEvade(actor, options = {}) {
       combat: combatRefFor(actor),
       tags: [CHECK_TAGS.evade],
       dc: targetDC,
-      evade: { isArea, areaOutcome, floor: floorNumber },
+      evade: { isArea, areaOutcome, floor: floorNumber, foldFloor, waiveExtras },
       obstacle: options.obstacle,
       rollId,
       stat: 'dex',

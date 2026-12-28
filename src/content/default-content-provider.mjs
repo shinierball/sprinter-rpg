@@ -29,7 +29,7 @@ import './migrate-creature-types.mjs';
 
 /** The badge symbol of each book (7.7c). */
 // Exported for `registerSourceryContent`, which registers the Pre-gens and adventure source sets from it (10.96h, 10.96l).
-export const BOOK_SYMBOLS = Object.freeze({ core: 'CO', toolkit: 'TK', crawlers: 'CW', survival: 'SV', atlas: 'AT', pregens: 'PG', par: 'PA' });
+export const BOOK_SYMBOLS = Object.freeze({ core: 'CO', toolkit: 'TK', crawlers: 'CW', survival: 'SV', atlas: 'AT', pregens: 'PG', par: 'PA', almanac: 'AL' });
 
 /**
  * Registers the bundled descriptive perk tags (3.9a). build:packs and the golden tests call this before compiling,

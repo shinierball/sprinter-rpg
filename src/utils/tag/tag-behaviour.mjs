@@ -54,6 +54,8 @@ export const RULE_FLAGS = Object.freeze({
   worksInZeroZone: 'works-in-zero-zone',
   noActions: 'no-actions',
   forfeitsAction: 'forfeits-action',
+  imbalanceProof: 'imbalance-proof',
+  noReward: 'no-reward',
   noHealing: 'no-healing',
   noMove: 'no-move',
   movesWhileDying: 'dying-move',
@@ -66,6 +68,7 @@ export const RULE_FLAGS = Object.freeze({
   unseen: 'unseen',
   mindControl: 'mind-control',
   immovable: 'immovable',
+  noEvadeFailExtras: 'no-evade-fail-extras',
   scatter: 'scatter',
   scatterAimed: 'scatter-aimed',
   reload: 'reload',
@@ -121,6 +124,8 @@ function seedFlags() {
   registerRuleFlag({ id: RULE_FLAGS.mount, label: 'Mount', hint: 'A pet carrying this can be ridden.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.worksInZeroZone, label: 'Works in Zero Zone', hint: 'Worn gear carrying this keeps working while its wearer is in a zero zone.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.noActions, label: 'Cannot take Actions', hint: 'Acting while carrying this is a Rule Break confirm.' }, { priority: 0 });
+  registerRuleFlag({ id: RULE_FLAGS.noReward, label: 'No experience, no loot', hint: 'House rule: a defeated mob carrying this adds nothing to the fight\'s experience and leaves no body for the loot card.' }, { priority: 0 });
+  registerRuleFlag({ id: RULE_FLAGS.imbalanceProof, label: 'Unaffected by AI Imbalance', hint: 'House rule: a mob carrying this takes no Floor bonus from the AI Imbalance dial.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.forfeitsAction, label: 'Forfeits the next Action', hint: 'A bearer with an Action left loses it (a slot is recorded) and the debuff ends; acting before it is forfeited is a Rule Break confirm.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.noHealing, label: 'Cannot be healed', hint: 'Healing the bearer is a Rule Break confirm; an automatic heal is skipped.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.noMove, label: 'Cannot take Move Actions', hint: 'A Move Action while carrying this is a Rule Break confirm (Evade and other Actions are unaffected).' }, { priority: 0 });
@@ -132,6 +137,7 @@ function seedFlags() {
   registerRuleFlag({ id: RULE_FLAGS.onlyAttackMove, label: 'Only Attack and Move Actions', hint: 'Any Action other than an Attack or a Move while carrying this is a Rule Break confirm.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.mindControl, label: 'Mind control', hint: 'A spell carrying this takes control of its target; a buff whose immunity row names the tag (Clear Head) refuses it.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.immovable, label: 'Cannot be forcibly moved', hint: 'A push, pull or slide line on a damage card says the bearer cannot be moved that way, and its Move button asks a Rule Break.' }, { priority: 0 });
+  registerRuleFlag({ id: RULE_FLAGS.noEvadeFailExtras, label: 'No extra damage from a failed Evade', hint: 'A Major Fail or a Natural 1 on the bearer\'s Evade adds no Floor bonus and no doubling to the damage it takes.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.scatter, label: 'Scatters on a Fail', hint: 'A failed Check or Attack with it lands off target: the card gives a 1d8 direction and the feet missed by (core pp. 200-201).' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.scatterAimed, label: 'Chooses the scatter direction', hint: 'On a reached Rank Upgrade: the direction of a miss is chosen instead of rolled.' }, { priority: 0 });
   registerRuleFlag({ id: RULE_FLAGS.reload, label: 'Needs a reload', hint: 'After a Major Fail or worse the weapon needs one Action to reload; attacking first asks a Rule Break (core pp. 181-182).' }, { priority: 0 });

@@ -7,12 +7,13 @@
 import { ROW_ARRAYS, getRowKind, kindOf, rowKindErrors } from '../row-kinds.mjs';
 import { firstScalar, toStringList } from '../first-scalar.mjs';
 import { stripControls } from '../../sourcery/text.mjs';
+import { sanitizeBoxRow } from '../../data/loot-box-rows.mjs';
 import {
-  GRANT_DRAFT_FIELDS, GRANT_REFERENCES, OUTCOME_COMMON_FIELDS, OUTCOME_DRAFT_FIELDS, OUTCOME_REFERENCES,
-  REWARD_BOX_DRAFT_FIELDS, VOCAB_SOURCES, fieldChoices, fieldSpec
+  BOX_ROW_REFERENCES, GRANT_DRAFT_FIELDS, GRANT_REFERENCES, OUTCOME_COMMON_FIELDS, OUTCOME_DRAFT_FIELDS, OUTCOME_REFERENCES,
+  REWARD_BOX_DRAFT_FIELDS, REWARD_BOX_PENDING_TYPES, VOCAB_SOURCES, fieldChoices, fieldSpec
 } from './draft-fields.mjs';
 import { MISSPELT_CONDITION_KEYS, checkCondition } from './check-conditions.mjs';
-import { holdRow, isPlainObject, readScalar, readText, resolveInto, systemPath } from './check-reading.mjs';
+import { holdRow, isPlainObject, liveUuid, readScalar, readText, resolveInto, systemPath } from './check-reading.mjs';
 
 /** The rows of an array field: a list, or one row written without the list. Anything else is dropped with a warning. */
 function rowsOf(check, path, raw) {
@@ -216,10 +217,59 @@ export function cleanRewardBoxes(check, raw) {
       const qtyRead = readScalar(check, systemPath(`${at}.quantity`), row.quantity, REWARD_BOX_DRAFT_FIELDS.quantity, null);
       if (qtyRead.ok) clean.quantity = qtyRead.value;
     }
-    for (const key of ['kind', 'name', 'whenEmpty']) {
+    for (const key of ['kind', 'name', 'whenEmpty', 'uuid']) {
       if (row[key] === undefined) continue;
       const read = readScalar(check, systemPath(`${at}.${key}`), row[key], REWARD_BOX_DRAFT_FIELDS[key], null);
       if (read.ok) clean[key] = read.value;
+    }
+    const link = clean.uuid;
+    if (link) {
+      clean.uuid = liveUuid(check, systemPath(`${at}.uuid`), link);
+      if (!clean.uuid) delete clean.uuid;
+    }
+    // A link that named nothing leaves the row to be tied by its name (or held under the link as written)
+    const lostLink = link && !clean.uuid;
+    const reference = row.identifier !== undefined ? firstScalar(row.identifier) : lostLink ? clean.name || link : undefined;
+    if (reference !== undefined) {
+      const since = check.unresolved.length;
+      const id = resolveInto(check, systemPath(`${at}.identifier`), 'items', reference, REWARD_BOX_PENDING_TYPES);
+      if (id === null) {
+        clean.identifier = check.unresolved.at(-1).ref;
+        holdRow(check, since, clean);
+        return;
+      }
+      if (id !== undefined) clean.identifier = id;
+    }
+    out.push(clean);
+  });
+  return out;
+}
+
+/**
+ * The prize rows of a loot box (`system.box.contents[]`). `sanitizeBoxRow` is the one cleaner: a row that is not an object is
+ * dropped, an unknown row kind is kept with its warning. An `item` or `spell` row's `identifier` (or, without one, its `name`)
+ * is resolved against the bundle's other documents, then the catalog; one that resolves nowhere is held out for a pick.
+ */
+export function cleanBoxContents(check, raw) {
+  const rows = rowsOf(check, 'box.contents', raw);
+  const out = [];
+  (rows ?? []).forEach((row, i) => {
+    const at = `box.contents[${i}]`;
+    const clean = sanitizeBoxRow(row, (path, message) => check.warn(systemPath(path), message, 'row'), at);
+    if (!clean) return check.drop(systemPath(at), 'the row is not an object');
+    const catalog = BOX_ROW_REFERENCES[clean.kind];
+    const link = clean.uuid;
+    clean.uuid = liveUuid(check, systemPath(`${at}.uuid`), link);
+    const ref = clean.identifier || (clean.uuid ? '' : clean.name || link);
+    if (catalog && ref) {
+      const since = check.unresolved.length;
+      const id = resolveInto(check, systemPath(`${at}.identifier`), catalog, ref);
+      if (id === null) {
+        clean.identifier = check.unresolved.at(-1).ref;
+        holdRow(check, since, clean);
+        return;
+      }
+      if (id !== undefined) clean.identifier = id;
     }
     out.push(clean);
   });

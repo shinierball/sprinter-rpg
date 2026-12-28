@@ -11,6 +11,7 @@
 import { CATALOG_PACK_SPECS, typed, bundled } from './catalog-pack-specs.mjs';
 import { COG_MOBS } from './mobs.mjs';
 import { COG_CORE_MOBS } from './mobs-core.mjs';
+import { COG_ALMANAC_MOBS } from './mobs-almanac.mjs';
 import { COG_PETS } from './pets.mjs';
 import { COG_MERCENARIES } from './mercenaries.mjs';
 import { COG_ACHIEVEMENTS } from './achievements.mjs';
@@ -20,11 +21,12 @@ import { characterBuildOptions } from './characters-build.mjs';
 import '../../data/builders/point-buy-payload.mjs';
 import { FLOOR_TABLE_SPECS } from './floor-tables/index.mjs';
 import { exampleCrawlerBuildOptions } from './examples/crawler-build.mjs';
-import { EXAMPLE_ITEM_SPECS, EXAMPLE_ACTOR_SPECS, EXAMPLE_TABLE_SPECS, EXAMPLE_JOURNAL_SPECS, examplePackSets } from './examples/index.mjs';
+import { backlotBuildOptions } from './examples/backlot-resolve.mjs';
+import { EXAMPLE_ITEM_SPECS, EXAMPLE_ACTOR_SPECS, EXAMPLE_TABLE_SPECS, EXAMPLE_JOURNAL_SPECS, EXAMPLE_ADVENTURE_SPECS, examplePackSets } from './examples/index.mjs';
 
 export const PACK_SPECS = Object.freeze([
   ...CATALOG_PACK_SPECS,
-  { pack: 'mobs', documentName: 'Actor', delegate: false, specs: typed('mob', [...COG_MOBS, ...COG_CORE_MOBS]) },
+  { pack: 'mobs', documentName: 'Actor', delegate: false, specs: typed('mob', [...COG_MOBS, ...COG_CORE_MOBS, ...COG_ALMANAC_MOBS]) },
   { pack: 'pets', documentName: 'Actor', specs: typed('pet', COG_PETS) },
   { pack: 'mercenaries', documentName: 'Actor', delegate: false, specs: typed('mercenary', COG_MERCENARIES) },
   // Built by build:packs but not declared in system.json: the manager reads the registry catalog.
@@ -37,7 +39,9 @@ export const PACK_SPECS = Object.freeze([
   { pack: 'examples-items', documentName: 'Item', specs: EXAMPLE_ITEM_SPECS, sets: examplePackSets('examples-items') },
   { pack: 'examples-actors', documentName: 'Actor', specs: EXAMPLE_ACTOR_SPECS, buildOptions: exampleCrawlerBuildOptions, sets: examplePackSets('examples-actors') },
   { pack: 'examples-tables', documentName: 'RollTable', specs: EXAMPLE_TABLE_SPECS, sets: examplePackSets('examples-tables') },
-  { pack: 'examples-journals', documentName: 'JournalEntry', specs: EXAMPLE_JOURNAL_SPECS, sets: examplePackSets('examples-journals') }
+  { pack: 'examples-journals', documentName: 'JournalEntry', specs: EXAMPLE_JOURNAL_SPECS, sets: examplePackSets('examples-journals') },
+  // The Backlot (10.100c): one Adventure holding two scenes, the guide and the actors its tokens name. No `sets` folders: one document.
+  { pack: 'examples-backlot', documentName: 'Adventure', delegate: false, specs: EXAMPLE_ADVENTURE_SPECS, buildOptions: backlotBuildOptions }
 ]);
 
 /** @returns {object|undefined} the entry for a pack name */

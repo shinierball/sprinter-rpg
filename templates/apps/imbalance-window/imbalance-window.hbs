@@ -1,0 +1,30 @@
+<section class="cog-imbalance-window">
+  {{#if isGM}}
+    <label class="cog-hub-field">
+      <span>{{stageLabel}}</span>
+      <select data-change-action="setStage" aria-label="{{stageLabel}}">
+        {{#each stages}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}: {{effect}}</option>{{/each}}
+      </select>
+    </label>
+    <p class="cog-label-hint">{{current}}</p>
+    <label class="cog-hub-field">
+      <span>{{driftLabel}}</span>
+      <select data-change-action="setDrift" aria-label="{{driftLabel}}">
+        {{#each drifts}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+    <p class="cog-label-hint">{{driftHint}}</p>
+    {{#if stream}}
+      <div class="cog-imbalance-stream">
+        <h4>{{stream.head}}</h4>
+        {{#each stream.rows}}
+          <p class="cog-label-hint">{{line}} <button type="button" data-action="stopStream" data-stream-id="{{id}}">{{../stream.stopLabel}}</button></p>
+        {{/each}}
+        {{#if stream.none}}<p class="cog-label-hint">{{stream.none}}</p>{{/if}}
+        <button type="button" data-action="startStream">{{stream.startLabel}}</button>
+      </div>
+    {{/if}}
+  {{else}}
+    <p class="cog-label-hint">{{gmOnlyText}}</p>
+  {{/if}}
+</section>

@@ -9,7 +9,8 @@ import { zonePoints } from './spawn-zone.mjs';
 import { formationPoints } from '../../utils/hub/formation.mjs';
 import { readFlag, withFlags } from '../../utils/flags.mjs';
 import { TRAP_DROP_SQUARES } from '../../data/rules/trap-rules.mjs';
-import { createScenarioRegion, itemRegionSpec, sceneHubTrapKeys, trapRegionSpec } from './scenario-regions.mjs';
+import { createScenarioRegion, sceneHubTrapKeys } from './scenario-regions.mjs';
+import { itemRegionSpec, trapRegionSpec } from '../../utils/obstacle/region-data.mjs';
 import { loadActors, worldActorOf } from '../combat/sim/sim-session.mjs';
 
 /** The token flag naming the fight a token came from: `{ hub, scenario, group }` (`hub` is the hub's tag). */
@@ -17,7 +18,33 @@ export const SCENARIO_TOKEN_FLAG = 'scenario';
 
 /** Token dispositions by the side a group stands on. */
 const DISPOSITION_OF_SIDE = Object.freeze({ hostile: 'HOSTILE', neutral: 'NEUTRAL', friendly: 'FRIENDLY' });
-const dispositionOf = (side) => globalThis.CONST?.TOKEN_DISPOSITIONS?.[DISPOSITION_OF_SIDE[side] ?? 'HOSTILE'];
+export const dispositionOf = (side) => globalThis.CONST?.TOKEN_DISPOSITIONS?.[DISPOSITION_OF_SIDE[side] ?? 'HOSTILE'];
+
+/**
+ * The one place an actor becomes token creation data and the tokens are created (a scenario's groups and a generator's spawns).
+ * Each token is its actor's `getTokenDocument` at its point, with the side's disposition, hidden or not, and the flags the caller
+ * stamps; `tagsOf` adds tag ids to the token's own copy of the actor's tags (`delta.system.tags`), in the same create call.
+ * One `createEmbeddedDocuments('Token', …)` for all of them.
+ * @param {object} scene the Scene the tokens are created on
+ * @param {Array<{ actor: object }>} wanted one entry per token, in creation order
+ * @param {Array<{ x: number, y: number }>} points the top-left pixel of each wanted entry (same order)
+ * @param {{ hidden?: boolean, dispositionOf?: (entry: object, index: number) => number|undefined, flagsOf?: (entry: object, index: number) => object|null, tagsOf?: (entry: object, index: number) => string[] }} [options]
+ * @returns {Promise<object[]>} the created TokenDocuments, in `wanted` order
+ */
+export async function createActorTokens(scene, wanted, points, { hidden = false, dispositionOf: dispositionFor, flagsOf, tagsOf } = {}) {
+  const data = [];
+  for (const [index, entry] of wanted.entries()) {
+    const made = (await entry.actor.getTokenDocument({ ...points[index], disposition: dispositionFor?.(entry, index), hidden: hidden === true })).toObject();
+    const extra = [...new Set((tagsOf?.(entry, index) ?? []).filter((tag) => typeof tag === 'string' && tag))];
+    if (extra.length) {
+      const own = Array.isArray(entry.actor.system?.tags) ? entry.actor.system.tags.filter((tag) => typeof tag === 'string') : [];
+      made.delta = { ...(made.delta ?? {}), system: { ...(made.delta?.system ?? {}), tags: [...new Set([...own, ...extra])] } };
+    }
+    const flags = flagsOf?.(entry, index);
+    data.push(flags ? withFlags({ ...made, ...points[index] }, flags) : { ...made, ...points[index] });
+  }
+  return data.length ? scene.createEmbeddedDocuments('Token', data) : [];
+}
 
 /** The world actors a plan needs, by uuid; a uuid that no longer resolves is left out. */
 async function actorsOf(plan) {
@@ -74,12 +101,11 @@ export async function placeGroups(scene, plan, { anchor, hub, scenario, hidden =
   const grid = Number(scene.grid?.size) || Number(globalThis.canvas?.grid?.size) || 0;
   const widthOf = ({ actor }) => Number(actor.prototypeToken?.width) || 1;
   const points = layoutPoints(wanted, { zones, anchor, grid, widthOf });
-  const data = [];
-  for (const [index, { group, actor }] of wanted.entries()) {
-    const made = (await actor.getTokenDocument({ ...points[index], disposition: dispositionOf(group.side), hidden: hidden === true })).toObject();
-    data.push(withFlags({ ...made, ...points[index] }, { [SCENARIO_TOKEN_FLAG]: { hub, scenario, group: group.id } }));
-  }
-  const created = data.length ? await scene.createEmbeddedDocuments('Token', data) : [];
+  const created = await createActorTokens(scene, wanted, points, {
+    hidden,
+    dispositionOf: ({ group }) => dispositionOf(group.side),
+    flagsOf: ({ group }) => ({ [SCENARIO_TOKEN_FLAG]: { hub, scenario, group: group.id } })
+  });
   const byGroup = {};
   created.forEach((token, index) => { (byGroup[wanted[index].group.id] ??= []).push(token.id); });
   return { tokenIds: created.map((t) => t.id), byGroup, missing };
@@ -127,15 +153,13 @@ export async function placeScenario(scene, plan, { anchor, hub, scenario, hidden
   const widthOf = (entry) => (entry.actor ? Number(entry.actor.prototypeToken?.width) || 1 : TRAP_DROP_SQUARES);
   const points = layoutPoints(wanted, { zones, anchor, grid, widthOf });
   const mark = (group) => ({ [SCENARIO_TOKEN_FLAG]: { hub, scenario, group: group.id } });
-  const tokens = [];
-  const tokenGroups = [];
-  for (const [index, entry] of wanted.entries()) {
-    if (!entry.actor) continue;
-    const made = (await entry.actor.getTokenDocument({ ...points[index], disposition: dispositionOf(entry.group.side), hidden: hidden === true })).toObject();
-    tokens.push(withFlags({ ...made, ...points[index] }, mark(entry.group)));
-    tokenGroups.push(entry.group.id);
-  }
-  const created = tokens.length ? await scene.createEmbeddedDocuments('Token', tokens) : [];
+  const standing = wanted.map((entry, index) => ({ entry, point: points[index] })).filter(({ entry }) => entry.actor);
+  const created = await createActorTokens(scene, standing.map(({ entry }) => entry), standing.map(({ point }) => point), {
+    hidden,
+    dispositionOf: (entry) => dispositionOf(entry.group.side),
+    flagsOf: (entry) => mark(entry.group)
+  });
+  const tokenGroups = standing.map(({ entry }) => entry.group.id);
   const byGroup = {};
   created.forEach((token, index) => { (byGroup[tokenGroups[index]] ??= []).push(token.id); });
   const regionIds = [];

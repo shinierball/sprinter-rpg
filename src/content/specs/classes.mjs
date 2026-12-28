@@ -6163,5 +6163,107 @@ export const COG_CLASSES = [
         }
       }
     }
+  },
+  {
+    "_id": "dcccls1700000001",
+    "name": "",
+    "type": "class",
+    "img": "icons/svg/book.svg",
+    "system": {
+      "prerequisites": "",
+      "requirements": [
+        {
+          "kind": "race",
+          "query": {
+            "all": [
+              "heritage.earth"
+            ]
+          }
+        },
+        {
+          "kind": "note"
+        }
+      ],
+      "description": "",
+      "drBonus": 0,
+      "movement": {
+        "walkDelta": 0,
+        "climb": 0,
+        "swim": 0,
+        "fly": 0,
+        "burrow": 0
+      },
+      "identifier": "dcccls1700000001",
+      "archetypes": [
+        "archetype.fighter"
+      ],
+      "tags": [
+        "archetype.fighter",
+        "kind.class"
+      ],
+      "grants": [
+        {
+          "kind": "stat",
+          "stat": "str",
+          "value": 2
+        },
+        {
+          "kind": "stat",
+          "stat": "con",
+          "value": 2
+        },
+        {
+          "kind": "stat",
+          "stat": "cha",
+          "value": 2
+        },
+        {
+          "kind": "rank_bonus",
+          "tag": "weaponGroup.bashing",
+          "value": 5
+        },
+        {
+          "kind": "skill",
+          "mode": "fixed",
+          "identifier": "cooking",
+          "label": "",
+          "rank": 3
+        },
+        {
+          "kind": "skill",
+          "mode": "fixed",
+          "identifier": "perception",
+          "label": "",
+          "rank": 3
+        },
+        {
+          "kind": "skill",
+          "mode": "fixed",
+          "identifier": "iron-stomach",
+          "label": "",
+          "rank": 3
+        }
+      ],
+      "startingItems": [
+        {
+          "identifier": "dccitm0000000012",
+          "itemType": "loot",
+          "quantity": 1,
+          "mode": "fixed",
+          "label": ""
+        }
+      ]
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.prerequisites",
+            "system.description"
+          ]
+        }
+      }
+    }
   }
 ];

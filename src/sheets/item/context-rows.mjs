@@ -14,7 +14,7 @@ import { previewArray } from './row-preview.mjs';
 import { firstTargetActor } from '../../utils/roll/roll-context.mjs';
 import { DEFAULT_DAMAGE_TYPES } from '../../utils/ui/field-options.mjs';
 import { rowWaitsForPick } from '../../models/items/grant-validation.mjs';
-import { ARRAY_UI, commonFieldNames, elementFieldsOf, fieldView, kindView, leftoverFields, rawFields } from './row-fields.mjs';
+import { ARRAY_UI, commonFieldNames, elementFieldsOf, fieldView, kindView, leftoverFields, rawFields, useRowStates } from './row-fields.mjs';
 import { modifierArrayKeys, queryBucketsAt, toArray } from './util.mjs';
 import { rowTierView } from './context-gear-sets.mjs';
 import { rowPickView } from './row-pick-editor.mjs';
@@ -44,8 +44,10 @@ function rowView(arrayKey, row, idx, count, item, damageTypes, preview = null, a
   const ctx = { item, arrayKey, kindId, def: resolved.def, rowPath, damageTypes, availableDebuffs, availableBuffs };
   // A registered kind shows its own fields; a single-kind array shows all of the array's; an unregistered kind none.
   const kindFields = resolved.def ? resolved.def.fields.filter((f) => !resolved.def.fieldHidden?.(f, row)) : [];
-  const names = [...kindFields, ...commonFieldNames(item, arrayKey)];
   const sfs = elementFieldsOf(item, arrayKey);
+  // A row whose condition is its `query` (a mob generator's rows) edits it in the tag-query editor, and its `id` is the engine's own
+  const queryKey = !sfs.condition && sfs.query ? 'query' : 'condition';
+  const names = [...kindFields, ...commonFieldNames(item, arrayKey)].filter((f) => queryKey !== 'query' || (f !== 'query' && f !== 'id'));
   const scale = sfs.scaleBy ? scaleView(arrayKey, row, rowPath, { item, def: resolved.def }) : null;
   const dry = preview?.get(idx) ?? null;
   if (scale && dry?.readout) scale.readout = dry.readout;
@@ -62,13 +64,15 @@ function rowView(arrayKey, row, idx, count, item, damageTypes, preview = null, a
     rawFields: resolved.def ? [] : rawFields(arrayKey, row, item),
     leftover: leftoverFields(arrayKey, row, item),
     badges: [...rowBadges(arrayKey, row), ...conditionBadges(arrayKey, row)],
+    // A Contingency `use` row's state on an owned carrier (`[NOT CARRIED]`, D7.11), as lang keys
+    states: useRowStates(item, arrayKey, row, idx),
     reads: describeRow(arrayKey, row).join('; '),
     pick: sfs.pick ? rowPickView(arrayKey, row, idx) : null,
     scale,
     preview: dry,
     // The Tier select, or null when there is nothing to choose and in a host that is no item
     tier: rowTierView(gearSets, row?.condition, rowPath),
-    condition: buildQueryView(row?.condition, `${rowPath}.condition`, queryBucketsAt(item, `${rowPath}.condition`) ?? ALL_BUCKETS, { roles: rolesOfArray(arrayKey), defaultRole: DEFAULT_QUERY_ROLES[arrayKey] })
+    condition: buildQueryView(row?.[queryKey], `${rowPath}.${queryKey}`, queryBucketsAt(item, `${rowPath}.${queryKey}`) ?? ALL_BUCKETS, { roles: rolesOfArray(arrayKey), defaultRole: DEFAULT_QUERY_ROLES[arrayKey] })
   };
 }
 
@@ -97,11 +101,12 @@ function previewState(item, preview) {
  * Adds `rowEditors` for items whose schema carries modifier row arrays.
  * @param {object} context render context (mutated); `context.system` is the normalised copy of `item.system`
  * @param {COGItem} item
- * @param {{ preview?: { on?: boolean }|null }} [opts] `preview` is the sheet's `_rowPreview` (E7.4): when on and the item
- *   has a parent actor, each row view gets `preview` from the engine's own row evaluation
+ * @param {{ preview?: { on?: boolean }|null, arrays?: string[] }} [opts] `preview` is the sheet's `_rowPreview` (E7.4): when on and the item
+ *   has a parent actor, each row view gets `preview` from the engine's own row evaluation. `arrays` names the arrays to edit
+ *   (a host whose rows are not modifier rows, such as a mob generator's), instead of the item's modifier arrays
  */
-export function buildRowEditorContext(context, item, { preview = null } = {}) {
-  const keys = modifierArrayKeys(item);
+export function buildRowEditorContext(context, item, { preview = null, arrays = null } = {}) {
+  const keys = arrays ?? modifierArrayKeys(item);
   if (!keys.length) return;
   const damageTypes = context.damageTypes || [...DEFAULT_DAMAGE_TYPES];
   const dry = previewState(item, preview);

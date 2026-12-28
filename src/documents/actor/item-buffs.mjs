@@ -26,6 +26,7 @@ import { collectActorTags } from '../active-tags.mjs';
 import { repeatVerdict } from './condition-repeat.mjs';
 import { auraSideOf, sceneTokenViews } from './aura-pulse.mjs';
 import { canWriteActor, ownsAuraSource } from './aura-relay.mjs';
+import { userTargets } from '../../utils/roll/roll-context.mjs';
 import { MAX_RELAY_TARGETS, messageAuthorId } from '../../chat/chat-relay.mjs';
 
 const ITEM_BUFF_RELAY = 'itemApplyBuff';
@@ -152,14 +153,15 @@ function uniqueActors(list) {
  * @param {object} item the skill or spell
  * @param {{ index: number, row: object }} entry a row from `appliedBuffRowsAt`
  * @param {{ rank: number, buffData: object }} use the Rank the item was used at and the copy (its tags, for immunity)
+ * @param {{ targets?: Array<object> }} [options] whose `targets` stand for the user's (`userTargets`); the Apply button passes the clicking user's options
  * @returns {{ recipients: Array<{ actor: Actor, reasons: string[], distance: number|null }>, measured: boolean, spec: object, reach: number }}
  */
-export function gatherBuffRecipients(holder, item, { row }, { rank, buffData }) {
+export function gatherBuffRecipients(holder, item, { row }, { rank, buffData }, options = {}) {
   const { spec, reach } = rowRecipients(row, itemReachOf(item, rank));
   const scene = globalThis.canvas?.scene ?? null;
   const casterToken = scene ? findActorToken(holder) : null;
   const measured = Boolean(casterToken);
-  const targeted = Array.from(globalThis.game?.user?.targets ?? []).map((t) => t?.actor).filter(Boolean);
+  const targeted = userTargets(options).map((t) => t?.actor ?? t).filter(Boolean);
   const views = measured ? sceneTokenViews(scene) : null;
   const tokenOf = (actor) => (views ? views.tokens.find((t) => sameActor(t.actor, actor)) ?? null : null);
 
@@ -265,7 +267,7 @@ export async function applyItemBuffs(message, rowIndex, { options = {} } = {}) {
   if (!use) return result;
   const { card, item, holder, entry } = use;
   const buffData = buildAppliedBuff(holder, item, entry, { rank: card.rank, messageId: message.id ?? '' });
-  const { recipients } = gatherBuffRecipients(holder, item, entry, { rank: card.rank, buffData });
+  const { recipients } = gatherBuffRecipients(holder, item, entry, { rank: card.rank, buffData }, options);
 
   const doubtful = recipients.filter((r) => r.reasons.length > 0);
   let kept = recipients;

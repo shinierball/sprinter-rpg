@@ -48,6 +48,7 @@ import { openApplications } from '../compat.mjs';
 import { COGActorSheetV2 } from '../sheets/base/actor-sheet-v2.mjs';
 import { COGToolApp } from '../apps/tool-app.mjs';
 import { COGItemSheetV2 } from '../sheets/base/item-sheet-v2.mjs';
+import { getViewerGauge, setViewerGauge } from '../utils/viewer-gauge/gauge-state.mjs';
 import { runMigrationsFromConsole } from '../documents/migrations/migrate-at-ready.mjs';
 
 /** Every system window: tool apps and the V2 actor / item sheets. */
@@ -72,6 +73,8 @@ export function buildDevApi() {
     crawlerClockHUD: COGCrawlerClockHUD,
     floorClockHUD: COGFloorClockHUD,
     effectsPanel: COGEffectsPanel,
+    getViewerGauge,
+    setViewerGauge,
     setupInitialHotbar,
     // World migrations from the console: `cog.migrations.run({ migrations: [probe], dryRun: true })`.
     migrations: {

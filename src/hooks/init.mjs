@@ -67,10 +67,12 @@ import { registerZeroZoneRegionHooks } from './zero-zone-regions.mjs';
 import { registerHubLabelHooks } from './hub-labels.mjs';
 import { COGHubPageSheet } from '../sheets/journal/hub-page-sheet.mjs';
 import { onWorldSkillUpdate, onWorldSkillDelete } from './granted-skill-refresh.mjs';
+import { registerContingencyHooks } from './contingency.mjs';
 import { onGearAuraItemCreate, onGearAuraItemUpdate, onGearAuraItemDelete, onAuraItemDelete } from '../documents/actor/gear-aura.mjs';
 import { onRaceClassItemDelete } from '../data/race-class-applier.mjs';
 import { onTransformItemDelete } from '../documents/actor/transformations.mjs';
 import { onRenderTokenHUD } from './light-hud.mjs';
+import { onRenderGeneratorHud } from './generator-hud.mjs';
 import { onRenderSituationHud } from './situation-hud.mjs';
 import { onRenderObstacleHud } from './obstacle-hud.mjs';
 import { onRenderPickUpHud } from './pick-up-hud.mjs';
@@ -79,6 +81,8 @@ import { registerWallConfigHooks } from './wall-config.mjs';
 import { registerDiagnoseCheckKind } from '../documents/actor/diagnose.mjs';
 import { registerSearchCheckKinds } from '../documents/obstacle/obstacle-detect.mjs';
 import { registerDisarm } from '../documents/obstacle/trap-disarm.mjs';
+import { registerGeneratorDisarm } from '../documents/generator/generator-disarm.mjs';
+import { registerGeneratorLink } from '../documents/generator/generator-link.mjs';
 import { registerHaggle } from '../documents/actor/merchant-haggle.mjs';
 import { registerLockCheckKinds } from '../documents/obstacle/door-locks.mjs';
 import { registerDoorLockHooks } from './door-control.mjs';
@@ -180,9 +184,13 @@ export async function onInit() {
   Hooks.on('renderTokenHUD', onRenderMerchantHud);
   // The Pick Up button on the same HUD
   Hooks.on('renderTokenHUD', onRenderPickUpHud);
+  // The [DISARMED] badge of a shut-off generator, on the same HUD
+  Hooks.on('renderTokenHUD', onRenderGeneratorHud);
   registerSearchCheckKinds();
   registerDiagnoseCheckKind();
   registerDisarm();
+  registerGeneratorDisarm();
+  registerGeneratorLink();
   registerHaggle();
   registerLockCheckKinds();
   registerDoorLockHooks();
@@ -206,6 +214,9 @@ export async function onInit() {
   // A world Skill item's change re-prepares the actors that hold it through a grant
   Hooks.on('updateItem', onWorldSkillUpdate);
   Hooks.on('deleteItem', onWorldSkillDelete);
+
+  // Contingency: the held and spent badges follow the day and the combat; a changed carrier drops payments no row matches
+  registerContingencyHooks();
 
   // Deleting a race or class item reverts it (3.78 j)
   // One dispatcher, so the order of registration is not a contract: a transformation's items revert the transformation,

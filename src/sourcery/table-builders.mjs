@@ -44,7 +44,7 @@ const rangeText = (range) => (range ? (range[0] === range[1] ? String(range[0]) 
  * @property {(link: object) => string} [uuidFor] UUID of a `kind: 'doc'` link (default: the system pack)
  * @property {(recipeId: string) => string|null} [tableUuid] UUID of the RollTable a `kind: 'table'` link names (default: world `RollTable.<_id>`)
  * @property {Map<string, object>} [recipes] recipes of the book by id, to find a table link's target `_id`
- * @property {'pdf'} [source] recorded in `flags.sprinter-rpg.sourcery`
+ * @property {'pdf'} [source] recorded in `flags.sprinter-rpg.sourcery` (a hydrated table's own `source`, `'module'` or `'mixed'`, wins)
  */
 
 const tableUuidOf = (link, options) => {
@@ -57,7 +57,7 @@ const tableUuidOf = (link, options) => {
 // `book`: which book's tables a document belongs to, so a later import of another book keeps them (see `commitImport`).
 const provenance = (recipe, hydrated, options) => ({
   id: recipe.id, ...(typeof options.book === 'string' ? { book: options.book } : {}),
-  resolved: !hydrated.warnings.some(w => w.startsWith('unresolved')), source: options.source ?? 'pdf'
+  resolved: !hydrated.warnings.some(w => w.startsWith('unresolved')), source: hydrated.source ?? options.source ?? 'pdf'
 });
 
 /**
@@ -144,6 +144,19 @@ function countOf(cell) {
 
 /** The first whole number in a cell, or null. */
 const numberOf = (cell) => { const m = /\d+/.exec(String(cell ?? '')); return m ? Number(m[0]) : null; };
+
+/** The frozen 16-character `_id` of a result of a built table: the table's `_id` and the result's place in `results`. */
+export const resultDocId = (tableId, index) => `dccres${textCheck(`${tableId}:${index}`).slice(0, 10)}`;
+
+/**
+ * A built RollTable payload with an `_id` on every result that has none, so writing it twice gives the same document
+ * (Foundry gives a result without an `_id` a random one on create). Pure; the input is not changed.
+ * @param {object} payload a `buildPayload('rolltable', spec)` result
+ */
+export function withStableResultIds(payload) {
+  if (!payload?._id || !Array.isArray(payload.results)) return payload;
+  return { ...payload, results: payload.results.map((r, i) => (r._id ? r : { ...r, _id: resultDocId(payload._id, i) })) };
+}
 
 /** The frozen 16-character `_id` of the vehicle a table row builds. */
 export const vehicleDocId = (recipeId, row) => `dccveh${textCheck(`${recipeId}:${row}`).slice(0, 10)}`;

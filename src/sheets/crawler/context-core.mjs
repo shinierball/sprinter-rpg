@@ -31,6 +31,8 @@ const heldText = langText({
 });
 
 const defenseText = langText({
+  'COG.MobSheet.EvadeAutoTitleNoFloor': 'Evade Base: automatic {base} (10 + DEX mod {mod}, DEX {score}). Effective DC {dc}.',
+  'COG.MobSheet.SurpriseAutoTitleNoFloor': 'Surprise Base: automatic {base} (10 + INT mod {mod}, INT {score}). Effective DC {dc}.',
   'COG.MobSheet.EvadeAutoTitle': 'Evade Base: automatic {base} (10 + DEX mod {mod}, DEX {score}). Effective DC {dc} on Floor {floor}.',
   'COG.MobSheet.SurpriseAutoTitle': 'Surprise Base: automatic {base} (10 + INT mod {mod}, INT {score}). Effective DC {dc} on Floor {floor}.'
 });
@@ -132,17 +134,26 @@ function mobAutoView(system, actor) {
     view[key] = { value: byHand ? kept[key] : '', byHand, auto: true };
   }
   const floor = COGActor.getCurrentFloor();
+  const hideFloor = aiImbalanceHidden();
   const defense = (key, stat, dcKey, titleKey, baseOf) => {
     const mod = Number(system?.abilities?.[stat]?.mod) || 0;
     const dc = system?.attributes?.[dcKey];
     view[key].placeholder = String(baseOf(mod));
-    view[key].title = defenseText(titleKey, { base: baseOf(mod), mod, score: system?.abilities?.[stat]?.value, dc, floor });
+    // A player's view never prints the Floor term while the dial is on (Question 6317 a): the sentence drops its Floor clause.
+    view[key].title = defenseText(hideFloor ? `${titleKey}NoFloor` : titleKey, { base: baseOf(mod), mod, score: system?.abilities?.[stat]?.value, dc, floor });
   };
   defense('evadeBase', 'dex', 'effectiveEvadeDC', 'COG.MobSheet.EvadeAutoTitle', defaultEvadeBase);
   defense('surpriseBase', 'int', 'effectiveSurpriseDC', 'COG.MobSheet.SurpriseAutoTitle', defaultSurpriseBase);
   // A mob's blank Floor stays blank: the select offers an empty choice, selected while no Floor is set.
   view.blankFloor = { selected: !String(system?.details?.floor ?? '').trim() };
   return view;
+}
+
+const floorReadoutText = langText({ 'COG.Imbalance.FloorReadout': 'Floor {floor} + {bonus} (AI)' });
+
+/** This user is not the GM: a mob's sheet shows no Floor term and no AI wording to them. */
+function aiImbalanceHidden() {
+  return globalThis.game?.user?.isGM !== true;
 }
 
 function prepareMobReadouts(context, system, actor) {
@@ -157,8 +168,12 @@ function prepareMobReadouts(context, system, actor) {
   context.mobDrBreakdown = {
     armor: Number(dr?.armor) || 0,
     floor: Number(dr?.floor) || 0,
+    // The dial's share of the Floor, for the GM only (players see nothing of the imbalance, Question 6313 c)
+    imbalance: aiImbalanceHidden() ? 0 : Number(dr?.imbalance) || 0,
     total: Number(dr?.total) || 0
   };
+  const bonus = aiImbalanceHidden() ? 0 : Number(system?.attributes?.floorBonus) || 0;
+  context.mobFloorReadout = bonus > 0 ? floorReadoutText('COG.Imbalance.FloorReadout', { floor: COGActor.getCurrentFloor(), bonus }) : '';
   context.mobStatBudget = system?.attributes?.statBudget || { base: 1, points: 0 };
   context.mobStatSpent = Number(system?.attributes?.statSpent) || 0;
   context.mobStatOverBudget = Boolean(system?.attributes?.statOverBudget);

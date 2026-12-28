@@ -42,6 +42,7 @@ import { COGPopularityChecklistApp } from '../apps/popularity-checklist-app.mjs'
 import { COGMerchantApp } from '../apps/merchant-app.mjs';
 import { COGAuthorshipApp } from '../apps/authorship-dialog.mjs';
 import { COGItemFromWordsApp } from '../apps/item-from-words-app.mjs';
+import { COGPrizeWriterApp } from '../apps/prize-writer-app.mjs';
 import { COGDraftReviewApp } from '../apps/draft-review-app.mjs';
 import { COGThemeCleanupApp } from '../apps/theme-cleanup.mjs';
 import { COGSpacePricesApp } from '../apps/space-prices-app.mjs';
@@ -64,6 +65,8 @@ import { COGHubCreatorApp } from '../apps/hub/creator-app.mjs';
 import { COGHubApp } from '../apps/hub/hub-app.mjs';
 import { COGFloorClockHUD } from '../apps/floor-clock-hud.mjs';
 import { COGCrawlerClockHUD } from '../apps/crawler-clock-hud.mjs';
+import { COGViewerGaugeHUD } from '../apps/viewer-gauge-hud.mjs';
+import { COGImbalanceWindow } from '../apps/imbalance-window.mjs';
 import { COGEffectsPanel } from '../apps/effects-panel.mjs';
 import { COGSourceryImporterApp } from '../apps/sourcery-importer.mjs';
 import { COGCrawlerHotbarHUD, COGCrawlerActionHUD } from '../apps/crawler-token-hud.mjs';
@@ -131,6 +134,7 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/journal/hub/edit-fights.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/companions.hbs`,
   `${SYSTEM_PATH}/templates/shared/creator-footer.hbs`,
+  `${SYSTEM_PATH}/templates/apps/item-from-words/review-document.hbs`,
   `${SYSTEM_PATH}/templates/shared/content-hint.hbs`,
   `${SYSTEM_PATH}/templates/shared/source-badge.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/page1-core.hbs`,
@@ -155,6 +159,7 @@ export const TEMPLATE_PATHS = Object.freeze([
   `${SYSTEM_PATH}/templates/shared/item-definition.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/advancement-check-button.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/page0-play.hbs`,
+  `${SYSTEM_PATH}/templates/actors/parts/mob-generator.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/page0/round.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/page0/mount.hbs`,
   `${SYSTEM_PATH}/templates/actors/parts/page0/drive.hbs`,
@@ -357,8 +362,8 @@ export const TOOL_APP_CLASSES = [
   COGSpellManager, COGItemManager, COGDeityPicker, COGMobAttackPicker, COGMobSpecPicker, COGPatronPicker, COGDeityGiftDialog, COGOfferingDialog, COGGrindApp, COGCraftingApp, COGAwardLevelsApp, COGTransformDialog, COGAttackSituationsApp, COGObstacleSearchApp, COGObstaclesApp, COGRapidBatchImportApp, COGMercenaryGuildApp,
   COGCombatArchiveApp, COGCombatMetricsApp, COGCombatSimulatorApp, COGSessionManagerApp, COGClassCreatorApp,
   COGRaceCreatorApp, COGCrawlerCreatorApp, COGMobCreatorV2App, COGPetCreatorApp, COGHubCreatorApp, COGHubApp, COGContestTrackerApp,
-  COGFloorClockHUD, COGCrawlerClockHUD, COGEffectsPanel,
-  COGCrawlerHotbarHUD, COGCrawlerActionHUD, COGSourceryImporterApp, COGLootBoxShowApp, COGLootBoxEditorApp, COGAuthorshipApp, COGThemeCleanupApp, COGSpacePricesApp, COGItemPricesApp, COGItemFromWordsApp, COGDraftReviewApp, COGItemSetupApp, COGItemBuilderApp, COGRecipeApp, COGRecipeCreatorApp, COGPopularityChecklistApp, COGItemDefinitionApp, COGMerchantApp, COGWorkbenchApp, COGMobWorkbenchApp, COGGearSetsApp, COGToolsTab
+  COGFloorClockHUD, COGCrawlerClockHUD, COGViewerGaugeHUD, COGImbalanceWindow, COGEffectsPanel,
+  COGCrawlerHotbarHUD, COGCrawlerActionHUD, COGSourceryImporterApp, COGLootBoxShowApp, COGLootBoxEditorApp, COGAuthorshipApp, COGThemeCleanupApp, COGSpacePricesApp, COGItemPricesApp, COGItemFromWordsApp, COGPrizeWriterApp, COGDraftReviewApp, COGItemSetupApp, COGItemBuilderApp, COGRecipeApp, COGRecipeCreatorApp, COGPopularityChecklistApp, COGItemDefinitionApp, COGMerchantApp, COGWorkbenchApp, COGMobWorkbenchApp, COGGearSetsApp, COGToolsTab
 ];
 
 export function preloadTemplates() {

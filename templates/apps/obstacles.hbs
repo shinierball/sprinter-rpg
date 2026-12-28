@@ -13,7 +13,7 @@
             <div class="cog-obstacles__buttons">
               {{#if ask}}<button type="button" class="cog-obstacles__button" data-action="ask" data-uuid="{{uuid}}" data-tooltip-text="{{ask.tip}}" aria-label="{{ask.tip}}"><i class="fa-solid fa-magnifying-glass"></i></button>{{/if}}
               {{#if arm}}<button type="button" class="cog-obstacles__button" data-action="toggleArm" data-uuid="{{uuid}}" data-tooltip-text="{{arm.tip}}" aria-label="{{arm.tip}}"><i class="{{arm.icon}}"></i></button>{{/if}}
-              <button type="button" class="cog-obstacles__button" data-action="toggleHidden" data-uuid="{{uuid}}" data-tooltip-text="{{hide.tip}}" aria-label="{{hide.tip}}"><i class="{{hide.icon}}"></i></button>
+              {{#if hide}}<button type="button" class="cog-obstacles__button" data-action="toggleHidden" data-uuid="{{uuid}}" data-tooltip-text="{{hide.tip}}" aria-label="{{hide.tip}}"><i class="{{hide.icon}}"></i></button>{{/if}}
               <button type="button" class="cog-obstacles__button" data-action="reset" data-uuid="{{uuid}}" data-tooltip-text="{{reset.tip}}" aria-label="{{reset.tip}}"><i class="fa-solid fa-rotate-left"></i></button>
               {{#if refresh}}<button type="button" class="cog-obstacles__button" data-action="refresh" data-uuid="{{uuid}}" data-tooltip-text="{{refresh.tip}}" aria-label="{{refresh.tip}}"><i class="fa-solid fa-arrows-rotate"></i></button>{{/if}}
               <button type="button" class="cog-obstacles__button" data-action="pan" data-uuid="{{uuid}}" data-tooltip-text="{{pan.tip}}" aria-label="{{pan.tip}}"><i class="fa-solid fa-location-crosshairs"></i></button>

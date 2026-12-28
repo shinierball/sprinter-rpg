@@ -27,6 +27,7 @@ import { messageById } from '../../utils/card/recent-cards.mjs';
 import { rollVehicleCheck } from './vehicle-checks.mjs';
 import { vehicleCardInfo } from './vehicle-after-roll.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { countedFloorOf } from '../../utils/floor/mob-floor.mjs';
 
 /** Chat-card flags of a ram and of the explosion. */
 const RAM_FLAGS = Object.freeze({
@@ -150,7 +151,7 @@ export async function rollRamDamage(vehicle, driver, target) {
  * helps against a ram applies. The "Roll ram damage" button is the driver's.
  */
 async function postMobRam(vehicle, mob, target, { headOn }) {
-  const floor = getCurrentFloor();
+  const floor = countedFloorOf(mob, getCurrentFloor());
   const dc = getAttackDifficulty(mob, null, floor);
   const context = buildRollContext({ actor: mob, phase: 'toHit', check: 'attack', tags: [RAM_TAG, vehicleKindTag(vehicle.system?.kind)], other: null });
   // A vehicle target is evaded by its driver (545): the Driving Evade carries the ram tag. Vehicles do not Evade on their own.

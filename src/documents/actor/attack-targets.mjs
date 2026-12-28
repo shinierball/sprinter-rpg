@@ -9,7 +9,7 @@ import { STAT_KEYS } from '../../models/actors/actor-derivation.mjs';
 import { resolveActorByUuid } from '../../utils/actor-uuid.mjs';
 import { OFFER_ROLES, CHARMED_TAG } from '../../utils/tag/tag-mechanics.mjs';
 import { collectRollAdvantage, collectCheckModifiers, collectToHitModifiers, collectIncomingAdvantage } from '../../utils/roll/damage-modifiers.mjs';
-import { buildRollContext, resolveRowAdvantage, rollContextDataAttr, actionTagsOf } from '../../utils/roll/roll-context.mjs';
+import { buildRollContext, resolveRowAdvantage, rollContextDataAttr, actionTagsOf, userTargets } from '../../utils/roll/roll-context.mjs';
 import { classifyAttackOutcome, collectInterruptOffers, interruptEffectsText, interruptOffersHtml } from '../../utils/combat/interrupts.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { firstScalar } from '../../utils/first-scalar.mjs';
@@ -27,6 +27,7 @@ import { driverOf } from './vehicle-crew.mjs';
 import { COG_ROLL_OUTCOMES, isCriticalFailFace, isDefaultNaturals, sanitizeNaturals } from '../session/roll-outcomes.mjs';
 import { judgesAreaByFoe, areaFoeIndex, areaNeighbourRow, areaText } from '../../utils/area/area-targeting.mjs';
 import { opposedDifficulty } from '../../data/rules/difficulty-rules.mjs';
+import { countedFloorOf, foldsFloorIntoBase, foldFloorAttr } from '../../utils/floor/mob-floor.mjs';
 
 /** The outcome id of an Opposed Attack row: the target's Evade is still to be rolled. */
 const PVP_EVADE_OUTCOME = 'pvp_evade';
@@ -132,11 +133,12 @@ const CORE_EVADE_ID = 'evade';
  * @param {number|null} [floor=null]
  * A vehicle has no Evade stat: its Difficulty is 10 + speed / 5, or 10 head-on (3.44e, no Floor). Someone aboard a moving
  * vehicle adds its Evade Buff to the shifted number.
- * @param {{ attacker?: object|null, shift?: boolean, headOn?: boolean }} [opts] `attacker`: the actor attacking (its tags join the
- *   Evade context); `shift: false` returns the stat-block number; `headOn`: the attack is head-on or from behind
+ * @param {{ attacker?: object|null, shift?: boolean, headOn?: boolean, floorCounted?: boolean }} [opts] `attacker`: the actor attacking (its tags join the
+ *   Evade context); `shift: false` returns the stat-block number; `headOn`: the attack is head-on or from behind; `floorCounted`: the
+ *   explicit `floor` is already the Floor this mob counts (its own attack Difficulty), so it is not counted again
  * @returns {number}
  */
-export function getEvadeTargetDC(actor, floor = null, { attacker = null, shift = true, headOn = false } = {}) {
+export function getEvadeTargetDC(actor, floor = null, { attacker = null, shift = true, headOn = false, floorCounted = false } = {}) {
   if (actor.type === 'mount_vehicle') return vehicleEvadeDifficulty(actor, { headOn });
   const aboard = shift ? (occupantEvadeLine(actor, { headOn })?.amount ?? 0) : 0;
   if (actor.type === 'mob') {
@@ -144,7 +146,9 @@ export function getEvadeTargetDC(actor, floor = null, { attacker = null, shift =
     if (floor === null && typeof actor.system.attributes?.effectiveEvadeDC === 'number') {
       dc = actor.system.attributes.effectiveEvadeDC;
     } else {
-      const currentFloor = floor !== null ? (parseInt(floor, 10) || 1) : getCurrentFloor();
+      const givenFloor = floor !== null ? (parseInt(floor, 10) || 1) : getCurrentFloor();
+      // An explicit Floor is the world's: the defending mob counts its own (the dial's bonus included) unless the caller already did.
+      const currentFloor = floor !== null && !floorCounted ? countedFloorOf(actor, givenFloor) : givenFloor;
       const dexMod = actor.system.abilities?.dex?.mod ?? (typeof getCOGStatModifier === 'function' ? getCOGStatModifier(actor.system?.abilities?.dex?.value ?? 10) : 0);
       const base = (actor.system.attributes?.evadeBase !== null && actor.system.attributes?.evadeBase !== undefined)
         ? Number(actor.system.attributes.evadeBase)
@@ -172,7 +176,7 @@ export function getEvadeTargetDC(actor, floor = null, { attacker = null, shift =
 export function getAttackDifficultyState(actor, attackItem, floor = null, { context = null, options = null } = {}) {
   const currentFloor = floor !== null && floor !== undefined ? (parseInt(floor, 10) || 1) : getCurrentFloor();
   const hit = hitDifficultyOf(attackItem);
-  const base = hit ?? getEvadeTargetDC(actor, currentFloor, { shift: false }) - currentFloor;
+  const base = hit ?? getEvadeTargetDC(actor, currentFloor, { shift: false, floorCounted: true }) - currentFloor;
   const s = mobDifficultyShift(actor, MOB_QUALITIES.action, { item: attackItem, context, options });
   return { dc: base + currentFloor + s.shift + s.flat, base, floor: currentFloor, net: s.net, shift: s.shift, flat: s.flat, mode: s.mode, reasons: s.reasons, label: s.label };
 }
@@ -193,16 +197,9 @@ export function getAttackDifficulty(actor, attackItem, floor = null) {
  * @returns {Array<{ actor: object, token: object|null }>}
  */
 export function attackTargetEntries(actor, options = {}) {
-  let entries = [];
   const toEntry = (t) => (t?.actor ? { actor: t.actor, token: t } : { actor: t, token: null });
-  if (options.targets && Array.isArray(options.targets)) {
-    entries = options.targets.filter(Boolean).map(toEntry);
-  } else if (options.target) {
-    entries = [toEntry(options.target)];
-  } else if (typeof game !== 'undefined' && game.user?.targets && game.user.targets.size > 0) {
-    entries = Array.from(game.user.targets).filter(Boolean).map(toEntry);
-  }
-  return entries.filter(e => e.actor);
+  const list = !Array.isArray(options.targets) && options.target ? [options.target] : userTargets(options);
+  return list.filter(Boolean).map(toEntry).filter(e => e.actor);
 }
 
 /**
@@ -237,6 +234,8 @@ export function isForcedAttacker(attacker) {
  */
 export function resolveAttackTargets(actor, roll, options = {}) {
   const currentFloor = getCurrentFloor();
+  // A mob's own numbers (its attack Difficulty, the Floor its Evade Major Fail adds) count the Floor the mob counts; a target's stay the world Floor.
+  const attackFloor = countedFloorOf(actor, currentFloor);
   const entries = attackTargetEntries(actor, options);
   // Core p. 83: an Area Attack's one roll is made against a chosen foe (listed first); the others are judged on its verdict below.
   const byFoe = entries.length >= 2 && judgesAreaByFoe(options.sourceItem ?? null, { isArea: options.isArea === true });
@@ -252,7 +251,7 @@ export function resolveAttackTargets(actor, roll, options = {}) {
   const mobEvadeDC = isMobAttacker
     ? (options.targetDC !== undefined && options.targetDC !== null
         ? Number(options.targetDC)
-        : getAttackDifficulty(actor, options.sourceItem ?? null, currentFloor))
+        : getAttackDifficulty(actor, options.sourceItem ?? null, attackFloor))
     : null;
 
   const attackTags = isMobAttacker && options.mobDifficulty ? actionTagsOf(options.attackContext ?? buildRollContext({ actor, phase: 'toHit', item: options.sourceItem ?? null, check: 'attack', other: null })) : [];
@@ -421,10 +420,10 @@ export function resolveAttackTargets(actor, roll, options = {}) {
     ...options,
     attackTotal: isMobAttacker ? mobEvadeDC : roll?.total,
     targetDC: isMobAttacker ? mobEvadeDC : undefined,
-    floor: currentFloor,
+    floor: attackFloor,
     d20Face
   });
-  return { targetResults, targetResultsHtml, currentFloor, interruptPromptsHtml: promptsHtml };
+  return { targetResults, targetResultsHtml, currentFloor: attackFloor, interruptPromptsHtml: promptsHtml };
 }
 
 /**
@@ -548,7 +547,7 @@ export function evadeButtonHtml(actor, roll, currentFloor, options = {}) {
     : (Number.isFinite(pvpDC) ? targetRowText(isForcedAttacker(actor) ? 'COG.TargetRows.Pvp.ButtonFree' : 'COG.TargetRows.Pvp.Button', { dc: targetDC }) : `Roll Evade vs Attack (${targetDC})`);
   return `
     <div class="cog-evade-btn-container" style="margin-top: 6px;">
-      <button type="button" class="cog-evade-roll-btn cog-bg-info-fill cog-text-on-fill" data-action="crawlerRollEvade" data-attacker-id="${escapeAttr(actor.id)}" data-attacker-name="${escapeAttr(actor.name)}" data-target-dc="${escapeAttr(targetDC)}" data-attack-total="${escapeAttr(targetDC)}" data-floor="${escapeAttr(currentFloor)}"${areaAttr} style="width: 100%; padding: 4px 8px; font-size: 11px; cursor: pointer; border: 1px solid var(--cog-info-fill); border-radius: 3px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: bold; font-family: var(--font-primary, 'Oswald', sans-serif); text-transform: uppercase;">
+      <button type="button" class="cog-evade-roll-btn cog-bg-info-fill cog-text-on-fill" data-action="crawlerRollEvade" data-attacker-id="${escapeAttr(actor.id)}" data-attacker-name="${escapeAttr(actor.name)}" data-target-dc="${escapeAttr(targetDC)}" data-attack-total="${escapeAttr(targetDC)}" data-floor="${escapeAttr(currentFloor)}"${foldFloorAttr(foldsFloorIntoBase(actor))}${areaAttr} style="width: 100%; padding: 4px 8px; font-size: 11px; cursor: pointer; border: 1px solid var(--cog-info-fill); border-radius: 3px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: bold; font-family: var(--font-primary, 'Oswald', sans-serif); text-transform: uppercase;">
         <i class="fa-solid fa-person-running"></i> ${escapeAttr(displayLabel)}
       </button>
     </div>

@@ -44,6 +44,11 @@
             <button type="button" class="cog-hud-scene-btn" data-action="harshConditions" title="{{harshConditionsHint}}">{{harshConditionsLabel}}</button>
           </div>
         {{/if}}
+        {{#if showImbalance}}
+          <div class="cog-floor-hud-time-row cog-hud-scene-row">
+            <button type="button" class="cog-hud-scene-btn" data-action="openImbalance" title="{{imbalanceHint}}">{{imbalanceLabel}}</button>
+          </div>
+        {{/if}}
         {{#if showTravelPace}}
           <div class="cog-floor-hud-time-row cog-hud-scene-row">
             <span class="cog-hud-label">{{travelPaceLabel}}</span>

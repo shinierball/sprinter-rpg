@@ -256,6 +256,76 @@ export async function snapshotRoundActions(combat, round = combat.round) {
   return history[r];
 }
 
+/** What one Action of `actionData` would be for the combatant in the round asked: its slots so far and its type. */
+function actionContextOf(combat, combatantOrId, actionData, options) {
+  const round = options?.round ?? null;
+  const id = typeof combatantOrId === 'string' ? combatantOrId : combatantOrId?.id;
+  const c = (combat.combatants || []).find(con => con.id === id);
+  if (!c) throw new Error(`Combatant ${id} not found in this combat.`);
+
+  const actor = combatantActor(c);
+  const isMob = isMobCombatant(c);
+  const isBoss = Boolean(actor?.isBoss);
+  const isNormalMob = isMob && !isBoss;
+
+  const targetRound = Number(round) || (combat.round || 1);
+  const isPastRound = targetRound !== (combat.round || 1);
+  const actions = combat.getCombatantActions(c, targetRound);
+  const type = actionData.type || 'other';
+  const typeDef = COG_ACTION_TYPES[type] || COG_ACTION_TYPES.other;
+  const isAttack = Boolean(typeDef.isAttack || actionData.isAttack || type === 'attack');
+  return { c, actor, isNormalMob, targetRound, isPastRound, actions, type, typeDef, isAttack };
+}
+
+/** The ledger's one question over an Action's context (`actionContextOf`): every limit it would break, asked once. */
+async function askLimitsOf(combat, ctx, actionData, options) {
+  const { c, actor, isNormalMob, actions, type, isAttack, targetRound } = ctx;
+  // Permissive Adjudication: name each limit this action would break, ask once, and record nothing when declined.
+  // Regular mobs can only perform 1 Attack per round (Bosses have NO attack cap); an explicit slot stays in budget.
+  const causes = [];
+  const attackCause = `Regular mobs can only perform 1 Attack per round (${c.name} has already attacked)`;
+  if (isNormalMob && isAttack && actions.hasAttacked) causes.push(attackCause);
+  const overBudget = actions.spent >= actions.max && actionData.slotIndex === undefined;
+  const budgetCause = `Action budget exceeded (${actions.spent + 1}/${actions.max})`;
+  if (overBudget) causes.push(budgetCause);
+  // A "no Actions" bearer (Paralyzed, Dying): the same confirm, unless the roll that led here already asked.
+  // An unguided or hiding pet (and a guided one's second attack) asks through the same lines; `hasAttacked` is the viewed round's.
+  if (options?.actionBlockChecked !== true) causes.push(...actionBlockLines(actor, type, { hasAttacked: actions.hasAttacked }));
+
+  causes.push(...pvpActionLines(combat, c, actions, type, actionData));
+
+  if (!causes.length) return { proceed: true, ruleBreak: false, reason: '' };
+  const reasonText = causes.join('; ');
+  const confirmRes = await confirmRuleBreak({
+    title: 'Action Limit Exceeded',
+    message: `${reasonText}. Proceed anyway as a Rule Break?`,
+    reason: reasonText,
+    options
+  });
+  if (!confirmRes.confirmed) {
+    if (confirmRes.refusal && confirmRes.refusal !== RULE_BREAK_REFUSALS.CANCELLED) {
+      globalThis.ui?.notifications?.warn?.(reasonText);
+    }
+    return { proceed: false, refusal: confirmRes.refusal, reason: reasonText, actions, round: targetRound };
+  }
+  return { proceed: true, ruleBreak: true, reason: reasonText };
+}
+
+/**
+ * The Action ledger's question for one Action, asked and answered without recording anything: every limit the Action would
+ * break (the budget, a regular mob's second Attack, the "no Actions" lines, the PvP lines), in one Rule Break question. For a
+ * feature that must ask the Action before another question and write it only after both (`recordCombatantAction` then records
+ * it with `ruleBreak` set to this answer, so it does not ask again).
+ * @param {object} combat
+ * @param {Combatant|string} combatantOrId
+ * @param {object} [actionData] as for `recordCombatantAction`
+ * @param {object} [options] as for `recordCombatantAction`
+ * @returns {Promise<{ proceed: true, ruleBreak: boolean, reason: string }|{ proceed: false, refusal?: string, reason: string, actions: object, round: number }>}
+ */
+export async function askActionLimits(combat, combatantOrId, actionData = {}, options = {}) {
+  return askLimitsOf(combat, actionContextOf(combat, combatantOrId, actionData, options), actionData, options);
+}
+
 /**
  * Record an action performed by a combatant in the current round or a historical round.
  * Enforces rules:
@@ -275,58 +345,16 @@ export async function snapshotRoundActions(combat, round = combat.round) {
  *   nothing is recorded then
  */
 export async function recordCombatantAction(combat, combatantOrId, actionData = {}, options = {}) {
-  const round = options?.round ?? null;
-  const id = typeof combatantOrId === 'string' ? combatantOrId : combatantOrId?.id;
-  const c = (combat.combatants || []).find(con => con.id === id);
-  if (!c) throw new Error(`Combatant ${id} not found in this combat.`);
+  const ctx = actionContextOf(combat, combatantOrId, actionData, options);
+  const { c, actor, targetRound, isPastRound, actions, type, typeDef, isAttack } = ctx;
 
-  const actor = combatantActor(c);
-  const isMob = isMobCombatant(c);
-  const isBoss = Boolean(actor?.isBoss);
-  const isNormalMob = isMob && !isBoss;
-
-  const targetRound = Number(round) || (combat.round || 1);
-  const isPastRound = targetRound !== (combat.round || 1);
-  const actions = combat.getCombatantActions(c, targetRound);
-  const type = actionData.type || 'other';
-  const typeDef = COG_ACTION_TYPES[type] || COG_ACTION_TYPES.other;
-  const isAttack = Boolean(typeDef.isAttack || actionData.isAttack || type === 'attack');
-
-  // Permissive Adjudication: name each limit this action would break, ask once, and record nothing when declined.
-  // Regular mobs can only perform 1 Attack per round (Bosses have NO attack cap); an explicit slot stays in budget.
-  const causes = [];
-  const attackCause = `Regular mobs can only perform 1 Attack per round (${c.name} has already attacked)`;
-  if (isNormalMob && isAttack && actions.hasAttacked) causes.push(attackCause);
-  const overBudget = actions.spent >= actions.max && actionData.slotIndex === undefined;
-  const budgetCause = `Action budget exceeded (${actions.spent + 1}/${actions.max})`;
-  if (overBudget) causes.push(budgetCause);
-  // A "no Actions" bearer (Paralyzed, Dying): the same confirm, unless the roll that led here already asked.
-  // An unguided or hiding pet (and a guided one's second attack) asks through the same lines; `hasAttacked` is the viewed round's.
-  if (options?.actionBlockChecked !== true) causes.push(...actionBlockLines(actor, type, { hasAttacked: actions.hasAttacked }));
-
-  causes.push(...pvpActionLines(combat, c, actions, type, actionData));
-
-  let ruleBreak = false;
-  let ruleBreakReason = '';
-  let warning = '';
-  if (causes.length) {
-    const reasonText = causes.join('; ');
-    const confirmRes = await confirmRuleBreak({
-      title: 'Action Limit Exceeded',
-      message: `${reasonText}. Proceed anyway as a Rule Break?`,
-      reason: reasonText,
-      options
-    });
-    if (!confirmRes.confirmed) {
-      if (confirmRes.refusal && confirmRes.refusal !== RULE_BREAK_REFUSALS.CANCELLED) {
-        globalThis.ui?.notifications?.warn?.(reasonText);
-      }
-      return { success: false, declined: true, refusal: confirmRes.refusal, reason: reasonText, actions, combatant: c, round: targetRound };
-    }
-    ruleBreak = true;
-    ruleBreakReason = `Rule Violation: ${reasonText}`;
-    warning = ruleBreakReason;
+  const asked = await askLimitsOf(combat, ctx, actionData, options);
+  if (!asked.proceed) {
+    return { success: false, declined: true, refusal: asked.refusal, reason: asked.reason, actions, combatant: c, round: targetRound };
   }
+  const ruleBreak = asked.ruleBreak;
+  const ruleBreakReason = ruleBreak ? `Rule Violation: ${asked.reason}` : '';
+  const warning = ruleBreakReason;
 
   const category = actionData.category || typeDef.category || 'utility';
   const slot = {

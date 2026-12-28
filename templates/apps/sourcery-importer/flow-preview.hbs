@@ -12,6 +12,7 @@
   {{#if doneLine}}
     <div class="cog-sourcery-banner cog-sourcery-banner-success" role="status">
       <strong>{{doneLine}}</strong>
+      {{#if keptRowsLine}}<p class="cog-sourcery-summary">{{keptRowsLine}}</p>{{/if}}
       {{#if skipped.length}}<ul class="cog-sourcery-concerns">{{#each skipped}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
     </div>
   {{/if}}
@@ -23,7 +24,7 @@
         {{#each summary.books}}
           <li class="cog-sourcery-book">
             <strong>{{label}}</strong>:
-            {{#if provided}}found in {{file}}, matched {{pct}}% of its entries.{{else}}<span class="cog-text-muted">not provided</span>{{/if}}
+            {{#if provided}}{{line}}{{else}}<span class="cog-text-muted">not provided</span>{{/if}}
             {{#if note}}<span class="cog-text-warning">{{note}}</span>{{/if}}
             {{#if tablesNote}}<span class="cog-text-muted">{{tablesNote}}</span>{{/if}}
             {{#if differsNote}}<span class="cog-text-warning">{{differsNote}}</span>{{/if}}

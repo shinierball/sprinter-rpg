@@ -102,23 +102,29 @@ export class COGItem extends BaseItem {
   // A compendium edit reaches the world through the `updateItem` hook in compendium-sync.mjs, the one sync path (gated on
   // the registry's pack list).
 
-  async roll(action = 'cast') {
+  /**
+   * Use the item the way its type is used. `options` reach the branch's roll (10.99m: a Contingency's triggered use passes its
+   * own fresh options, `documents/actor/triggered-use.mjs`); every other caller passes none, as before.
+   * @param {string} [action='cast'] `damage` rolls an attack's or skill's damage only
+   * @param {object} [options={}]
+   */
+  async roll(action = 'cast', options = {}) {
     if (this.type === 'spell') {
-      if (this.actor) return this.actor.rollSpell(this, action);
+      if (this.actor) return this.actor.rollSpell(this, action, options);
       return COGItem.rollSpellCard(this);
     }
     if (this.type === 'loot') {
-      return this.useLoot();
+      return this.useLoot(options);
     }
     if (this.type === 'gear' && (this.system?.hasActivatedAbility || this.system?.outcomes?.length > 0)) {
-      return this.useLoot();
+      return this.useLoot(options);
     }
     if (!this.actor) return;
     if (this.type === 'attack') {
-      return this.actor.rollAttack(this, action === 'damage' ? 'damage' : 'hit');
+      return this.actor.rollAttack(this, action === 'damage' ? 'damage' : 'hit', options);
     }
     if (this.type === 'skill') {
-      return action === 'damage' ? this.actor.rollSkillDamage(this) : this.actor.rollSkill(this);
+      return action === 'damage' ? this.actor.rollSkillDamage(this, options) : this.actor.rollSkill(this, options);
     }
   }
 

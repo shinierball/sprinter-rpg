@@ -7,6 +7,7 @@ import { simSnapshot, simMatchups } from './sim-snapshot.mjs';
 import { defaultZone } from './sim-roster.mjs';
 import { SIM_SIDES } from '../../../utils/combat-sim/sim-shape.mjs';
 import { isMobSide } from '../../../utils/combat/combat-sides.mjs';
+import { currentImbalance } from '../../../utils/imbalance/imbalance-setting.mjs';
 
 /** The id of the n-th copy of a group mob, `g:<uuid>#<n>`. */
 const groupEntryId = (uuid, n) => `g:${uuid}#${n}`;
@@ -55,7 +56,8 @@ export function buildSimFight(entries, { floor, surprise = 'none', cache = new M
   const actors = entries.map((e) => e.sim);
   const keys = [...new Set(actors.map((a) => a.sourceKey))].sort();
   const at = floor ?? actors[0]?.floor ?? 1;
-  const cacheKey = `${at}|${keys.join(',')}`;
+  // The dial moves a mob's Floor, so a matchup table read at one stage is not the table of another
+  const cacheKey = `${at}|${currentImbalance().stage.id}|${keys.join(',')}`;
   if (!cache.has(cacheKey)) {
     const live = new Map(entries.map((e) => [e.sim.sourceKey, e.actor]));
     cache.set(cacheKey, simMatchups(actors, [...live.values()], { floor: at }));

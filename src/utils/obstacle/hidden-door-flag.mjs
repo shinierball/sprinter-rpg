@@ -3,7 +3,7 @@
  * door; this flag says how well it is hidden, who built it (Escape Plan reads that), what the finder reads and which Perception
  * penalties the GM set. The flag key is spelled only here (rail 12). Everything read back is sanitised.
  */
-import { readFlag, flagPath } from '../flags.mjs';
+import { readFlag, flagPath, withFlags } from '../flags.mjs';
 import { firstScalar } from '../first-scalar.mjs';
 import { TRAP_TAGS } from '../../data/tag-vocabulary.mjs';
 
@@ -58,6 +58,9 @@ function sanitizeHidden(raw) {
 export function hiddenOf(wallDoc) {
   return sanitizeHidden(readFlag(wallDoc, HIDDEN_FLAG));
 }
+
+/** Plain wall data with the hidden flag written in (a build step's wall, not a live update): a copy of `data`. @param {object} data @param {object} hidden */
+export const withWallHidden = (data, hidden) => withFlags(data, { [HIDDEN_FLAG]: sanitizeHidden(hidden) });
 
 /**
  * The update data that writes a wall's hidden flag: `wall.update(hiddenPatch(hidden), { render: false })`.

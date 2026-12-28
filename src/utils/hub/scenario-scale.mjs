@@ -3,7 +3,7 @@
  * What a fight scenario would put on the scene at a chosen Table 49 difficulty (10.95 D3). The scenario's own band is the
  * reference; the chosen band moves every band group the same number of rows (clamped at Weak and Overwhelming) and scales a pinned
  * count by chosen percent over reference percent, rounded up, after any dice are rolled. A group is "as written" when it is marked
- * `fixed`, is an entry (a People, Boss, Items or Traps row), or its actor is a boss or a crawler (read from structured data:
+ * `fixed`, is an entry (a People, Boss, Items or Traps row), or its actor is a boss, a mob generator or a crawler (read from structured data:
  * `actorKinds`, never a name). Pure but for the rng.
  */
 import { fillChallenge } from '../../documents/combat/sim/mob-pool.mjs';
@@ -19,7 +19,7 @@ const NPC_ENTRY_SIDE = 'neutral';
 const DEFAULT_SIDE = 'hostile';
 const FIGHT_PLAN = 'COG.Hub.Fight.Plan';
 /** `actorKinds` values that never scale. */
-const AS_WRITTEN_KINDS = Object.freeze(['boss', 'character']);
+const AS_WRITTEN_KINDS = Object.freeze(['boss', 'generator', 'character']);
 
 /** A plan warning's `kind`: the group is left out ('skipped'), is placed but held at a band's edge ('held'), or is placed and carries a note ('note'). */
 export const WARN_SKIPPED = 'skipped';
@@ -41,7 +41,7 @@ export function referenceBandOf(scenario) {
  * @param {{
  *   system: object, hub: string, partySize: number, band?: string,
  *   roster?: Array<{ uuid: string, missing?: boolean }>,
- *   actorKinds?: Map<string, 'mob'|'boss'|'character'>,
+ *   actorKinds?: Map<string, 'mob'|'boss'|'generator'|'character'>,
  *   rng?: object, rollCount?: (formula: string) => number
  * }} context `system` is the hub page's `system`; `hub` the hub's tag; `band` the chosen band (unknown or missing = the scenario's own);
  *   `actorKinds` by uuid, a uuid not in it is a mob; `rollCount` replaces the dice for a pinned count

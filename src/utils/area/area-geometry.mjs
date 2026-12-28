@@ -146,7 +146,8 @@ export function areaReach(geometry) {
  *   otherwise (the builder grows the core shape by `grow`).
  */
 export function resolveSplashRing(geometry) {
-  if (!geometry || !(geometry.splash > 0)) return null;
+  // A whole-scene area has no edge to grow a ring from
+  if (!geometry || !(geometry.splash > 0) || geometry.regionKind === 'scene') return null;
   const isCircle = geometry.regionKind === 'burst' || geometry.regionKind === 'circle';
   return {
     kind: 'ring',

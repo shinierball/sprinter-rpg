@@ -19,7 +19,7 @@ import { lockDifficultySpec, lockTierOf } from '../../data/rules/lock-rules.mjs'
 import { isHiddenBehavior, revealObstacle, askForPerception } from './obstacle-detect.mjs';
 import { enableTeleportBehaviors } from './trap-spring.mjs';
 import { disarmTrap } from './trap-disarm.mjs';
-import { regionVisibility, trapDataFromItem, cacheDataFromItem } from './obstacle-place.mjs';
+import { regionVisibility, trapDataFromItem, cacheDataFromItem } from '../../utils/obstacle/region-data.mjs';
 
 const text = langText({
   'COG.Obstacle.Overview.NameTrap': 'Trap',
@@ -36,7 +36,7 @@ const resolveDoc = (uuid) => {
 };
 
 /** The kinds a listing holds. */
-export const OBSTACLE_KINDS = Object.freeze({ trap: 'trap', cache: 'cache', door: 'door' });
+export const OBSTACLE_KINDS = Object.freeze({ trap: 'trap', cache: 'cache', door: 'door', generator: 'generator' });
 
 const findDifficulty = (spec, floor) => difficultyFor(spec, { floor });
 
@@ -206,11 +206,15 @@ const SHAPE_CENTRE = Object.freeze({
 const shapeCentre = (shape) => (SHAPE_CENTRE[shape.type] ?? SHAPE_CENTRE.rectangle)(shape);
 
 /**
- * Where an obstacle is on the scene, in pixels: the middle of its Region's first shape, or of a door's wall.
+ * Where an obstacle is on the scene, in pixels: the middle of its Region's first shape, of a door's wall or of a generator's token.
  * @param {object} entry a `listObstacles` entry
  * @returns {{ x: number, y: number }|null}
  */
 function obstacleCentre(entry) {
+  if (entry.kind === OBSTACLE_KINDS.generator) {
+    const size = num(entry.doc.parent?.grid?.size) || 100;
+    return { x: num(entry.doc.x) + (num(entry.doc.width) || 1) * size / 2, y: num(entry.doc.y) + (num(entry.doc.height) || 1) * size / 2 };
+  }
   if (entry.kind === OBSTACLE_KINDS.door) {
     const c = Array.isArray(entry.doc.c) ? entry.doc.c.map(num) : [];
     return c.length >= 4 ? { x: (c[0] + c[2]) / 2, y: (c[1] + c[3]) / 2 } : null;
@@ -222,7 +226,7 @@ function obstacleCentre(entry) {
 /** Centre the canvas on an obstacle, when the scene is the one being viewed. */
 export function panToObstacle(entry) {
   const point = obstacleCentre(entry);
-  const scene = entry.kind === OBSTACLE_KINDS.door ? entry.doc.parent : entry.doc.parent?.parent;
+  const scene = entry.kind === OBSTACLE_KINDS.door || entry.kind === OBSTACLE_KINDS.generator ? entry.doc.parent : entry.doc.parent?.parent;
   if (!point || !globalThis.canvas?.animatePan || globalThis.canvas.scene?.id !== scene?.id) return false;
   globalThis.canvas.animatePan(point);
   return true;

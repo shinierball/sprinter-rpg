@@ -9,6 +9,7 @@ import { conditionLabel } from './actor/condition-data.mjs';
 import { activeAurasOnScene, pulseAura } from './actor/aura-pulse.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
 import { pulseConfigOf } from '../utils/area/aura-config.mjs';
+import { combatSceneOf } from './combat/combat-scene.mjs';
 
 
 /**
@@ -19,7 +20,7 @@ import { pulseConfigOf } from '../utils/area/aura-config.mjs';
  */
 export async function runAuraPulseStep(combat, { round = combat?.round } = {}) {
   if (!combat || (globalThis.game?.user && !globalThis.game.user.isGM)) return [];
-  const scene = combat.scene ?? globalThis.canvas?.scene;
+  const scene = combatSceneOf(combat);
   if (!scene) return [];
   const pulses = [];
   for (const { holder, item } of activeAurasOnScene(scene, { combat })) {

@@ -13,6 +13,7 @@
     </select>
   </div>
   {{> "systems/sprinter-rpg/templates/apps/partials/library-new.hbs"}}
+  {{#if prizeWriter}}<button type="button" class="cog-library-new cog-btn cog-bg-magic-fill cog-text-on-fill" data-action="writeWithClaude" data-tooltip-text="{{prizeWriter.hint}}"><i class="fa-solid fa-wand-magic-sparkles"></i> {{prizeWriter.label}}</button>{{/if}}
 </div>
 {{/if}}
 </div>

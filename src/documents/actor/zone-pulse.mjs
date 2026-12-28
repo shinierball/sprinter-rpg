@@ -23,6 +23,7 @@ import { findAuraEffects, removeAuraItems } from './aura-relay.mjs';
 import { findHolderToken, deleteAreaGroup } from './area-relay.mjs';
 import { EFFECT_ITEM_TYPES } from '../../utils/document-types.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
+import { combatSceneOf } from '../combat/combat-scene.mjs';
 
 const resolve = (uuid) => (uuid && typeof uuid === 'string' ? globalThis.fromUuidSync?.(uuid) ?? null : null);
 
@@ -193,7 +194,7 @@ async function postZonePulseCard(reports, round) {
  */
 export async function pulseZones(combat, { round = combat?.round } = {}) {
   if (!combat || (globalThis.game?.user && !globalThis.game.user.isGM)) return [];
-  const scene = combat.scene ?? globalThis.canvas?.scene;
+  const scene = combatSceneOf(combat);
   if (!scene) return [];
   const when = Number(round ?? combat.round) || 0;
 

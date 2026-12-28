@@ -1,5 +1,5 @@
 import { confirmRuleBreak } from '../rule-break.mjs';
-import { TIME_UNITS, amountSeconds, formatRemaining, formatTiming, normalizeTiming } from './timing.mjs';
+import { TIME_UNITS, DAY_HOURS, SECONDS_PER_HOUR, amountSeconds, formatRemaining, formatTiming, normalizeTiming, unitSeconds } from './timing.mjs';
 import { resolveReachedRankBreaks } from '../skill/rank-breaks.mjs';
 
 /**
@@ -168,6 +168,29 @@ export function effectiveCooldown(item, { grantRow = null, rank } = {}) {
   const base = normalizeTiming(grantRow?.cooldown).unit ? grantRow.cooldown : sys.cooldown;
   const reached = sys.rankBreaks ? resolveReachedRankBreaks(item, rank).cooldownOverride : null;
   return normalizeTiming(reached ?? base);
+}
+
+/**
+ * Whether a cooldown limits uses per day or longer (what a Contingency may hold back): a time unit whose own length or whose
+ * whole amount is at least a 30-hour day (a `day` unit at any amount above 0, `hours` at 30 or more); a period unit counted per
+ * floor; a rest unit at the full day's rest or longer. Rounds, a shorter time, the scene period, the short and long rests and
+ * no cooldown are not. Read from the unit's registry entry, never its name, so a module's unit is judged by its kind.
+ * @param {object} spec a timing spec (normalized or not)
+ * @param {{ amount?: number }} [opts] the resolved amount (`timingAmount`); defaults to `spec.value`
+ * @returns {boolean}
+ */
+export function isDailyLimit(spec, { amount } = {}) {
+  const { value, unit } = normalizeTiming(spec);
+  const def = TIME_UNITS[unit];
+  if (!unit || !def) return false;
+  const n = Number.isFinite(amount) ? amount : value;
+  const day = DAY_HOURS * SECONDS_PER_HOUR;
+  switch (def.kind) {
+    case 'time': return n > 0 && ((unitSeconds(unit) ?? 0) >= day || (amountSeconds(unit, n) ?? 0) >= day);
+    case 'period': return def.token === 'floor';
+    case 'rest': return Number(def.level) >= Number(TIME_UNITS.full_day_rest?.level ?? Infinity);
+    default: return false;
+  }
 }
 
 /**

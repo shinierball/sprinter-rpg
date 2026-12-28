@@ -10,11 +10,12 @@ import { DEFENSES_STAGE } from './stages/defenses.mjs';
 import { ATTACKS_STAGE } from './stages/attacks.mjs';
 import { ABILITIES_STAGE } from './stages/abilities.mjs';
 import { LORE_STAGE } from './stages/lore.mjs';
+import { GENERATOR_STAGE } from './stages/generator.mjs';
 import { REVIEW_STAGE } from './stages/review.mjs';
 import { tr } from './words.mjs';
 
 /** The stages in rail order. */
-export const STAGES = Object.freeze([
+const STAGES = Object.freeze([
   IDENTITY_STAGE,
   STATS_STAGE,
   DEFENSES_STAGE,
@@ -27,13 +28,16 @@ export const STAGES = Object.freeze([
 /** The first stage, where a new window opens. */
 export const FIRST_STAGE = STAGES[0].id;
 
+/** Every stage the window shows: the Generator stage sits after Loot and Lore, before Review. The window declares a part and the actions for each. */
+export const ALL_STAGES = Object.freeze([...STAGES.slice(0, -1), GENERATOR_STAGE, STAGES.at(-1)]);
+
 const STAGE_KEY = 'COG.MobCreator.Stage';
-const stageAt = (id) => STAGES.findIndex((s) => s.id === id);
+const stageAt = (id) => ALL_STAGES.findIndex((s) => s.id === id);
 
 /** The id a Back or Next press goes to from `active`, or null at the ends. */
 export function neighbourStage(active, step) {
   const at = stageAt(active) + step;
-  return STAGES[at]?.id ?? null;
+  return ALL_STAGES[at]?.id ?? null;
 }
 
 /** Whether `id` is a stage of the creator. */
@@ -49,7 +53,7 @@ export function stageRail(draft, { active, visited }) {
   const broken = new Set(draft.ruleBreaks().map((b) => b.stage));
   return {
     empty: false,
-    steps: STAGES.map(({ id }) => {
+    steps: ALL_STAGES.map(({ id }) => {
       const breaks = broken.has(id) ? draft.ruleBreaks().filter((b) => b.stage === id).length : 0;
       return {
         id, labelKey: `${STAGE_KEY}.${id}`, stage: false, active: id === active, openDice: 0,
@@ -64,7 +68,7 @@ export function stageRail(draft, { active, visited }) {
  * own data, spread at the top level. An inactive stage's part renders hidden and empty.
  */
 export function stagePart(draft, id, { active, rootId, fillFocus, debuffs, summaries, natureDebuffs }) {
-  const stage = STAGES[stageAt(id)];
+  const stage = ALL_STAGES[stageAt(id)];
   const isActive = id === active;
   return {
     stage: id,

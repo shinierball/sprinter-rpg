@@ -30,7 +30,8 @@ const TRAP_REARMS = Object.freeze(['once', 'rearms']);
 const localisedChoices = (ids, keyOf) => () => Object.fromEntries(ids.map((id) => [id, globalThis.game?.i18n?.localize?.(keyOf(id)) ?? keyOf(id)]));
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 
-const DEFAULT_DISARM_QUERY = Object.freeze({ all: [], any: [TRAP_TAGS.disarmSkillGroup], none: [SKILL_ROLE_TAGS.passive] });
+/** The skills that disarm a trap by default: the trap skill group, no Passives. A generator's skill disarm starts the same way. */
+export const DEFAULT_DISARM_QUERY = Object.freeze({ all: [], any: [TRAP_TAGS.disarmSkillGroup], none: [SKILL_ROLE_TAGS.passive] });
 
 /** The fields a Major Fail and a Critical Fail land on a new trap: the Injury debuffs (p. 96; the p. 80 Evade grading). */
 const DEFAULT_MAJOR_FAIL_DEBUFFS = Object.freeze(['minor-injury']);

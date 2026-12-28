@@ -47,6 +47,10 @@
         <label class="cog-checkbox-label"><input type="checkbox" data-change-action="setAttackField" data-path="autoHit" {{#if autoHit}}checked{{/if}} /> <span>{{localize 'COG.MobCreator.Attacks.AutoHit'}}</span></label>
       </div>
       <div class="cog-form-group">
+        <label for="{{@root.rootId}}-attack-{{index}}-gate">{{localize 'COG.MobCreator.Attacks.UsableAtHealth'}}</label>
+        <input type="number" min="1" max="100" id="{{@root.rootId}}-attack-{{index}}-gate" data-change-action="setAttackField" data-path="usableAtHealthPercent" data-type="int" value="{{usableAtHealthPercent}}" placeholder="{{localize 'COG.MobCreator.Attacks.UsableAtHealthPlaceholder'}}" />
+      </div>
+      <div class="cog-form-group">
         <label for="{{@root.rootId}}-attack-{{index}}-range">{{localize 'COG.MobCreator.Attacks.Range'}}</label>
         <input type="number" min="0" id="{{@root.rootId}}-attack-{{index}}-range" data-change-action="setAttackField" data-path="rangeFeet" data-type="int" value="{{rangeFeet}}" />
       </div>

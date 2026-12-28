@@ -15,6 +15,9 @@ import { say } from './vehicle-drive-common.mjs';
 import { escapeAttr } from '../../utils/escape-attr.mjs';
 
 const PROCEED = Object.freeze({ proceed: true, ruleBreak: false });
+const NO_FLAGS = Object.freeze({});
+/** Nothing to ask: the shape of a confirmed gate, so a card spreads `flags` as it does a zero-zone or action-block gate's. */
+const ATTACK_CLEAR = Object.freeze({ proceed: true, ruleBreak: false, flags: NO_FLAGS });
 const godsOf = (actor) => godsFromTags(collectActorTags(actor));
 
 /** The identifiers of the gods whose `blessed.<id>` tag an item carries. */
@@ -57,11 +60,11 @@ export async function confirmRivalBlessedGear(actor, item, options = {}) {
  * GM's sheet. Cancel rolls nothing.
  * @param {object} actor the attacker
  * @param {object[]} targetActors
- * @returns {Promise<{ proceed: boolean, ruleBreak: boolean }>}
+ * @returns {Promise<{ proceed: boolean, ruleBreak: boolean, flags: { ruleBreak?: true } }>} `flags` is what the card records
  */
 export async function confirmFellowWorshipperAttack(actor, targetActors, options = {}) {
   const mine = godsOf(actor);
-  if (!mine.length) return PROCEED;
+  if (!mine.length) return ATTACK_CLEAR;
   const shared = [];
   let target = null;
   for (const other of targetActors ?? []) {
@@ -72,18 +75,18 @@ export async function confirmFellowWorshipperAttack(actor, targetActors, options
       target ??= other;
     }
   }
-  if (!shared.length) return PROCEED;
+  if (!shared.length) return ATTACK_CLEAR;
   const records = deityRecords([actor]);
   const message = say('COG.Deity.Obligations.AttackMessage', '{actor} and {target} both worship {god}. Attacking a fellow worshipper is an Offense against {god} (pp. 163, 312). Attack anyway as a Rule Break?', {
     actor: escapeAttr(actor?.name), target: escapeAttr(target?.name), god: escapeAttr(shared.map((g) => deityLabel(records, g)).join(', '))
   });
   const answer = await confirmRuleBreak({ title: say('COG.Deity.Obligations.AttackTitle', 'Fellow worshipper'), message, options });
-  if (!answer.confirmed) return { proceed: false, ruleBreak: false };
+  if (!answer.confirmed) return { proceed: false, ruleBreak: false, flags: NO_FLAGS };
   for (const god of shared) {
     const deityItem = Array.from(actor.items ?? []).find((i) => isWorshipBond(i) && deityIdOf(i) === god);
     if (deityItem) await recordOffense(actor, deityItem, { byOwner: true });
   }
-  return { proceed: true, ruleBreak: true };
+  return { proceed: true, ruleBreak: true, flags: { ruleBreak: true } };
 }
 
 /**

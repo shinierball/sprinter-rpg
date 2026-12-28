@@ -3,8 +3,17 @@ import { registerCoreKind, ROLL_STAT, damagePartOf, multiplyInto, suppressInto, 
 import { diceBonusLevel, tierLevel, RANK_DAMAGE_DIE_LEVEL } from '../../data/rules/value-rules.mjs';
 import { signed, typeSuffix } from './summary-text.mjs';
 import { rowSourceLabel } from '../effects/row-source-label.mjs';
+import { firstScalar } from '../first-scalar.mjs';
+import { STAT_KEYS } from '../ui/field-options.mjs';
 
 // --- damageModifiers (discriminator `mode`) ---------------------------------
+
+/** The bonus level an `add` row's Stat adds: 0 with none, `damageStat` for a Stat or the roll's own, null for a Stat no actor has. */
+function addRowStatLevel(row, ctx) {
+  const stat = String(firstScalar(row.stat, '') ?? '').toLowerCase().trim();
+  if (!stat) return 0;
+  return stat === ROLL_STAT || STAT_KEYS.includes(stat) ? ctx.prices.damageStat : null;
+}
 
 registerCoreKind('damageModifiers', {
   id: 'add',
@@ -24,10 +33,14 @@ registerCoreKind('damageModifiers', {
     // The standby part rolled at roll time already carries the row.
     target() {}
   },
-  // +N damage is bonus level N and a die is its d6s (core p. 224, p. 226); the Rank damage die is Table 46's level 6.
-  appraise(row) {
-    if (row.option === 'rank') return appraisal(RANK_DAMAGE_DIE_LEVEL, 'other');
-    return appraisal((Number(row.value) || 0) + diceBonusLevel(row.dice), 'other');
+  // +N damage is bonus level N and a die is its d6s (core p. 224, p. 226); the Rank damage die is Table 46's level 6. A named
+  // Stat adds its Mod to the damage: the proposed `damageStat` level, what a weapon gaining a damage stat its Skill lacks
+  // costs and what `suppress_stat` takes off (Question 6495 a). A Stat no actor has leaves the whole row unpriced.
+  appraise(row, ctx) {
+    const stat = addRowStatLevel(row, ctx);
+    if (stat === null) return null;
+    if (row.option === 'rank') return appraisal(RANK_DAMAGE_DIE_LEVEL + stat, 'other');
+    return appraisal((Number(row.value) || 0) + diceBonusLevel(row.dice) + stat, 'other');
   },
   summarize(row) {
     const stat = row.stat === ROLL_STAT ? "the roll's Stat Mod" : (row.stat ? row.stat.toUpperCase() : '');

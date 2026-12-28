@@ -23923,5 +23923,385 @@ export const COG_SKILLS = [
         }
       }
     }
+  },
+  {
+    "_id": "dccskl1000000004",
+    "name": "",
+    "type": "skill",
+    "img": "icons/svg/thrust.svg",
+    "system": {
+      "identifier": "dccskl1000000004",
+      "tags": [
+        "kind.skill",
+        "skillGroup.crafting",
+        "skillGroup.utility",
+        "stat.dex"
+      ],
+      "rank": 0,
+      "stat": "dex",
+      "checkType": "skill",
+      "checkNote": "Unopposed",
+      "description": "",
+      "upgrades": "",
+      "checkModifiers": [
+        {
+          "label": "Advantage on your specialty",
+          "kind": "advantage",
+          "advantage": "advantage",
+          "value": 0,
+          "minRank": 10,
+          "condition": {
+            "all": [
+              "check.crafting",
+              "situation.specialty"
+            ]
+          }
+        }
+      ],
+      "rankBreaks": {
+        "rank5": {
+          "damageDice": "1d4",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "+1d4 base damage",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 5,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank10": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 10,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank15": {
+          "damageDice": "1d4",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 15,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank20": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 20,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        }
+      }
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description",
+            "system.upgrades",
+            "system.rankBreaks.rank10.notes",
+            "system.rankBreaks.rank15.notes"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccskl1000000005",
+    "name": "",
+    "type": "skill",
+    "img": "icons/svg/net.svg",
+    "system": {
+      "identifier": "dccskl1000000005",
+      "tags": [
+        "kind.skill",
+        "skillGroup.crafting",
+        "skillGroup.utility",
+        "stat.dex"
+      ],
+      "rank": 0,
+      "stat": "dex",
+      "checkType": "skill",
+      "checkNote": "Unopposed",
+      "description": "",
+      "upgrades": "",
+      "checkModifiers": [
+        {
+          "label": "Advantage on your specialty",
+          "kind": "advantage",
+          "advantage": "advantage",
+          "value": 0,
+          "minRank": 10,
+          "condition": {
+            "all": [
+              "check.crafting",
+              "situation.specialty"
+            ]
+          }
+        }
+      ],
+      "rankBreaks": {
+        "rank5": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "held",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 5,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank10": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 10,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank15": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 15,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank20": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 20,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        }
+      }
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description",
+            "system.upgrades",
+            "system.rankBreaks.rank5.notes",
+            "system.rankBreaks.rank10.notes",
+            "system.rankBreaks.rank15.notes"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "dccskl1000000006",
+    "name": "",
+    "type": "skill",
+    "img": "icons/svg/shield.svg",
+    "system": {
+      "identifier": "dccskl1000000006",
+      "tags": [
+        "kind.skill",
+        "skillGroup.utility",
+        "stat.dex",
+        "trigger.on_attack"
+      ],
+      "rank": 0,
+      "stat": "dex",
+      "checkType": "opposed",
+      "checkNote": "Opposed",
+      "description": "",
+      "upgrades": "",
+      "rankBreaks": {
+        "rank5": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 5,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank10": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 10,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank15": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "+5 DR",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 15,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        },
+        "rank20": {
+          "damageDice": "",
+          "baseDiceCountMod": "",
+          "rankDamageDice": 0,
+          "buffsResistances": "",
+          "debuff": "",
+          "notes": "",
+          "isArmorPiercing": false,
+          "healing": {
+            "barsBonus": 0,
+            "cleanseDebuff": ""
+          },
+          "rank": 20,
+          "critMultiplier": 1,
+          "damageType": "",
+          "contest": {
+            "dcBonus": 0,
+            "onFailDebuff": ""
+          }
+        }
+      }
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description",
+            "system.upgrades",
+            "system.rankBreaks.rank5.notes",
+            "system.rankBreaks.rank10.notes",
+            "system.rankBreaks.rank15.notes"
+          ]
+        }
+      }
+    }
   }
 ];

@@ -44,7 +44,7 @@ const modelTypeOf = (type) => (type === 'weapon' ? 'gear' : type);
 export const MODIFIER_ARRAYS = Object.freeze(['damageModifiers', 'defenseModifiers', 'attackModifiers', 'checkModifiers']);
 
 /** The loot types the first release writes (the other loot types have their own creators). */
-const DRAFT_LOOT_TYPES = Object.freeze(['consumable', 'scroll', 'wand']);
+const DRAFT_LOOT_TYPES = Object.freeze(['consumable', 'scroll', 'wand', 'box']);
 
 /** The tag namespaces a weapon's `tags` may use. */
 export const WEAPON_TAG_NAMESPACES = Object.freeze(['weapon', 'weaponClass', 'weaponGroup']);
@@ -67,7 +67,7 @@ export const DRAFT_FIELDS = deepFreeze({
   // `debuffTimers` is not drafted: its rows hold a tag query beside a time, a shape no draft row has (grants and modifier rows only)
   buff: { scalars: ['healingPerRound', 'manaPerRound', 'healingCadence.every', 'healingCadence.fastAtStat', 'manaCadence.every', 'repeat.mode', 'durationConfig.type', 'durationConfig.value'], arrays: EFFECT_ARRAYS },
   debuff: { scalars: ['severity', 'damagePerRound', 'damageType', 'repeat.mode', 'repeat.into', 'durationConfig.type', 'durationConfig.value'], arrays: [...EFFECT_ARRAYS, 'alsoApplies'] },
-  loot: { scalars: ['lootType', 'quantity', 'value', 'executionMode', 'charges.value', 'charges.max', 'spellIdentifier'], arrays: ['outcomes'] },
+  loot: { scalars: ['lootType', 'quantity', 'value', 'executionMode', 'charges.value', 'charges.max', 'spellIdentifier', 'box.tier', 'box.kind', 'box.whenEmpty'], arrays: ['outcomes', 'box.contents'] },
   skill: {
     scalars: [
       'rank', 'rankCeiling', 'stat', 'checkType', 'checkNote', 'isAttack', 'hasDamage', 'isTechnique',
@@ -95,6 +95,8 @@ export const DRAFT_FIELDS = deepFreeze({
 /** Reward box row fields for achievement drafts (`system.rewardBoxes[]`). */
 export const REWARD_BOX_DRAFT_FIELDS = Object.freeze({
   tier: Object.freeze({ type: 'string' }),
+  uuid: Object.freeze({ type: 'string' }),
+  identifier: Object.freeze({ type: 'string' }),
   kind: Object.freeze({ type: 'string' }),
   quantity: Object.freeze({ type: 'number', integer: true, min: 1 }),
   name: Object.freeze({ type: 'string' }),
@@ -134,6 +136,24 @@ export const OUTCOME_DRAFT_FIELDS = Object.freeze({
 /** The catalog kinds a draft may reference. */
 export const CATALOG_KINDS = Object.freeze(['skills', 'spells', 'buffs', 'debuffs']);
 
+/** The catalog kind a box prize row's `identifier` names, by row kind (`item` rows: gear, weapons and loot are the `items` catalog). */
+export const BOX_ROW_REFERENCES = Object.freeze({ item: 'items', spell: 'spells' });
+
+/**
+ * The draft types of a bundle's other documents a reference to a catalog kind may name instead of a catalog entry (10.97a).
+ * A `loot` document with `lootType: 'box'` counts as `box`; an `item` row may name any of gear, weapon, loot or box.
+ */
+export const PENDING_TYPES = Object.freeze({
+  skills: Object.freeze(['skill']),
+  spells: Object.freeze(['spell']),
+  buffs: Object.freeze(['buff']),
+  debuffs: Object.freeze(['debuff']),
+  items: Object.freeze(['gear', 'weapon', 'loot', 'box'])
+});
+
+/** What an achievement's `rewardBoxes[].identifier` may name inside a bundle: a box. */
+export const REWARD_BOX_PENDING_TYPES = Object.freeze(['box']);
+
 /** Which catalog a reference field names: string lists, one scalar, a grant row's `identifier` by grant kind, and outcome fields. */
 export const LIST_REFERENCES = Object.freeze({ associatedSkills: 'skills', persistentBuffs: 'buffs', persistentDebuffs: 'debuffs', alsoApplies: 'debuffs', 'onHit.debuffs': 'debuffs' });
 export const SCALAR_REFERENCES = Object.freeze({ spellIdentifier: 'spells' });
@@ -155,6 +175,8 @@ export const VOCAB_SOURCES = Object.freeze({
   severity: () => [...DEBUFF_SEVERITIES],
   'durationConfig.type': () => timeUnitsFor('duration').map((unit) => unit.id),
   lootType: () => [...DRAFT_LOOT_TYPES],
+  'box.tier': () => Object.keys(lootBoxTierRegistry()),
+  'box.whenEmpty': () => ['keep'],
   executionMode: () => [...OUTCOME_EXECUTION_MODES],
   damageType: configuredDamageTypes,
   'damageModifiers.damageType': configuredDamageTypes,

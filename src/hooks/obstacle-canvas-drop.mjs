@@ -4,7 +4,8 @@
  * type Box dropped by a GM becomes a cache Region holding a copy of its prize rows (`placeCacheFromItem`). Any other drop is
  * left to core. A compendium entry cannot be told apart synchronously, so only items the client already holds are taken.
  */
-import { isTrapItem, isBoxItem, requestTrapPlacement, askTrapTarget } from '../documents/obstacle/obstacle-place.mjs';
+import { isTrapItem, requestTrapPlacement, askTrapTarget } from '../documents/obstacle/obstacle-place.mjs';
+import { isBoxItem } from '../utils/obstacle/region-data.mjs';
 
 /** The corner of the grid square under the drop point; the point itself when the canvas has no grid to snap to. */
 function squareCorner(canvas, point) {

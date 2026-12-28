@@ -26,11 +26,15 @@ export async function openPdfJsDocument(pdfjs, data, extraOptions = {}) {
   return pdfjs.getDocument({ data: bytes, ...extraOptions, ...PDFJS_OPTIONS }).promise;
 }
 
-/** One text item, flattened. `size` is the vertical scale of the text matrix (the column hypot for rotated text). */
+/**
+ * One text item, flattened. `size` is the vertical scale of the text matrix (the column hypot for rotated text). A rotated item
+ * also carries `tilt`, its angle in radians (`atan2(b, a)`), which the card reader (`cards.mjs`, 17.14) turns it back by.
+ */
 export function flattenTextItem(it, styles = {}) {
   if (typeof it?.str !== 'string' || !Array.isArray(it.transform)) return null;
   const [a, b, c, d, e, f] = it.transform;
   const size = Math.abs(d) > 0.01 ? Math.abs(d) : Math.hypot(c, d) || Math.hypot(a, b);
+  const rotated = Math.abs(b) > 0.01 || Math.abs(c) > 0.01;
   return {
     str: it.str,
     font: it.fontName,
@@ -40,7 +44,8 @@ export function flattenTextItem(it, styles = {}) {
     y: f,
     w: it.width ?? 0,
     eol: !!it.hasEOL,
-    rotated: Math.abs(b) > 0.01 || Math.abs(c) > 0.01
+    rotated,
+    ...(rotated ? { tilt: Math.atan2(b, a) } : {})
   };
 }
 

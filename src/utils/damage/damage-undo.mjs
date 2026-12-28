@@ -133,6 +133,21 @@ export async function markDamageUndoTriggersFired(actor, applicationId) {
 }
 
 /**
+ * Mark that one record's `event` triggers (`hit`, `bars`; 10.99m) fired on its target, in the record's `damageTriggersFired` list
+ * (a record without it reads `[]`), and setFlag. Returns false if the record is absent.
+ */
+export async function markDamageTriggerFired(actor, applicationId, event) {
+  const records = getDamageUndoRecords(actor);
+  const rec = records.find(r => r.applicationId === applicationId);
+  if (!rec) return false;
+  const fired = Array.isArray(rec.damageTriggersFired) ? rec.damageTriggersFired.filter(e => typeof e === 'string') : [];
+  if (fired.includes(event)) return true;
+  const next = records.map(r => (r === rec ? { ...r, damageTriggersFired: [...fired, event] } : r));
+  await writeFlag(actor, DAMAGE_UNDO_FLAG, next);
+  return true;
+}
+
+/**
  * Mark one record lethal (a Dying victim's death credited the hit that took the last slot) and store the kill context
  * and, once paid, the trophy kind. Only the keys given are written. Returns false if the record is absent.
  */

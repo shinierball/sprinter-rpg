@@ -16,6 +16,8 @@ import { ruleBreakBadgeHtml } from '../../utils/rule-break-visibility.mjs';
 import { emitsLight, igniteLight } from '../actor/light-source.mjs';
 import { cooldownLabel, hasCooldown } from '../../utils/time/cooldowns.mjs';
 import { gateItemCooldown } from '../actor/cooldown-gate.mjs';
+import { gateHeldUnits } from '../actor/contingency-hold.mjs';
+import { itemUseSpend } from './use-spend.mjs';
 import { lifetimeKindsOf } from '../../data/rules/potion-rules.mjs';
 import { gatePotionUse, wastedPotionText, askPotionRecipient, pourThroughGm, POTION_GATE_CLEAR } from './potion-gate.mjs';
 import { gateActionBlock, actionBlockApplies, ACTION_BLOCK_CLEAR } from '../actor/action-block.mjs';
@@ -116,18 +118,14 @@ async function runUseItem(item, options = {}) {
   const lootType = String(sys.lootType || '').toLowerCase().trim();
   const isScratch = isScratchLootType(lootType);
 
-  // 2. Uses / Charges / Quantity Check. The usage tag decides what a use spends (itemUsage); a used-up item is a
+  // 2. Uses / Charges / Quantity Check. The usage tag decides what a use spends (itemUseSpend); a used-up item is a
   // Rule Break, never a refusal (core directive 2).
   const usage = itemUsage(item);
-  const hasCharges = Boolean(
-    (lootType === 'wand' || sys.usesCharges || sys.hasCharges || (sys.charges && Number(sys.charges.max) > 0 && !isScratch)) &&
-    sys.charges && Number(sys.charges.max) > 0
-  );
-  const currentCharges = hasCharges ? (Number(sys.charges.value) || 0) : 0;
-  const rawQty = Number(sys.quantity);
-  const currentQty = (sys.quantity === undefined || sys.quantity === null || !Number.isFinite(rawQty)) ? 1 : rawQty;
-  // Only a consumable without charges spends quantity; a reusable or rechargeable item never touches it.
-  const spendsQuantity = usage === 'consumable' && !hasCharges;
+  const spend = itemUseSpend(item);
+  const hasCharges = spend.spends === 'charges';
+  const currentCharges = hasCharges ? spend.have : 0;
+  const currentQty = spend.quantity;
+  const spendsQuantity = spend.spends === 'quantity';
 
   // 2a. A scroll or wand that names a spell the actor cannot resolve is refused and kept: no generic card, nothing consumed (3.40 o4).
   if (sys.spellIdentifier && !(Array.isArray(sys.outcomes) && sys.outcomes.length > 0) && !spellByIdentifier(actor, sys.spellIdentifier)) {
@@ -160,11 +158,18 @@ async function runUseItem(item, options = {}) {
       return { error: 'depleted', message: reason };
     }
     usageFlags = { ruleBreak: true, usageRuleBreak: true };
+  } else if (actor) {
+    // A unit or charge a Contingency holds back asks its own Rule Break (one question per use: not after the used-up one).
+    const held = await gateHeldUnits(actor, item, { spend, options });
+    if (!held.proceed) return { error: 'held_cancelled', message: `"${itemName}" was not used.` };
+    if (held.ruleBreak) usageFlags = { ...held.flags };
   }
+  // A use that already asked about its units is not asked again about its held daily uses.
+  const cooldownOptions = usageFlags.ruleBreak ? { ...options, heldChecked: true } : options;
 
   // 2c. Cooldown gate (3.12c): on cooldown asks for a Rule Break; the record is written when the use goes ahead,
   // whether or not the item has outcomes. Items with no owner carry no record.
-  const cooldownGate = actor ? await gateItemCooldown(actor, item, { options }) : { proceed: true, flags: {}, commit: async () => {} };
+  const cooldownGate = actor ? await gateItemCooldown(actor, item, { options: cooldownOptions }) : { proceed: true, flags: {}, commit: async () => {} };
   if (!cooldownGate.proceed) return { error: 'cooldown_cancelled', message: `"${itemName}" is on cooldown.` };
   // A coat-only use spreads the poison on a weapon: nobody drinks it, so no recipient, no pour, and no Potion Sickness (core p. 99
   // limits consuming a potion).
@@ -337,7 +342,7 @@ async function runUseItem(item, options = {}) {
       const {
         outcomeHtml, isDamageCard, evaluatedDmg, damageType, healBars, healAmount, buff, debuff, targetActor,
         enchantAttempts, enchantApplied, enchantDestroyed
-      } = await resolveSingleOutcome(chosenOutcome, actor, item, false, { enchantTarget, recipient, recharge, ...coat });
+      } = await resolveSingleOutcome(chosenOutcome, actor, item, false, { enchantTarget, recipient, recharge, targets: options.targets, ...coat });
       // A refused or cancelled enchantment keeps the unit; a destroyed item still spends the scroll (the book's roll).
       if (enchantWasRefused({ enchantAttempts, enchantApplied, enchantDestroyed })) unitSpent = false;
       else await consumeItemUse();
@@ -396,7 +401,7 @@ async function runUseItem(item, options = {}) {
       const {
         outcomeHtml, evaluatedDmg, damageType, healAmount, healBars, buff, debuff, isDamageCard, targetActor, targetName,
         enchantAttempts, enchantApplied, enchantDestroyed
-      } = await resolveSingleOutcome(out, actor, item, true, { enchantTarget, recipient, recharge, ...coat });
+      } = await resolveSingleOutcome(out, actor, item, true, { enchantTarget, recipient, recharge, targets: options.targets, ...coat });
       outcomeHtmls.push(outcomeHtml);
       // The stored result keeps every field the outcome resolver returned.
       appliedResults.push({

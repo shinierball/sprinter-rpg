@@ -32,6 +32,7 @@ import {
   rollSkillCheckDice, skillUseParts, skillCardTailHtml, postSkillCheckMessage
 } from './skill-roll.mjs';
 import { skillUseNoteHtml } from './skill-roll-card.mjs';
+import { declaresNoCheck, postNoCheckSkillUse } from './skill-no-check.mjs';
 import { applyCondition } from './actor-conditions.mjs';
 import { postRestCues } from './transform-cue-events.mjs';
 import { recordGrind, grindLogOf } from './grind-log.mjs';
@@ -107,7 +108,9 @@ export async function rollSkill(actor, skillItem, options = {}) {
   // If an aura skill is currently active, activating it toggles/dismisses it
   if (isAura && skillItem.system?.active) return dismissSkillAura(actor, skillItem);
 
-  const gates = await gateSkillUse(actor, skillItem, options);
+  // A skill that declares no check posts no d20 and no Difficulty.
+  const noCheck = declaresNoCheck(skillItem);
+  const gates = await gateSkillUse(actor, skillItem, options, { noCheck });
   if (!gates) return null;
 
   // Mark the skill as used in play for the next advancement check (passives are never marked).
@@ -124,6 +127,8 @@ export async function rollSkill(actor, skillItem, options = {}) {
     await fireUseTriggers(actor, skillItem, { options });
     return early.message;
   }
+
+  if (noCheck) return postNoCheckSkillUse(actor, skillItem, options, { rank, gates, auraData });
 
   const check = await prepareSkillCheck(actor, skillItem, options, { rank, rangeGate: gates.rangeGate });
   // Every check, trained or not, runs the same stages; an untrained one at net Disadvantage only changes the dice and flavor (3.54)

@@ -7,6 +7,7 @@
 import { buildPayload } from '../builders/item-payload.mjs';
 // The mob payload delegate registers itself when its module loads.
 import { buildAttackItem } from '../builders/mob-payload.mjs';
+import { HEALTH_GATE_SCALE } from '../../utils/attack/health-gate.mjs';
 import { getCOGStatModifier } from '../../documents/actor/actor-constants.mjs';
 import { resolveHpPerBar } from '../../utils/damage/hp-per-bar.mjs';
 import { COG_DAMAGE_TYPES } from '../damage-types.mjs';
@@ -19,6 +20,8 @@ import { LOOT_TYPE_CHOICES } from '../../models/items/loot-model.mjs';
 import { tagCatalog } from '../../utils/tag/tag-list.mjs';
 import { getRowKind } from '../../utils/row-kinds.mjs';
 import { subjectTag, splitRoleTag } from '../tag-vocabulary.mjs';
+import { SELF_DESTRUCT_IDENTIFIER } from '../rules/generator-rules.mjs';
+import { addGeneratorRow, explosionItemsOf, newGeneratorSpec, removeGeneratorRow, setGeneratorField, setGeneratorRowField } from './generator-spec.mjs';
 import {
   bossTierRegistry,
   defaultEvadeBase,
@@ -124,6 +127,7 @@ export const newAttackRow = (name = '') => ({
   damageTypes: [],
   hitDifficulty: null,
   autoHit: false,
+  usableAtHealthPercent: null,
   rangeFeet: 0,
   area: { shape: '', radius: 0, lineLength: 0, lineWidth: 5, splash: 0 },
   cooldown: { value: 0, unit: '' },
@@ -165,6 +169,7 @@ const ATTACK_FIELDS = Object.freeze({
   damageType: text,
   hitDifficulty: optionalInt(0),
   autoHit: flag,
+  usableAtHealthPercent: (raw) => { const n = optionalInt(1)(raw); return n === null ? null : Math.min(HEALTH_GATE_SCALE, n); },
   rangeFeet: atLeast(0, 0),
   'area.shape': text,
   'area.radius': atLeast(0, 0),
@@ -387,6 +392,8 @@ export class MobDraft {
     this.followRank = new WeakSet();
     /** A Skill added with a weapon, to the weapon item that brought it. */
     this.broughtBy = new WeakMap();
+    /** The Self Destruct and Contingency the generator block added to `spec.items` (they are replaced when its explosion controls change). */
+    this.generatorItems = [];
   }
 
   /** Whether the draft is a boss (a boss tier is picked). */
@@ -836,6 +843,65 @@ export class MobDraft {
     if (normalizeBaseDamage(weapon.system?.baseDamage).dice) return false;
     const entries = listedSkillEntries(weapon.system ?? {}, worldSkillResolver());
     return !entries.some((e) => this.ownsSkill(e.identifier));
+  }
+
+  /** Whether the draft is a mob generator (`spec.generator` holds a block; the builder writes `system.generator` and the tag). */
+  get isGenerator() {
+    return Boolean(this.spec.generator);
+  }
+
+  /**
+   * Make the draft a generator (a new block) or an ordinary mob again (the block and the skills it added go).
+   * @param {boolean} on
+   */
+  setGenerator(on) {
+    if (Boolean(on) === this.isGenerator) return false;
+    if (on) this.spec.generator = newGeneratorSpec();
+    else delete this.spec.generator;
+    this.#syncExplosion();
+    return true;
+  }
+
+  /** Write one control of the generator block (`key`, `produce.mode`, `caps.budget`, `explodes`, `grade`, ...); see `setGeneratorField`. */
+  setGeneratorField(path, value) {
+    if (!this.spec.generator || !setGeneratorField(this.spec.generator, path, value)) return false;
+    if (['explodes', 'grade', 'rankFollowsFloor', 'rank'].includes(path)) this.#syncExplosion();
+    return true;
+  }
+
+  /** Add a trigger or disarm row (of a registered kind); returns its index, or -1. */
+  addGeneratorRow(list, kind) {
+    return this.spec.generator ? addGeneratorRow(this.spec.generator, list, kind) : -1;
+  }
+
+  removeGeneratorRow(list, index) {
+    return Boolean(this.spec.generator) && removeGeneratorRow(this.spec.generator, list, index);
+  }
+
+  /** Write one control of a trigger or disarm row (`kind`, `count`, `checks`, ...); see `setGeneratorRowField`. */
+  setGeneratorRow(list, index, key, value) {
+    return Boolean(this.spec.generator) && setGeneratorRowField(this.spec.generator, list, index, key, value);
+  }
+
+  /**
+   * Replace the skills the generator block added (Self Destruct and the Contingency naming it) with the ones its controls now
+   * describe. A Self Destruct the author picked from a catalog is theirs: the block adds no second one, only the Contingency
+   * that names it by identifier.
+   */
+  #syncExplosion() {
+    for (const item of this.generatorItems) {
+      const at = this.spec.items.indexOf(item);
+      if (at >= 0) this.spec.items.splice(at, 1);
+    }
+    this.generatorItems = [];
+    if (!this.spec.generator) return;
+    const ownBlast = this.ownsSkill(SELF_DESTRUCT_IDENTIFIER);
+    for (const data of explosionItemsOf(this.spec.generator)) {
+      if (ownBlast && itemIdentifier(data) === SELF_DESTRUCT_IDENTIFIER) continue;
+      delete data._id;
+      this.spec.items.push(data);
+      this.generatorItems.push(data);
+    }
   }
 
   /**

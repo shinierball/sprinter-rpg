@@ -4,6 +4,8 @@ import { PAGE_SORT_STEP } from './builders/journal-payload.mjs';
 import { AUTHORING_PAGES } from './journal-tag-system/pages-authoring.mjs';
 import { ENGINE_PAGES } from './journal-tag-system/pages-engine.mjs';
 import { REFERENCE_PAGES } from './journal-tag-system/pages-reference.mjs';
+import { PRIZE_WRITER_PAGE } from './journal-tag-system/page-prize-writer.mjs';
+import { prizeWriterAvailable } from '../utils/item-from-words/prize-writer-access.mjs';
 
 /**
  * Sprinter RPG — Tag System & Content Creation Guide
@@ -16,6 +18,9 @@ import { REFERENCE_PAGES } from './journal-tag-system/pages-reference.mjs';
 
 /** The key the world copy of the guide is found by (a GM may rename it), stored as the `guideKey` flag. */
 const GUIDE_KEY = "tagSystemGuide";
+
+/** Appended to the version stamp of a guide copy that includes the Prize Writer page. */
+const PRIZE_WRITER_STAMP_SUFFIX = '+prize-writer';
 
 /** Whether `journal` is the guide, by its `guideKey` flag. */
 const isGuide = (journal) => readFlag(journal, 'guideKey') === GUIDE_KEY;
@@ -36,13 +41,18 @@ export const TAG_SYSTEM_JOURNAL_DATA = {
  * @returns {{ name: string, flags: object, pages: object[] }}
  */
 export function tagSystemJournalPayload() {
+  // The Prize Writer page is in the guide only while the Prize Writer is available; the version stamp says which set
+  // the world copy holds, so switching it on (or off) refreshes the copy like a new version does.
+  const withPrizeWriter = prizeWriterAvailable();
+  const sourcePages = withPrizeWriter ? [...TAG_SYSTEM_JOURNAL_DATA.pages, PRIZE_WRITER_PAGE] : TAG_SYSTEM_JOURNAL_DATA.pages;
   // The guide is stamped with the installed system's version (system.json), not a string kept here.
   const version = globalThis.game?.system?.version;
-  const flags = withFlags({ flags: foundry.utils.deepClone(TAG_SYSTEM_JOURNAL_DATA.flags) }, version ? { version: String(version) } : {}).flags;
+  const stamp = version ? `${version}${withPrizeWriter ? PRIZE_WRITER_STAMP_SUFFIX : ''}` : '';
+  const flags = withFlags({ flags: foundry.utils.deepClone(TAG_SYSTEM_JOURNAL_DATA.flags) }, stamp ? { version: stamp } : {}).flags;
   return {
     name: TAG_SYSTEM_JOURNAL_DATA.name,
     flags,
-    pages: TAG_SYSTEM_JOURNAL_DATA.pages.map((page, index) => ({
+    pages: sourcePages.map((page, index) => ({
       name: page.name,
       type: page.type,
       sort: (index + 1) * PAGE_SORT_STEP,
@@ -89,17 +99,17 @@ export async function ensureTagSystemJournal() {
   }
 
   if (existing) {
-    const version = globalThis.game?.system?.version;
+    const payload = tagSystemJournalPayload();
+    const stamp = readFlag(payload, 'version');
     const stored = readFlag(existing, 'version');
-    const refresh = version && String(version) !== String(stored ?? '');
+    const refresh = stamp && String(stamp) !== String(stored ?? '');
     // Only the active GM writes; a GM edit to the pages is overwritten when the system version changes.
     if (refresh && globalThis.game?.user?.isActiveGM !== false) {
       try {
-        const payload = tagSystemJournalPayload();
         const oldIds = Array.from(existing.pages ?? [], (page) => page.id ?? page._id);
         if (oldIds.length) await existing.deleteEmbeddedDocuments('JournalEntryPage', oldIds);
         await existing.createEmbeddedDocuments('JournalEntryPage', payload.pages);
-        await existing.update({ [flagPath('version')]: readFlag(payload, 'version') });
+        await existing.update({ [flagPath('version')]: stamp });
       } catch (err) {
         console.warn("Sprinter RPG | Could not refresh Tag System Journal:", err);
       }

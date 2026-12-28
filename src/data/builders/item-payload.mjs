@@ -25,6 +25,8 @@ import { startingVitals } from '../../documents/actor/starting-vitals.mjs';
 import { lootTypeOfCreateType } from './loot-create-types.mjs';
 import { buildRollTablePayload } from './rolltable-payload.mjs';
 import { buildJournalPayload } from './journal-payload.mjs';
+import { buildScenePayload } from './scene-payload.mjs';
+import { buildAdventurePayload } from './adventure-payload.mjs';
 import { buildHubPayload } from './hub-payload.mjs';
 import { HUB_KINDS } from '../hub/kinds.mjs';
 import { normalizeDeitySystem } from './deity-payload.mjs';
@@ -256,6 +258,9 @@ export function buildPayload(type, spec = {}, options = {}) {
   // RollTables (3.25c S5) and JournalEntries (5.4) have their own builders: no Item/Actor normalisation, tag check or DataModel pass.
   if (docType === 'rolltable') return buildRollTablePayload(input, { warnings });
   if (docType === 'journal') return buildJournalPayload(input, { warnings });
+  // A scene and the Adventure that ships it (10.100c): the spec's references resolve through `options.resolve` (the example catalogue).
+  if (docType === 'scene') return buildScenePayload(input, { resolve: options?.resolve });
+  if (docType === 'adventure') return buildAdventurePayload(input, { resolve: options?.resolve });
   // A neighborhood or a quest (10.78): one hub JournalEntry; the doc type is looked up in the kinds table, not compared.
   if (Object.hasOwn(HUB_KINDS, docType)) return buildHubPayload({ ...input, type: docType }, { warnings });
   const weaponPseudo = docType === 'weapon';

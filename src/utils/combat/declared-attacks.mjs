@@ -62,6 +62,7 @@ export const MOB_ATTACK_TEXT = Object.freeze({
   'COG.MobAttack.EvadeLabel': 'Target Evade Difficulty:',
   'COG.MobAttack.EvadeDC': 'Evade DC {dc}',
   'COG.MobAttack.EvadeBreakdown': 'Base {base} + Floor {floor}',
+  'COG.MobAttack.EvadeBreakdownBase': 'Base {base}',
   'COG.MobAttack.EvadeShift': '{sign}{n} ({label})',
   'COG.MobAttack.FlatLabel': 'Check modifiers',
   'COG.MobAttack.EvadeButton': 'Roll Evade vs Attack (DC {dc})',

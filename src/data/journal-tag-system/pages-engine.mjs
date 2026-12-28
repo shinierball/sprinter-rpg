@@ -92,6 +92,8 @@ export const ENGINE_PAGES = [
       <tr><td><code>boxContents</code></td><td>The prizes in a loot box (not a modifier row): no condition or scale</td><td>self</td></tr>
       <tr><td><code>magicProperties</code></td><td>The properties of a generated magic item, read from a rolled table row (not a modifier row, not stored on items)</td><td>self</td></tr>
       <tr><td><code>requirements</code></td><td>What a race or class needs before a crawler takes it (not a modifier row): rows joined with AND; an unmet row asks a Rule Break</td><td>self</td></tr>
+      <tr><td><code>generatorTriggers</code></td><td>When a mob generator spawns (not a modifier row): each round, on a death in reach, or by hand</td><td>self</td></tr>
+      <tr><td><code>generatorDisarms</code></td><td>How a mob generator is shut off without damage (not a modifier row): a skill check like a trap's</td><td>self</td></tr>
       <tr><td><code>manaCostModifiers</code>, <code>recoveryModifiers</code></td><td>Spell MP cost, rest recovery</td><td>self</td></tr>
       <tr><td><code>popularityTriggers</code>, <code>aiFavorRatings</code>, <code>statSubstitutions</code></td><td>Popularity, AI Favor, using one stat for another</td><td>self, subject</td></tr>
       <tr><td><code>eventTriggers</code></td><td>What happens when an event does (a kill heals the killer or pays gold; a use gives the user a debuff)</td><td>self, subject</td></tr>
@@ -278,6 +280,8 @@ scaled = number &times; (base + per &times; n), kept between min and max
       <tr><td><code>eventTriggers</code>: <code>check</code></td><td>When the row's event happens (a kill), the holder is offered a roll of the skill the row names, with one button on a card, against the Unopposed Difficulty. An <code>amazing</code> Popularity row on <code>situation.after_kill</code> pays for an Amazing Success on it.</td></tr>
       <tr><td><code>eventTriggers</code>: <code>aiFavor</code></td><td>When the row's event happens (a kill, or each Level gained), the holder gains the row's value in AI Favor. A Level gained has no limit.</td></tr>
       <tr><td><code>eventTriggers</code>: <code>healFull</code></td><td>On the event <code>activate</code> (the Use of the activated buff the row is on), the holder's Health is restored to full; a holder who cannot be healed is asked first. The buff's activation cooldown is the limit.</td></tr>
+      <tr><td><code>eventTriggers</code>: <code>use</code></td><td>When the row's event happens (a hit on the holder in a running combat, or Health Bars at or below the row's count), the holder uses the carried item the row names, as if they had used it by hand; the item's own range, cost and limits apply, and the Use is aimed at the holder or at whoever hit them.</td></tr>
+      <tr><td><code>eventTriggers</code>: <code>die</code></td><td>When the row's event happens (the use of the skill that carries it), the holder is Dead at once, a crawler with no Dying. It is a self kill: nobody is credited with it, so no trophy, kill Popularity, kill trigger or kill rider follows.</td></tr>
       <tr><td><code>eventTriggers</code>: <code>manaFull</code></td><td>On the event <code>activate</code>, the holder's Mana is restored to its maximum.</td></tr>
       <tr><td><code>eventTriggers</code>: <code>debuff</code></td><td>When the row's event happens (a use of the skill, attack or spell that carries the row), the user gains the debuff the row names, with the usual immunity and repeat rules.</td></tr>
       <tr><td><code>eventTriggers</code>: <code>buff</code></td><td>When the row's event happens, the catalog buff the row names lands on the people its target reaches within its range, on the buff's own Duration, through the one buff landing rule. A recipient out of reach, of the wrong kind or immune is skipped and named on the trigger card; nothing is asked.</td></tr>
@@ -363,6 +367,26 @@ scaled = number &times; (base + per &times; n), kept between min and max
       <tr><td><code>resistance</code></td><td>The item gives Resistance to one of the listed damage types; with no list, the GM picks.</td></tr>
       <tr><td><code>buff</code></td><td>A benefit the GM decides, recorded on the item for the GM to finish.</td></tr>
       <tr><td><code>restore</code></td><td>A restoring effect the GM decides, recorded on the item for the GM to finish.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Generator triggers (<code>generatorTriggers</code>)</h3>
+  <table class="cog-journal-table">
+    <thead><tr><th>Kind</th><th>In play</th></tr></thead>
+    <tbody>
+      <tr><td><code>round</code></td><td>The generator spawns at the end of a round (Step 5), from its start round on, every so many rounds.</td></tr>
+      <tr><td><code>kill</code></td><td>The generator spawns the row's count for each death in reach whose creature matches the tags; its own spawn does not count unless the row says so.</td></tr>
+      <tr><td><code>manual</code></td><td>The generator spawns when the GM presses Spawn now.</td></tr>
+      <tr><td><code>enter</code></td><td>The generator spawns when a crawler walks into a Generator Link Region (role Trigger) that carries the generator's key.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Generator disarms (<code>generatorDisarms</code>)</h3>
+  <table class="cog-journal-table">
+    <thead><tr><th>Kind</th><th>In play</th></tr></thead>
+    <tbody>
+      <tr><td><code>skill</code></td><td>Crawlers disarm the generator as they would a trap: successful checks with a matching skill, against the Difficulty.</td></tr>
+      <tr><td><code>switch</code></td><td>A crawler in reach of a Generator Link Region (role Switch) with the generator's key throws it and the generator is off.</td></tr>
     </tbody>
   </table>
 

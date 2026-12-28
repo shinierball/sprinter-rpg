@@ -8,6 +8,7 @@ import { itemWorth } from '../../documents/item/item-value.mjs';
 import { getCurrentFloor } from '../../utils/floor/current-floor.mjs';
 import { sortItems } from './context-items.mjs';
 import { cooldownBadge } from '../../utils/time/cooldown-badge.mjs';
+import { contingencyHolds, heldBadgeOf } from '../../documents/actor/contingency-hold.mjs';
 import { brokenStateOf } from '../../documents/item/enchantments.mjs';
 import { canDeconstructItem, ownsSalvageSkill } from '../../documents/item/deconstruct.mjs';
 import { currentTimeContext } from '../../documents/actor/dungeon-time.mjs';
@@ -85,7 +86,10 @@ export function prepareInventory(context, actor, sheetSort = null, sheetTab = nu
   const viewer = { gm: Boolean(globalThis.game?.user?.isGM), originVisible: actor.canSeeItemOrigin() };
   context.canTakeBackGold = viewer.gm;
   const now = currentTimeContext(actor);
+  // What the actor's Contingencies hold back, read once for every row's [HELD] badge
+  const holds = contingencyHolds(actor);
   for (const item of [...context.gear, ...context.loot]) {
+    if (holds) item.held = heldBadgeOf(actor, item, holds);
     item.worth = itemWorth(item);
     item.canDeconstruct = showDeconstruct && canDeconstructItem(actor, item);
     item.cooldownBadge = cooldownBadge(actor, item, now);

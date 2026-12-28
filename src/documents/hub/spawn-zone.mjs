@@ -37,13 +37,19 @@ function insidePolygons(point, polygons) {
   return inside;
 }
 
+/** Whether a point (pixels) is inside a Region's shapes, holes left out. @param {object} region a RegionDocument @param {{ x: number, y: number }} point */
+export function regionHoldsPoint(region, point) {
+  return insidePolygons(point, polygonsOf(region));
+}
+
 /**
  * @param {object} region a RegionDocument (its `polygons` are the shapes after holes and walls are applied)
  * @param {number[]} sizes each token's width in grid squares, in placement order
  * @param {number} gridSize the scene's grid size in pixels
+ * @param {Array<{ x: number, y: number, size: number }>} [occupied] footprints already standing (top-left pixel, width in squares): their cells are not offered, so a zone with free cells is filled before anything spills
  * @returns {Array<{ x: number, y: number }>} the top-left pixel of each token, multiples of the grid size, no two footprints overlapping; empty when the Region has no area
  */
-export function zonePoints(region, sizes, gridSize) {
+export function zonePoints(region, sizes, gridSize, occupied = []) {
   const grid = Number(gridSize);
   const polygons = polygonsOf(region);
   const widths = (Array.isArray(sizes) ? sizes : []).map((s) => Math.max(1, Math.ceil(Number(s) || 1)));
@@ -55,6 +61,13 @@ export function zonePoints(region, sizes, gridSize) {
   const [row0, row1] = [Math.floor(Math.min(...ys) / grid), Math.ceil(Math.max(...ys) / grid)];
   const taken = new Set();
   const blocked = [];
+  for (const other of Array.isArray(occupied) ? occupied : []) {
+    const size = Math.max(1, Math.ceil(Number(other?.size) || 1));
+    const [first, last] = [Math.floor((Number(other?.x) || 0) / grid), Math.ceil(((Number(other?.x) || 0) + size * grid) / grid)];
+    const [top, bottom] = [Math.floor((Number(other?.y) || 0) / grid), Math.ceil(((Number(other?.y) || 0) + size * grid) / grid)];
+    for (let c = first; c < last; c += 1) for (let r = top; r < bottom; r += 1) taken.add(`${c},${r}`);
+    blocked.push({ x: Number(other?.x) || 0, y: Number(other?.y) || 0, size });
+  }
   const out = new Array(widths.length).fill(null);
   widths.forEach((n, index) => {
     let best = null;

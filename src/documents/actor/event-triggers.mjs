@@ -2,8 +2,10 @@
  * Event triggers: rows of `eventTriggers` on an actor's race, class, equipped gear, buffs and skills that do something when an
  * event happens. The events are a `kill` (lethal damage the actor applied) and a `use` (a posted use card of a skill, attack or
  * spell, `fireUseTriggers`) and a `levelUp` (each Level a crawler gains, `fireLevelUpTriggers`) and an `activate` (the Use of the activated buff the row is on,
- * `useBuffActivation`, fired for that buff's own rows only); the row's kind (`heal`, `gold`, `debuff`, `buff`, `check`,
- * `aiFavor`, `healFull`, `manaFull`) says what.
+ * `useBuffActivation`, fired for that buff's own rows only), and (10.99m) a `hit` and a `bars`
+ * crossing of the one hit (`damage-triggers.mjs`); the events are a registry (`row-kinds/trigger-events.mjs`). The row's kind
+ * (`heal`, `gold`, `debuff`, `buff`, `check`, `aiFavor`, `healFull`, `manaFull`, `use`, `die`) says what. A `use` or `die` effect
+ * is deferred: it runs after every queue the firing held has let go (`runDeferredEffects`).
  * `matchEventTriggers` judges the rows (`evaluateRows`, then each kind's `fire` stage, which only describes the effect) and
  * splits them by the row's limit; `fireEventTriggers` asks a Rule Break for a spent limit, applies the effects, counts the uses
  * (`utils/floor/trigger-usage.mjs`) and posts one chat card.
@@ -11,16 +13,18 @@
  * Who writes is the rule kill Popularity follows (`actor-popularity.mjs`): the actor's owner or the GM applies directly; any
  * other client (a player applying damage for a crawler they do not own) asks the GM through the relay. That request names the
  * victim and the damage application, never an amount or a tag: the GM rebuilds the context from the victim's undo record
- * (`killContextOf`) and refuses a record that is undone, not lethal or already marked (`triggersFired`).
+ * (`killContextOf`, or `damageTriggerContextOf` for a `hit` or `bars`) and refuses a record that is undone, not lethal or
+ * already marked (`APPLICATION_MARKS`: the kill's `triggersFired`, the damage events' `damageTriggersFired`).
  * Popularity's Floor 2 rule does not apply: these are not Popularity. Undoing the killing damage does not take back what was given.
  */
 import { evaluateRows } from '../../utils/roll/damage-modifiers.mjs';
 import { applyRowKind, getRowKind, kindOf } from '../../utils/row-kinds.mjs';
-import { TRIGGER_EVENTS } from '../../models/fields/modifier-fields.mjs';
-import { extendContext, buildRollContext } from '../../utils/roll/roll-context.mjs';
+import { isTriggerEvent, triggerEventOf } from '../../utils/row-kinds/trigger-events.mjs';
+import { extendContext, buildRollContext, actionTagsOf, parseRollContext } from '../../utils/roll/roll-context.mjs';
 import { COG_ROLL_OUTCOMES, extractD20Result, isCriticalFailFace, isCriticalHitFace } from '../session/roll-outcomes.mjs';
 import { OUTCOME_TAGS } from '../../data/tag-vocabulary.mjs';
 import { applyCondition, applyHealingFull } from './actor-conditions.mjs';
+import { die as dieOf } from './dying.mjs';
 import { landBuff, gatherBuffRecipients, buffStackState, stackCapText } from './item-buffs.mjs';
 import { canWriteActor } from './aura-relay.mjs';
 import { pickHealRecipient } from './kill-heal-pick.mjs';
@@ -40,7 +44,11 @@ import { escapeAttr } from '../../utils/escape-attr.mjs';
 import { langText } from '../../utils/lang-text.mjs';
 import { runKeyed } from '../../utils/keyed-queue.mjs';
 import { foundryRng, parseDiceSum, rollDiceSum } from '../../utils/rng.mjs';
-import { findDamageUndoRecord, markDamageUndoTriggersFired } from '../../utils/damage/damage-undo.mjs';
+import { findDamageUndoRecord, markDamageUndoTriggersFired, markDamageTriggerFired } from '../../utils/damage/damage-undo.mjs';
+import { topSlotAddOf } from '../../utils/damage/slot-math.mjs';
+import { getHpPerBar } from '../combat-metrics.mjs';
+import { contingencyItemOf, contingencyNeedsSetUp, setUpEntryOf } from '../../utils/contingency/contingency-item.mjs';
+import { useTriggeredItem, wasUsed } from './triggered-use.mjs';
 import { currentTokens, killApplicationPayable, killContextOf, readApplication } from './actor-popularity.mjs';
 import { skillStandIn } from '../../utils/skill/skill-stand-in.mjs';
 import { AFTER_KILL_CHECK_FLAG } from '../../chat/actions/after-kill-check.mjs';
@@ -53,9 +61,8 @@ const LEVEL_UP_EVENT = 'levelUp';
 
 /** The event of a check card's outcome, offered on the card (`outcomeEffectOffers`), never fired by itself. */
 const CHECK_OUTCOME_EVENT = 'checkOutcome';
-
-/** The event of the Use of an activated buff (`useBuffActivation`); the activation cooldown is its limit. */
-const ACTIVATE_EVENT = 'activate';
+/** The effect type of a `use` row (a Contingency): its item is used by itself, after the queue (D7.5). */
+const USE_EFFECT = 'use';
 
 /** The check-card flag that records which `checkOutcome` rows landed: `{ '<row key>': { outcome, debuff } }`. */
 const OUTCOME_EFFECTS_FLAG = 'outcomeEffects';
@@ -82,6 +89,13 @@ const TEMPLATES = {
   'COG.EventTrigger.CheckButton': 'Roll {skill}',
   'COG.EventTrigger.RuleBreakTitle': 'Trigger Limit',
   'COG.EventTrigger.RuleBreakMessage': '{label} already fired {used} of {limit} times this {scope}. Fire it again as a Rule Break?',
+  'COG.EventTrigger.Use': '{label}: uses {item}',
+  'COG.EventTrigger.UseNotCarried': '{label}: {item} is not carried',
+  'COG.EventTrigger.UseNotSetUp': '{label}: {item} is not set up (its Mana is paid when it is set up)',
+  'COG.EventTrigger.UseSpent': '{label}: already fired {used} of {limit} times this {scope}; not used (a Rule Break needs the holder\'s owner or the GM)',
+  'COG.EventTrigger.UseRefused': '{label}: {item} was not used ({reason})',
+  'COG.EventTrigger.UseDeclined': 'a Rule Break was declined',
+  'COG.EventTrigger.Die': '{label}: {actor} dies',
   'COG.EventTrigger.Slot': 'slot',
   'COG.EventTrigger.Slots': 'slots'
 };
@@ -89,28 +103,40 @@ const TEMPLATES = {
 const t = langText(TEMPLATES);
 
 /**
+ * True when the use that fires `event` was itself started by a row (`useTriggeredItem` stamps `options.triggeredBy`): such a
+ * use fires no `use` row, so a row naming an item never chains (one press gives the use and at most one triggered use per row,
+ * H7-3). Every other kind of row on the event still fires.
+ */
+const startedByRow = (event, options) => event === 'use' && Boolean(options?.triggeredBy);
+
+/**
  * The rows of `event` on the actor that match `context`, split by their limit. A row with no `oncePer` always fires; one with
  * a limit fires while its count in the current combat or floor is below `limit`, and is `spent` after. Pure given the record.
  * @param {Actor} actor
- * @param {string} event one of `TRIGGER_EVENTS`
+ * @param {string} event a registered trigger event (`row-kinds/trigger-events.mjs`)
  * @param {{ tags: Iterable<string> }} context the event's RollContext (a kill: the per-target context, the victim as `subject.*`)
  * @param {{ combat: string, floor: string }} tokens the current scope tokens (`currentTokens`)
  * @param {object|null} [record] the actor's stored usage (`triggerUsage`); read from the actor when omitted
  * @param {string} [sourceId] when given, only the rows carried by the source with this id (the buff whose Use fired `activate`)
+ * @param {{ skipUse?: boolean }} [opts] `skipUse`: leave the `use` rows out (the use being judged was started by a row)
  * @returns {{ fire: Array<object>, spent: Array<object> }} effect descriptions (`{ type, key, label, oncePer, limit, ... }`); a spent one also carries `used`
  */
-function matchEventTriggers(actor, event, context, tokens, record = readFlag(actor, TRIGGER_USAGE_FLAG), sourceId = '') {
+function matchEventTriggers(actor, event, context, tokens, record = readFlag(actor, TRIGGER_USAGE_FLAG), sourceId = '', { skipUse = false } = {}) {
   const out = { fire: [], spent: [] };
-  if (!actor || !TRIGGER_EVENTS.includes(event) || !context?.tags) return out;
-  for (const { source, row, key } of evaluateRows(actor, 'eventTriggers', context)) {
+  if (!actor || !isTriggerEvent(event) || !context?.tags) return out;
+  const def = triggerEventOf(event);
+  for (const { source, row, key, index } of evaluateRows(actor, 'eventTriggers', context)) {
     if (row.event !== event) continue;
+    // an event's own per-row test (a `bars` row fires only when the application crossed its `atBars`)
+    if (def.rowMatches && !def.rowMatches(row, context)) continue;
     if (sourceId && source?.id !== sourceId) continue;
-    const def = getRowKind('eventTriggers', kindOf('eventTriggers', row));
+    const kind = getRowKind('eventTriggers', kindOf('eventTriggers', row));
     const effects = [];
-    applyRowKind('eventTriggers', def, 'fire', effects, row, { actor, source, context, key, label: rowSourceLabel(row, source) || 'Trigger' });
+    applyRowKind('eventTriggers', kind, 'fire', effects, row, { actor, source, context, key, index, label: rowSourceLabel(row, source) || 'Trigger' });
     for (const effect of effects) {
-      // a Level gained has no limit (the book gives none): the row's `oncePer` is ignored for it
-      if (event === LEVEL_UP_EVENT || event === CHECK_OUTCOME_EVENT || event === ACTIVATE_EVENT) effect.oncePer = '';
+      if (skipUse && effect.type === USE_EFFECT) continue;
+      // an event registered `limitable: false` has no limit of its own (a Level gained, a check's outcome, a buff's Use): the row's `oncePer` is ignored for it
+      if (!def.limitable) effect.oncePer = '';
       const used = effect.oncePer ? usesSoFar(record, tokens, effect.oncePer, effect.key) : 0;
       if (effect.oncePer && used >= effect.limit) out.spent.push({ ...effect, used });
       else out.fire.push(effect);
@@ -234,14 +260,39 @@ const EFFECT_WRITERS = Object.freeze({
     if (!mana) return null;
     await actor.update({ 'system.attributes.mana.value': Math.max(Number(mana.value) || 0, Number(mana.max) || 0) });
     return effect;
+  },
+  // 10.99m (D7.5, B1): a Contingency's use. Inside the queue the item is only found and its set-up checked; the use itself runs
+  // after the queue lets go (`runDeferredEffects`), since it fires `use` triggers of its own on this actor's queue. Blocked: not
+  // counted, nothing deferred, a card line says why.
+  async use(actor, effect) {
+    const item = contingencyItemOf(actor, effect.ref);
+    if (!item) return { ...effect, item: effect.ref, blocked: true, reason: 'not-carried' };
+    const source = actor.items.get(effect.sourceId);
+    if (contingencyNeedsSetUp(item) && !(source && setUpEntryOf(actor, source, effect.index))) return { ...effect, item: item.name, blocked: true, reason: 'not-set-up' };
+    return { ...effect, item: item.name, itemId: item.id, deferred: true };
+  },
+  // 10.99m (D7.5, D7.8): the user dies, deferred as a use is (its runner is 10.99f's)
+  async die(actor, effect) {
+    return { ...effect, actorName: actor.name ?? '', deferred: true };
   }
 });
+
+/** The card line of a `use` effect: done, or why not. */
+function useLine(effect) {
+  const data = { label: effect.label, item: effect.item ?? effect.ref };
+  if (effect.reason === 'not-carried') return t('COG.EventTrigger.UseNotCarried', data);
+  if (effect.reason === 'not-set-up') return t('COG.EventTrigger.UseNotSetUp', data);
+  if (effect.reason === 'spent') return t('COG.EventTrigger.UseSpent', { label: effect.label, used: effect.used, limit: effect.limit, scope: effect.oncePer });
+  return t('COG.EventTrigger.Use', data);
+}
 
 /** The card line of the effect types that carry their own text. */
 const EFFECT_LINES = Object.freeze({
   aiFavor: (effect) => t('COG.EventTrigger.AiFavor', { label: effect.label, amount: effect.amount }),
   healFull: (effect) => t(effect.blocked ? 'COG.EventTrigger.HealBlocked' : 'COG.EventTrigger.HealedFull', { label: effect.label }),
-  manaFull: (effect) => t('COG.EventTrigger.ManaFull', { label: effect.label })
+  manaFull: (effect) => t('COG.EventTrigger.ManaFull', { label: effect.label }),
+  use: useLine,
+  die: (effect) => t('COG.EventTrigger.Die', { label: effect.label, actor: effect.actorName })
 });
 
 /** One effect written to the actor. Returns the card line's data, or null when nothing was done (healing refused). */
@@ -319,6 +370,8 @@ function iconOf(type) {
   if (type === 'manaFull') return 'fa-droplet';
   if (type === 'buff') return 'fa-sparkles';
   if (type === 'aiFavor') return 'fa-hand-holding-heart';
+  if (type === 'use') return 'fa-bolt-lightning';
+  if (type === 'die') return 'fa-skull';
   return type === 'debuff' ? 'fa-bolt' : 'fa-coins';
 }
 
@@ -336,17 +389,18 @@ function lineOf(effect) {
  * neither counted nor paid. Runs on a client that can write the actor (the owner, or the GM through the relay).
  * @returns {Promise<{ fired: Array<object> }>}
  */
-function applyEventTriggers(actor, { event, context, confirmedKeys = [], capConfirmedKeys = [], combatId = '', triggeredBy = '', sourceId = '', options = {} }) {
+function applyEventTriggers(actor, { event, context, confirmedKeys = [], capConfirmedKeys = [], combatId = '', triggeredBy = '', sourceId = '', options = {}, spentUseLines = false }) {
   return runKeyed(`event-triggers:${actor?.uuid ?? ''}`, async () => {
     const tokens = currentTokens(actor, combatId);
     const record = readFlag(actor, TRIGGER_USAGE_FLAG);
     const confirmed = new Set(confirmedKeys);
     const capConfirmed = new Set(capConfirmedKeys);
-    const { fire, spent } = matchEventTriggers(actor, event, context, tokens, record, sourceId);
+    const { fire, spent } = matchEventTriggers(actor, event, context, tokens, record, sourceId, { skipUse: startedByRow(event, options) });
     const earned = [...fire, ...spent.filter(e => confirmed.has(e.key)).map(e => ({ ...e, ruleBreak: true }))]
       .map(e => (capConfirmed.has(e.key) ? { ...e, capConfirmed: true, ruleBreak: true } : e));
     const fired = [];
-    const refused = [];
+    // a spent `use` row the GM's relay may not confirm (nobody here may ask) is named on the card, not silently dropped (D7.4)
+    const refused = spentUseLines ? spent.filter(e => e.type === USE_EFFECT && !confirmed.has(e.key)).map(e => ({ ...e, blocked: true, reason: 'spent' })) : [];
     for (const effect of earned) {
       const done = await applyEffect(actor, effect, options);
       if (done?.blocked) refused.push(done);
@@ -364,9 +418,60 @@ function applyEventTriggers(actor, { event, context, confirmedKeys = [], capConf
       }, { [CARD_FLAG]: true, ruleBreak: anyRuleBreak, ...(triggeredBy ? { triggeredBy } : {}) });
       await globalThis.ChatMessage?.create?.(anyRuleBreak ? ruleBreakMessageData(card) : card);
     }
-    return { fired };
+    return { fired, deferred: fired.filter(e => e.deferred === true) };
   });
 }
+
+/** What a deferred effect does once the event-trigger queue has let go (D7.5, B1). Returns a refusal `{ item, reason }`, or null. */
+const DEFERRED_RUNNERS = Object.freeze({
+  async use(actor, effect, run) {
+    const item = contingencyItemOf(actor, effect.ref);
+    if (!item) return { item: effect.item ?? effect.ref, reason: t('COG.EventTrigger.UseNotCarried', { label: effect.label, item: effect.ref }) };
+    const result = await useTriggeredItem(actor, item, { trigger: effect, run });
+    if (wasUsed(result)) return null;
+    return { item: item.name, reason: (typeof result?.message === 'string' && result.message) || t('COG.EventTrigger.UseDeclined') };
+  },
+  // A self kill (Self Destruct, D7.8): Dead at once with nobody credited, then Health 0 by a plain write (no Dying for any actor
+  // type; the option keeps the loss out of temporary bars). A body already Dead is left alone.
+  async die(actor) {
+    await dieOf(actor, { cause: 'selfDestruct', selfKill: true });
+    if ((Number(actor.system?.attributes?.hp?.value) || 0) > 0) await actor.update({ 'system.attributes.hp.value': 0 }, { cogDamageHandled: true });
+    return null;
+  }
+});
+
+/** One whispered line: a deferred use that came back with nothing done (a gate refused it). */
+async function postRefusal(actor, effect, refusal) {
+  const text = t('COG.EventTrigger.UseRefused', { label: effect.label, item: refusal.item, reason: refusal.reason });
+  await globalThis.ChatMessage?.create?.(withFlags({
+    speaker: globalThis.ChatMessage?.getSpeaker?.({ actor }),
+    whisper: ownerAndGmIds(actor),
+    content: `<div class="cog-chat-card"><p><i class="fa-solid ${iconOf(effect.type)}"></i> ${escapeAttr(text)}</p></div>`
+  }, { [CARD_FLAG]: true }));
+}
+
+/**
+ * Run the deferred effects of one firing, one after another, outside every event-trigger and application queue (B1). Only the
+ * client that ran `applyEventTriggers` runs them. `run` is `{ interactive, rng }` and nothing else of the event's options (S1).
+ */
+async function runDeferredEffects(actor, deferred, run = {}) {
+  for (const effect of deferred) {
+    const runner = DEFERRED_RUNNERS[effect.type];
+    if (!runner) continue;
+    try {
+      const refusal = await runner(actor, effect, run);
+      if (refusal) await postRefusal(actor, effect, refusal);
+    } catch (err) {
+      console.error(`Sprinter RPG | The triggered ${effect.type} of ${effect.label} failed:`, err);
+    }
+  }
+}
+
+/** The options a deferred effect may take from the event's: who answers, and a test's dice. */
+const runOptionsOf = (options) => ({
+  ...(options?.interactive !== undefined ? { interactive: options.interactive } : {}),
+  ...(options?.rng ? { rng: options.rng } : {})
+});
 
 /**
  * The Rule Break for a stack at its cap, asked once per `buff` row before anything is written, on the client that may write
@@ -406,7 +511,7 @@ export async function askOutcomeBuffCap(roller, offer, options = {}) {
 /**
  * Fire an event on an actor: apply what matches, confirm what is past its limit, record uses, post one card.
  * @param {Actor} actor
- * @param {string} event one of `TRIGGER_EVENTS`
+ * @param {string} event a registered trigger event (`row-kinds/trigger-events.mjs`)
  * @param {object} [ctx]
  * @param {object} [ctx.context] the event's RollContext; a kill that names an application is judged on the context rebuilt from its undo record
  * @param {string} [ctx.combatId] the combat the event counts against
@@ -416,12 +521,15 @@ export async function askOutcomeBuffCap(roller, offer, options = {}) {
  * @returns {Promise<{ fired: Array<object>, skipped?: string }>}
  */
 export async function fireEventTriggers(actor, event, { context = null, combatId = '', application = null, sourceId = '', options = {} } = {}) {
-  if (!actor || !TRIGGER_EVENTS.includes(event)) return { fired: [], skipped: 'event' };
+  if (!actor || !isTriggerEvent(event)) return { fired: [], skipped: 'event' };
   const app = readApplication(application);
+  // an application is the proof of a kill, a hit or a Health Bar crossing; another event cannot name one
+  const marks = app ? APPLICATION_MARKS[event] : null;
+  if (app && !marks) return { fired: [], skipped: 'no-application' };
   const live = (event === 'kill' && app ? killContextOf(actor, app) : null) ?? context;
   if (!live?.tags) return { fired: [], skipped: 'no-context' };
   const tokens = currentTokens(actor, combatId);
-  const { fire, spent } = matchEventTriggers(actor, event, live, tokens, undefined, sourceId);
+  const { fire, spent } = matchEventTriggers(actor, event, live, tokens, undefined, sourceId, { skipUse: startedByRow(event, options) });
   if (fire.length === 0 && spent.length === 0) return { fired: [], skipped: 'no-match' };
 
   // A spent limit needs the Rule Break of the actor's owner or the GM; a non-owner is never asked
@@ -435,24 +543,29 @@ export async function fireEventTriggers(actor, event, { context = null, combatId
     });
     if (res.confirmed) confirmedKeys.push(effect.key);
   }
-  if (fire.length === 0 && confirmedKeys.length === 0) return { fired: [], skipped: 'limit' };
+  // a non-owner's spent `use` row still goes to the GM, whose card says it was not used (D7.4)
+  const relaySpentUse = !canWrite && Boolean(app) && spent.some(e => e.type === USE_EFFECT);
+  if (fire.length === 0 && confirmedKeys.length === 0 && !relaySpentUse) return { fired: [], skipped: 'limit' };
   const capConfirmedKeys = canWrite ? await confirmStackCaps(actor, [...fire, ...spent.filter(e => confirmedKeys.includes(e.key))], options) : [];
 
   const payload = { event, confirmedKeys, capConfirmedKeys, combatId, sourceId, options };
   if (canWrite) {
     const direct = () => applyEventTriggers(actor, { ...payload, context: live, triggeredBy: globalThis.game?.user?.id ?? '' });
-    if (!app) return direct();
-    return runKeyed(`kill-trigger:${app.victimUuid}:${app.applicationId}`, async () => {
+    const result = !app ? await direct() : await runKeyed(`kill-trigger:${app.victimUuid}:${app.applicationId}`, async () => {
       // a record that is gone is not an error (the owner's own context stands); one that is undone or already fired is not paid
       const record = findDamageUndoRecord(resolveActorByUuid(app.victimUuid), app.applicationId);
-      if (record && (record.undoneAt || record.triggersFired === true)) return { fired: [], skipped: 'no-application' };
-      const result = await direct();
-      await markFired(app);
-      return result;
+      if (record && (record.undoneAt || marks.fired(record))) return { fired: [], skipped: 'no-application' };
+      const fired = await direct();
+      await marks.mark(app);
+      return fired;
     });
+    // B1: a use runs once every queue this firing held has let go
+    const { deferred = [], ...rest } = result;
+    if (deferred.length) await runDeferredEffects(actor, deferred, runOptionsOf(options));
+    return rest;
   }
-  // a non-owner may only ask for a kill, and never for a Rule Break; the GM checks the application
-  if (event !== 'kill' || !app) return { fired: [], skipped: 'not-owner' };
+  // a non-owner may only ask for a kill, a hit or a crossing, naming the application, and never for a Rule Break; the GM checks it
+  if (!app) return { fired: [], skipped: 'not-owner' };
   const res = await requestRelay(FIRE_EVENT_TRIGGERS, { actorUuid: actor.uuid, event, application: app, combatId });
   return res.ok ? (res.result ?? { fired: [] }) : { fired: [], skipped: res.reason ?? 'relay' };
 }
@@ -555,40 +668,95 @@ export async function fireLevelUpTriggers(actor, levels, options = {}) {
   }
 }
 
-/** Mark the named application's triggers fired; a missing victim or record is not an error. */
-async function markFired(application) {
+/** Mark the named application's kill triggers fired; a missing victim or record is not an error. */
+async function markKillFired(application) {
   const victim = resolveActorByUuid(application.victimUuid);
   if (victim) await markDamageUndoTriggersFired(victim, application.applicationId);
 }
 
+/** Mark the named application's `event` triggers (`hit`, `bars`) fired on its target; a missing victim or record is not an error. */
+async function markDamageEventFired(application, event) {
+  const victim = resolveActorByUuid(application.victimUuid);
+  if (victim) await markDamageTriggerFired(victim, application.applicationId, event);
+}
+
+/**
+ * The context of a `hit` or `bars` firing on `actor` (the one hit), rebuilt on the GM's client from the application's undo record
+ * (D7.4): the attack's own tags and the attacker as `attacker.*`, plus `context.damage`. Null for a record that is gone, undone, already
+ * marked for `event`, or whose `damageTriggerEvents` does not list it (the pipeline decided once; the relay never re-judges).
+ */
+function damageTriggerContextOf(actor, application, event) {
+  if (!actor?.uuid || application.victimUuid !== actor.uuid) return null;
+  const record = findDamageUndoRecord(actor, application.applicationId);
+  if (!record || record.undoneAt) return null;
+  if (!(Array.isArray(record.damageTriggerEvents) ? record.damageTriggerEvents : []).includes(event)) return null;
+  if ((Array.isArray(record.damageTriggersFired) ? record.damageTriggersFired : []).includes(event)) return null;
+  const attacker = record.attackerUuid ? resolveActorByUuid(record.attackerUuid) : null;
+  const stored = parseRollContext(record.rollContext);
+  const hp = actor.system?.attributes?.hp ?? {};
+  const bar = { hpPerBar: getHpPerBar(actor), hpMax: Number(hp.max) || 0, topSlotAdd: topSlotAddOf(actor) };
+  const context = buildRollContext({ actor, phase: 'defense', tags: [...actionTagsOf(stored?.tags ?? [])], other: attacker ?? null, otherRole: 'attacker' });
+  const damage = { applicationId: application.applicationId, attackerUuid: attacker && attacker !== actor ? attacker.uuid : '', beforeHp: Number(record.before?.hp) || 0, afterHp: Number(record.after?.hp) || 0, bar };
+  return { ...context, damage };
+}
+
+/**
+ * How an application remembers that an event's triggers fired (D7.4): the kill's boolean, or the damage events' list on the
+ * target's record. `payable` and `context` are the GM's checks of a relayed request.
+ */
+const APPLICATION_MARKS = Object.freeze({
+  kill: {
+    fired: (record) => record.triggersFired === true,
+    mark: markKillFired,
+    payable: (actor, app) => killApplicationPayable(actor, app, 'triggersFired'),
+    context: killContextOf
+  },
+  hit: {
+    fired: (record) => (record.damageTriggersFired ?? []).includes('hit'),
+    mark: (app) => markDamageEventFired(app, 'hit'),
+    payable: (actor, app) => Boolean(damageTriggerContextOf(actor, app, 'hit')),
+    context: (actor, app) => damageTriggerContextOf(actor, app, 'hit')
+  },
+  bars: {
+    fired: (record) => (record.damageTriggersFired ?? []).includes('bars'),
+    mark: (app) => markDamageEventFired(app, 'bars'),
+    payable: (actor, app) => Boolean(damageTriggerContextOf(actor, app, 'bars')),
+    context: (actor, app) => damageTriggerContextOf(actor, app, 'bars')
+  }
+});
+
 registerRelayAction(FIRE_EVENT_TRIGGERS, {
   authorize(p, user) {
     const actor = resolveActorByUuid(p?.actorUuid);
-    if (!actor || !user || !TRIGGER_EVENTS.includes(p?.event)) return false;
+    if (!actor || !user || !isTriggerEvent(p?.event)) return false;
     if (p.combatId !== undefined && typeof p.combatId !== 'string') return false;
     const application = readApplication(p.application);
     if (p.application !== undefined && !application) return false;
     if (user.isGM || actor.testUserPermission?.(user, 'OWNER')) return true;
-    // any other user may ask only for a kill, naming the application that killed; the request carries no Rule Break
-    return p.event === 'kill' && Boolean(application) && p.confirmedKeys === undefined && p.capConfirmedKeys === undefined;
+    // any other user may ask only for an event an application proves (a kill, a hit, a crossing), naming it; the request carries no Rule Break
+    return Boolean(APPLICATION_MARKS[p.event]) && Boolean(application) && p.confirmedKeys === undefined && p.capConfirmedKeys === undefined;
   },
   async apply(p, user) {
     const actor = resolveActorByUuid(p.actorUuid);
     if (!actor) throw new Error(`Event trigger relay: actor ${p.actorUuid} not found.`);
     const application = readApplication(p.application);
-    if (!application || p.event !== 'kill') return { fired: [], skipped: 'no-application' };
+    const marks = APPLICATION_MARKS[p.event];
+    if (!application || !marks) return { fired: [], skipped: 'no-application' };
     const privileged = Boolean(user?.isGM) || Boolean(actor.testUserPermission?.(user, 'OWNER'));
     // check, apply and mark under one queue per application, so a repeated request cannot pay twice
-    return runKeyed(`kill-trigger:${application.victimUuid}:${application.applicationId}`, async () => {
-      if (!killApplicationPayable(actor, application, 'triggersFired')) return { fired: [], skipped: 'no-application' };
-      const context = killContextOf(actor, application);
+    const result = await runKeyed(`kill-trigger:${application.victimUuid}:${application.applicationId}`, async () => {
+      if (!marks.payable(actor, application)) return { fired: [], skipped: 'no-application' };
+      const context = marks.context(actor, application);
       if (!context) return { fired: [], skipped: 'no-context' };
-      const result = await applyEventTriggers(actor, {
-        event: p.event, context, confirmedKeys: privileged ? (p.confirmedKeys ?? []) : [], capConfirmedKeys: privileged ? (p.capConfirmedKeys ?? []) : [], combatId: p.combatId ?? '', triggeredBy: user?.id ?? ''
+      const fired = await applyEventTriggers(actor, {
+        event: p.event, context, confirmedKeys: privileged ? (p.confirmedKeys ?? []) : [], capConfirmedKeys: privileged ? (p.capConfirmedKeys ?? []) : [], combatId: p.combatId ?? '', triggeredBy: user?.id ?? '', spentUseLines: !privileged
       });
-      await markFired(application);
-      return result;
+      await marks.mark(application);
+      return fired;
     });
+    // D7.4 (review S6 a, b): the deferred uses run here, on the GM's client, after this answer goes back; the requester runs none
+    const { deferred = [], ...answer } = result;
+    if (deferred.length) void runDeferredEffects(actor, deferred, {}).catch((err) => console.error('Sprinter RPG | A relayed triggered use failed:', err));
+    return answer;
   }
 });
-

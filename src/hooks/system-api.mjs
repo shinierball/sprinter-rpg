@@ -33,6 +33,7 @@ import { COGItemManager } from '../apps/item-manager.mjs';
 import { COGBuffDebuffManager } from '../apps/buff-manager.mjs';
 import { COGCombatTracker } from '../apps/combat-tracker.mjs';
 import { combatSimApi } from './combat-sim-api.mjs';
+import { generatorsApi } from './generators-api.mjs';
 import { COGCombatMetrics } from '../documents/combat-metrics.mjs';
 import { COGDamage } from '../documents/actor/damage-pipeline.mjs';
 import { COGCombatArchiveApp } from '../apps/combat-archive.mjs';
@@ -71,6 +72,7 @@ import { COG_MACROS } from '../data/macros.mjs';
 import { TOKEN_DEFAULTS } from '../data/token-defaults.mjs';
 import { BOSS_TIERS } from '../data/mob-creation-rules.mjs';
 import { LOOT_BOX_TIERS } from '../data/loot-box-tiers.mjs';
+import { IMBALANCE_STAGES } from '../utils/imbalance/stages.mjs';
 import { MOB_LOOT_BY_FLOOR } from '../utils/loot/fight-loot.mjs';
 import { BOSS_MAPS } from '../data/rules/boss-maps.mjs';
 import { LOOT_BOX_FX } from '../utils/loot/loot-box-timeline.mjs';
@@ -239,6 +241,7 @@ export function buildGameNamespace() {
     },
     openMobCreator: (options = {}) => COGMobCreatorV2App.open(options),
     combatSim: combatSimApi,
+    generators: generatorsApi,
     openWeaponBuilder: (options = {}) => COGItemBuilderApp.open({ ...creatorOptions(options), kind: 'weapon' }),
     openItemBuilder: (options = {}) => COGItemBuilderApp.open(creatorOptions(options)),
     TagIndex,
@@ -341,6 +344,8 @@ export function buildConfigCOG() {
     // Item from words: the providers that can write a draft for the bridge window (`registerDraftProvider`)
     draftProviders: DRAFT_PROVIDERS,
     lootBoxTiers: { ...LOOT_BOX_TIERS },
+    // AI Imbalance stages (house rule): what each stage of the GM's dial does (`registerImbalanceStage`)
+    imbalanceStages: { ...IMBALANCE_STAGES },
     // The Loot Box Showcase's opening effects (`cog-lootbox-fx-<id>`); a module that adds a tier `fx` lists it here and ships its CSS
     lootBoxFx: [...LOOT_BOX_FX],
     lootGenerators: LOOT_GENERATORS,

@@ -37,6 +37,7 @@ import { COG_THEME_ID } from '../content/default-content-provider.mjs';
 import { contentRegistry } from '../content/registry.mjs';
 import { PRIMARY_THEME_SETTING, DISABLED_THEMES_SETTING } from '../content/registry/themes.mjs';
 import { escapeAttr } from '../utils/escape-attr.mjs';
+import { localiseKey } from '../utils/lang-text.mjs';
 import { refreshTagIndexAfterImport } from '../utils/tag/tag-index.mjs';
 import { launcher } from '../data/launchers.mjs';
 
@@ -45,7 +46,10 @@ const LAUNCHER = launcher('sourcery-importer');
 const TPL = `${SYSTEM_PATH}/templates/apps/sourcery-importer`;
 const KIND_LABELS = { skill: 'Skills', spell: 'Spells', race: 'Races', class: 'Classes', mob: 'Mobs', gear: 'Items', buff: 'Buffs', debuff: 'Debuffs', achievement: 'Achievements', space: 'Space upgrades', table: 'Tables', deity: 'Deities', patron: 'Patrons', hub: 'Neighborhoods and Quests', character: 'Characters' };
 const RENDER_INTERVAL_MS = 250;
-const ALL_PARTS = ['header', 'files', 'preview', 'footer'];
+const ALL_PARTS = ['header', 'files', 'sources', 'preview', 'footer'];
+/** The hook a module fires into to lend its text to an import (`register(source)`; see `registerSource`). Declared in `public-api.mjs`. */
+const SOURCES_HOOK = 'sprinter-rpg.sourceryImporterSources';
+const MAX_SOURCE_ID = 32;
 const STEP_OF_PHASE = { pick: 'choose', indexing: 'reading', preview: 'check', committing: 'writing', done: 'done' };
 const DECLINED_LINE = 'You chose not to update the existing compendiums.';
 const STAGES = [{ id: 'choose', label: 'Choose PDFs' }, { id: 'read', label: 'Read' }, { id: 'write', label: 'Write' }];
@@ -122,6 +126,14 @@ function foundryImportIO() {
       if (ids.length) await pack.documentClass.deleteDocuments(ids, { pack: pack.collection });
     },
     readDocuments: async (pack) => (await pack.getDocuments()).map(d => d.toObject()),
+    // What `readDocuments` would give back for this payload once written: the pack's document class fills every default
+    asStored(pack, doc) {
+      try {
+        return new pack.documentClass(doc).toObject();
+      } catch {
+        return doc;
+      }
+    },
     loadCatalog: () => readStoredCatalog(),
     createDocuments: (pack, documentName, docs) => pack.documentClass.createDocuments(docs, { pack: pack.collection, keepId: true, keepEmbeddedIds: true }),
     saveCatalog: (catalog) => globalThis.game.settings.set(SYSTEM_ID, SOURCERY_CATALOG_SETTING, catalog),
@@ -173,6 +185,28 @@ async function askMobs(rows) {
     ],
     rejectClose: false
   }));
+}
+
+/**
+ * A text source a module registers through the hook: `{ id (up to 32 characters), label?, books: string[], blockFor(entryId, kind), prepare?(), tableFor?(recipe) }`.
+ * Returns the sanitised source, or null (the caller warns) for anything else.
+ */
+function readSource(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const { id, label, books, blockFor, prepare, tableFor } = raw;
+  if (typeof id !== 'string' || !id.trim() || id.length > MAX_SOURCE_ID) return null;
+  if (!Array.isArray(books) || !books.every(b => typeof b === 'string') || typeof blockFor !== 'function') return null;
+  if (prepare !== undefined && typeof prepare !== 'function') return null;
+  if (tableFor !== undefined && typeof tableFor !== 'function') return null;
+  // `books` is read live: a source learns which books it stands for in `prepare()` (it opens its files there).
+  return {
+    id, label: typeof label === 'string' && label.trim() ? label.trim().slice(0, 60) : id,
+    get books() { return Array.isArray(raw.books) ? raw.books.filter(b => typeof b === 'string') : []; },
+    blockFor: (entryId, kind) => raw.blockFor(entryId, kind),
+    ...(prepare ? { prepare: () => raw.prepare() } : {}),
+    // Optional (17.11): the source's rows for one of our table recipes; `planImport` lays them over the PDF's cells.
+    ...(tableFor ? { tableFor: (recipe) => raw.tableFor(recipe) } : {})
+  };
 }
 
 /** Default collaborators; tests pass their own through `options.services`. */
@@ -250,13 +284,15 @@ export class COGSourceryImporterApp extends COGToolApp {
       filesChosen: COGSourceryImporterApp.#onFilesChosen,
       commit: COGSourceryImporterApp.#onCommit,
       copyReport: COGSourceryImporterApp.#onCopyReport,
-      startOver: COGSourceryImporterApp.#onStartOver
+      startOver: COGSourceryImporterApp.#onStartOver,
+      readSourcesOnly: COGSourceryImporterApp.#onReadSourcesOnly
     }
   };
 
   static PARTS = {
     header: { template: `${TPL}/flow-header.hbs` },
     files: { template: `${TPL}/flow-files.hbs` },
+    sources: { template: `${TPL}/flow-sources.hbs` },
     preview: { template: `${TPL}/flow-preview.hbs`, scrollable: [''] },
     footer: { template: `${TPL}/flow-footer.hbs` }
   };
@@ -264,6 +300,8 @@ export class COGSourceryImporterApp extends COGToolApp {
   constructor(options = {}) {
     super(options);
     this.services = { ...defaultServices(), ...(options.services ?? {}) };
+    this.sources = [];
+    this.sourcesAsked = false;
     this.reset();
   }
 
@@ -282,6 +320,39 @@ export class COGSourceryImporterApp extends COGToolApp {
     this.error = '';
     this.declined = false;
     this.lastRender = 0;
+    this.sourceNotes = [];
+    this.readySources = [];
+  }
+
+  /** Ask the modules once for the text sources they lend: each registers through `register(source)`; a bad one is ignored with a warning. */
+  #askSources() {
+    if (this.sourcesAsked) return;
+    this.sourcesAsked = true;
+    const register = (raw) => {
+      const source = readSource(raw);
+      if (!source || this.sources.some(s => s.id === source.id)) {
+        console.warn('Sprinter RPG | Sourcery: a text source was ignored (it needs a new id, books, and a blockFor function).');
+        return false;
+      }
+      this.sources.push(source);
+      return true;
+    };
+    globalThis.Hooks?.callAll?.(SOURCES_HOOK, register);
+  }
+
+  /** Await each source's `prepare()` before planning; one that fails is dropped from this read, with a line in the preview. */
+  async #prepareSources() {
+    this.sourceNotes = [];
+    const ready = [];
+    for (const source of this.sources) {
+      try {
+        await source.prepare?.();
+        ready.push(source);
+      } catch (err) {
+        this.sourceNotes.push(`${source.label} could not be read and is left out: ${String(err?.message ?? err).slice(0, 150)}`);
+      }
+    }
+    this.readySources = ready;
   }
 
   /** Render a part at most every RENDER_INTERVAL_MS while pdf.js reports pages. */
@@ -306,9 +377,9 @@ export class COGSourceryImporterApp extends COGToolApp {
       const { recipes: characterRecipes } = await loadRecipes(this.services.fetchJson, { characters: true });
       const anchored = recognise(this.loaded, { ...this.recipes, ...characterRecipes }, this.canon);
       const recognition = recogniseSheets(this.loaded, sheetFiles, anchored);
-      const documents = planImport({ loaded: this.loaded, recognition: anchored, canon: this.canon });
+      const documents = planImport({ loaded: this.loaded, recognition: anchored, canon: this.canon, blockSources: this.readySources });
       const specs = this.services.packSpecs.find(e => e.pack === CHARACTER_PACK.pack)?.specs ?? [];
-      const planned = planCharacters({ loaded: this.loaded, recognition, sheetFiles, specs, plan: documents, canon: this.canon });
+      const planned = planCharacters({ loaded: this.loaded, recognition, sheetFiles, specs, plan: documents, canon: this.canon, blockSources: this.readySources });
       this.recognition = recognition;
       Object.assign(this.plan, documents, { books: recognition.books, files: recognition.files, ...planned });
     } catch (err) {
@@ -318,6 +389,7 @@ export class COGSourceryImporterApp extends COGToolApp {
 
   /** Index the chosen files one after another (a 684-page book stays in memory only as its index), then plan. */
   async indexFiles(files) {
+    this.#askSources();
     this.phase = 'indexing';
     this.error = '';
     this.files = files.map(f => ({ name: f.name, size: f.size ?? 0, status: 'queued', page: 0, pages: 0, error: '' }));
@@ -326,6 +398,7 @@ export class COGSourceryImporterApp extends COGToolApp {
     try {
       const [pdfjs, loadedRecipes] = await Promise.all([this.services.loadPdfJs(), loadRecipes(this.services.fetchJson)]);
       this.recipes = loadedRecipes.recipes;
+      await this.#prepareSources();
       this.canon = compileCanon(this.services.packSpecs, { kits: COG_BOOK_KITS, boxKinds: COG_BOX_KINDS });
       for (const [i, file] of files.entries()) {
         const row = this.files[i];
@@ -343,7 +416,7 @@ export class COGSourceryImporterApp extends COGToolApp {
         }
       }
       this.recognition = recognise(this.loaded, this.recipes, this.canon);
-      this.plan = planImport({ loaded: this.loaded, recognition: this.recognition, canon: this.canon });
+      this.plan = planImport({ loaded: this.loaded, recognition: this.recognition, canon: this.canon, blockSources: this.readySources });
       const { hubs: hubFiles } = await loadHubRecipes(this.services.fetchJson);
       Object.assign(this.plan, { hubFiles, ...planHubs({ loaded: this.loaded, recognition: this.recognition, hubFiles }) });
       await this.#planCharacters();
@@ -535,6 +608,7 @@ export class COGSourceryImporterApp extends COGToolApp {
 
   /** @override */
   async _prepareContext(options) {
+    this.#askSources();
     const context = await super._prepareContext(options);
     const plan = this.plan;
     const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
@@ -572,10 +646,28 @@ export class COGSourceryImporterApp extends COGToolApp {
       footerEmpty: this.phase === 'pick' || this.phase === 'indexing',
       writingLine: this.phase === 'committing' ? this.#writingLine() : '',
       doneLine: pastTense && plan ? `Imported. ${context.summary.totals.withText} of ${context.summary.totals.asked} documents have their text; the compendiums are ready.` : '',
+      keptRowsLine: pastTense && this.result?.keptRows > 0 ? localiseKey('COG.Content.SourceryKeptRows', { count: this.result.keptRows }) : '',
       pastTense,
       kindRows: plan ? context.summary.kinds.map(k => ({ ...k, line: kindLine(k, pastTense) })) : [],
-      mapRows: plan?.maps ? mapSummary(plan.maps) : []
+      mapRows: plan?.maps ? mapSummary(plan.maps) : [],
+      ...this.#sourcesContext(plan)
     });
+  }
+
+  /** The text sources part: which are registered, the button that reads without PDFs, the lines a failed source left, and per kind how much came from them. */
+  #sourcesContext(plan) {
+    const labels = (plan?.sources ?? []).map(s => s.label).join(', ');
+    const sourceRows = (plan ? summarizePlan(plan).fieldsByKind : []).filter(k => k.fromModule || k.mixed).map(k => {
+      const book = Math.max(0, k.fromBook - k.fromModule - k.mixed);
+      return { kind: k.kind, line: `${KIND_LABELS[k.kind] ?? k.kind}: ${k.fromModule + k.mixed} ${plural(k.fromModule + k.mixed, 'field', 'fields')} from ${labels}, ${book} from the book only` };
+    });
+    return {
+      sourceList: this.sources.map(s => ({ id: s.id, label: s.label })),
+      hasSources: this.sources.length > 0,
+      canReadSourcesOnly: this.phase === 'pick' && this.sources.length > 0,
+      sourceNotes: this.sourceNotes,
+      sourceRows
+    };
   }
 
   /** The read-only summary, with the kind labels the template shows. */
@@ -600,7 +692,7 @@ export class COGSourceryImporterApp extends COGToolApp {
   static async #onCopyReport() {
     if (!this.plan) return;
     try {
-      await this.services.writeClipboard(buildReport(this.plan, { version: this.services.systemVersion?.() ?? '' }));
+      await this.services.writeClipboard(buildReport(this.plan, { version: this.services.systemVersion?.() ?? '', keptRows: this.result?.keptRows ?? 0 }));
       this.services.notify('Report copied.');
     } catch {
       this.services.notify('Could not copy', 'warn');
@@ -609,6 +701,11 @@ export class COGSourceryImporterApp extends COGToolApp {
 
   static async #onCommit() {
     await this.writeImport();
+  }
+
+  /** Read the registered text sources with no PDF chosen. */
+  static async #onReadSourcesOnly() {
+    await this.readAndImport([]);
   }
 
   static async #onStartOver() {

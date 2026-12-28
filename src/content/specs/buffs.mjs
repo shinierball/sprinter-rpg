@@ -1481,6 +1481,30 @@ export const COG_BUFFS = [
     }
   },
   {
+    "_id": "dccbuf1000000024",
+    "name": "",
+    "type": "buff",
+    "img": "icons/svg/holy-shield.svg",
+    "system": {
+      "identifier": "anti-piercing",
+      "durationConfig": {
+        "type": "permanent",
+        "value": 0
+      },
+      "description": ""
+    },
+    "flags": {
+      "sprinter-rpg": {
+        "sourcery": {
+          "redacted": true,
+          "emptied": [
+            "system.description"
+          ]
+        }
+      }
+    }
+  },
+  {
     "_id": "dccbuf1000000014",
     "name": "",
     "type": "buff",

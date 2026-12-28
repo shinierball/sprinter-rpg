@@ -2,6 +2,8 @@
  * The ready hook orchestration.
  */
 import { COGFloorClockHUD } from '../apps/floor-clock-hud.mjs';
+import { COGViewerGaugeHUD } from '../apps/viewer-gauge-hud.mjs';
+import { VIEWER_GAUGE_CHANGED_HOOK } from '../utils/viewer-gauge/gauge-state.mjs';
 import { COGCrawlerClockHUD } from '../apps/crawler-clock-hud.mjs';
 import { COGEffectsPanel } from '../apps/effects-panel.mjs';
 import { initCrawlerTokenHUD, getCrawlerTokenHUD } from '../apps/crawler-token-hud.mjs';
@@ -18,6 +20,7 @@ import { registerDurationHooks } from '../documents/actor/duration-expiry.mjs';
 import { registerBuffHealHooks } from '../documents/actor/buff-heal-sweep.mjs';
 import { registerDebuffTimers } from '../documents/actor/debuff-timer-sweep.mjs';
 import { registerAreaExpiry } from '../documents/actor/area-expiry.mjs';
+import { registerImbalanceDriftHook } from '../utils/imbalance/imbalance-drift.mjs';
 import { registerRechargeHooks } from '../documents/actor/charge-recharge.mjs';
 import { registerDevotionHooks } from '../documents/actor/devotion-sweep.mjs';
 import { registerPopularityChecklistHooks } from '../documents/actor/popularity-checklist.mjs';
@@ -120,6 +123,8 @@ export async function onReady() {
   registerDurationHooks();
   // Charges that come back on the clock, at a rest, or when a scene or floor ends (the active GM only).
   registerRechargeHooks();
+  // The AI Imbalance dial drifts up a stage when the party descends, if the GM opted in (the active GM only).
+  registerImbalanceDriftHook();
   // Missed offerings are counted when the world clock crosses into a new day (active GM only).
   registerDevotionHooks();
   // Each crawler's Popularity at the start of the dungeon day is recorded when the clock crosses a day (active GM only).
@@ -231,6 +236,11 @@ export function initHuds() {
 
   // Initialize PF2e-Style Active Effects & Auras Panel
   COGEffectsPanel.get().render({ force: true });
+
+  // The viewer gauge: lower right, re-rendered whenever its settings change on any client.
+  COGViewerGaugeHUD.get().render({ force: true });
+  Hooks.on(VIEWER_GAUGE_CHANGED_HOOK, () => COGViewerGaugeHUD.get().render({ force: true }));
+  COGViewerGaugeHUD.watchLayout();
 
   Hooks.on('controlToken', () => {
     refreshHudVisibility(); // a region zero zone follows the controlled token (7.17d)

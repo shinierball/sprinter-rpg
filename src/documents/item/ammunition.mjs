@@ -19,6 +19,7 @@ import { getActiveModifierSources } from '../../utils/roll/damage-modifiers.mjs'
 import { getItemAllTags } from '../active-tags.mjs';
 import { spendConsumableUnit } from '../actor/used-items.mjs';
 import { pickOwnedItem } from './item-pick.mjs';
+import { gateHeldUnits } from '../actor/contingency-hold.mjs';
 
 const PICK_FLAG = 'ammunitionPick';
 /** The picker option, and the remembered pick, that mean "fire the weapon's own basic ammunition" (never a Foundry id). */
@@ -191,6 +192,14 @@ function spendFrom(actor, stack, units) {
   };
 }
 
+/** A shot from `stack` after the Contingency hold: units it holds back ask a Rule Break first (declined: nothing is shot). */
+async function heldShot(actor, stack, units, options) {
+  const held = await gateHeldUnits(actor, stack, { spend: { spends: 'quantity', have: quantityOf(stack) }, units, options });
+  if (!held.proceed) return { ...noAmmunition(), proceed: false };
+  const shot = spendFrom(actor, stack, units);
+  return held.ruleBreak ? { ...shot, flags: { ...shot.flags, ...held.flags } } : shot;
+}
+
 /** The gate result of a shot of basic ammunition from an endless-basic weapon: nothing spent, the card says so. */
 const basicShot = () => ({ ...noAmmunition(), flags: { ammunition: { itemId: '', units: 0, endless: true } }, spent: { name: '', left: 0, endless: true } });
 
@@ -198,7 +207,7 @@ const basicShot = () => ({ ...noAmmunition(), flags: { ammunition: { itemId: '',
  * The gate of a weapon whose basic ammunition never runs out (core p. 635): basic stacks are never offered or spent. With
  * no special stack the shot is basic; with one or more the attacker is asked every time, "Basic (endless)" first.
  */
-async function gateEndlessBasic(actor, attackItem, specials, need) {
+async function gateEndlessBasic(actor, attackItem, specials, need, options) {
   if (!specials.length) return basicShot();
   const remembered = lastAmmunitionPick(attackItem);
   const basic = { id: ENDLESS_BASIC_PICK, name: ammunitionText('COG.Ammunition.EndlessPick') };
@@ -210,7 +219,9 @@ async function gateEndlessBasic(actor, attackItem, specials, need) {
     selectedId: remembered === ENDLESS_BASIC_PICK || specials.some((item) => item.id === remembered) ? remembered : null
   });
   if (!choice) return { ...noAmmunition(), proceed: false };
-  const shot = choice.id === ENDLESS_BASIC_PICK ? basicShot() : spendFrom(actor, choice, need.perAttack);
+  let shot = basicShot();
+  if (choice.id !== ENDLESS_BASIC_PICK) shot = await heldShot(actor, choice, need.perAttack, options);
+  if (!shot.proceed) return shot;
   const commit = shot.commit;
   return { ...shot, commit: async () => { await commit(); if (choice.id !== remembered) await rememberAmmunitionPick(attackItem, choice.id); } };
 }
@@ -231,7 +242,7 @@ export async function gateAmmunition(actor, attackItem, hitSkill, { options = {}
   const need = ammunitionNeedOf(attackItem, hitSkill);
   if (!need) return noAmmunition();
   const stacks = ammunitionStacks(actor, need);
-  if (endless === 'basic') return gateEndlessBasic(actor, attackItem, stacks.filter(isSpecialAmmunition), need);
+  if (endless === 'basic') return gateEndlessBasic(actor, attackItem, stacks.filter(isSpecialAmmunition), need, options);
   if (!stacks.length) {
     const verdict = await confirmRuleBreak({
       title: ammunitionText('COG.Ammunition.GateTitle'),
@@ -254,7 +265,8 @@ export async function gateAmmunition(actor, attackItem, hitSkill, { options = {}
     if (!stack) return { ...noAmmunition(), proceed: false };
     asked = true;
   }
-  const shot = spendFrom(actor, stack, need.perAttack);
+  const shot = await heldShot(actor, stack, need.perAttack, options);
+  if (!shot.proceed) return shot;
   const commit = shot.commit;
   return { ...shot, commit: async () => { await commit(); if (asked && stack.id !== remembered) await rememberAmmunitionPick(attackItem, stack.id); } };
 }
