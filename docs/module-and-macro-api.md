@@ -524,7 +524,7 @@ A shape's `id` is permanent. A GM can define a weapon type on the Workbench and 
 |---|---|---|
 | `'sprinter-rpg.registerContent'` | Once, during the system's `init`. | The content registry. |
 | `'sprinter-rpg.combatCleanUp'` | At the end of a combat round's Clean Up step, after every registered clean-up step. | `(combat, { round })` |
-| `'sprinter-rpg.sourceryImporterSources'` | Each time the Sourcery importer window opens, before it plans an import. A module lends text to the import by calling `register({ id, label, books, blockFor(entryId, kind), prepare? })`: `id` up to 32 characters, `books` the book ids it stands for when no PDF was chosen, `blockFor` returns the entry's text block (`{ name, quote, body, fields, items }`) or null, and `prepare` may be async (a source whose `prepare` throws is left out of that read). A source's text wins one key at a time over the PDF's. With a source registered the window offers "Read without PDFs". | `(register)` |
+| `'sprinter-rpg.sourceryImporterSources'` | Each time the Sourcery importer window opens, before it plans an import. A module lends text to the import by calling `register({ id, label, books, blockFor(entryId, kind), prepare? })`: `id` up to 32 characters, `books` the book ids it stands for when no PDF was chosen, `blockFor` returns the entry's text block (`{ name, quote, body, fields, items }`) or null, and `prepare` may be async (a source whose `prepare` throws is left out of that read). A source's text wins one key at a time over the PDF's. With a source registered the window offers "Read without PDFs". A re-import keeps a document's picture where the import itself gives only a default picture, and keeps every flag outside the `sprinter-rpg` scope. | `(register)` |
 
 ## 8. Deprecated
 

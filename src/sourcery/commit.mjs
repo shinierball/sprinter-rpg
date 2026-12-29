@@ -17,6 +17,8 @@ import { isHiddenId } from '../content/visibility.mjs';
 import { plainText } from './text.mjs';
 import { getPath, setPath } from '../utils/set-path.mjs';
 import { deepEqual } from '../utils/migrations/migrate-tree.mjs';
+import { SYSTEM_ID } from '../constants.mjs';
+import { isDefaultPicture } from './default-picture.mjs';
 
 const CATALOG_VERSION = 1;
 const CHUNK = 50;
@@ -403,8 +405,37 @@ export function mergeCatalog(previous, catalog, { kept, tableBooks, keptPacks = 
 }
 
 /**
+ * What a re-import carries forward from the documents it is about to clear. For each rebuilt document with a
+ * same-`_id` document in `before`: `img` (and, for an Actor pack, `prototypeToken.texture.src`) when the rebuilt one is a
+ * default picture and the old one is not, and every flag scope of the old document except the system's own, a key the
+ * build gave winning. Nothing else.
+ * @returns {object[]} the documents, copied where something was carried
+ */
+function carryForward(docs, before, documentName) {
+  const old = new Map(before.map(o => [o._id, o]));
+  return docs.map(d => {
+    const o = old.get(d._id);
+    if (!o) return d;
+    const out = { ...d };
+    if (isDefaultPicture(d.img) && !isDefaultPicture(o.img)) out.img = o.img;
+    const oldToken = o.prototypeToken?.texture?.src;
+    if (documentName === 'Actor' && isDefaultPicture(d.prototypeToken?.texture?.src) && !isDefaultPicture(oldToken)) {
+      out.prototypeToken = { ...d.prototypeToken, texture: { ...d.prototypeToken?.texture, src: oldToken } };
+    }
+    if (isRecord(o.flags)) {
+      for (const [scope, flags] of Object.entries(o.flags)) {
+        if (scope === SYSTEM_ID || !isRecord(flags)) continue;
+        out.flags = { ...out.flags, [scope]: { ...flags, ...(isRecord(out.flags?.[scope]) ? out.flags[scope] : {}) } };
+      }
+    }
+    return out;
+  });
+}
+
+/**
  * Write the commit set. A run adds to an earlier import: a book this run provides replaces its own documents and tables,
- * and what came from books it does not provide stays (`keptIds`).
+ * and what came from books it does not provide stays (`keptIds`). A document that took a carried picture has it in
+ * `set.packs[].docs` afterwards too.
  * @param {{ packs: object[], keepable?: Set<string>, borrowed?: Map<string, string>, tableBooks?: Set<string>, hubBooks?: Set<string> }} set
  * @param {object} catalog from `buildCatalog`
  * @param {object} io Foundry side: `{ hasPack(id), createPack({ name, label, documentName }) -> pack, getPack(id) -> pack,
@@ -440,12 +471,20 @@ export async function commitImport(set, catalog, io, { onProgress, confirm } = {
     const keep = had ? await keepOf(def, pack) : new Set();
     // The characters' rows their book left off come back from the characters already in the world, read before they are cleared.
     const world = had && set.leftOffRows?.size && def.pack === CHARACTER_PACK.pack && io.readDocuments ? await io.readDocuments(pack) : null;
+    // What the documents about to be cleared hold that the rebuilt ones lack (their pictures, other modules' flags).
+    const before = had && io.readDocuments ? await io.readDocuments(pack) : [];
     await io.clearPack(pack, { keep });
     let docs = def.docs.filter(d => !keep.has(d._id));
     if (world) {
       const merged = keepLeftOffRows(docs, world, set.leftOffRows, io.asStored ? (doc) => io.asStored(pack, doc) : undefined);
       docs = merged.docs;
       keptRows += merged.kept;
+    }
+    if (before.length) {
+      docs = carryForward(docs, before, def.documentName);
+      // What reads the set after the write (the offer to update the world's copies) sees each picture as it was written.
+      const writtenImg = new Map(docs.map(d => [d._id, d.img]));
+      def.docs = def.docs.map(d => (writtenImg.has(d._id) && writtenImg.get(d._id) !== d.img ? { ...d, img: writtenImg.get(d._id) } : d));
     }
     for (let i = 0; i < docs.length; i += CHUNK) {
       const chunk = docs.slice(i, i + CHUNK);

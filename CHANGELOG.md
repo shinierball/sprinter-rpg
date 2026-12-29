@@ -1,5 +1,11 @@
 # Changelog
 
+## 8.14.1
+
+A fix release. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.
+
+- **A re-import keeps your pictures.** Importing the books again no longer resets a picture given to an imported mob, character or item. Where the import brings only a default icon, the document keeps the picture and token picture it had, and the flags other modules put on it. The offer to update existing items that follows writes the kept picture too, not the default icon.
+
 ## 8.14.0
 
 Things that make more things: mob generators, a stream of mobs, a System AI that tips the scale, an example scene to try them in, and a seventh book in the import. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.
