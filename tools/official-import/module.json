@@ -1,0 +1,23 @@
+{
+  "id": "sprinter-official-import",
+  "title": "Sprinter Module Transfer: Importer",
+  "description": "Imports that file into a Sprinter RPG world: maps, walls, art, journals and text. Requires the publisher's modules installed on this server. Not affiliated with or endorsed by the publisher.",
+  "version": "0.1.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14",
+    "maximum": "16"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "sprinter-rpg",
+        "type": "system"
+      }
+    ]
+  },
+  "esmodules": [
+    "foundry/main.mjs"
+  ],
+  "socket": false
+}

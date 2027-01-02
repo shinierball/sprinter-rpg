@@ -1,5 +1,14 @@
 # Changelog
 
+## 8.15.0
+
+Two optional modules, published with this release and with each one after it. The system itself plays as it did in 8.14.1. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.
+
+- **Module transfer.** New: two optional modules, published with each release, move the content of the publisher's Foundry modules you own into a Sprinter RPG world (maps, walls, art, journals, text). The exporter runs in a world on the publisher's system and writes one file; the importer runs in your Sprinter RPG world and reads it. Nothing of that content is in this release. Not affiliated with or endorsed by the publisher. See [the module transfer guide](docs/module-transfer.md).
+- **What the importer checks.** It reads a file only when the file was exported on the same server, or is one you pick from your own computer, and only when every module the file names is installed on that server at the same version. This shows that the modules are installed; it is not a licence check. The exported file is a copy of the publisher's content for your own use: do not share it.
+- **One version for both.** The importer is built for one version of the system. When the two differ, the GM gets one warning and the importer does nothing until both are updated.
+- **Not yet tried** on hosted services such as The Forge.
+
 ## 8.14.1
 
 A fix release. Worlds from 8.0.0 or later open on this release with their data as it was; it converts nothing.

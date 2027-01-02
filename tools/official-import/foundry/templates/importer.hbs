@@ -1,0 +1,69 @@
+{{!-- `scrollable` is Foundry's own class (overflow: hidden auto): `.application .window-content` is overflow hidden and the window is clamped to the screen, so without it nothing below the fold can be reached. PARTS keeps the scroll position across renders. --}}
+<section class="sprinter-official-import scrollable">
+  <p>Scenes, art and journals from the modules. Every picture is by reference to the publisher's installed modules, which must stay installed on this server.</p>
+
+  {{#if problems.length}}
+    <ul class="soi-problems">{{#each problems}}<li>{{this}}</li>{{/each}}</ul>
+  {{/if}}
+
+  {{#if notice}}<p class="soi-notice">{{notice}}</p>{{/if}}
+  {{#if heldLine}}<p class="soi-notice">{{heldLine}}</p>{{/if}}
+
+  {{#each staleLines}}<p class="soi-stale">{{this}}</p>{{/each}}
+
+  <h3>From the installed modules</h3>
+  <p>Needs no bundle, any time: the publisher's portrait and token pictures on our canon mobs and characters, the world actors made from them and the tokens already placed for those actors. A picture you set yourself is never replaced; a missing file is reported and nothing is written for that document.</p>
+  {{#if noArtYet}}<p class="soi-art-none">{{noArtYet}} of {{artMatched}} matched document(s) have no art from the modules yet: the installed modules hold no picture for them.</p>{{/if}}
+  <button type="button" data-action="previewArt"><i class="fa-solid fa-image"></i> Preview the art</button>
+  <button type="button" data-action="writeArt" {{#unless canApplyArt}}disabled{{/unless}}><i class="fa-solid fa-image"></i> Apply the art</button>
+  {{#if art}}
+    <table class="soi-art">
+      <tbody>
+        {{#each art.kinds}}<tr class="soi-art-row"><td>{{kind}}</td><td>{{total}}</td><td>{{#each cells}}<span class="soi-count soi-{{state}}">{{n}} {{label}}</span>{{#unless @last}}; {{/unless}}{{/each}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    <p class="soi-art-totals">An apply also reaches {{art.copies}} world actor(s) and {{art.tokens}} placed token(s).</p>
+  {{/if}}
+  {{#if artReport}}<p class="soi-art-report">Art applied: {{artReport.documents}} compendium document(s), {{artReport.copies}} world actor(s), {{artReport.tokens}} token(s), {{artReport.withdrawn}} withdrawn{{#if artReport.failed}}; {{artReport.failed}} failed{{/if}}.</p>{{/if}}
+
+  <h3>From the bundle</h3>
+  <p>The scenes and journals of the publisher's modules, read from the bundle the exporter made. The module's picture replaces the PDF-cut picture of each book map; your own art and scenes with placed tokens are kept.</p>
+  {{#if isStart}}
+    <p>Export the bundle in a world on the publisher's system first; its ticket is found here by itself in the same browser. From another browser, paste the ticket string:</p>
+    <input type="text" class="soi-ticket" placeholder="path#key (optional)">
+    <p>On a plain-http server the exporter downloads the bundle instead of uploading it. Choose that file here (a sealed file needs its key in the box above):</p>
+    <input type="file" class="soi-file" accept=".json,application/json">
+    <button type="button" data-action="readBundle"><i class="fa-solid fa-magnifying-glass"></i> Read the bundle</button>
+  {{/if}}
+
+  {{#unless isStart}}
+    {{!-- The Import button comes before the rows: the list is one row per map and is longer than the window. --}}
+    <label><input type="checkbox" class="soi-scenes" {{#if choices.scenes}}checked{{/if}}> Scenes</label>
+    <label><input type="checkbox" class="soi-journals" {{#if choices.journals}}checked{{/if}}> Journals</label>
+    <label><input type="checkbox" class="soi-keep" {{#if choices.keep}}checked{{/if}}> Keep the bundle for another run (do not spend it)</label>
+    <button type="button" data-action="importBundle" {{#unless canImport}}disabled{{/unless}}><i class="fa-solid fa-file-import"></i> Import</button>
+    <p class="soi-import-note">The bundle is spent once the ticked parts are written, unless a part failed or the keep box is ticked.</p>
+    {{#each doneLines}}<p>{{this}}</p>{{/each}}
+    <p>{{#each counts}}<span class="soi-count">{{n}} {{label}}</span>{{#unless @last}}; {{/unless}}{{/each}}.</p>
+    <table class="soi-rows">
+      <tbody>
+        {{#each rows}}<tr class="soi-row soi-{{state}}"><td>{{id}}</td><td>{{label}}</td><td>{{walls}}</td><td>{{note}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+  {{/unless}}
+
+  {{#if hasBundle}}
+    {{#unless isStart}}
+      {{> "modules/sprinter-official-import/foundry/templates/journals.hbs"}}
+      <h3>The publisher's tokens</h3>
+      <p>Optional, per scene, after the import: the publisher's token placements, each re-pointed to our mob of the same name and put at its position. Tokens with no mob of ours are skipped; tokens placed before are not placed twice.</p>
+      {{#if tokenReport}}<p class="soi-token-report">{{tokenReport.id}}: {{tokenReport.placed}} placed, {{tokenReport.skipped}} skipped (no mob of ours, or off the picture){{#if tokenReport.missing}}, {{tokenReport.missing}} mob(s) not in the world{{/if}}{{#if tokenReport.failed}}, failed{{/if}}.</p>{{/if}}
+      <table class="soi-tokens">
+        <tbody>
+          {{#each tokenRows}}<tr class="soi-token-row soi-{{state}}"><td>{{id}}</td><td>{{label}}</td><td>{{toPlace}} to place, {{placed}} there, {{unmatched}} unmatched, {{off}} off the picture</td><td>{{reason}}</td><td>{{#if canPlace}}<button type="button" data-action="placeTokens" data-id="{{id}}"><i class="fa-solid fa-chess-pawn"></i> Place the publisher's tokens</button>{{/if}}</td></tr>{{/each}}
+        </tbody>
+      </table>
+      {{#if canDiscard}}<button type="button" data-action="discardBundle"><i class="fa-solid fa-trash"></i> Discard the bundle</button>{{/if}}
+    {{/unless}}
+  {{/if}}
+</section>

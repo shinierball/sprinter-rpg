@@ -1,0 +1,17 @@
+{
+  "format": "journals",
+  "version": 1,
+  "modules": [
+    {"id":"dungeon-crawler-carl-core-rulebook","version":"1.0.3"},
+    {"id":"dungeon-crawler-carl-starter-set","version":"1.0.1"}
+  ],
+  "entries": [
+    {"module":"dungeon-crawler-carl-core-rulebook","entry":"08JzUrWciJWSXc0d","book":"core"},
+    {"module":"dungeon-crawler-carl-starter-set","entry":"9GHgEB9ixArVOnz7","book":"toolkit"},
+    {"module":"dungeon-crawler-carl-starter-set","entry":"FPNbzZGsMMlC55uM","book":"toolkit"},
+    {"module":"dungeon-crawler-carl-starter-set","entry":"JbKhYnB2GI0357Sg","book":"toolkit"},
+    {"module":"dungeon-crawler-carl-starter-set","entry":"TEtj4305n4tJpddE","book":"toolkit"},
+    {"module":"dungeon-crawler-carl-starter-set","entry":"TeFW2knR9jPgSPXD","book":"toolkit"},
+    {"module":"dungeon-crawler-carl-starter-set","entry":"bLVrrYhByp3WEdAb","book":"toolkit"}
+  ]
+}

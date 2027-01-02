@@ -1,0 +1,26 @@
+{
+  "id": "sprinter-official-exporter",
+  "title": "Sprinter Module Transfer: Exporter",
+  "description": "Exports the compendiums of the publisher's Foundry modules you own as one file for the Sprinter importer (sealed and stored on the server over https or localhost, otherwise downloaded to your computer unsealed). Not affiliated with or endorsed by the publisher.",
+  "version": "0.1.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14",
+    "maximum": "16"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "dungeon-crawler-carl",
+        "type": "system",
+        "compatibility": {
+          "minimum": "2.0.0"
+        }
+      }
+    ]
+  },
+  "esmodules": [
+    "exporter/export.mjs"
+  ],
+  "socket": false
+}

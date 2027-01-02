@@ -53,6 +53,8 @@ A world saved on an earlier release (from 8.0.0) is upgraded on load: the system
 
 Importing again after an update, with the same PDFs, brings what the new release reads (in 8.14.0: the books' achievements and their loot boxes, more gear and characters, and a seventh book, the Almanac) and can refresh the world items and mobs you already have, matched by their compendium id; the importer asks first and changes nothing if you decline. It keeps your scenes, and leaves a scene alone once you have given it your own picture. The pre-generated characters need their own PDF, and the adventure's crawler the adventure's.
 
+If you own the publisher's Foundry modules for this game, two optional helper modules, published with each release, move their maps, art, journals and text into your world. Nothing of that content is in this repository or its releases. See [`docs/module-transfer.md`](https://github.com/shinierball/sprinter-rpg/blob/main/docs/module-transfer.md).
+
 ## For module authors
 
 The rules this code is built to are in [`CONTRIBUTING.md`](https://github.com/shinierball/sprinter-rpg/blob/main/CONTRIBUTING.md). Five guides cover extending the system:

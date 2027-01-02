@@ -1,0 +1,12 @@
+<h3>Journals (the rulebook)</h3>
+<p>Written by Import when Journals is ticked: the seven journal entries of the publisher's modules, whole, into the world compendium Sourcery Rulebook. Links point at the copies and at our documents (a link with no target becomes its plain text), pictures stay by reference to the installed module, the HTML is cleaned by Foundry. An entry you edited is kept.</p>
+<button type="button" data-action="previewJournals"><i class="fa-solid fa-book"></i> Preview the journals (optional)</button>
+{{#if journals}}
+  <p class="soi-journal-totals">{{journals.totals.entries}} entries, {{journals.totals.pages}} pages{{#if journals.totals.skipped}} ({{journals.totals.skipped}} pages of another type, such as video or pdf, left out; a link to one is made plain text){{/if}}; links: {{journals.totals.inside}} inside an entry, {{journals.totals.entry}} to another entry, {{journals.totals.ours}} to a document of ours, {{journals.totals.plain}} made plain text; pictures: {{journals.totals.kept}} kept, {{journals.totals.dropped}} dropped, {{journals.totals.missing}} missing.</p>
+  <table class="soi-journals">
+    <tbody>
+      {{#each journals.rows}}<tr class="soi-journal-row soi-{{state}}"><td>{{id}}</td><td>{{name}}</td><td>{{label}}</td><td>{{pages}}</td><td>{{links}}</td><td>{{pictures}}</td></tr>{{/each}}
+    </tbody>
+  </table>
+{{/if}}
+{{#if journalReport}}<p class="soi-journal-report">Journals written: {{journalReport.written}} entries{{#if journalReport.adopted}}; {{journalReport.adopted}} adopted as untouched{{/if}}{{#if journalReport.failed}}; {{journalReport.failed}} failed{{/if}}.</p>{{/if}}
